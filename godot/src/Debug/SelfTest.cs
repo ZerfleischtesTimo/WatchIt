@@ -114,7 +114,7 @@ public partial class SelfTest : Node
         string[] floats =
         {
             "world_collision.tree_radius_m", "world_collision.tree_refresh_move_m", "world_collision.tree_cell_m",
-            "scatter.node_clear_m", "wind.dir_deg", "wind.speed", "wind.gust_len_m", "wind.gust_speed", "wind.flutter", "pond.depth_m", "pond.clear_radius_m", "pond.deep_m", "pond.foam_m", "pond.ripple_m", "pond.ripple_speed", "pond.ripple_strength", "world_collision.tree_trunk_radius_m", "world_collision.tree_trunk_height_m", "world_collision.tree_max_shapes",
+            "scatter.node_clear_m", "tint.chunks.size_m", "tint.chunks.lod_begin_m", "tint.chunks.lod_margin_m", "wind.dir_deg", "wind.speed", "wind.gust_len_m", "wind.gust_speed", "wind.flutter", "pond.depth_m", "pond.clear_radius_m", "pond.deep_m", "pond.foam_m", "pond.ripple_m", "pond.ripple_speed", "pond.ripple_strength", "world_collision.tree_trunk_radius_m", "world_collision.tree_trunk_height_m", "world_collision.tree_max_shapes",
             "interact.range_m", "interact.host_range_slack_m", "interact.notice_s", "interact.node_area_radius_m",
             "interact.node_tower_clear_m", "interact.node_min_spacing_m", "interact.node_trunk_clear_m", "carry.base_capacity",
             "player.walk_speed_mps", "player.sprint_speed_mps", "player.jump_height_m", "player.eye_height_m",

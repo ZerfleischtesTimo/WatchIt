@@ -54,6 +54,10 @@ public partial class SelfTest
             Check(Tr(key) != key, $"Hinweistext '{key}' vorhanden");
         }
         Check(ResourceNodes.PlacedTypes(db).All(d => ResourceNodes.ToolFits(db, d, ToolService.Hands)), "Stellen ohne Werkzeug gehen mit leerer Hand");
+        Check(VegetationTint.ChunkOf(10f, -10f, 64f) == (0, -1) && VegetationTint.ChunkOf(64f, 0f, 64f) == (1, 0) && VegetationTint.ChunkOf(-0.1f, 127.9f, 64f) == (-1, 1),
+            "Wald-Kacheln: Lage → Kachel-Index (auch negativ)");
+        Check(GameData.Tuning.F("tint.chunks.lod_begin_m") > GameData.Tuning.F("tint.chunks.size_m") && Wind.SwayFor(GameData.Tuning, "SM_Env_RockA") == 0f && Wind.SwayFor(GameData.Tuning, "SM_Env_FirA") > 0f,
+            "Fernmodell beginnt hinter der ersten Kachel; Felsen stehen still, Tannen wiegen sich");
         Check(ResourceNodes.IsEndless(GameData.Tuning, "fishing_spot") && !ResourceNodes.IsEndless(GameData.Tuning, "lumber_stack"),
             "Die Angelstelle ist unerschoepflich, der Bretterstapel einmalig");
         Check(Enumerable.Range(0, GameData.Tuning.Count("interact.node_endless")).All(i => db.World.ResourceNodes.Any(d => d.Id == GameData.Tuning.S($"interact.node_endless.{i}"))),

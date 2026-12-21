@@ -340,3 +340,7 @@ tools/test/capture_series.sh "$OUT/fahrt" --tp-from=-20,32.3,20,-45 --tp-to=-6,3
 ```
 
 Grenzen: Zwischen den Bildern läuft nichts weiter (Wolken stehen an der Stelle der jeweiligen Uhrzeit, Rauch, Gras und Glühwürmchen springen), weil jedes Bild ein neuer Start ist. Für weiche Bewegung in Echtzeit bräuchte es eine Aufnahme innerhalb eines Laufs (Godot `--write-movie`); das ist nicht gebaut. Geprüft ist das Skript nur im Trockenlauf (`--dry-run`), nicht mit echten Aufnahmen und nicht mit `ffmpeg`.
+
+## Leistung messen
+
+`tools/test/capture.sh` gibt je Bild eine Zeile `CAPTURE PERF cpu_ms=… gpu_ms=… draws=… prims=…` aus (Mittel der letzten 30 Bilder, Renderzeit des Bild-Viewports). Vor und nach jeder Änderung an Wald, Streuung, Schatten oder Nebel an denselben vier Standorten messen (Turm Nord `0.5,43,-2.6,0`, Wald `30,27,60,200`, Weiher `-46,24.5,46,270`, Lichtung `10,33.5,-14,150`, 13 Uhr). Richtwert am 21.12.2026: 9–10 ms GPU, 7 Mio. Dreiecke. Stellschrauben: `tint.chunks` (Kachelgrösse, Beginn des Fernmodells), `visibility_m` und `cast_shadow` je Streu-Schicht.

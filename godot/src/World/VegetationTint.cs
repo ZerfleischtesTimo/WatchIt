@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Godot;
 using SmokeSpotters.Core;
 
@@ -33,10 +34,73 @@ public partial class VegetationTint : Node
             // Der gebackene Wald traegt eine Kopie des Meshes vom Backtag. Steht in tint.models ein Modell fuer den Knoten,
             // gilt das aktuelle Mesh aus der .glb (gleicher Pivot), damit neue Baum-Modelle ohne Neubacken ankommen.
             var fresh = t.Has($"tint.models.{name}") ? Wind.For(t.S($"tint.models.{name}"), Scatter.LoadMesh(t.S($"tint.models.{name}")).Mesh) : null;
-            node.Multimesh = Tinted(source, fresh ?? source.Mesh, node.GlobalTransform, noise, cool, warm, jitter);
+            var tinted = Tinted(source, fresh ?? source.Mesh, node.GlobalTransform, noise, cool, warm, jitter);
             count += source.InstanceCount;
+            // Grosse Waldknoten in Kacheln teilen: nur Sichtbares wird gezeichnet, ferne Kacheln zeigen das Fernmodell.
+            if (t.Has($"tint.chunks.lod.{name}")) Chunk(node, tinted, vegetation, t, t.S($"tint.chunks.lod.{name}"));
+            else node.Multimesh = tinted;
         }
         GD.Print($"[Welt] Faerbung: {count} Instanzen");
+    }
+
+    /// <summary>Kachel-Index einer Lage bei Kachelgroesse <paramref name="size"/>.</summary>
+    public static (int X, int Z) ChunkOf(float x, float z, float size) => (Mathf.FloorToInt(x / size), Mathf.FloorToInt(z / size));
+
+    /// <summary>
+    /// Teilt einen gefaerbten MultiMesh in Kacheln von <c>tint.chunks.size_m</c> Metern (eigene Knoten neben <c>Vegetation</c>, damit die
+    /// Kollision sie nicht doppelt liest). Bis <c>lod_begin_m</c> das volle Modell, dahinter das Fernmodell ohne Schatten.
+    /// Der urspruengliche Knoten bleibt mit seinen Daten bestehen und wird nur unsichtbar.
+    /// </summary>
+    private static void Chunk(MultiMeshInstance3D node, MultiMesh tinted, Node vegetation, Tuning t, string lodModel)
+    {
+        var size = t.F("tint.chunks.size_m");
+        var lodBegin = t.F("tint.chunks.lod_begin_m");
+        var margin = t.F("tint.chunks.lod_margin_m");
+        var far = Scatter.LoadMesh(lodModel).Mesh;
+        var farMesh = far is null ? null : WithInstanceColor(far);
+        // Das Fernmodell hat eine eigene Hoehe: Instanzen so skalieren, dass die Baeume gleich hoch bleiben.
+        var ratio = far is null ? 1f : tinted.Mesh.GetAabb().End.Y / Mathf.Max(far.GetAabb().End.Y, 0.1f);
+        var stride = tinted.Buffer.Length / Mathf.Max(tinted.InstanceCount, 1);
+        var buffer = tinted.Buffer;
+        var cells = new Dictionary<(int, int), List<int>>();
+        for (var i = 0; i < tinted.InstanceCount; i++)
+        {
+            var a = i * stride;
+            if (buffer[a] == 0f && buffer[a + 5] == 0f && buffer[a + 10] == 0f) continue;   // im Weiher entfernt
+            var key = ChunkOf(buffer[a + 3], buffer[a + 11], size);
+            if (!cells.TryGetValue(key, out var list)) cells[key] = list = new List<int>();
+            list.Add(i);
+        }
+        var holder = new Node3D { Name = $"{node.Name}_Chunks" };
+        vegetation.GetParent().AddChild(holder);
+        holder.GlobalTransform = node.GlobalTransform;
+        foreach (var (key, list) in cells)
+        {
+            var near = new float[list.Count * stride];
+            var distant = new float[list.Count * stride];
+            for (var n = 0; n < list.Count; n++)
+            {
+                System.Array.Copy(buffer, list[n] * stride, near, n * stride, stride);
+                System.Array.Copy(buffer, list[n] * stride, distant, n * stride, stride);
+                foreach (var k in new[] { 0, 1, 2, 4, 5, 6, 8, 9, 10 }) distant[n * stride + k] *= ratio;
+            }
+            holder.AddChild(Piece($"N_{key.Item1}_{key.Item2}", tinted.Mesh, near, list.Count, tinted.UseCustomData, node.CastShadow, 0f, farMesh is null ? node.VisibilityRangeEnd : lodBegin, margin));
+            if (farMesh is not null)
+                holder.AddChild(Piece($"F_{key.Item1}_{key.Item2}", farMesh, distant, list.Count, tinted.UseCustomData, GeometryInstance3D.ShadowCastingSetting.Off, lodBegin, node.VisibilityRangeEnd, margin));
+        }
+        node.Visible = false;
+        GD.Print($"[Welt] {node.Name}: {cells.Count} Kacheln");
+    }
+
+    private static MultiMeshInstance3D Piece(string name, Mesh mesh, float[] buffer, int count, bool custom, GeometryInstance3D.ShadowCastingSetting shadow, float begin, float end, float margin)
+    {
+        var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = custom, Mesh = mesh, InstanceCount = count };
+        mm.Buffer = buffer;
+        return new MultiMeshInstance3D
+        {
+            Name = name, Multimesh = mm, CastShadow = shadow,
+            VisibilityRangeBegin = begin, VisibilityRangeEnd = end, VisibilityRangeBeginMargin = begin > 0f ? margin : 0f, VisibilityRangeEndMargin = margin,
+        };
     }
 
     /// <summary>Farbfaktor an einer Stelle: <paramref name="patch"/> 0..1 waehlt zwischen kuehl und warm, <paramref name="tree"/> -1..1 hellt je Baum auf oder ab.</summary>

@@ -83,7 +83,20 @@ func _ready() -> void:
 			get_tree().root.add_child(off)
 			off_cam.make_current()
 			print("CAPTURE INFO Fenster ist ", have.x, "x", have.y, ", rendere ", want.x, "x", want.y, " in eigenem Viewport (ohne 2D)")
-		for i in int(args.get("frames", "4")):
+		# Messung: Renderzeit des Bild-Viewports (CPU und GPU) und Zeichenaufrufe, gemittelt ueber die letzten Bilder.
+		var perf_vp: RID = (off if off != null else get_viewport()).get_viewport_rid()
+		RenderingServer.viewport_set_measure_render_time(perf_vp, true)
+		var perf_cpu := 0.0; var perf_gpu := 0.0; var perf_n := 0
+		var total := int(args.get("frames", "4"))
+		for i in total:
+			if i >= total - 30 and i > 2:
+				perf_cpu += RenderingServer.viewport_get_measured_render_time_cpu(perf_vp)
+				perf_gpu += RenderingServer.viewport_get_measured_render_time_gpu(perf_vp)
+				perf_n += 1
+			if i == total - 1 and perf_n > 0:
+				print("CAPTURE PERF cpu_ms=%.2f gpu_ms=%.2f draws=%d prims=%d" % [perf_cpu / perf_n, perf_gpu / perf_n,
+					RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+					RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 			if off_cam != null:
 				var src := get_viewport().get_camera_3d()
 				if src != null:
