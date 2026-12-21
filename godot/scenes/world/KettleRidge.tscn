@@ -22,67 +22,67 @@
 [ext_resource type="ArrayMesh" path="res://assets/map/cables.res" id="20_1o1d1"]
 [ext_resource type="PackedScene" path="res://scenes/fx/Smoke_Plume.tscn" id="21_ab5ki"]
 
-[node name="KettleRidge" type="Node3D" unique_id=392627770]
+[node name="KettleRidge" type="Node3D" unique_id=902225362]
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=769626404]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1940931864]
 environment = ExtResource("1_ukfhh")
 
-[node name="Sun" type="DirectionalLight3D" parent="." unique_id=673450123]
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1193713890]
 transform = Transform3D(0.4694716, 0.21360436, -0.85672027, 0, 0.9702957, 0.2419219, 0.88294756, -0.113575466, 0.4555263, 0, 0, 0)
 light_color = Color(1, 0.78, 0.56, 1)
-light_energy = 1.6
+light_energy = 1.35
 shadow_enabled = true
 directional_shadow_max_distance = 220.0
 
-[node name="Terrain" type="Node3D" parent="." unique_id=1721422409]
+[node name="Terrain" type="Node3D" parent="." unique_id=716335088]
 
-[node name="TerrainCore" type="MeshInstance3D" parent="Terrain" unique_id=1441653469]
+[node name="TerrainCore" type="MeshInstance3D" parent="Terrain" unique_id=1361994945]
 material_override = ExtResource("2_1gwbt")
 mesh = ExtResource("3_6foxn")
 
-[node name="TerrainCollision" type="StaticBody3D" parent="Terrain" unique_id=32704506]
+[node name="TerrainCollision" type="StaticBody3D" parent="Terrain" unique_id=441829505]
 
-[node name="Shape" type="CollisionShape3D" parent="Terrain/TerrainCollision" unique_id=576718890]
+[node name="Shape" type="CollisionShape3D" parent="Terrain/TerrainCollision" unique_id=1099993000]
 transform = Transform3D(1.25, 0, 0, 0, 1, 0, 0, 0, 1.25, 0, 0, 0)
 shape = ExtResource("4_fitdm")
 
-[node name="TerrainFar" type="MeshInstance3D" parent="Terrain" unique_id=414793759]
+[node name="TerrainFar" type="MeshInstance3D" parent="Terrain" unique_id=713521722]
 material_override = ExtResource("5_ovxgp")
 cast_shadow = 0
 mesh = ExtResource("6_2mfww")
 
-[node name="ForestRoad" type="MeshInstance3D" parent="Terrain" unique_id=1666191814]
+[node name="ForestRoad" type="MeshInstance3D" parent="Terrain" unique_id=941542938]
 material_override = ExtResource("7_vkhws")
 cast_shadow = 0
 mesh = ExtResource("8_jpdwj")
 
-[node name="Vegetation" type="Node3D" parent="." unique_id=1377494029]
+[node name="Vegetation" type="Node3D" parent="." unique_id=410902608]
 
-[node name="Forest_FirA" type="MultiMeshInstance3D" parent="Vegetation" unique_id=1432218363]
+[node name="Forest_FirA" type="MultiMeshInstance3D" parent="Vegetation" unique_id=256773892]
 visibility_range_end = 700.0
 multimesh = ExtResource("9_gpplm")
 
-[node name="Forest_FirB" type="MultiMeshInstance3D" parent="Vegetation" unique_id=944924324]
+[node name="Forest_FirB" type="MultiMeshInstance3D" parent="Vegetation" unique_id=1644443091]
 visibility_range_end = 700.0
 multimesh = ExtResource("10_rg56f")
 
-[node name="Forest_FirC" type="MultiMeshInstance3D" parent="Vegetation" unique_id=1027703569]
+[node name="Forest_FirC" type="MultiMeshInstance3D" parent="Vegetation" unique_id=1030619765]
 visibility_range_end = 700.0
 multimesh = ExtResource("11_6ebab")
 
-[node name="Bushes" type="MultiMeshInstance3D" parent="Vegetation" unique_id=1205971962]
+[node name="Bushes" type="MultiMeshInstance3D" parent="Vegetation" unique_id=1237534204]
 multimesh = ExtResource("12_gec5x")
 
-[node name="Rocks_RockA" type="MultiMeshInstance3D" parent="Vegetation" unique_id=1693014602]
+[node name="Rocks_RockA" type="MultiMeshInstance3D" parent="Vegetation" unique_id=964296313]
 multimesh = ExtResource("13_hurda")
 
-[node name="Rocks_RockB" type="MultiMeshInstance3D" parent="Vegetation" unique_id=1588215920]
+[node name="Rocks_RockB" type="MultiMeshInstance3D" parent="Vegetation" unique_id=2130796996]
 multimesh = ExtResource("14_i3ai3")
 
-[node name="Tower" type="Node3D" parent="." unique_id=98888028 instance=ExtResource("15_y0r4i")]
+[node name="Tower" type="Node3D" parent="." unique_id=799983964 instance=ExtResource("15_y0r4i")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 32, 0)
 
-[node name="Props" type="Node3D" parent="." unique_id=1112374510]
+[node name="Props" type="Node3D" parent="." unique_id=2027486349]
 
 [node name="AbesPickup" type="Node3D" parent="Props" unique_id=1108000254 instance=ExtResource("16_qn3nb")]
 transform = Transform3D(0.81915206, 0, 0.57357645, 0, 1, 0, -0.57357645, 0, 0.81915206, -61.427094, -1.4007369, 156.56679)
@@ -90,77 +90,77 @@ transform = Transform3D(0.81915206, 0, 0.57357645, 0, 1, 0, -0.57357645, 0, 0.81
 [node name="Crate" type="Node3D" parent="Props" unique_id=1537243096 instance=ExtResource("17_llj8v")]
 transform = Transform3D(0.9659258, 0, 0.25881904, 0, 1, 0, -0.25881904, 0, 0.9659258, -7.5, 32, 7.5)
 
-[node name="@Node3D@2" type="Node3D" parent="Props" unique_id=364703541 instance=ExtResource("17_llj8v")]
+[node name="@Node3D@2" type="Node3D" parent="Props" unique_id=2009420832 instance=ExtResource("17_llj8v")]
 transform = Transform3D(0.9848077, 0, -0.17364818, 0, 1, 0, 0.17364818, 0, 0.9848077, -6.6, 32, 8.4)
 
-[node name="PowerLine" type="Node3D" parent="." unique_id=311445164]
+[node name="PowerLine" type="Node3D" parent="." unique_id=1061084376]
 
 [node name="Pole0" type="Node3D" parent="PowerLine" unique_id=1721176226 instance=ExtResource("18_lwmk1")]
 transform = Transform3D(-0.71470606, 0, 0.6994249, 0, 1, 0, -0.6994249, 0, -0.71470606, -8.57, 31.91, 9.5)
 
-[node name="Pole1" type="Node3D" parent="PowerLine" unique_id=2129822535 instance=ExtResource("18_lwmk1")]
+[node name="Pole1" type="Node3D" parent="PowerLine" unique_id=567630525 instance=ExtResource("18_lwmk1")]
 transform = Transform3D(-0.49792436, 0, 0.86722046, 0, 1, 0, -0.86722046, 0, -0.49792436, -47.28, 27.09, 28.97)
 
-[node name="Pole2" type="Node3D" parent="PowerLine" unique_id=982409144 instance=ExtResource("18_lwmk1")]
+[node name="Pole2" type="Node3D" parent="PowerLine" unique_id=800254890 instance=ExtResource("18_lwmk1")]
 transform = Transform3D(-0.077127, 0, -0.99702126, 0, 1, 0, 0.99702126, 0, -0.077127, -29.46, 21.61, 64.21)
 
-[node name="Pole3" type="Node3D" parent="PowerLine" unique_id=1282879416 instance=ExtResource("18_lwmk1")]
+[node name="Pole3" type="Node3D" parent="PowerLine" unique_id=606573787 instance=ExtResource("18_lwmk1")]
 transform = Transform3D(-0.021202091, 0, -0.99977523, 0, 1, 0, 0.99977523, 0, -0.021202091, 15.93, 19.15, 65.02)
 
-[node name="Pole4" type="Node3D" parent="PowerLine" unique_id=1278234710 instance=ExtResource("18_lwmk1")]
+[node name="Pole4" type="Node3D" parent="PowerLine" unique_id=775281966 instance=ExtResource("18_lwmk1")]
 transform = Transform3D(-0.53980356, 0, -0.84179103, 0, 1, 0, 0.84179103, 0, -0.53980356, 56.8, 13.11, 73.82)
 
-[node name="Pole5" type="Node3D" parent="PowerLine" unique_id=2066145310 instance=ExtResource("18_lwmk1")]
+[node name="Pole5" type="Node3D" parent="PowerLine" unique_id=580178298 instance=ExtResource("18_lwmk1")]
 transform = Transform3D(-0.5057091, 0, 0.86270404, 0, 1, 0, -0.86270404, 0, -0.5057091, 54.96, 8, 100.91)
 
-[node name="Pole6" type="Node3D" parent="PowerLine" unique_id=1155217133 instance=ExtResource("18_lwmk1")]
+[node name="Pole6" type="Node3D" parent="PowerLine" unique_id=639605635 instance=ExtResource("18_lwmk1")]
 transform = Transform3D(-0.15161675, 0, 0.9884394, 0, 1, 0, -0.9884394, 0, -0.15161675, 13.2, 3.73, 111.07)
 
-[node name="Pole7" type="Node3D" parent="PowerLine" unique_id=1561496977 instance=ExtResource("18_lwmk1")]
+[node name="Pole7" type="Node3D" parent="PowerLine" unique_id=915475280 instance=ExtResource("18_lwmk1")]
 transform = Transform3D(-0.3738937, 0, 0.9274716, 0, 1, 0, -0.9274716, 0, -0.3738937, -31.89, -0.61, 121.04)
 
-[node name="Pole8" type="Node3D" parent="PowerLine" unique_id=1437961524 instance=ExtResource("18_lwmk1")]
+[node name="Pole8" type="Node3D" parent="PowerLine" unique_id=564448971 instance=ExtResource("18_lwmk1")]
 transform = Transform3D(-0.84480655, 0, 0.5350718, 0, 1, 0, -0.5350718, 0, -0.84480655, -68.62, -1.75, 151.31)
 
-[node name="Cables" type="MeshInstance3D" parent="PowerLine" unique_id=1174161242]
+[node name="Cables" type="MeshInstance3D" parent="PowerLine" unique_id=1307856274]
 material_override = ExtResource("19_5un36")
 mesh = ExtResource("20_1o1d1")
 
-[node name="FX" type="Node3D" parent="." unique_id=1647430541]
+[node name="FX" type="Node3D" parent="." unique_id=399629043]
 
-[node name="DemoSmoke" type="Node3D" parent="FX" unique_id=677895049 instance=ExtResource("21_ab5ki")]
+[node name="DemoSmoke" type="Node3D" parent="FX" unique_id=636165813 instance=ExtResource("21_ab5ki")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -520, 72.06338, -1100)
 
-[node name="Cameras" type="Node3D" parent="." unique_id=1197121247]
+[node name="Cameras" type="Node3D" parent="." unique_id=841795273]
 
-[node name="Cam_Game_Road" type="Camera3D" parent="Cameras" unique_id=1926585703]
+[node name="Cam_Game_Road" type="Camera3D" parent="Cameras" unique_id=5349857]
 transform = Transform3D(0.6624783, -0.14041775, -0.73580253, 0, 0.9822735, -0.18745334, 0.7490811, 0.12418378, 0.6507349, -28.614738, 31.710098, 25.306532)
 current = true
 
-[node name="Cam_Game_Clearing" type="Camera3D" parent="Cameras" unique_id=1751374360]
+[node name="Cam_Game_Clearing" type="Camera3D" parent="Cameras" unique_id=1733900180]
 transform = Transform3D(0.7840458, -0.18855572, -0.5913704, 0, 0.95274293, -0.3037777, 0.620703, 0.23817563, 0.74699414, -9.5, 33.62, 12)
 
-[node name="Cam_Balcony_View" type="Camera3D" parent="Cameras" unique_id=1987953840]
+[node name="Cam_Balcony_View" type="Camera3D" parent="Cameras" unique_id=1784571502]
 transform = Transform3D(0.9887602, -0.0032292942, 0.14947523, 0, 0.9997667, 0.021599168, -0.14951012, -0.021356396, 0.9885295, 0, 42.67, -3.2)
 
-[node name="Cam_Hero" type="Camera3D" parent="Cameras" unique_id=980069584]
-transform = Transform3D(0.9061831, 0.030417236, 0.42179012, 0, 0.9974098, -0.07192783, -0.42288548, 0.06517979, 0.90383595, 70, 27.562906, 150)
-fov = 24.0
+[node name="Cam_Hero" type="Camera3D" parent="Cameras" unique_id=646067307]
+transform = Transform3D(0.8492853, -0.06612425, 0.5237767, 0, 0.9921251, 0.12525095, -0.52793413, -0.106373794, 0.84259725, 46, 50, 74)
+fov = 30.0
 
-[node name="Cam_Menu" type="Camera3D" parent="Cameras" unique_id=958684752]
+[node name="Cam_Menu" type="Camera3D" parent="Cameras" unique_id=969436849]
 transform = Transform3D(0.6441358, -0.09171601, -0.7593927, 0, 0.99278545, -0.11990412, 0.7649112, 0.07723454, 0.63948864, -34, 35.5, 30)
 fov = 50.0
 
-[node name="POIs" type="Node3D" parent="." unique_id=1903598546]
+[node name="POIs" type="Node3D" parent="." unique_id=1260677566]
 
-[node name="tower" type="Marker3D" parent="POIs" unique_id=1406710817]
+[node name="tower" type="Marker3D" parent="POIs" unique_id=403261407]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 32, 0)
 
-[node name="pickup_wreck" type="Marker3D" parent="POIs" unique_id=832652705]
+[node name="pickup_wreck" type="Marker3D" parent="POIs" unique_id=767357097]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -61.427094, -1.4007369, 156.56679)
 
-[node name="landing_zone" type="Marker3D" parent="POIs" unique_id=1271476841]
+[node name="landing_zone" type="Marker3D" parent="POIs" unique_id=1181322474]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 32, -8)
 
-[node name="fire_demo" type="Marker3D" parent="POIs" unique_id=886267939]
+[node name="fire_demo" type="Marker3D" parent="POIs" unique_id=1117406779]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -520, 72.06338, -1100)

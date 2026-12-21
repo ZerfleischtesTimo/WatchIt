@@ -114,7 +114,9 @@ Image.fromarray((np.clip(S, 0, 1) * 255).astype(np.uint8), "RGBA").save(OUT / "s
 
 # ---------------------------------------------------------------- Fern-Heightmap (Kronendach-Look: +12 m Waldhoehe ab 360 m)
 flin = np.linspace(-FAR / 2, FAR / 2, FAR_N); FX, FZ = np.meshgrid(flin, flin)
-FH = base_height(FX, FZ) + fbm(FX, FZ, 1 / 900.0, 3, 90) * 40 + np.clip(-FZ - 1800, 0, None) * 0.25
+ridge = smooth((-FZ - 1300) / 1500.0) * (260 + fbm(FX, FZ, 1 / 700.0, 4, 91) * 180)          # Bergkette im Norden mit Gipfeln
+side = smooth((np.abs(FX) - 1400) / 1300.0) * (90 + fbm(FX, FZ, 1 / 500.0, 3, 92) * 70)      # Huegelzuege Ost/West
+FH = base_height(FX, FZ) - np.clip(-FZ - 350, 0, None) * 0.09 + fbm(FX, FZ, 1 / 600.0, 3, 90) * 25 + ridge + side
 mask = np.hypot(FX, FZ) > CORE / 2 - 20
 FH = np.where(mask, FH + 10.0, FH - 30.0).astype(np.float32)     # innen absenken (Kern liegt darueber)
 FH.tofile(OUT / "heights_far.bin")
@@ -131,9 +133,10 @@ for x0 in coords:
         d, _ = road_tree.query((x, z))
         if d < 4.6: continue
         if rng.random() < 0.07: continue
-        if rr < 32 and rng.random() < 0.5: continue
+        if rr < 34 and rng.random() < 0.5: continue
         k = "FirA" if rng.random() < 0.5 else ("FirB" if rng.random() < 0.55 else "FirC")
-        sc = rng.uniform(0.55, 0.85) if rr < 32 else rng.uniform(0.8, 1.25)
+        # Kuppenrand: niedriger Jungwuchs, damit der Blick vom Balkon ueber die Kronen geht
+        sc = (0.35 + 0.55 * min(1.0, (rr - 17) / 40.0)) * rng.uniform(0.85, 1.15) if rr < 57 else rng.uniform(0.8, 1.25)
         trees[k].append([round(x, 2), round(h_at(x, z) - 0.15, 2), round(z, 2), round(rng.uniform(0, math.tau), 3), round(sc, 2)])
 rocks = []
 for (x, z, sc) in [(9, 6, 1.4), (-10, -5, 1.0), (7, -9, 0.8), (-12.5, 4, 1.5), (13, -2, 0.9), (4, 13.5, 1.1), (-6, 12.5, 0.7)]:
@@ -161,7 +164,7 @@ cams = {
     "Cam_Game_Road":     {"pos": [float(rc[0]), float(rh[-28]) + 1.62, float(rc[1])], "look": [0, SUMMIT + 7.0, 0], "fov": 75},
     "Cam_Game_Clearing": {"pos": [-9.5, SUMMIT + 1.62, 12.0], "look": [0, SUMMIT + 6.5, 0], "fov": 75},
     "Cam_Balcony_View":  {"pos": [0.0, SUMMIT + 9.05 + 1.62, -3.2], "look": [-60, SUMMIT + 2.0, -400], "fov": 75},
-    "Cam_Hero":          {"pos": [70.0, h_at(70, 150) + 26.0, 150.0], "look": [0, SUMMIT + 7.5, 0], "fov": 24},
+    "Cam_Hero":          {"pos": [46.0, SUMMIT + 18.0, 74.0], "look": [0, SUMMIT + 7.0, 0], "fov": 30},
     "Cam_Menu":          {"pos": [-34.0, SUMMIT + 3.5, 30.0], "look": [4, SUMMIT + 9.5, -2], "fov": 50},
 }
 pois = {"tower": [0, SUMMIT, 0], "pickup_wreck": [float(road[180][0] + 4.5), h_at(road[180][0] + 4.5, road[180][1]), float(road[180][1])],

@@ -5,7 +5,7 @@ uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform vec4 c_canopy : source_color = vec4(0.20, 0.30, 0.20, 1.0);
 uniform vec4 c_canopy2 : source_color = vec4(0.27, 0.37, 0.24, 1.0);
 uniform vec4 c_rock : source_color = vec4(0.52, 0.48, 0.45, 1.0);
-uniform float rock_from = 180.0;
+uniform float rock_from = 230.0;
 varying vec3 wpos;
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {

@@ -181,12 +181,12 @@ func _save_env() -> void:
 	var sky := Sky.new(); sky.sky_material = sky_mat
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY; env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.ambient_light_energy = 0.9
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.ambient_light_energy = 0.7
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.tonemap_exposure = 1.05
 	env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	env.fog_light_color = Color(0.93, 0.74, 0.58); env.fog_density = 0.0028; env.fog_sun_scatter = 0.35
-	env.fog_aerial_perspective = 0.55; env.fog_sky_affect = 0.25
-	env.fog_height = 30.0; env.fog_height_density = 0.006
+	env.fog_light_color = Color(0.90, 0.72, 0.60); env.fog_density = 0.0011; env.fog_sun_scatter = 0.45
+	env.fog_aerial_perspective = 0.4; env.fog_sky_affect = 0.15
+	env.fog_height = 15.0; env.fog_height_density = 0.004
 	env.glow_enabled = true; env.glow_intensity = 0.5; env.glow_bloom = 0.04
 	env.ssao_enabled = true; env.ssao_radius = 1.2; env.ssao_intensity = 1.4
 	env.adjustment_enabled = true; env.adjustment_saturation = 1.05
@@ -220,7 +220,7 @@ func _build_world_scene() -> void:
 	var summit: float = meta["summit"]
 	var root := Node3D.new(); root.name = "KettleRidge"
 	var we := WorldEnvironment.new(); we.environment = load("res://assets/env/evening.tres"); _add(root, we, "WorldEnvironment")
-	var sun := DirectionalLight3D.new(); sun.light_color = Color(1.0, 0.78, 0.56); sun.light_energy = 1.6; sun.shadow_enabled = true
+	var sun := DirectionalLight3D.new(); sun.light_color = Color(1.0, 0.78, 0.56); sun.light_energy = 1.35; sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 220.0; sun.rotation_degrees = Vector3(-14.0, -62.0, 0.0); _add(root, sun, "Sun")
 	var terrain := _add(root, Node3D.new(), "Terrain")
 	var core := MeshInstance3D.new(); core.mesh = load(MAP + "terrain_core.res"); core.material_override = load("res://assets/env/mat_terrain.tres"); _add(terrain, core, "TerrainCore")

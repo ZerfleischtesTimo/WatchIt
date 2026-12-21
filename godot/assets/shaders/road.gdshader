@@ -10,7 +10,7 @@ void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
 	float n = texture(noise_tex, wpos.xz * 0.35).r;
 	float n2 = texture(noise_tex, wpos.xz * 0.08).r;
-	vec3 col = COLOR.rgb * (0.85 + 0.3 * n);
+	vec3 col = pow(COLOR.rgb, vec3(2.2)) * (0.85 + 0.3 * n);   // Vertex-Farben sind sRGB-authored
 	ALBEDO = col;
 	ALPHA = clamp(COLOR.a * (0.75 + 0.5 * n2), 0.0, 1.0);
 	ROUGHNESS = 0.97;
