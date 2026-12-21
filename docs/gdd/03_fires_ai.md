@@ -23,7 +23,17 @@ Bedingungen: Tag ≥ no_fire_before_day, aktive Brände < max_concurrent, seit l
 | 3 | Grossbrand | 90 | 160 m | 1.0 / 1.0 / 0.9 | 25 % |
 | → | **Waldbrand** | nach 420 gmin gesamt | – | – | Strafe (Kap. 01/04) |
 
-Nachts (21–06) wachsen Brände halb so schnell. Visuell: Rauch-Partikel (GPU-Partikel, 2 LOD-Stufen), ab Stufe 2 orange Bodenglut, ab Stufe 3 Funkenflug + dunkler Rauchschirm. Brände sind **reine Fernobjekte**. Löschen tun NPC-Trupps (unsichtbar) bzw. Löschflugzeug als Fly-by nach der Meldung.
+Nachts (21–06) wachsen Brände halb so schnell.
+
+**Rauch-Umsetzung** (`scenes/fx/Smoke_Stage0..3_*.tscn`, Shader `assets/shaders/smoke_plume.gdshader`): Eine Säule aus weichen Billboard-Ballen läuft wie ein **Förderband** ab. Jeder Ballen steigt in einer Schleife auf, wächst, driftet mit dem Wind ab und franst oben aus. Das braucht keine Partikel-Simulation: Die Säule ist ab dem ersten Frame vollständig da (wichtig beim Laden und bei Late-Join), ist billig (18–80 Quads) und deterministisch. Rauch hat einen **eigenen, schwächeren Dunst** (`haze_max` 0.4) statt des Szenen-Fogs, damit er auch über 1 km lesbar bleibt (Gameplay vor Atmosphäre). Ab Stufe 2 kommt eine Glut unten dazu (Shader + OmniLight).
+
+| Stufe | Säulenhöhe | Ballen | Farbe | Glut |
+|---|---|---|---|---|
+| 0 Glimmen | 22 m | 18 | hellgrau, transparent | – |
+| 1 Rauchsäule | ~100 m | 40 | grau → weiss | – |
+| 2 Brand | ~170 m | 60 | dunkler Fuss | mittel |
+| 3 Grossbrand | ~270 m | 80 | braungrau, dicht | stark |
+Für die Nähe (< 150 m, Löschflugzeug, Lagerfeuer) kommen später zusätzlich GPU-Partikel (Funken, Glutnester). Brände sind **reine Fernobjekte**. Löschen tun NPC-Trupps (unsichtbar) bzw. Löschflugzeug als Fly-by nach der Meldung.
 
 ## Entdeckung (Formel)
 

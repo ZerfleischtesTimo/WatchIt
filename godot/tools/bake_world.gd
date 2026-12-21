@@ -3,6 +3,7 @@ extends SceneTree
 ## Aufruf (headless):  godot --headless --path godot --script res://tools/bake_world.gd -- [--scene]
 ##   ohne --scene: nur Ressourcen neu backen (Szene bleibt unangetastet, Editor-Aenderungen bleiben erhalten)
 ##   mit  --scene: scenes/world/KettleRidge.tscn NEU aufbauen (ueberschreibt Editor-Aenderungen!)
+##   mit  --env:   Environment + Materialien neu schreiben (sonst bleiben Editor-Anpassungen erhalten)
 ## Bewusst GDScript (Dev-Werkzeug, laeuft auch mit der Standard-Edition).
 
 const MAP := "res://assets/map/"
@@ -17,8 +18,10 @@ func _init() -> void:
 	_bake_road()
 	_bake_cables()
 	_bake_multimeshes()
-	_save_env()
-	_save_materials(noise)
+	if "--scene" in args or "--env" in args or not FileAccess.file_exists("res://assets/env/evening.tres"):
+		_save_env()            # sonst NICHT ueberschreiben: Licht/Dunst werden im Editor gepflegt
+	if "--scene" in args or "--env" in args or not FileAccess.file_exists("res://assets/env/mat_terrain.tres"):
+		_save_materials(noise)
 	if "--scene" in args:
 		_build_world_scene()
 	print("BAKE OK")

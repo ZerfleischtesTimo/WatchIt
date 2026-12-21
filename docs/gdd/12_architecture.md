@@ -27,6 +27,28 @@ godot/
   tests/       (GdUnit4)
 ```
 
+## Szenen & Assets (Stand v0.2, im Editor öffnenbar)
+
+```
+godot/
+  project.godot                      Godot 4.8, Forward+, Main Scene = scenes/ui/MainMenu.tscn
+  scenes/ui/MainMenu.tscn            Welt + ausgebauter Turm + Menü-UI
+  scenes/world/KettleRidge.tscn      die fixe Welt (Quelle der Wahrheit)
+  scenes/tower/Tower_Ruin.tscn       Turm heruntergekommen (Start)
+  scenes/tower/Tower_Restored.tscn   Turm ausgebaut (Zielbild)
+  scenes/fx/Smoke_Stage0..3_*.tscn   Rauch je Brandstufe;  SmokeTest.tscn = Prüfszene
+  assets/models/*.glb                aus tools/blender/export_godot_assets.py
+  assets/map/                        Quelldaten + gebackene Ressourcen (Terrain, Weg, Wald, Kollision)
+  assets/shaders/                    terrain, terrain_far, road, smoke_plume
+  assets/env/                        evening.tres (Licht/Dunst/Himmel), Materialien, theme_main.tres
+  tools/bake_world.gd                Bake-Werkzeug (Dev, GDScript)
+  tools/dev_capture.gd               Autoload: Screenshot-Aufnahme per Kommandozeile (Dev)
+```
+Dev-Werkzeuge sind bewusst GDScript (laufen auch mit der Standard-Edition und headless). Spielcode bleibt C#.
+
+**Screenshots aus der Engine (auch ohne GPU):**
+`xvfb-run -a godot --path godot res://scenes/world/KettleRidge.tscn -- --capture=res://scenes/world/KettleRidge.tscn --cams=Cam_Hero,Cam_Game_Road --out=/tmp/{cam}.png --frames=3 --size=1280x720`
+
 ## Autoloads
 
 | Autoload | Aufgabe |

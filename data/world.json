@@ -1,5 +1,5 @@
 {
-  "_doc": "Feste Handmap 'Kettle Ridge' (6 x 6 km). Turm auf der Kuppe 'Lookout Knob' (+32 m ueber dem Waldboden). Dichter Tannen-/Kiefernwald, Lichtungen nur an POIs. Feste Forstwege fuer den Pickup. Seed variiert nur Inhalte (Nodes, Brandherde, Kassetten, Wetter).",
+  "_doc": "Feste Handmap 'Kettle Ridge'. ALLES Raeumliche ist fix und liegt als Godot-Szene vor (godot/scenes/world/KettleRidge.tscn): Terrain, Weg, Wald, Felsen, Masten, Turm, POIs, Rohstoff-Nodes, Kassetten-Verstecke. Zufall (Seed) nur fuer Braende, Wetter und Ereignisse. Quelldaten der Karte: godot/assets/map/ (heights_*.bin, splat_core.png, map.json).",
   "tower_position": [
     0,
     0,
@@ -509,5 +509,23 @@
         }
       ]
     }
+  },
+  "seed_scope": {
+    "fixed": [
+      "terrain",
+      "roads",
+      "forest",
+      "rocks",
+      "pois",
+      "resource_nodes",
+      "tape_locations",
+      "fire_spot_candidates"
+    ],
+    "seeded": [
+      "fire_spawns",
+      "weather",
+      "events",
+      "false_smoke"
+    ]
   }
 }

@@ -192,7 +192,7 @@
     }
   ],
   "tapes": {
-    "_doc": "12 Kassetten von Abe Lindqvist. Fundorte aus Kandidatenlisten (Seed). Abspielen am Kassettenrekorder (Dauer 45-90 s, voll vertont EN, Untertitel DE). Inhalte in docs/gdd/01_vision.md (Story-Bogen).",
+    "_doc": "12 Kassetten von Abe Lindqvist. FESTE Fundorte (jeweils erster Eintrag in 'where' ist der Ort; Marker in KettleRidge.tscn/POIs). Abspielen am Kassettenrekorder.",
     "count": 12,
     "list": [
       {

@@ -13,10 +13,18 @@ Werte: `data/world.json`.
 | Wiederspielwert | ~ über Seed-Inhalte, Wetter, Brände, Neue Saison | ✔ |
 | Aufwand / Performance | ✔ Einmal bauen, gezielt optimieren (Impostors, Culling) | ✗ Generator + Validierung + Bugs |
 
-**Entscheid:** Fixe Karte „Kettle Ridge“. Ein Generator wird nicht gebraucht, denn der Spieler verbringt die ganze Saison am selben Ort, und das Panorama ist das Herz des Spiels. Für Abwechslung sorgen **Seed-variierte Inhalte** (unten) und das Wetter. Eine zweite handgebaute Karte (z. B. Küstenwald) ist als späterer DLC/Update-Kandidat notiert.
+**Entscheid (vom User bestätigt):** Fixe Karte „Kettle Ridge“, und zwar **komplett fix**. Terrain, Wege, Wald, Felsen, POIs, Rohstoff-Stellen und Kassetten-Verstecke liegen fest in der Szene und sind im Editor sichtbar und bearbeitbar. **Zufall gibt es nur noch für Brände, Wetter, Ereignisse und Fehl-Rauch** (`world.json → seed_scope`). Wiederspielwert kommt über Wetter, Brände, Ausbau und Neue Saison.
 
-- **Fest (handgebaut):** Terrain 6×6 km (Heightmap), Turmkuppe, Flüsse, See, Steinbruch, POIs, **Forstwege**, Landmarken für Peilungen (Kahler Gipfel N, Sendemast O, Staudamm SO usw.).
-- **Seed-variiert (deterministisch):** Positionen der Ressourcen-Nodes (aus Kandidatenpunkten), Brandherd-Kandidaten, Kassetten-Fundorte (aus `tapes.list[].where`), Wetterfolge, Tier-Spawns, Fehl-Rauch-Orte, Ereignisse.
+### Szenen statt Laufzeit-Generierung
+| Datei | Inhalt | Bearbeiten |
+|---|---|---|
+| `godot/scenes/world/KettleRidge.tscn` | Die Welt: Environment, Sonne, Terrain (+ Kollision), Fernkulisse, Forstweg, Wald/Büsche/Felsen (MultiMesh), Turm, Pickup, Kisten, Strommasten + Leitungen, Rauch-Demos, Kameras, POI-Marker | **Im Godot-Editor** (Quelle der Wahrheit) |
+| `godot/scenes/tower/Tower_Ruin.tscn` / `Tower_Restored.tscn` | Turm-Zustände inkl. Funktionspunkten (Funk, Peiler, Treppenfuss) | Editor; Modelle aus `assets/models/*.glb` |
+| `godot/scenes/fx/Smoke_Stage0..3_*.tscn` | Rauch je Brandstufe | Editor (Shader-Parameter) |
+| `godot/assets/map/heights_core.bin`, `splat_core.png`, `map.json` | Quelldaten Gelände/Weg/Platzierung | `tools/world/gen_map_source.py` (einmalig), danach Splat auch in jedem Malprogramm |
+| `godot/assets/env/evening.tres`, `mat_*.tres` | Licht/Dunst/Himmel, Gelände- und Wegmaterial | Editor |
+
+**Bake-Werkzeug** `godot/tools/bake_world.gd` wandelt Quelldaten in Godot-Ressourcen (Terrain-Mesh, HeightMap-Kollision, Weg-Mesh, Leitungen, Wald-MultiMeshes). Ohne `--scene` fasst es die Szene **nicht** an, die Arbeit im Editor bleibt also erhalten. `--scene` baut die Szene einmalig neu auf, `--env` schreibt Licht/Materialien neu.
 
 ## Turmkuppe „Lookout Knob“ & Wald
 
@@ -27,7 +35,7 @@ Werte: `data/world.json`.
 
 ## Forstwege & Abes Pickup
 
-**Wegenetz** (`world.terrain.roads`, Breite 4 m, Spline): Serpentine (5 Kehren, 520 m) von der Lichtung zum Kuppenfuss. Von dort führen Äste zu Wiese/Landeplatz-Abwurf, Bach, Holzfällerlager, Lasterwrack → Steinbruch, Zeltplatz. Zum Alten Hain führt nur ein **Fusspfad**, das Mysterium bleibt zu Fuss.
+**Wegenetz** (`world.terrain.roads`, Breite 4.6 m inkl. Bankett, Catmull-Rom-Spline, **max. 11 % Steigung**, in den Hang eingeschnitten): Fahrspuren dunkel, grasiger Mittelstreifen, weicher Rand ins Gelände. Umgesetzt ist bisher die Serpentine (544 m, 6 Kehren) bis in den Talgrund. Weitere Äste: Von der Kuppe führen Äste zu Wiese/Landeplatz-Abwurf, Bach, Holzfällerlager, Lasterwrack → Steinbruch, Zeltplatz. Zum Alten Hain führt nur ein **Fusspfad**, das Mysterium bleibt zu Fuss.
 
 **Abes Pickup** steht unter einer Plane am Kuppenfuss (POI `pickup_wreck`). Er ist eine Reparatur-Quest ab Rang 1 (`equipment.vehicle`):
 1. Reifen flicken (8 Kleinteile, 2 Stoff)
@@ -68,11 +76,11 @@ Spielbare Grenze: r = 1500 m (weiche Grenze: Dickicht, Felsen, Funkspruch „Zu 
 | W | Felsen | 0.8 | Lasterwrack (700 m, Schrott), Steinbruch (1100 m, Steine) |
 | NW | Kiefern | 1.0 | – |
 
-## Seeds
+## Seeds (nur Brände/Wetter/Ereignisse)
 
 - `world_seed` (uint64) wird beim Erstellen einer Saison im Lobby-Raum gewürfelt oder eingegeben. Er steht im Savegame.
-- Abgeleitete Streams (Xoshiro256**, eigener Stream pro System): `seed ^ hash("nodes")`, `^ hash("fires")`, `^ hash("weather")`, `^ hash("tapes")`, `^ hash("fauna")`. Dadurch verschiebt ein neuer Inhalt in einem System nicht die anderen Systeme.
-- **Determinismus:** Nodes, Kassetten, Wetter werden beim Saisonstart komplett vorab gewürfelt und gespeichert. Brände werden live auf dem Host gewürfelt (Stream „fires“), auch deterministisch reproduzierbar mit `fire_log` im Save (für Bug-Reports).
+- Abgeleitete Streams (Xoshiro256**, eigener Stream pro System): `seed ^ hash("fires")`, `^ hash("weather")`, `^ hash("events")`, `^ hash("fauna")`. Dadurch verschiebt ein neuer Inhalt in einem System nicht die anderen Systeme.
+- **Determinismus:** Das Wetter wird beim Saisonstart vorab gewürfelt und gespeichert. Brände werden live auf dem Host gewürfelt (Stream „fires“), auch deterministisch reproduzierbar mit `fire_log` im Save (für Bug-Reports).
 
 ## Validierung (Map-Lint, Editor-Tool `tools/data/lint_map.py`, M1)
 
