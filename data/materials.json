@@ -116,6 +116,17 @@
       "source": [
         "order"
       ]
+    },
+    {
+      "id": "fuel",
+      "name_key": "MAT_FUEL",
+      "label_de": "Benzin (Liter)",
+      "label_en": "Fuel (litres)",
+      "weight": 1,
+      "stack": 40,
+      "source": [
+        "order"
+      ]
     }
   ],
   "food": [

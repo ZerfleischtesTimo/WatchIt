@@ -95,6 +95,14 @@ for e in eq["tools"] + eq["upgrades"] + eq["tech"]:
     if "price" in e and (not isinstance(e["price"], int) or e["price"] <= 0): err(f"equipment.{e['id']}: price ungueltig")
     if "requires_part" in e and e["requires_part"] not in part_ids: err(f"equipment.{e['id']}: requires_part unbekannt")
 
+veh = eq.get("vehicle")
+if veh:
+    for st in veh["repair_steps"]:
+        check_cost(st["cost"], f"vehicle.{st['id']}")
+        if "requires_catalog" in st and st["requires_catalog"] not in cons_ids: err(f"vehicle.{st['id']}: Katalog unbekannt")
+for r in world.get("terrain", {}).get("roads", {}).get("segments", []):
+    for k in ("from", "to"):
+        if r[k] not in poi_ids: err(f"world.roads.{r['id']}: {k} '{r[k]}' ist kein POI")
 for n in world["resource_nodes"]:
     if n["material"] not in mat_ids: err(f"world.node.{n['id']}: Material unbekannt")
     if n.get("tool") and n["tool"] not in tool_ids: err(f"world.node.{n['id']}: Werkzeug '{n['tool']}' unbekannt")

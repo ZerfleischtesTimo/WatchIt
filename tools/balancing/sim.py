@@ -60,7 +60,20 @@ STAGE_BUNDLES = {
 }
 STAGE_RANK_REQ = {3: 1}
 # Kaufpriorität (Werkzeuge), Bedingung = Rang
+PICKUP = None  # wird unten aus equipment.vehicle berechnet
 SHOP = [("axe", 0), ("binoculars_8x", 1), ("backpack_large", 1), ("handheld_radio", 1), ("saw_bow", 1), ("pack_frame", 2), ("alarm_clock", 1)]
+
+_v = EQ["vehicle"]
+_pse = _pcr = 0.0
+for _st in _v["repair_steps"]:
+    a_, b_ = cost_of(_st["cost"]); _pse += a_; _pcr += b_
+    if "requires_catalog" in _st: _pcr += CAT[_st["requires_catalog"]]["price"]
+_pcr += CAT["fuel_can"]["price"] / 20 * 0  # Fuellung ist in cost.fuel enthalten (s.u.)
+CR_W["fuel"] = CAT["fuel_can"]["price"] / 20
+_pcr += _v["repair_steps"][-1]["cost"]["fuel"] * CR_W["fuel"]
+PICKUP = dict(se=_pse, cr=_pcr, min_rank=_v["min_rank"])
+FUEL_CR_PER_DAY = 4.0 * T["vehicle"]["fuel_per_km"] * CR_W["fuel"]   # ~4 km Fahrt pro Tag
+PICKUP_GATHER_MULT = 1 + (T["vehicle"]["gather_trip_mult_mid_ring"] - 1) * 0.45  # ~45 % der Sammelzeit im Ring Mittel
 
 def phase_of(h):
     h = h % 24
@@ -108,7 +121,7 @@ def run(strat, rng, days):
     weather = "clear"; fires = []; stats = dict(wildfires=0, reported=0, patrol=0, faints=0, false=0, burned_extra=0)
     stage_day = {}; rank_day = {}; real_s = 0.0; end_day = None; end_real_h = None
     firefinder = False; quests_trust = {1: 5, 2: 6 + 8, 3: 8 + 6, 4: 15}  # Auftraege, gekoppelt an Turmstufe (siehe progression.quests)
-    zone_pen_days = 0; ratio_cache = 0
+    zone_pen_days = 0; pk_se, pk_cr = PICKUP["se"], PICKUP["cr"]
     for day in range(1, days + 1):
         weather = rng.choices(list(W["weather"]["transition"][weather]), list(W["weather"]["transition"][weather].values()))[0] if day > 1 else "clear"
         risk = risk_for(day, weather); wild_today = 0
@@ -125,6 +138,7 @@ def run(strat, rng, days):
         if "pack_frame" in owned: cap = 100
         cap_mult = (cap / 40) ** 0.55
         pulley = tower_stage >= 4
+        if "pickup" in owned: gear_mult *= PICKUP_GATHER_MULT; credits -= FUEL_CR_PER_DAY
         rate_pp = BASE_GATHER_SE_PER_MIN * gear_mult * cap_mult * (1.1 if pulley else 1.0) * (1 - 0.06 * (n - 1))
         if zone_pen_days > 0: rate_pp *= 0.9; zone_pen_days -= 1
         optic = max(EQP[t]["optic_mult"] for t in owned if t in EQP and "optic_mult" in EQP[t])
@@ -218,6 +232,11 @@ def run(strat, rng, days):
             gmin += DT
         # --- Tagesende: Bauen, Einkaufen, Raenge ---
         if wild_today == 0: trust += T["economy"]["daily_duty_trust"]; credits += T["economy"]["daily_duty_credits"]
+        if "pickup" not in owned and rank >= PICKUP["min_rank"] and tower_stage >= 2:
+            # Pickup-Reparatur hat Vorrang vor dem naechsten Turmausbau (typischer Spielerpfad: Mobilitaet zuerst)
+            take = min(se_stock * (1 - DECO_SHARE), pk_se); pk_se -= take; se_stock -= take / (1 - DECO_SHARE)
+            pay = min(credits, pk_cr); pk_cr -= pay; credits -= pay
+            if pk_se <= 0.01 and pk_cr <= 0.01: owned.add("pickup"); stats["pickup_day"] = day
         usable = se_stock * (1 - DECO_SHARE)
         if tower_stage < 5:
             take = min(usable, se_need); se_need -= take; se_stock -= take / (1 - DECO_SHARE)
@@ -254,9 +273,10 @@ def main():
              f"Quelle: `tools/balancing/sim.py`, {a.runs} Runs pro Strategie, {a.days} Spieltage, Seed {a.seed}.", "",
              "## Kosten pro Turmstufe (Referenz-Bauweg)", "", "| Stufe | Sammel-Einheiten (SE) | Gutschriften (CR) |", "|---|---|---|"]
     for k, (se, cr) in STAGE_BUNDLES.items(): lines.append(f"| {k} | {se:.0f} | {cr:.0f} |")
+    lines += ["", f"Pickup-Reparatur (Referenz): {PICKUP['se']:.0f} SE + {PICKUP['cr']:.0f} CR, Sammel-Multiplikator x{PICKUP_GATHER_MULT:.2f}, Benzin {FUEL_CR_PER_DAY:.1f} CR/Tag.", ""]
     lines += ["", "## Ergebnisse (Median, Anteil der Runs, die das Ziel erreichen)", "",
-              "| Strategie | Stufe 1 | Stufe 2 | Stufe 3 | Stufe 4 | Stufe 5 | Rang 1 | Rang 2 | Rang 3 | Ende 1 Tag | Ende 1 Echtzeit h | Waldbraende/Saison | gemeldet | Patrouille | Ohnmachten |",
-              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+              "| Strategie | Stufe 1 | Stufe 2 | Stufe 3 | Stufe 4 | Stufe 5 | Rang 1 | Rang 2 | Rang 3 | Ende 1 Tag | Ende 1 Echtzeit h | Pickup Tag | Waldbraende/Saison | gemeldet | Patrouille | Ohnmachten |",
+              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     out = {}
     for name in STRATS:
         rng = random.Random(a.seed)
@@ -268,6 +288,8 @@ def main():
             m, p = summarize(res, "rank_day", k); cells.append(f"{m} ({p:.0%})")
         m, p = summarize(res, "end_day"); cells.append(f"{m} ({p:.0%})")
         m2, _ = summarize(res, "end_real_h"); cells.append(m2)
+        pk = [r.get("pickup_day") for r in res if r.get("pickup_day")]
+        cells.append(f"{st.median(pk):.0f}" if pk else "-")
         for k in ("wildfires", "reported", "patrol", "faints"):
             cells.append(f"{st.mean(r[k] for r in res):.1f}")
         lines.append(f"| {name} | " + " | ".join(cells) + " |")

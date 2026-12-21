@@ -95,8 +95,9 @@
       "alpha": 0.35
     },
     "Smoke": {
-      "hex": "#D8D4CC",
-      "roughness": 1.0
+      "hex": "#CFCAC2",
+      "roughness": 1.0,
+      "alpha": 0.55
     },
     "Ember": {
       "hex": "#F08A2C",

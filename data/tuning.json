@@ -116,7 +116,8 @@
       "storm": 0.7
     },
     "sleep_wake_chance": 0.35,
-    "camera_attention_equiv": 0.6
+    "camera_attention_equiv": 0.6,
+    "_doc_hill": "Turm steht auf Kuppe (+32 m): bereits in tower_view_factor eingerechnet (Sichtlinie ueber die Baumkronen ab Turmstufe 1)."
   },
   "report": {
     "_doc": "Belohnung = reward_base_credits * stage_factor[stage] * accuracy. Vertrauen = trust_base * stage_factor[stage] * accuracy (gerundet, min 1).",
@@ -237,5 +238,18 @@
   "debug": {
     "console_key": "F1",
     "hot_reload_key": "F5"
+  },
+  "vehicle": {
+    "_doc": "Pickup (VehicleBody3D, Arcade). Verbrauch in Litern pro km.",
+    "max_speed_road_mps": 13.0,
+    "max_speed_offroad_mps": 4.5,
+    "fuel_per_km": 0.8,
+    "tank_l": 30,
+    "stuck_chance_offroad_per_100m": 0.08,
+    "bed_capacity": 200,
+    "unload_time_s": 5,
+    "damage_free": true,
+    "respawn_at_hill_foot_if_flipped_s": 10,
+    "gather_trip_mult_mid_ring": 1.6
   }
 }

@@ -1,5 +1,5 @@
 {
-  "_doc": "Feste Handmap 'Kettle Ridge' (6 x 6 km Terrain, spielbarer Laufbereich r <= 1500 m um Turm). Sektoren = 8 Himmelsrichtungen x 3 Ringe. Seed variiert Node-Positionen, Brandherde, Kassettenverstecke (aus Kandidatenlisten), Wetterfolge.",
+  "_doc": "Feste Handmap 'Kettle Ridge' (6 x 6 km). Turm auf der Kuppe 'Lookout Knob' (+32 m ueber dem Waldboden). Dichter Tannen-/Kiefernwald, Lichtungen nur an POIs. Feste Forstwege fuer den Pickup. Seed variiert nur Inhalte (Nodes, Brandherde, Kassetten, Wetter).",
   "tower_position": [
     0,
     0,
@@ -180,6 +180,20 @@
       "sector": "N",
       "distance_m": 1050,
       "label_de": "Der Alte Hain (Geheimende)"
+    },
+    {
+      "id": "hill_foot",
+      "ring": "near",
+      "sector": "S",
+      "distance_m": 240,
+      "label_de": "Fuss der Kuppe (Wegkreuzung, Abes Pickup)"
+    },
+    {
+      "id": "pickup_wreck",
+      "ring": "near",
+      "sector": "S",
+      "distance_m": 250,
+      "label_de": "Abes Pickup (kaputt, unter Plane)"
     }
   ],
   "resource_nodes": [
@@ -404,5 +418,96 @@
         "base": 3
       }
     ]
+  },
+  "terrain": {
+    "tower_hill": {
+      "id": "lookout_knob",
+      "summit_elevation_m": 444,
+      "forest_floor_elevation_m": 412,
+      "summit_clearing_radius_m": 14,
+      "slope_deg_max": 28,
+      "rock_outcrops": 12,
+      "label_de": "Lookout Knob (Turmkuppe)"
+    },
+    "forest": {
+      "density_trees_per_ha": {
+        "near": 420,
+        "mid": 380,
+        "far_impostor": 350
+      },
+      "species_mix": {
+        "fir": 0.6,
+        "pine": 0.3,
+        "spruce_dead": 0.05,
+        "birch": 0.05
+      },
+      "min_tree_spacing_m": 2.6,
+      "clearing_at_pois": true,
+      "undergrowth": [
+        "fern",
+        "bush",
+        "rock_small",
+        "log"
+      ],
+      "walk_speed_mult_offroad": 0.9
+    },
+    "roads": {
+      "_doc": "Feste Forstwege (Spline-Netz). Nur hier faehrt der Pickup normal; offroad Tempo x0.35 und Steckenbleib-Gefahr.",
+      "width_m": 4.0,
+      "segments": [
+        {
+          "id": "r_switchback",
+          "from": "tower",
+          "to": "hill_foot",
+          "length_m": 520,
+          "label_de": "Serpentine zur Kuppe (5 Kehren)"
+        },
+        {
+          "id": "r_south",
+          "from": "hill_foot",
+          "to": "far_meadow",
+          "length_m": 450,
+          "label_de": "Wiesenweg"
+        },
+        {
+          "id": "r_east",
+          "from": "hill_foot",
+          "to": "creek",
+          "length_m": 420
+        },
+        {
+          "id": "r_logging",
+          "from": "hill_foot",
+          "to": "logging_camp",
+          "length_m": 820
+        },
+        {
+          "id": "r_west",
+          "from": "hill_foot",
+          "to": "truck_wreck",
+          "length_m": 760
+        },
+        {
+          "id": "r_quarry",
+          "from": "truck_wreck",
+          "to": "quarry",
+          "length_m": 450
+        },
+        {
+          "id": "r_camp",
+          "from": "far_meadow",
+          "to": "campground",
+          "length_m": 980
+        },
+        {
+          "id": "r_north_trail",
+          "from": "hill_foot",
+          "to": "old_grove",
+          "length_m": 1100,
+          "vehicle": false,
+          "label_de": "Fusspfad (nicht befahrbar)"
+        }
+      ]
+    }
   }
 }

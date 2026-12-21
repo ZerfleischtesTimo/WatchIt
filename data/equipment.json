@@ -371,7 +371,75 @@
       "unlocks": [
         "hammock"
       ]
+    },
+    {
+      "id": "fuel_can",
+      "label_de": "Benzinkanister (20 l)",
+      "label_en": "Fuel can (20 l)",
+      "price": 20,
+      "gives": {
+        "fuel": 20
+      }
+    },
+    {
+      "id": "engine_parts",
+      "label_de": "Motor-Ersatzteile",
+      "label_en": "Engine parts",
+      "price": 90,
+      "min_rank": 1
+    },
+    {
+      "id": "pickup_paint_job",
+      "label_de": "Lackier-Set Pickup",
+      "label_en": "Pickup paint kit",
+      "price": 35,
+      "min_rank": 1
     }
   ],
-  "hotbar_slots": 6
+  "hotbar_slots": 6,
+  "vehicle": {
+    "_doc": "Abes Pickup. Reparatur in 4 Schritten am Fundort (Interaktion), danach fahrbar. Kosten in Material/CR, Werte fuer Fahren in tuning.vehicle.",
+    "id": "pickup",
+    "label_de": "Abes Pickup",
+    "label_en": "Abe's pickup",
+    "min_rank": 1,
+    "repair_steps": [
+      {
+        "id": "tires",
+        "label_de": "4 Reifen flicken",
+        "cost": {
+          "small_parts": 8,
+          "cloth": 2
+        }
+      },
+      {
+        "id": "battery",
+        "label_de": "Batterie",
+        "cost": {
+          "electronics": 2,
+          "scrap": 4
+        }
+      },
+      {
+        "id": "engine",
+        "label_de": "Motor-Teile",
+        "cost": {
+          "scrap": 10,
+          "small_parts": 10,
+          "metal_sheet": 2
+        },
+        "requires_catalog": "engine_parts"
+      },
+      {
+        "id": "fuel",
+        "label_de": "Tank fuellen",
+        "cost": {
+          "fuel": 10
+        }
+      }
+    ],
+    "seats": 4,
+    "bed_capacity": 200,
+    "tow_crates": 4
+  }
 }
