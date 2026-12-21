@@ -127,6 +127,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.5, 32, 7.5)
 
 **c2) Weiher.** Modelle mit Pivot auf dem Wasserspiegel (`tools/blender/assets_pond.py`, Export `export_pond.py`; Validator-Pivot-Art «water», Teile reichen bis 0.4 m unter den Pivot). Standorte stehen in `tuning.json` → `pond.props` als `[x, z, Drehung, Skala]`, die Höhe ist der Pegel. Die heutigen Standorte sind aus `godot/assets/map/heights_core.bin` gerechnet (513 × 513 Float32 über 640 m, Zeile = z): Schilf bei 3–30 cm Wassertiefe, Seerosen ab 50 cm, Steine an der Wasserlinie.
 
+**c3) Unterwuchs.** Jungtannen (`SM_Env_FirYoungA/B`), Wiesenblumen (`SM_Env_FlowersA/B`), Reisig (`SM_Env_BranchPile`), bemooster Findling (`SM_Env_MossRock`) und Beerenstrauch als Dekor (`SM_Env_BerryBush`) stehen in `tools/blender/assets_under.py`, Export `export_under.py` (prüft zusätzlich höchstens 3 Materialien je Modell). Gedacht für `scatter.layers`. Der Findling reicht 0.15 m unter den Pivot (Validator-Pivot-Art «sunk»).
+
 **d) Platzhalter ersetzen.** Feldbett, Feldfunkgerät, Sammelstellen und Kabinenlampe sind Quader bzw. ein Zylinder, die der Code aus Tuning-Werten baut (`Bed.cs`, `Radio.cs`, `ResourceNode.cs`, `DayLight.BuildLamp`). Ein Modell dafür ersetzt das `MeshInstance3D` im Code; die Kollisionsform bleibt eine einfache Box.
 
 ## 6. Validator und Detail-Regeln

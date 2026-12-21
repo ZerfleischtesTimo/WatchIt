@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Godot;
 using SmokeSpotters.Build;
 using SmokeSpotters.Core;
 using SmokeSpotters.Items;
@@ -30,7 +31,7 @@ public partial class SelfTest
         Check(t.FArr("cook.size_m")[1] < t.F("interact.range_m"), "Der Quader der Kochstelle ist niedriger als die Reichweite");
         var nameKey = $"FURNITURE_{station}".ToUpperInvariant();
         Check(Tr(nameKey) != nameKey, $"Text {nameKey} vorhanden");
-        foreach (var key in new[] { "COOK_PROMPT", "HUD_COOK_DONE", "HUD_EAT_RAW" })
+        foreach (var key in new[] { "COOK_PROMPT", "HUD_COOK_DONE", "HUD_EAT_RAW", "HUD_COOK_STARTED", "HUD_COOK_BUSY", "HUD_COOK_WAITING", "COOK_PROGRESS", "COOK_TAKE" })
             Check(Tr(key) != key, $"Text {key} vorhanden");
 
         // Nahrung: jedes cook_to-Ziel gibt es, es ist essbar, naehrt mehr als das Rohe und hat einen Namen
@@ -91,5 +92,20 @@ public partial class SelfTest
                   CraftService.Check(db, fish, full, cap, none, slots, true, false) == CraftService.Block.None, "Fisch braten geht auch mit vollem Rucksack");
         }
         Check(CraftService.Describe(new[] { ("sawhorse", true) }) == "sawhorse", "Die Kochstelle steht nicht in der Testausgabe der Stationen");
+
+        // Kochzeit als reine Funktion (CraftService.Cooking.cs): belegt sperrt, die Zeit laeuft auf 0, Uebriges wartet
+        Check(CraftService.CanStartCooking(CraftService.CookPhase.Idle) && !CraftService.CanStartCooking(CraftService.CookPhase.Cooking) &&
+              !CraftService.CanStartCooking(CraftService.CookPhase.Ready), "Die Kochstelle nimmt nur frei eine Anfrage an");
+        var time = t.F("cook.time_s");
+        Check(Mathf.IsEqualApprox(CraftService.CookTick(time, time / 4f), time * 0.75f) && CraftService.CookTick(time, time / 4f) > 0f, "Die Kochzeit laeuft herunter und ist vor dem Ende nicht fertig");
+        Check(CraftService.CookTick(0.1f, 0.5f) == 0f && CraftService.CookTick(time, time) == 0f, "Nach der Kochzeit ist das Gericht fertig, die Restzeit faellt nicht unter 0");
+        Check(Mathf.IsEqualApprox(CraftService.CookTick(2f, -1f), 2f), "Negative Zeit kocht nicht");
+        Check(Mathf.IsZeroApprox(CraftService.CookProgress(time, time)) && Mathf.IsEqualApprox(CraftService.CookProgress(time / 2f, time), 0.5f) &&
+              Mathf.IsEqualApprox(CraftService.CookProgress(0f, time), 1f) && Mathf.IsEqualApprox(CraftService.CookProgress(1f, 0f), 1f), "Der Fortschritt laeuft von 0 bis 1");
+        Check(CraftService.CookSecondsLeft(2.2f) == 3 && CraftService.CookSecondsLeft(0.01f) == 1 && CraftService.CookSecondsLeft(0f) == 0, "Die Restzeit wird aufgerundet angezeigt");
+        Check(CraftService.AfterDelivery(0) == CraftService.CookPhase.Idle && CraftService.AfterDelivery(1) == CraftService.CookPhase.Ready,
+            "Was nicht in den Rucksack ging, wartet an der Kochstelle");
+        Check(recipes.All(r => Mathf.IsEqualApprox(r.TimeS, time)), "Jedes Kochrezept dauert cook.time_s");
+        Check(time < t.F("cook.flare_s"), "Das Feuer lodert laenger, als gekocht wird");
     }
 }

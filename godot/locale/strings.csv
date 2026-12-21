@@ -416,6 +416,11 @@ HUD_EAT_FULL,Not hungry,Kein Hunger
 FURNITURE_CAMPFIRE,Campfire,Lagerfeuer
 COOK_PROMPT,Cook,Kochen
 HUD_COOK_DONE,Cooked,Gekocht
+HUD_COOK_STARTED,Cooking …,Kocht …
+HUD_COOK_BUSY,Something is already cooking here,Hier kocht schon etwas
+HUD_COOK_WAITING,Done. No room in your backpack. It waits at the fire,Fertig. Kein Platz im Rucksack. Es wartet am Feuer
+COOK_PROGRESS,{0} is cooking … {1} s left,{0} kocht … noch {1} s
+COOK_TAKE,Take {0},{0} nehmen
 CRAFT_COOK_FISH_RAW,Fry fish,Fisch braten
 CRAFT_COOK_MUSHROOM_PAN,Fry mushrooms,Pilze braten
 HUD_ATE,Ate {0}: +{1},{0} gegessen: +{1}
@@ -423,5 +428,6 @@ HUD_MOUSE_LEFT,Left click,Linksklick
 HUD_HUNGER_HUNGRY,You are getting hungry,Du bekommst Hunger
 HUD_HUNGER_WEAK,Weak from hunger. Eat something,Schwach vor Hunger. Iss etwas
 HUD_HUNGER_STARVING,Stomach empty. You can barely walk,Magen leer. Du kommst kaum noch voran
+HUD_FAINTED,You fainted from hunger. You wake up at the cot,Vor Hunger ohnmächtig geworden. Du wachst am Feldbett auf
 HUD_AIM_HINT,[{0}] Look through,[{0}] Durchschauen
 HUD_MOUSE_RIGHT,Right click,Rechtsklick

@@ -22,6 +22,7 @@ namespace SmokeSpotters.Build;
 /// <b>Kochstelle:</b> Das Lagerfeuer (<c>tuning.cook</c>, Lage <c>camp.fire_position_xz</c>) ist eine weitere Station, die immer steht
 /// (keine Kosten, kein Hinweis, nicht im Spielstand). Ihre Rezepte stehen nicht in <c>materials.crafting</c>, sondern folgen aus der
 /// Nahrung (<see cref="CookRecipes"/>: <c>cook_to</c> und <c>recipe</c>). Log <c>[Kochen]</c> statt <c>[Werkplatz]</c>.
+    /// Gekocht wird nicht sofort, sondern ueber die Kochzeit (<c>CraftService.Cooking.cs</c>).
 /// </summary>
 public partial class CraftService : Node3D
 {
@@ -363,6 +364,7 @@ public partial class CraftService : Node3D
 
     public override void _Process(double delta)
     {
+        TickCooking((float)delta);
         if (_menu is not { } bench) return;
         // Weggehen oder Einschlafen schliesst die Liste.
         if (bench.Station is not { } body || !bench.Built || LocalPlayer is not { } me || SleepService.Current?.LocalSleeping == true ||
@@ -444,6 +446,12 @@ public partial class CraftService : Node3D
     {
         if (FindRecipe(recipeId) is not { } recipe) return;
         if (BenchById(recipe.Station) is not { Built: true, Station: { } body } bench || !bench.Recipes.Contains(recipe) || !InReach(peer, body)) return;
+        if (bench.Always)
+        {
+            // Kochstelle: Das Ergebnis kommt erst nach der Kochzeit (CraftService.Cooking.cs).
+            StartCooking(peer, recipe, body);
+            return;
+        }
         var at = body.GlobalPosition;
         var pull = _storage.InPullRange(at);
         var owned = recipe.Tool is { } wanted && ToolService.Current?.Owns(peer, wanted) != false; // ohne Werkzeugdienst kein Werkzeug
@@ -468,19 +476,13 @@ public partial class CraftService : Node3D
             if (rest > 0) stored += _storage.Give(id, rest);
         }
         if (stored > 0) _inventory.Tell(peer, "HUD_CRAFT_TO_STORAGE");
-        else if (bench.HasMenu) _inventory.Tell(peer, bench.Always ? "HUD_COOK_DONE" : "HUD_CRAFT_DONE");
-        GD.Print((bench.Always ? $"[Kochen] Peer {peer} kocht {recipe.Id}" : $"[Werkplatz] Peer {peer} {recipe.Id}") +
-                 $": {Stockpile.Describe(recipe.Inputs)} -> {Stockpile.Describe(recipe.Outputs)}" +
+        else if (bench.HasMenu) _inventory.Tell(peer, "HUD_CRAFT_DONE");
+        GD.Print($"[Werkplatz] Peer {peer} {recipe.Id}: {Stockpile.Describe(recipe.Inputs)} -> {Stockpile.Describe(recipe.Outputs)}" +
                  (stored > 0 ? $" ({stored} ins Lager)" : ""));
-        if (bench.Always)
-        {
-            Cooked();
-            if (!NetSession.Instance.IsSolo) Rpc(MethodName.Cooked);
-        }
         Crafted?.Invoke(recipe.Id);
     }
 
-    /// <summary>Jemand hat gekocht: das Lagerfeuer lodert bei allen kurz auf (<c>cook.flare_s</c>), auch am Tag.</summary>
+    /// <summary>Jemand kocht: das Lagerfeuer lodert bei allen kurz auf (<c>cook.flare_s</c>), auch am Tag.</summary>
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     private void Cooked() => Camp.Current?.Flare(GameData.Tuning.F("cook.flare_s"));
 
@@ -521,6 +523,7 @@ public partial class CraftService : Node3D
     {
         if (!NetSession.Instance.IsHost || peer == Multiplayer.GetUniqueId()) return;
         foreach (var bench in _benches) RpcId(peer, MethodName.ApplyBuilt, bench.Index, bench.Built);
+        SendCooking(peer);
     }
 
     /// <summary>Testausgabe: aufgestellte Stationen (<c>sawhorse,workbench</c>), <c>-</c> wenn keine steht.</summary>

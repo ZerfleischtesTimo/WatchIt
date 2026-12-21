@@ -164,6 +164,7 @@
     "field_radio_model": "SM_Prop_FieldRadio"
   },
   "survival": {
+    "faint_enabled": false,
     "satiety_max": 100,
     "satiety_start": 80,
     "satiety_decay_per_game_hour_awake": 4.0,
@@ -176,6 +177,9 @@
     "weak_stamina_regen_mult": 0.4,
     "starving_stamina_regen_mult": 0.2,
     "zero_to_faint_s": 60,
+    "faint_fade_s": 0.6,
+    "faint_dark_s": 1.5,
+    "faint_wake_lift_m": 0.1,
     "revive_window_s": 60,
     "stamina_max": 100,
     "stamina_sprint_drain_per_s": 12,
@@ -636,7 +640,14 @@
       {
         "id": "oak", "collide": [0.3, 4.0], "models": ["SM_Env_OakA"], "count": 18, "ground": "any", "inner_m": 28, "outer_m": 140,
         "min_scale": 0.85, "max_scale": 1.2, "trunk_clear_m": 2.2, "inward_bias": 0.5, "visibility_m": 0, "chunk_m": 320, "cast_shadow": true
-      }
+      },
+      {"id": "fir_young", "models": ["SM_Env_FirYoungA", "SM_Env_FirYoungB"], "count": 2600, "ground": "forest", "inner_m": 16, "outer_m": 300, "min_scale": 0.8, "max_scale": 1.35, "trunk_clear_m": 1.0, "inward_bias": 0.6, "visibility_m": 180, "chunk_m": 96, "cast_shadow": true},
+      {"id": "fir_young_edge", "models": ["SM_Env_FirYoungA", "SM_Env_FirYoungB"], "count": 260, "ground": "edge", "inner_m": 14, "outer_m": 120, "min_scale": 0.8, "max_scale": 1.4, "trunk_clear_m": 1.0, "inward_bias": 0.5, "visibility_m": 180, "chunk_m": 96, "cast_shadow": true},
+      {"id": "wildflowers", "models": ["SM_Env_FlowersA", "SM_Env_FlowersB"], "count": 1400, "ground": "edge", "inner_m": 8, "outer_m": 300, "min_scale": 0.8, "max_scale": 1.3, "trunk_clear_m": 0.0, "inward_bias": 0.5, "visibility_m": 70, "chunk_m": 64, "cast_shadow": false},
+      {"id": "forest_flowers", "models": ["SM_Env_FlowersB"], "count": 900, "ground": "forest", "inner_m": 12, "outer_m": 260, "min_scale": 0.8, "max_scale": 1.2, "trunk_clear_m": 0.0, "inward_bias": 0.6, "visibility_m": 70, "chunk_m": 64, "cast_shadow": false},
+      {"id": "branch_pile", "models": ["SM_Env_BranchPile"], "count": 700, "ground": "forest", "inner_m": 14, "outer_m": 280, "min_scale": 0.8, "max_scale": 1.3, "trunk_clear_m": 0.5, "inward_bias": 0.6, "visibility_m": 90, "chunk_m": 64, "cast_shadow": false},
+      {"id": "moss_rock", "models": ["SM_Env_MossRock"], "count": 320, "ground": "forest", "inner_m": 16, "outer_m": 300, "min_scale": 0.6, "max_scale": 1.5, "trunk_clear_m": 1.0, "inward_bias": 0.5, "visibility_m": 200, "chunk_m": 96, "cast_shadow": true},
+      {"id": "berry_bush", "models": ["SM_Env_BerryBush"], "count": 900, "ground": "forest", "inner_m": 14, "outer_m": 260, "min_scale": 0.8, "max_scale": 1.4, "trunk_clear_m": 0.6, "inward_bias": 0.6, "visibility_m": 100, "chunk_m": 64, "cast_shadow": false}
     ],
     "far_inset_m": 40.0, "node_clear_m": 2.5,
     "clearings": [
@@ -670,6 +681,7 @@
     "models": {
       "SM_Env_FirA": 0.3, "SM_Env_FirB": 0.3, "SM_Env_FirC": 0.26, "SM_Env_PineA": 0.3, "SM_Env_OakA": 0.14, "SM_Env_BirchA": 0.3,
       "SM_Env_BushA": 0.05, "SM_Env_GrassTuft": 0.07, "SM_Env_FernA": 0.06, "SM_Env_FernB": 0.06,
+      "SM_Env_FirYoungA": 0.06, "SM_Env_FirYoungB": 0.1, "SM_Env_FlowersA": 0.05, "SM_Env_FlowersB": 0.05, "SM_Env_BerryBush": 0.03,
       "SM_Env_ReedsA": 0.16, "SM_Env_ReedsB": 0.1
     }
   },
@@ -938,7 +950,7 @@
     ]
   },
   "cook": {
-    "_doc": "Kochen am Lagerfeuer (CraftService.cs, Kochstelle): eine Station des Werkplatzes, die immer steht (keine Kosten, kein Hinweis, nicht im Spielstand). station = Kennung (Text FURNITURE_<station>, kein Moebel aus furniture.json). Lage = camp.fire_position_xz. size_m = Interaktions-Quader ueber dem Feuer (nur Ziel fuer den Blickstrahl, steht nicht im Weg). Rezepte stehen nicht in materials.crafting, sondern folgen aus materials.food: Nahrung mit recipe = diese Zutaten ergeben 1 Stueck (Kennung cook_<ergebnis>); Rohes mit cook_to, dessen Ziel kein recipe hat = 1 zu 1 (Kennung cook_<rohes>); Nahrung mit unlock bleibt weg, bis es Freischaltungen gibt. Kein Brennstoff, das Feuer muss nicht brennen. time_s = Kochzeit je Rezept; heute stellt die Liste sofort her (wie an der Werkbank), der Wert gilt erst, wenn Stationen mit Liste eine Dauer bekommen. flare_s = so lange lodert das Feuer nach dem Kochen bei allen auf (auch am Tag), die letzten flare_fade_s blendet es aus.",
+    "_doc": "Kochen am Lagerfeuer (CraftService.cs, Kochstelle): eine Station des Werkplatzes, die immer steht (keine Kosten, kein Hinweis, nicht im Spielstand). station = Kennung (Text FURNITURE_<station>, kein Moebel aus furniture.json). Lage = camp.fire_position_xz. size_m = Interaktions-Quader ueber dem Feuer (nur Ziel fuer den Blickstrahl, steht nicht im Weg). Rezepte stehen nicht in materials.crafting, sondern folgen aus materials.food: Nahrung mit recipe = diese Zutaten ergeben 1 Stueck (Kennung cook_<ergebnis>); Rohes mit cook_to, dessen Ziel kein recipe hat = 1 zu 1 (Kennung cook_<rohes>); Nahrung mit unlock bleibt weg, bis es Freischaltungen gibt. Kein Brennstoff, das Feuer muss nicht brennen. time_s = Kochzeit je Rezept in Echtsekunden (CraftService.Cooking.cs): Zutaten gehen beim Start weg, das Ergebnis kommt nach time_s in den Rucksack des Kochs; solange nimmt die Kochstelle keine zweite Anfrage an. Ist der Koch weg oder sein Rucksack voll, wartet das Ergebnis an der Kochstelle, bis es jemand nimmt. flare_s = so lange lodert das Feuer nach dem Kochen bei allen auf (auch am Tag), die letzten flare_fade_s blendet es aus.",
     "station": "campfire",
     "size_m": [1.2, 0.5, 1.2],
     "time_s": 3.0,

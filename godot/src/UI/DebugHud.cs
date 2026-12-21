@@ -120,6 +120,7 @@ public partial class DebugHud : CanvasLayer
         SetupCraft(root);
         SetupQuests(root);
         SetupSurvival(root);
+        SetupFaint(root);
         SetupBinoculars(root);
     }
 
@@ -192,6 +193,7 @@ public partial class DebugHud : CanvasLayer
         RefreshDuty(delta);
         RefreshQuests(delta);
         RefreshSurvival();
+        RefreshFaint(delta);
         RefreshBinoculars();
         _timer -= (float)delta;
         if (_timer > 0f || !_label.Visible) return;

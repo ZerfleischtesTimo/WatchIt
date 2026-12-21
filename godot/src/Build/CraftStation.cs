@@ -28,6 +28,8 @@ public partial class CraftStation : StaticBody3D, IInteractable
 
     public string PromptText => _marker
         ? string.Format(Tr("CRAFT_SETUP"), Tr($"FURNITURE_{_bench.Id}".ToUpperInvariant()), List(_bench.SetupCost))
+        : _bench.Always && _owner.CookPrompt() is { Length: > 0 } cooking
+            ? cooking
         : _bench.HasMenu
             ? Tr(_bench.Always ? "COOK_PROMPT" : "CRAFT_BENCH_PROMPT")
             : Recipe is { } r
@@ -39,6 +41,7 @@ public partial class CraftStation : StaticBody3D, IInteractable
     public void Interact()
     {
         if (_marker) _owner.RequestSetup(_bench.Index);
+        else if (_bench.Always && _owner.CookState != CraftService.CookPhase.Idle) _owner.InteractCooking();
         else if (_bench.HasMenu) _owner.OpenMenu(_bench.Index);
         else if (Recipe is { } r) _owner.RequestCraft(r.Id);
     }

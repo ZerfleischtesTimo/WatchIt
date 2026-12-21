@@ -14,7 +14,7 @@ namespace SmokeSpotters.Player;
 /// mit der Spielzeit (wach schneller als im Schlaf, im Schlaf nicht unter <c>sleep_satiety_floor</c>) und steigt durch
 /// Essen aus der Hand. Jeder Spieler bekommt nur den eigenen Stand, und nur, wenn er sich um einen ganzen Punkt
 /// oder um eine Stufe aendert. Folgen (mild, kein Tod): hungrig = Ausdauer kommt langsamer zurueck, schwach = dazu
-/// langsamer gehen, leer = staerkste Stufe. Die Ohnmacht (GDD Kap. 01) ist noch nicht umgesetzt.
+/// langsamer gehen, leer = staerkste Stufe und nach <c>zero_to_faint_s</c> die Ohnmacht (<c>SurvivalService.Faint.cs</c>).
 /// <b>Essen:</b> Nahrung in der Hotbar waehlen und «benutzen» druecken; der Host prueft Besitz und nimmt ein Stueck.
 /// Was laut Daten gekocht wird (<c>cook_to</c>), ist roh nicht essbar; gekocht wird am Lagerfeuer
 /// (<see cref="Build.CraftService.CookRecipes"/>), das Ergebnis ist normale Nahrung mit eigenem Naehrwert.
@@ -131,6 +131,7 @@ public partial class SurvivalService : Node
             var sleeping = World.SleepService.Current?.IsSleeping(peer) == true;
             Set(peer, Decayed(_byPeer[peer], hours, sleeping ? asleep : awake, sleeping ? floor : 0f));
         }
+        TickFaint(hours);
     }
 
     /// <summary>Host: Saettigung eines Spielers (null = unbekannter Spieler). Fuer Spielstand und Tests.</summary>
@@ -162,6 +163,7 @@ public partial class SurvivalService : Node
     {
         _byPeer.Remove(peer);
         _sent.Remove(peer);
+        _zeroFor.Remove(peer);
     }
 
     /// <summary>Host: Saettigung aus einem Spielstand uebernehmen. Staende ohne das Feld behalten den Startwert.</summary>

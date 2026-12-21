@@ -242,6 +242,18 @@ public partial class PlayerController : CharacterBody3D
         _head.Rotation = new Vector3(Mathf.Lerp(_head.Rotation.X, NetPitch, k), 0, 0);
     }
 
+    /// <summary>Startpunkt dieses Spielers (dorthin faellt zurueck, wer aus der Welt faellt).</summary>
+    public Vector3 SpawnPoint => _spawn;
+
+    /// <summary>Lokaler Spieler: an einen Ort versetzen (Ohnmacht). Die Bewegung ist client-autoritativ, darum nur beim Besitzer.</summary>
+    public void TeleportTo(Vector3 at)
+    {
+        if (!IsLocal) return;
+        GlobalPosition = at;
+        Velocity = Vector3.Zero;
+        NetPosition = at;
+    }
+
     /// <summary>Dev/Test: Startpunkt per <c>--tp=x,y,z[,gierwinkel]</c> setzen.</summary>
     private void ApplyTeleportArg()
     {

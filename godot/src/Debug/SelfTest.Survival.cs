@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using SmokeSpotters.Core;
@@ -85,5 +86,60 @@ public partial class SelfTest
         var back = Save.SaveService.RoundTrip(save);
         Check(back is not null && back.Players["Abe"].Satiety is { } kept && Mathf.IsEqualApprox(kept, 41.5f), "Die Saettigung bleibt im Spielstand erhalten");
         Check(back is not null && back.Players["Alt"].Satiety is null, "Ein Stand ohne Saettigung bleibt ohne (Startwert gilt)");
+        TestFaint();
+    }
+
+    /// <summary>Ohnmacht durch Hunger (<c>SurvivalService.Faint.cs</c>): Tuning-Pfade, Zaehler, Verlust, Schleier, Text.</summary>
+    private void TestFaint()
+    {
+        var t = GameData.Tuning;
+        var db = GameData.Db;
+        foreach (var path in new[]
+                 {
+                     "survival.zero_to_faint_s", "survival.faint_fade_s", "survival.faint_dark_s", "survival.faint_wake_lift_m",
+                     "penalties.faint.satiety_after", "sleep.start_cot_height_m", "time.real_s_per_game_min",
+                 })
+            Check(t.Has(path) && t.F(path) > 0f, $"tuning '{path}' vorhanden und positiv");
+        foreach (var path in new[] { "penalties.faint.carried_material_loss", "penalties.faint.time_skip_game_hours", "penalties.faint.trust_loss" })
+            Check(t.Has(path) && t.F(path) >= 0f, $"tuning '{path}' vorhanden und nicht negativ");
+        Check(t.F("penalties.faint.carried_material_loss") <= 1f, "Bei der Ohnmacht geht hoechstens alles Material verloren");
+        Check(t.I("penalties.faint.trust_loss") >= 0, "Der Vertrauensverlust der Ohnmacht ist eine ganze Zahl");
+        var after = t.F("penalties.faint.satiety_after");
+        Check(after <= t.F("survival.satiety_max") && SurvivalService.StageOf(t, after) != SurvivalService.Stage.Starving,
+            "Nach der Ohnmacht ist der Magen nicht mehr leer");
+        Check(t.F("penalties.faint.time_skip_game_hours") < 24f, "Die Ohnmacht kostet weniger als einen Tag");
+
+        // Zaehler als reine Funktion
+        var limit = t.F("survival.zero_to_faint_s");
+        Check(SurvivalService.FaintTick(limit - 1f, 0.5f, false, 5f, limit) == (0f, false), "Ueber 0 Saettigung faengt der Zaehler neu an");
+        Check(SurvivalService.FaintTick(10f, 0f, false, 5f, 60f) == (15f, false), "Bei 0 Saettigung laeuft der Zaehler");
+        Check(SurvivalService.FaintTick(10f, 0f, true, 5f, 60f) == (10f, false), "Im Schlaf steht der Zaehler: Wer schlaeft, wird nicht ohnmaechtig");
+        Check(SurvivalService.FaintTick(58f, 0f, false, 5f, 60f) == (0f, true), "Nach der Frist kommt die Ohnmacht, der Zaehler beginnt neu");
+        Check(SurvivalService.FaintTick(10f, 0f, false, -3f, 60f) == (10f, false), "Negative Zeit zaehlt nicht");
+        var (timer, faints) = (0f, 0);
+        for (var i = 0; i < 100; i++)
+        {
+            (timer, var faint) = SurvivalService.FaintTick(timer, 0f, false, limit / 40f, limit);
+            if (faint) faints++;
+        }
+        Check(faints == 2, "Wer bei 0 bleibt, wird je Frist einmal ohnmaechtig");
+
+        // Verlust: nur Material, abgerundet, Nahrung bleibt
+        Check(SurvivalService.FaintLoss(5, 0.5f) == 2 && SurvivalService.FaintLoss(1, 0.5f) == 0 && SurvivalService.FaintLoss(4, 0.5f) == 2,
+            "Der Verlust je Stapel wird abgerundet");
+        Check(SurvivalService.FaintLoss(3, 1f) == 3 && SurvivalService.FaintLoss(3, 2f) == 3 && SurvivalService.FaintLoss(3, 0f) == 0, "Der Verlust bleibt zwischen nichts und allem");
+        var lost = SurvivalService.FaintLosses(db, new Dictionary<string, int> { ["wood"] = 5, ["stone"] = 1, ["berries"] = 4 }, 0.5f);
+        Check(lost.Count == 1 && lost.GetValueOrDefault("wood") == 2, "Verloren geht nur Material: Nahrung bleibt, ein einzelnes Stueck auch");
+
+        // Schleier: ein, dunkel, aus
+        var (fade, dark) = (t.F("survival.faint_fade_s"), t.F("survival.faint_dark_s"));
+        var length = SurvivalService.FaintVeilLength(fade, dark);
+        Check(Mathf.IsZeroApprox(SurvivalService.FaintVeil(0f, fade, dark)) && Mathf.IsEqualApprox(SurvivalService.FaintVeil(fade / 2f, fade, dark), 0.5f), "Der Schleier blendet ein");
+        Check(Mathf.IsEqualApprox(SurvivalService.FaintVeil(fade + dark / 2f, fade, dark), 1f), "Der Schleier ist in der Mitte ganz dunkel");
+        Check(Mathf.IsEqualApprox(SurvivalService.FaintVeil(length - fade / 2f, fade, dark), 0.5f) && Mathf.IsZeroApprox(SurvivalService.FaintVeil(length, fade, dark)) &&
+              Mathf.IsZeroApprox(SurvivalService.FaintVeil(-1f, fade, dark)), "Der Schleier blendet wieder aus und bleibt danach weg");
+        Check(length < t.F("survival.zero_to_faint_s"), "Der Schleier ist kuerzer als die Frist bis zur naechsten Ohnmacht");
+        Check(SurvivalService.FaintWakePoint(new Vector3(1f, 2f, 3f), 0.45f, 0.1f).IsEqualApprox(new Vector3(1f, 2.55f, 3f)), "Man wacht knapp ueber der Liegeflaeche des Feldbetts auf");
+        Check(Tr("HUD_FAINTED") != "HUD_FAINTED", "Text HUD_FAINTED vorhanden");
     }
 }

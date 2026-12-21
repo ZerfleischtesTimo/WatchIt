@@ -22,12 +22,12 @@
 # Aufruf: tools/test/run_tests.sh [--skip-net] [--only=<schritt>[,<schritt>...]] [--list]
 #   --skip-net   Schritte 10-14 auslassen
 #   --only=...   nur die genannten Schritte, in der gewohnten Reihenfolge (zum Wiederholen eines einzelnen Schritts).
-#                Namen: lint build selftest tower forest gather sleep fire report repair store save duty food orders craft cook tools binoculars quests danger | lobby direct net-gather net-sleep net-report net-repair net-store net-food net-order net-craft net-cook net-state
+#                Namen: lint build selftest tower forest gather sleep fire report repair store save duty food faint orders craft cook tools binoculars quests danger | lobby direct net-gather net-sleep net-report net-repair net-store net-food net-order net-craft net-cook net-state
 #                Die letzte Zeile lautet dann "NUR ... OK", NICHT "ALLE TESTS OK": Vor einem Commit zaehlt nur der volle Lauf.
 #                --only baut nicht von selbst: nach C#-Aenderungen "build" mit angeben (--only=build,selftest).
 #   --list       Schrittnamen ausgeben und beenden
 set -euo pipefail
-STEPS_SOLO=(lint build selftest tower forest gather sleep fire report repair store save duty food orders craft cook tools binoculars quests danger)
+STEPS_SOLO=(lint build selftest tower forest gather sleep fire report repair store save duty food faint orders craft cook tools binoculars quests danger)
 STEPS_NET=(lobby direct net-gather net-sleep net-report net-repair net-store net-food net-order net-craft net-cook net-state)
 SKIP_NET=0; ONLY=""
 for arg in "$@"; do
@@ -203,6 +203,23 @@ if step repair "Turm-Reparatur (Solo, headless)"; then
     --repaired=stair_2 --quit-after=6 --settings=user://nettest_host.cfg >"$LOG/repairwalk.log" 2>&1 || true
   "$PYTHON" "$ROOT/tools/test/check_pos.py" "$LOG/repairwalk.log" "Reparierter Lauf traegt" 37.8 38.3 || { echo "Log: $LOG/repairwalk.log"; exit 1; }
   grep -o -E "tower=0:1/[0-9]+ .*time=" "$LOG/repairwalk.log" || { echo "--repaired=stair_2 nicht uebernommen, Log: $LOG/repairwalk.log"; exit 1; }
+fi
+
+if step faint "Ohnmacht bei Saettigung 0 (Solo, headless)"; then
+  # Ohnmacht ist per Daten aus (survival.faint_enabled false, offener User-Entscheid); --faint-s schaltet sie fuer den Test ein.
+  # Gemessen: nach 3 s bei Saettigung 0 genau eine Ohnmacht, 5 Holz -> 3, Saettigung 30, Spieler am Feldbett (6/9).
+  run_faint() { # $1 = Logname, Rest = Argumente
+    local name="$1"; shift
+    "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --no-save --solo --bot --bot-walk-s=0 --bot-turn=0 \
+      --hunger=0 --give=wood:5,berries:2 --settings=user://nettest_host.cfg "$@" >"$LOG/$name.log" 2>&1 || true
+    if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/$name.log"; then echo "Fehler im Log: $LOG/$name.log"; exit 1; fi
+  }
+  run_faint faint_on --faint-s=3 --quit-after=10
+  [ "$(grep -c "ohnmaechtig" "$LOG/faint_on.log")" = "1" ] || { echo "Nicht genau eine Ohnmacht, Log: $LOG/faint_on.log"; exit 1; }
+  grep -o -E "1:6\.0,[0-9.]+,9\.0:.* inv=berries=2,wood=3 .* food=(29|30) " "$LOG/faint_on.log" >/dev/null || { echo "Zustand nach der Ohnmacht falsch, Log: $LOG/faint_on.log"; exit 1; }
+  run_faint faint_off --quit-after=6
+  if grep -q "ohnmaechtig" "$LOG/faint_off.log"; then echo "Ohnmacht trotz ausgeschaltetem Schalter, Log: $LOG/faint_off.log"; exit 1; fi
+  echo "OHNMACHTTEST OK"
 fi
 
 if step tools "Werkzeuge: Baum, Fels und Angelstelle (Solo, headless)"; then
@@ -450,10 +467,13 @@ if step cook "Kochen am Lagerfeuer (Solo, headless)"; then
   # TODO Erwartungen ungemessen (beide Laeufe): Startpunkt 2 m noerdlich des Feuers und die Hoehe 32.6 sind geschaetzt
   # (wie beim Schritt craft, das Gelaende am Feuer ist nicht gemessen); ob der Blickstrahl den 0.5 m hohen Quader ueber dem
   # Feuer trifft und die Laufzeiten sind nicht in der Engine gemessen.
+  # Kochzeit: Die Zutaten gehen beim Start weg ([Kochen] ... kocht), das Ergebnis kommt nach cook.time_s (3 s) in den Rucksack
+  # ([Kochen] ... fertig: <rezept>). Darum --quit-after=12 statt 8.
+  # TODO Erwartung ungemessen: dass 12 s fuer Hinlaufen, Liste, 3 s Kochzeit und (Lauf 2) Essen reichen, ist gerechnet.
   run_cook() { # $1 = Logname, Rest = Argumente
     local name="$1"; shift
     "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --no-save --solo --bot \
-      --tp=-1.2,32.6,7.0,180 --quit-after=8 --settings=user://nettest_host.cfg "$@" >"$LOG/$name.log" 2>&1 || true
+      --tp=-1.2,32.6,7.0,180 --quit-after=12 --settings=user://nettest_host.cfg "$@" >"$LOG/$name.log" 2>&1 || true
     if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/$name.log"; then echo "Fehler im Log: $LOG/$name.log"; exit 1; fi
   }
   # Lauf 1: Bot hat genau 3 Pilze, oeffnet die Liste am Feuer und kocht die Pilzpfanne: Pilze weg, eine Pfanne im Rucksack.
@@ -461,11 +481,13 @@ if step cook "Kochen am Lagerfeuer (Solo, headless)"; then
   run_cook cook1 --bot-craft=cook_mushroom_pan --give=mushrooms:3
   grep -E "\[Kochen\] Peer [0-9]+ kocht cook_mushroom_pan: mushrooms=3 -> mushroom_pan=1" "$LOG/cook1.log" \
     || { echo "Bot hat nicht gekocht, Log: $LOG/cook1.log"; exit 1; }
+  grep -E "\[Kochen\] Peer [0-9]+ fertig: cook_mushroom_pan" "$LOG/cook1.log" \
+    || { echo "Kochzeit nicht abgelaufen, Log: $LOG/cook1.log"; exit 1; }
   grep -o -E "inv=mushroom_pan=1 .*craft=- " "$LOG/cook1.log" \
     || { echo "Pilzpfanne nicht im Rucksack oder Pilze nicht verbraucht, Log: $LOG/cook1.log"; exit 1; }
   # Lauf 2: Start mit Saettigung 40 und einem rohen Fisch. Der Bot braet ihn und isst den gebratenen (+28, materials.json):
   # Rucksack leer, Saettigung rund 68.
-  # TODO Erwartung ungemessen: food 66..68 gerechnet (40 + 28, minus 4 pro Spielstunde ueber 8 s = rund 1 Punkt).
+  # TODO Erwartung ungemessen: food 66..68 gerechnet (40 + 28, minus 4 pro Spielstunde ueber 12 s = rund 1 Punkt).
   run_cook cook2 --bot-craft=cook_fish_raw --give=fish_raw:1 --hunger=40 --bot-eat=fish_cooked
   grep -E "\[Kochen\] Peer [0-9]+ kocht cook_fish_raw" "$LOG/cook2.log" \
     || { echo "Bot hat den Fisch nicht gebraten, Log: $LOG/cook2.log"; exit 1; }
@@ -611,6 +633,7 @@ if [[ $SKIP_NET -eq 0 ]]; then
   if step net-cook "Kochen im Netz (Client kocht am Lagerfeuer, Host fuehrt den Rucksack)"; then
     net_pair cook "--give-all=mushrooms:3" "--bot-craft=cook_mushroom_pan --tp=-1.2,32.6,7.0,180"
     grep -E "\[Kochen\] Peer [0-9]{2,} kocht cook_mushroom_pan" "$LOG/host_cook.log" || { echo "Host: Client hat nicht gekocht, Log: $LOG/host_cook.log"; exit 1; }
+    grep -E "\[Kochen\] Peer [0-9]{2,} fertig: cook_mushroom_pan" "$LOG/host_cook.log" || { echo "Host: Kochzeit nicht abgelaufen, Log: $LOG/host_cook.log"; exit 1; }
     grep -o -E "inv=mushroom_pan=1 " "$LOG/client_cook.log" || { echo "Client: Rucksack falsch, Log: $LOG/client_cook.log"; exit 1; }
   fi
 
