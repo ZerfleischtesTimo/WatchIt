@@ -203,6 +203,9 @@ public partial class SurvivalService : Node
         if (!e.IsActionPressed(InputSetup.Use)) return;
         if (OrderService.Current?.MenuOpen == true || Build.CraftService.Current?.MenuOpen == true) return;
         if (Input.MouseMode != Input.MouseModeEnum.Captured || World.SleepService.Current?.LocalSleeping == true) return;
+        // Wer gerade auf einen Baum oder Fels schlaegt (linke Maustaste), isst nicht nebenbei.
+        if (GetTree().GetNodesInGroup("local_interactor").Count > 0 &&
+            GetTree().GetFirstNodeInGroup("local_interactor") is Interactor { Target.Repeat: true }) return;
         EatSelected();
     }
 

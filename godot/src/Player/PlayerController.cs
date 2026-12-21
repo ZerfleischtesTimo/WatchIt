@@ -32,6 +32,7 @@ public partial class PlayerController : CharacterBody3D
     private Node3D _head = null!;
     private Camera3D _camera = null!;
     private MeshInstance3D _body = null!;
+    private PlayerAvatar _avatar = null!;
     private Label3D _nameplate = null!;
     private Vector3 _spawn;
     private Node3D? _toolView;
@@ -68,6 +69,10 @@ public partial class PlayerController : CharacterBody3D
         Rotation = new Vector3(0, NetYaw, 0);
         Stamina = _staminaMax;
         _nameplate.Text = DisplayName;
+        // Spielfigur statt Kapsel; der eigene Spieler sieht davon nur den Schatten. Fehlt das Modell, bleibt die Kapsel.
+        _avatar = PlayerAvatar.Attach(this, _head, IsLocal);
+        _body.Visible = !_avatar.HasModel;
+        if (IsLocal && CmdArgs.Has("avatar-preview")) PlayerAvatar.SpawnPreview(this, CmdArgs.Get("avatar-preview"));
 
         if (IsLocal)
         {
@@ -161,6 +166,8 @@ public partial class PlayerController : CharacterBody3D
         _shownTool = id;
         _toolView?.QueueFree();
         _toolView = null;
+        _avatar.ShowTool(id);
+        if (!IsLocal && _avatar.HasModel) return; // fremde Spieler tragen es in der Hand der Figur
         var db = GameData.Db;
         var isTool = Items.ToolService.IsCarried(db, id);
         if (id.Length == 0 || id == Items.ToolService.Hands || (!isTool && !Items.Inventory.IsKnown(db, id))) return;
@@ -221,6 +228,7 @@ public partial class PlayerController : CharacterBody3D
         else velocity.Y -= _gravity * dt;
 
         Velocity = velocity;
+        if (IsOnFloor() && moving && !wantsJump) StepUp(horizontal, dt);
         MoveAndSlide();
 
         if (GlobalPosition.Y < _respawnBelowY)
@@ -268,6 +276,7 @@ public partial class PlayerController : CharacterBody3D
     {
         var walkS = CmdArgs.GetFloat("bot-walk-s", 4f);
         _botTime += dt;
+        if (CmdArgs.Has("bot-path")) return BotPath(dt);
         if (CmdArgs.Has("bot-gather"))
             return GetNodeOrNull<World.ResourceNodes>("../../ResourceNodes")?.Nearest(GlobalPosition) is { } node ? BotApproach(node.GlobalPosition) : Vector2.Zero;
         if (CmdArgs.Has("bot-report") && Fires.FireSystem.Current is { } fires)
@@ -309,5 +318,74 @@ public partial class PlayerController : CharacterBody3D
         var eye = _head.GlobalPosition;
         _head.Rotation = new Vector3(Mathf.Atan2(aim.Y - eye.Y, flat.Length()), 0, 0);
         return flat.Length() > GameData.Tuning.F("interact.range_m") * 0.5f ? new Vector2(0, -1) : Vector2.Zero;
+    }
+
+    private int _pathIndex;
+    private float _pathLog;
+    private float _pathStuck;
+    private Vector3 _pathLast;
+
+    /// <summary>
+    /// Testlauf <c>--bot-path=x,z;x,z;…</c>: laeuft die Wegpunkte der Reihe nach ab (nur Richtung, kein Springen) und
+    /// meldet die Lage. So laesst sich pruefen, ob ein Weg (Turmtreppe bis in die Kabine) ohne Sprung begehbar ist.
+    /// </summary>
+    private Vector2 BotPath(float dt)
+    {
+        var points = CmdArgs.Get("bot-path").Split(';', System.StringSplitOptions.RemoveEmptyEntries);
+        if ((_pathLog -= dt) <= 0f)
+        {
+            _pathLog = 0.5f;
+            var p = GlobalPosition;
+            _pathStuck = p.DistanceTo(_pathLast) < 0.05f && _pathIndex < points.Length ? _pathStuck + 0.5f : 0f;
+            _pathLast = p;
+            GD.Print($"[Bot] Pfad {_pathIndex}/{points.Length} pos {p.X:0.00},{p.Y:0.00},{p.Z:0.00}" + (_pathStuck >= 1.5f ? " HAENGT" : ""));
+            if (_pathStuck >= 1.5f && _pathStuck < 2.1f)
+                for (var i = 0; i < GetSlideCollisionCount(); i++)
+                {
+                    var c = GetSlideCollision(i);
+                    var shape = c.GetColliderShape() as Node3D;
+                    var box = shape is CollisionShape3D cs ? cs.GlobalTransform * cs.Shape.GetDebugMesh().GetAabb() : default;
+                    GD.Print($"[Bot] Hindernis {shape?.Name} n={c.GetNormal()} bei {c.GetPosition()} Kasten {box.Position} + {box.Size}");
+                }
+        }
+        if (_pathIndex >= points.Length) return Vector2.Zero;
+        var v = points[_pathIndex].Split(',');
+        var flat = new Vector3(v[0].ToFloat() - GlobalPosition.X, 0, v[1].ToFloat() - GlobalPosition.Z);
+        if (flat.Length() < 0.25f)
+        {
+            GD.Print($"[Bot] Pfad Punkt {_pathIndex} erreicht y={GlobalPosition.Y:0.00}");
+            _pathIndex++;
+            return Vector2.Zero;
+        }
+        Rotation = new Vector3(0, Mathf.Atan2(-flat.X, -flat.Z), 0);
+        return new Vector2(0, -1);
+    }
+
+    /// <summary>
+    /// Stufen steigen: Ist der Weg nach vorn von einer niedrigen Kante versperrt (Bretterkante am Podest, Tuerschwelle,
+    /// selbst gebauter Boden), hebt sich der Spieler bis <c>player.step_height_m</c> darueber, wenn oben Platz und Boden ist.
+    /// </summary>
+    private void StepUp(Vector3 horizontal, float dt)
+    {
+        if (horizontal.LengthSquared() < 0.01f) return;
+        var t = GameData.Tuning;
+        var step = t.F("player.step_height_m");
+        var from = GlobalTransform;
+        if (!TestMove(from, horizontal * dt)) return; // freie Bahn
+        if (TestMove(from, Vector3.Up * step)) return; // kein Platz ueber dem Kopf
+        var raised = from.Translated(Vector3.Up * step);
+        var dir = horizontal.Normalized();
+        foreach (var reach in t.FArr("player.step_reach_m"))
+        {
+            if (TestMove(raised, dir * reach)) continue;
+            var over = raised.Translated(dir * reach);
+            var hit = new KinematicCollision3D();
+            if (!TestMove(over, Vector3.Down * step, hit)) continue; // darunter nichts: keine Stufe
+            if (hit.GetNormal().Dot(Vector3.Up) < Mathf.Cos(FloorMaxAngle)) continue;
+            var landed = over.Origin + hit.GetTravel();
+            if (landed.Y <= from.Origin.Y + t.F("player.step_min_m")) return;
+            GlobalPosition = landed;
+            return;
+        }
     }
 }

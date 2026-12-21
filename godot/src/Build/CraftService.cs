@@ -23,6 +23,10 @@ namespace SmokeSpotters.Build;
 /// (keine Kosten, kein Hinweis, nicht im Spielstand). Ihre Rezepte stehen nicht in <c>materials.crafting</c>, sondern folgen aus der
 /// Nahrung (<see cref="CookRecipes"/>: <c>cook_to</c> und <c>recipe</c>). Log <c>[Kochen]</c> statt <c>[Werkplatz]</c>.
     /// Gekocht wird nicht sofort, sondern ueber die Kochzeit (<c>CraftService.Cooking.cs</c>).
+/// <b>Stand 21.12.2026:</b> <c>craft.stations_enabled = false</c>. Saegebock und Werkbank stehen nicht mehr in der Welt, ihre Rezepte
+/// stellt man im Baumenue her (<see cref="BuildService"/>, <c>BuildService.Make.cs</c>). Dieser Dienst fuehrt dann nur noch die
+/// Kochstelle; der Stationscode bleibt fuer den Schalter und alte Spielstaende. Er haengt auch den <see cref="BuildService"/>
+/// als Kind <c>Build</c> ein (<c>Game.tscn</c> bleibt unveraendert).
 /// </summary>
 public partial class CraftService : Node3D
 {
@@ -74,18 +78,19 @@ public partial class CraftService : Node3D
     /// <summary>Alle festen Stationen, der Saegebock zuerst.</summary>
     public IReadOnlyList<Bench> Stations => _benches;
 
-    // Die erste Station (Saegebock) unter den alten Namen.
+    // Die erste aufzustellende Station (Saegebock) unter den alten Namen. Ohne feste Stationen (craft.stations_enabled = false) gibt es keine.
+    private Bench? First => _benches.FirstOrDefault(b => !b.Always);
     /// <summary>Der Saegebock ist aufgestellt.</summary>
-    public bool Built => _benches.Count > 0 && _benches[0].Built;
+    public bool Built => First?.Built == true;
     /// <summary>Moebel-Id der ersten Station (<c>craft.station_furniture</c>).</summary>
-    public string StationId => _benches.Count > 0 ? _benches[0].Id : "";
-    /// <summary>Das Rezept des Saegebocks (null = Datenfehler, der Selbsttest prueft es).</summary>
-    public CraftingDef? Recipe => _benches.Count > 0 ? _benches[0].Recipes.FirstOrDefault() : null;
-    public IReadOnlyDictionary<string, int> SetupCost => _benches[0].SetupCost;
-    public CraftStation? Marker => _benches.Count > 0 ? _benches[0].Marker : null;
-    public CraftStation? Station => _benches.Count > 0 ? _benches[0].Station : null;
-    /// <summary>Zielpunkt fuer den Test-Bot am Saegebock (<c>--bot-saw</c>).</summary>
-    public Vector3? BotAim => _benches.Count > 0 ? _benches[0].BotAim : null;
+    public string StationId => First?.Id ?? "";
+    /// <summary>Das Rezept des Saegebocks (null = keine festen Stationen oder Datenfehler).</summary>
+    public CraftingDef? Recipe => First?.Recipes.FirstOrDefault();
+    public IReadOnlyDictionary<string, int> SetupCost => First?.SetupCost ?? new Dictionary<string, int>();
+    public CraftStation? Marker => First?.Marker;
+    public CraftStation? Station => First?.Station;
+    /// <summary>Zielpunkt fuer den Test-Bot am Saegebock (<c>--bot-saw</c>); ohne feste Stationen null (der Bot stellt dann ueber das Baumenue her).</summary>
+    public Vector3? BotAim => First?.BotAim;
 
     /// <summary>Der lokale Spieler hat die Liste einer Station offen (Zifferntasten und Mausrad gehoeren dann der Liste).</summary>
     public bool MenuOpen => _menu is not null;
@@ -94,7 +99,18 @@ public partial class CraftService : Node3D
     /// <summary>Markierte Zeile der offenen Liste.</summary>
     public int Cursor { get; private set; }
 
-    public override void _EnterTree() => Current = this;
+    /// <summary>Knotenname des Bausystems unter diesem Dienst (Netzpfad <c>Craft/Build</c>, auf allen Peers gleich).</summary>
+    public const string BuildNodeName = "Build";
+
+    public override void _EnterTree()
+    {
+        Current = this;
+        // Das freie Bausystem haengt hier mit ein: so ist es vor dem _Ready aller Dienste da (Auftraege, Spielstand) und Game.tscn bleibt, wie sie ist.
+        if (GetNodeOrNull(BuildNodeName) is null) AddChild(new BuildService { Name = BuildNodeName });
+    }
+
+    /// <summary>Stehen Saegebock und Werkbank als feste Stationen in der Welt? (<c>craft.stations_enabled</c>, fehlt = ja)</summary>
+    public static bool StationsEnabled(Tuning t) => !t.Has("craft.stations_enabled") || t.B("craft.stations_enabled");
 
     public override void _Ready()
     {
@@ -102,7 +118,7 @@ public partial class CraftService : Node3D
         _storage = GetNode<Stockpile>(StoragePath);
         _players = GetNode(PlayersPath);
         var db = GameData.Db;
-        foreach (var (prefix, id) in StationDefs(GameData.Tuning))
+        foreach (var (prefix, id) in StationsEnabled(GameData.Tuning) ? StationDefs(GameData.Tuning) : Array.Empty<(string, string)>())
             _benches.Add(new Bench { Index = _benches.Count, Id = id, Prefix = prefix, SetupCost = db.FurnitureById[id].Cost, Recipes = RecipesFor(db, id) });
         // Kochstelle am Lagerfeuer: immer da, Rezepte aus der Nahrung. Hinten angefuegt, damit die Netz-Kennungen der anderen bleiben.
         _benches.Add(new Bench

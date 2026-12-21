@@ -11,6 +11,10 @@ Modelle entstehen **prozedural** per Python in Blender, nie von Hand. Blender l�
 | `tools/blender/build_style_scene.py` | `make_assets()` baut alle Stil-Modelle; mit Export nach `art/style_scene/glb/` (`.glb` + `.blend`); setzt den Turm aus Teilen zusammen (`tower(a, state)`); rendert die Stil-Szene mit Cycles |
 | `tools/blender/export_godot_assets.py` | Exportiert die Einzelmodelle aus der Liste `singles` und die zusammengesetzten Türme (`Tower_Ruin.glb`, `Tower_Restored.glb`) nach `godot/assets/models/` |
 | `tools/blender/validate_models.py` | Validator T1–T7, S1–S2 auf den ausgelieferten `.glb` in `godot/assets/models/`; Report nach `art/style_scene/validation/report.md`; Turntables und Kontaktbogen nur mit Pillow |
+| `tools/blender/assets_stone.py` | Steine: `chip_stone` (kantiger Bruchstein aus abgeschlagenen Ebenen, `world_cuts` = gemeinsame Kluft mehrerer Blöcke), `moss_pad`, `fit_box` / `fit_size` (feste Aussenmasse nach dem Bau) |
+| `tools/blender/export_forest.py` | Exportiert und prüft die Bäume und Felsen aus `assets_style.py` / `assets_nature.py` (Budget je Modellname), ohne `export_godot_assets.py` |
+| `tools/blender/export_props.py` | Exportiert und prüft Props, Werkzeuge, Gegenstände, Sammelstellen (`assets_camp.py`, `assets_tools.py`), Felsen, Findling, Ufersteine, Unterwuchs-Dekor. `--dry` (nur bauen und prüfen), `--only=Teil1,Teil2` (Namensbestandteile). Budget je Modellname in `BUDGET` |
+| `tools/blender/render_review.py`, `rv.sh` | Prüfbilder einzelner Modelle aus der `.glb` (zwei Ansichten, neutrales Licht) und Kontaktbogen, siehe Schritt 6 |
 | `tools/blender/run_blender.sh` | Startet ein Blender-Skript mit `--background` auf dem unsichtbaren Desktop, zeigt das Log, reicht den Exit-Code durch |
 | `tools/test/hidden_run.py` | Startet ein Programm auf einem unsichtbaren Windows-Desktop |
 | `tools/test/compare.py` | Setzt Vorher/Nachher- und Kachelbilder mit Beschriftung zusammen |
@@ -20,7 +24,7 @@ In Arbeit beim Schreiben dieser Anleitung (21.12.2026, noch nicht committet): `t
 ## 1. Bedarf klären
 
 - Steht das Modell in der Asset-Liste (`docs/gdd/11_art_audio.md`, ★ = für Playtest M2 nötig)?
-- Klasse und Tri-Budget (GDD 11, «Tri-Budgets»). Der Validator sucht das Budget in dieser Reihenfolge: 1. genauer Modellname in `BUDGET` von `tools/blender/assets_nature.py` (Natur-Kleinmodelle, z. B. `SM_Env_FernA` 120, `SM_Env_FirFar` 40), 2. Präfix in `BUDGET` von `tools/blender/export_camp.py` (`SM_Prop_` 600, `SM_Res_` 300), 3. Liste `BUDGET` in `validate_models.py` nach Namensbestandteil (`Env_Fir` 600, `Env_Rock` 400, `Env_Bush` 300, `Env_` 800, `Furn_` 800, `Veh_` 4000, `Bld_` 1200 …), 4. 1000. Ein neues Natur- oder Lager-Modell bekommt sein Budget also im Export-Skript, nicht im Validator; die Tabellen werden als Text gelesen, nichts wird doppelt gepflegt.
+- Klasse und Tri-Budget (GDD 11, «Tri-Budgets»). Der Validator liest die Tabellen aus `BUDGET_SOURCES` (`validate_models.py`); ein Eintrag je Modellname geht jedem Präfix vor, und von mehreren Namens-Tabellen gilt die letzte der Liste (`export_props.py`, davor `export_forest.py`). Stand 21.12.2026: Werkzeuge `SM_Tool_` 450, `SM_Prop_` 600, Gegenstände 200, Felsen `SM_Env_RockA/B` 340, `SM_Env_MossRock` 200, `SM_Env_PondStones` 300, Sammelstellen je Name 280 bis 560 (`export_props.py`), Bäume je Name in `export_forest.py`. Ursprüngliche Reihenfolge: 1. genauer Modellname in `BUDGET` von `tools/blender/assets_nature.py` (Natur-Kleinmodelle, z. B. `SM_Env_FernA` 120, `SM_Env_FirFar` 40), 2. Präfix in `BUDGET` von `tools/blender/export_camp.py` (`SM_Prop_` 600, `SM_Res_` 300), 3. Liste `BUDGET` in `validate_models.py` nach Namensbestandteil (`Env_Fir` 600, `Env_Rock` 400, `Env_Bush` 300, `Env_` 800, `Furn_` 800, `Veh_` 4000, `Bld_` 1200 …), 4. 1000. Ein neues Natur- oder Lager-Modell bekommt sein Budget also im Export-Skript, nicht im Validator; die Tabellen werden als Text gelesen, nichts wird doppelt gepflegt.
 - Erwartete Grösse (Warnung S2): Liste `SIZE` in `validate_models.py`, grösste Ausdehnung in Metern. Für ein neues Modell dort einen Eintrag mit dem Entwurfsmass und rund einem Viertel Spielraum ergänzen (spezielle Namen vor allgemeinen, `Env_FirFar` vor `Env_Fir`). Ohne Eintrag gilt für `Prop_*` 0.1 bis 2.5 m, für `Res_*` 0.2 bis 1.6 m, sonst 0.05 bis 30 m.
 - Name: `SM_<Kat>_<Name>` (statisch) bzw. `SK_<Kat>_<Name>` (mit Skelett). Der Validator verlangt das Muster `^S[MK]_[A-Z][a-z]+_[A-Za-z0-9]+$`. Kategorien im Bestand: `Env`, `Prop`, `Bld`, `Veh`; im Validator vorgesehen auch `Furn`, `Char`.
 - **Figuren erst nach 2–3 Referenzbildern vom User.**
@@ -61,6 +65,16 @@ def my_prop(name="SM_Prop_MyProp"):
 
 - Weg über die Stil-Szene: Objekt in `make_assets()` in `build_style_scene.py` in die Liste `obs` aufnehmen **und** den Namen in `singles` in `export_godot_assets.py` eintragen. (Das Grasbüschel wird in `export_godot_assets.py` gesondert erzeugt, weil es nicht in `make_assets()` steht.)
 - Weg über eine eigene Familie: in `make_all()` der eigenen Asset-Datei aufnehmen (Muster `assets_nature.py` / `export_nature.py`).
+
+### Bauteile und Möbel des Bausystems (`SM_Build_<id>`, `SM_Furn_<id>`)
+
+Diese Modelle heissen nach ihrer Daten-Id (`buildparts.json` / `furniture.json`, snake_case; Zustände mit Endung `_Broken` / `_Boarded`) und müssen genau in den Quader passen, den das Spiel als Platzhalter und Kollision nutzt.
+
+- Funktion in `tools/blender/assets_build.py` (Dict `PARTS`, Zustände in `VARIANTS`) bzw. `assets_furn.py` (Dict `FURNITURE`) eintragen.
+- Sollmasse kommen aus `tools/blender/build_shapes.py` (liest `tuning.json → build.place`, `buildparts.json`, `furniture.json`). Eine gewollte Abweichung dort in `expect` mit Begründung eintragen, nicht im Modell verstecken.
+- Export: `bash tools/blender/run_blender.sh tools/blender/export_build.py` (`--only=parts`, `furn` oder `tower`). Muss mit `BUILD-EXPORT ALLES OK` enden. `--only=tower` schreibt auch `Tower_Core_*.glb` und `data/tower_parts.json` neu.
+- Bilder: `tools/blender/render_tower_parts.py --out=art/review/<datum>` (Turm alt gegen neu, Baukasten-Szene, Böden).
+- Der Validator prüft diese Namen in T1 gegen die Daten-Ids und in T3 gegen den Quader.
 
 ## 3. Export: Blender im Hintergrund über `run_blender.sh`
 
@@ -132,6 +146,15 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.5, 32, 7.5)
 **d) Platzhalter ersetzen.** Feldbett, Feldfunkgerät, Sammelstellen und Kabinenlampe sind Quader bzw. ein Zylinder, die der Code aus Tuning-Werten baut (`Bed.cs`, `Radio.cs`, `ResourceNode.cs`, `DayLight.BuildLamp`). Ein Modell dafür ersetzt das `MeshInstance3D` im Code; die Kollisionsform bleibt eine einfache Box.
 
 ## 6. Validator und Detail-Regeln
+
+**Prüfbilder vor dem Validator.** Jedes neue oder geänderte Modell rendern, ansehen, nachbessern, mindestens zwei Durchgänge:
+
+```
+REVIEW_DIR=mein_thema bash tools/blender/rv.sh d1 Bogenname SM_Prop_MyProp SM_Res_Other
+REVIEW_FLOOR=min bash tools/blender/rv.sh d1 Tools SM_Tool_Axe SM_Prop_OilLantern
+```
+
+`rv.sh <tag> <Bogen> <Modelle…>` rendert die genannten `.glb` aus `godot/assets/models/` nach `art/review/<REVIEW_DIR>/<Modell>_<tag>_a.png` / `_b.png` und setzt sie zu `Bogen_<tag>_<Bogen>.png` zusammen. `REVIEW_FLOOR=min` legt den Grund an die Unterkante des Modells (nötig bei Pivot oben oder am Griff, sonst versinkt das Modell). Die Zeilen `REVIEW <Modell> tris=… size=…` nennen Dreiecke und Masse. Für einen Vorher-Stand: `render_review.py --src=<ordner mit alten .glb>`. Das ersetzt das Engine-Bild nicht (Schritt 7).
 
 **Validator** (muss grün sein: `MODELLE N FAILS 0`, Exit-Code 0):
 
@@ -210,7 +233,8 @@ python tools/test/compare.py art/engine/Compare_MyProp_2026-12-21.png \
 - [ ] Funktion im Asset-Skript, Pivot und Front nach Konvention
 - [ ] Gebautes flach schattiert, Fase ≤ 8 mm; nur Organisches weich
 - [ ] Nur `PAL_*` bzw. `PAINT_A` / `PAINT_B`; neue Farben in `data/palette.json`
-- [ ] In der Export-Liste angemeldet
+- [ ] In der Export-Liste angemeldet (eigene Familie: `export_props.py` / `export_forest.py` mit Budget je Name)
+- [ ] Prüfbilder mit `rv.sh` angesehen, mindestens zwei Durchgänge
 - [ ] Export mit `tools/blender/run_blender.sh <skript>`, Exit-Code 0, Log gelesen
 - [ ] Godot `--headless --import`, `.import`-Dateien dabei
 - [ ] Eingebaut (Szene, Bake oder `scatter.layers`); bei gebackenen Modellen neu gebacken, ohne `--scene` / `--env`

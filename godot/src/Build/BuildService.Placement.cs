@@ -1,0 +1,433 @@
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using SmokeSpotters.Core;
+using SmokeSpotters.Player;
+
+namespace SmokeSpotters.Build;
+
+/// <summary>
+/// Bauplanphase des lokalen Spielers: Vorschau vor dem Spieler (gruen = geht, rot = geht nicht), Mausrad oder die Taste
+/// <c>rotate</c> dreht, Linksklick setzt, Rechtsklick oder Pause bricht ab. Dazu Abbauen (Taste <c>dismantle</c> halten) und der Test-Bot.
+/// <para>Wohin die Vorschau zeigt:</para>
+/// <list type="bullet">
+/// <item>Moebel: Treffer des Blickstrahls auf einer Flaeche, die nach oben zeigt; xz auf <c>build.furniture_snap_m</c> gerundet.</item>
+/// <item>Boden: auf Gelaende oder fremder Geometrie die Hoehenstufe auf oder ueber dem Treffer; an einer gebauten Wand deren Oberkante
+/// (Decke); ohne Treffer die Hoehe, auf der man steht. Ist die Zelle belegt, rueckt die Vorschau in Blickrichtung weiter (Plattform verlaengern).</item>
+/// <item>Wand, Gelaender: die Kante der angeschauten Zelle, die in Blickrichtung liegt (Drehen waehlt eine andere Kante).</item>
+/// <item>Tuer, Fenster: wie die Wand; steht dort ein passender Rahmen, uebernimmt der Einsatz dessen Drehung.</item>
+/// <item>Treppe: Antritt an der nahen Kante der angeschauten Zelle, Lauf in Blickrichtung.</item>
+/// </list>
+/// </summary>
+public partial class BuildService
+{
+    private const float UpNormal = 0.7f;
+    /// <summary>So weit rueckt der Trefferpunkt vom Treffer weg, damit die richtige Zelle gewinnt (m).</summary>
+    private const float Nudge = 0.05f;
+    private const int ExtendSteps = 3;
+
+    private World.TerrainSampler? _terrain;
+    private BuildEntry? _ghostEntry;
+    private Node3D? _ghost;
+    private StandardMaterial3D? _ghostMaterial;
+    private int _movedUid, _yawSteps;
+    private Vector3 _ghostPos;
+    private float _ghostYaw;
+    private string _ghostProblem = "", _missingText = "";
+    private bool _ghostValid;
+
+    private BuiltPiece? _dismantleTarget;
+    private float _dismantleHeld;
+    private bool _dismantleFired;
+
+    /// <summary>Der lokale Spieler ist in der Bauplanphase (Klicks und Mausrad gehoeren dann ihr).</summary>
+    public bool Placing => _ghostEntry is not null;
+    /// <summary>Was gerade gesetzt oder getragen wird.</summary>
+    public BuildEntry? PlacingEntry => _ghostEntry;
+    /// <summary>Die Vorschau ist gruen: Klick setzt.</summary>
+    public bool PlacingOk => Placing && _ghostValid;
+    /// <summary>Uebersetzter Grund, warum die Vorschau rot ist (Hindernis oder fehlendes Material); leer = gruen. Fuers HUD.</summary>
+    public string PlacingProblem => !Placing || _ghostValid ? "" : _ghostProblem.Length > 0 ? Tr(_ghostProblem) : _missingText;
+    /// <summary>Fortschritt beim Abbauen (0 bis 1) und das Teil dazu. Fuers HUD.</summary>
+    public float DismantleProgress { get; private set; }
+    public BuiltPiece? DismantleTarget => _dismantleTarget;
+
+    // ------------------------------------------------------------------ Beginnen, beenden
+
+    /// <summary>Auswahl im Baumenue: Bauplanphase fuer ein Moebel oder Bauteil beginnen. Gesperrtes sagt nur, warum nicht.</summary>
+    public bool BeginPlace(string id)
+    {
+        if (BuildCatalog.Find(_entries, id) is not { Kind: not BuildKind.Recipe } entry) return false;
+        if (BuildCatalog.LockOf(GameData.Db, entry, Context()) is { Locked: true } block)
+        {
+            _inventory.ShowLocal(LockText(block));
+            return false;
+        }
+        EndPlacement(restore: true);
+        StartGhost(entry, 0);
+        return true;
+    }
+
+    /// <summary>Moebel aufheben: es geht ohne Kosten wieder in die Bauplanphase. Abbruch stellt es an den alten Ort zurueck.</summary>
+    public void BeginMove(int uid)
+    {
+        if (!_pieces.TryGetValue(uid, out var piece) || BuildCatalog.Find(_entries, piece.Id) is not { Kind: BuildKind.Furniture } entry) return;
+        EndPlacement(restore: true);
+        if (_nodes.TryGetValue(uid, out var node)) node.SetCarried(true);
+        StartGhost(entry, uid);
+        _inventory.ShowLocal(string.Format(Tr("HUD_BUILD_CARRY"), Tr(entry.NameKey)));
+    }
+
+    private void StartGhost(BuildEntry entry, int movedUid)
+    {
+        var t = GameData.Tuning;
+        var db = GameData.Db;
+        _ghostEntry = entry;
+        _movedUid = movedUid;
+        _yawSteps = 0;
+        _ghostProblem = _missingText = "";
+        _ghostValid = false;
+        _ghostMaterial = BuildVisual.GhostMaterial(t.F("build.place.ghost_alpha"));
+        var shape = entry.Kind == BuildKind.Furniture ? BuildShapes.Furniture(t, db.FurnitureById[entry.Id]) : BuildShapes.Part(t, db.PartById[entry.Id]);
+        _ghost = BuildVisual.Create(db, t, entry, shape, _ghostMaterial);
+        _ghost.Name = "Ghost";
+        _ghost.Visible = false;
+        AddChild(_ghost);
+        Changed?.Invoke();
+    }
+
+    /// <summary>Bauplanphase abbrechen (Rechtsklick, Pause, Menue).</summary>
+    public void CancelPlace() => EndPlacement(restore: true);
+
+    private void EndPlacement(bool restore)
+    {
+        if (!Placing) return;
+        if (restore && _movedUid != 0 && _nodes.TryGetValue(_movedUid, out var node)) node.SetCarried(false);
+        _ghost?.QueueFree();
+        _ghost = null;
+        _ghostEntry = null;
+        _movedUid = 0;
+        _ghostValid = false;
+        Changed?.Invoke();
+    }
+
+    // ------------------------------------------------------------------ Eingabe
+
+    public override void _Input(InputEvent e)
+    {
+        if (!Placing || Input.MouseMode != Input.MouseModeEnum.Captured) return;
+        if (e is InputEventMouseButton { Pressed: true } click)
+        {
+            switch (click.ButtonIndex)
+            {
+                case MouseButton.Left: Confirm(); break;
+                case MouseButton.Right: CancelPlace(); break;
+                case MouseButton.WheelUp: _yawSteps++; break;
+                case MouseButton.WheelDown: _yawSteps--; break;
+                default: return;
+            }
+        }
+        else if (e.IsActionPressed(InputSetup.Rotate)) _yawSteps++;
+        else if (e.IsActionPressed(InputSetup.Pause)) CancelPlace();
+        else return;
+        GetViewport().SetInputAsHandled();
+    }
+
+    /// <summary>Linksklick: setzen, wenn die Vorschau gruen ist; sonst sagen, was fehlt. Bauteile bleiben in der Hand (mehrere setzen).</summary>
+    private void Confirm()
+    {
+        if (_ghostEntry is not { } entry) return;
+        if (!_ghostValid)
+        {
+            if (PlacingProblem is { Length: > 0 } why) _inventory.ShowLocal(why);
+            return;
+        }
+        if (_movedUid != 0)
+        {
+            // Das Moebel bleibt versteckt, bis der Host antwortet (ApplyMove); lehnt er ab, kann man weiter zielen oder abbrechen.
+            RequestMove(_movedUid, _ghostPos, _ghostYaw);
+            return;
+        }
+        RequestPlace(entry.Id, _ghostPos, _ghostYaw);
+        if (entry.Kind == BuildKind.Furniture) EndPlacement(restore: false);
+    }
+
+    // ------------------------------------------------------------------ Vorschau
+
+    public override void _PhysicsProcess(double delta)
+    {
+        var dt = (float)delta;
+        if (CmdArgs.Has("bot")) BotTick(dt);
+        if (LocalPlayer is not { } me) return;
+        if (Placing) UpdateGhost(me);
+        UpdateDismantle(me, dt);
+    }
+
+    private void UpdateGhost(PlayerController me)
+    {
+        if (_ghostEntry is not { } entry || _ghost is null || _ghostMaterial is null) return;
+        // Schlafen oder Ohnmacht beendet die Bauplanphase.
+        if (World.SleepService.Current?.LocalSleeping == true)
+        {
+            CancelPlace();
+            return;
+        }
+        var t = GameData.Tuning;
+        var (pos, yaw, aimed) = Aim(me, entry);
+        (_ghostPos, _ghostYaw) = (pos, yaw);
+        _ghostProblem = aimed ? Problem(entry, pos, yaw, _movedUid) : "BUILD_BAD_GROUND";
+        var missing = _movedUid != 0 ? new Dictionary<string, int>() : BuildCatalog.Missing(entry.Cost, LocalHave);
+        var text = missing.Count > 0 ? string.Format(Tr("HUD_BUILD_MISSING"), MaterialList(missing)) : "";
+        // Fehlendes Material meldet sich einmal von selbst, sobald es auffaellt (vor dem Klick, nicht danach).
+        if (text.Length > 0 && text != _missingText) _inventory.ShowLocal(text);
+        _missingText = text;
+        _ghostValid = _ghostProblem.Length == 0 && missing.Count == 0;
+
+        _ghost.Visible = true;
+        _ghost.GlobalPosition = pos;
+        _ghost.GlobalRotation = new Vector3(0, Mathf.DegToRad(yaw), 0);
+        var color = BuildShapes.Rgb(t.FArr(_ghostValid ? "build.place.ghost_ok" : "build.place.ghost_bad"));
+        _ghostMaterial.AlbedoColor = new Color(color, t.F("build.place.ghost_alpha"));
+    }
+
+    /// <summary>Ziel der Vorschau aus dem Blick des Spielers. <c>Aimed</c> falsch = Moebel ohne Flaeche im Blick.</summary>
+    private (Vector3 Pos, float YawDeg, bool Aimed) Aim(PlayerController me, BuildEntry entry)
+    {
+        var t = GameData.Tuning;
+        var cam = me.Camera;
+        var from = cam.GlobalPosition;
+        var dir = -cam.GlobalBasis.Z;
+        var flat = new Vector3(dir.X, 0, dir.Z);
+        flat = flat.LengthSquared() > 0.0001f ? flat.Normalized() : -me.GlobalBasis.Z;
+        var playerYaw = Mathf.RadToDeg(me.Rotation.Y);
+
+        var query = PhysicsRayQueryParameters3D.Create(from, from + dir * t.F("build.place.range_m"), WorldLayer);
+        if (_movedUid != 0 && _nodes.TryGetValue(_movedUid, out var carried)) query.Exclude = new Godot.Collections.Array<Rid> { carried.GetRid() };
+        var hit = GetWorld3D().DirectSpaceState.IntersectRay(query);
+        var hasHit = hit.Count > 0;
+        var point = hasHit ? hit["position"].AsVector3() : from + flat * t.F("build.place.distance_m");
+        var normal = hasHit ? hit["normal"].AsVector3() : Vector3.Up;
+        var piece = hasHit ? hit["collider"].AsGodotObject() as BuiltPiece : null;
+
+        if (entry.Kind == BuildKind.Furniture)
+        {
+            var yaw = BuildCatalog.SnapYaw(playerYaw, t.F("build.furniture_rot_snap_deg")) + _yawSteps * t.F("build.furniture_rot_snap_deg");
+            if (!hasHit || normal.Y < UpNormal) return (point, yaw, false);
+            var snap = t.F("build.furniture_snap_m");
+            var at = new Vector3(Mathf.Round(point.X / snap) * snap, point.Y, Mathf.Round(point.Z / snap) * snap);
+            // Nach dem Runden noch einmal auf den Grund setzen (Gefaelle, Kante einer Plattform).
+            var up = t.F("build.place.probe_up_m");
+            if (ProbeDown(at + Vector3.Up * up, 2f * up, _movedUid) is { } y) at.Y = y;
+            return (at, yaw, true);
+        }
+
+        var db = GameData.Db;
+        var part = db.PartById[entry.Id];
+        var quarter = BuildGrid.Quarter(playerYaw) + _yawSteps;
+        var (fx, fz) = BuildGrid.Forward(quarter);
+        var hitPart = piece is not null && db.PartById.TryGetValue(piece.Data.Id, out var found) ? found : null;
+        var feet = Grid.HeightIndex(me.GlobalPosition.Y);
+        var top = hasHit && normal.Y >= UpNormal;
+        int h;
+        Vector3 cellPoint;
+
+        if (part.Slot == BuildCatalog.SlotFloor)
+        {
+            if (top)
+            {
+                // Auf einem gebauten Boden: dessen Hoehe. Auf dem Gelaende: die Stufe klar ueber dem Grund in der Zellmitte.
+                // Auf fremder Geometrie (Turmplattform): die naechste Stufe, damit man buendig anbauen kann.
+                h = hitPart?.Slot == BuildCatalog.SlotFloor ? Grid.Key(piece!.Data.Pos).H
+                    : OnTerrain(point) ? GroundIndex(Grid.CellOf(point))
+                    : Grid.HeightIndex(point.Y);
+                cellPoint = point;
+            }
+            else if (hitPart?.Slot == BuildCatalog.SlotWall)
+            {
+                // An eine Wand geschaut: Decke auf ihrer Oberkante, ueber der Zelle auf der eigenen Seite.
+                h = Grid.HeightIndex(piece!.Data.Pos.Y + BuildRules.WallHeight(t, hitPart) + t.F("build.place.floor_thickness_m"));
+                cellPoint = point - flat * Nudge;
+            }
+            else if (hitPart?.Slot == BuildCatalog.SlotFloor)
+            {
+                h = Grid.Key(piece!.Data.Pos).H; // Kante oder Unterseite eines Bodens: auf seiner Hoehe weiterbauen
+                cellPoint = point + flat * Nudge;
+            }
+            else
+            {
+                h = feet;
+                cellPoint = hasHit ? point - flat * Nudge : point;
+            }
+            var (cx, cz) = Grid.CellOf(cellPoint);
+            // Belegt? Dann in Blickrichtung weiterruecken, bis eine freie Zelle kommt: so verlaengert man eine Plattform.
+            var (lx, lz) = BuildGrid.Forward(BuildGrid.Quarter(playerYaw));
+            for (var i = 0; i < ExtendSteps && FloorTaken(cx, cz, h); i++) (cx, cz) = (cx + lx, cz + lz);
+            return (Grid.World(2 * cx, 2 * cz, h), Mathf.PosMod(quarter, 4) * 90f, true);
+        }
+
+        // Kantenteile: Wand, Gelaender, Einsatz, Treppe
+        if (top) h = hitPart?.Slot == BuildCatalog.SlotFloor ? Grid.Key(piece!.Data.Pos).H : Grid.HeightIndex(point.Y);
+        else h = hitPart is not null ? Grid.Key(piece!.Data.Pos).H : feet;
+        cellPoint = hasHit && !top ? point - flat * Nudge : point;
+        var cell = Grid.CellOf(cellPoint);
+        // Treppe: Antritt an der nahen Kante; alles andere an der Kante in Blickrichtung.
+        var side = part.Slot == BuildCatalog.SlotStair ? -1 : 1;
+        var pos = Grid.World(2 * cell.X + side * fx, 2 * cell.Z + side * fz, h);
+        var yawDeg = Mathf.PosMod(quarter, 4) * 90f;
+        if (part.Slot == BuildCatalog.SlotInsert)
+        {
+            // Direkt auf einen passenden Rahmen geschaut: dessen Kante, egal wie man steht.
+            if (hitPart?.Slot == BuildCatalog.SlotWall && hitPart.Opening is { } o && o == part.Fits) pos = piece!.Data.Pos;
+            if (BuildRules.FrameFor(db, Grid, part, pos, _pieces.Values) is { } frame) yawDeg = frame.YawDeg;
+        }
+        return (pos, yawDeg, true);
+    }
+
+    /// <summary>Liegt der Punkt auf dem Gelaende (und nicht auf dem Turm, einem Fels oder einem Bauteil)?</summary>
+    private bool OnTerrain(Vector3 point) =>
+        _terrain is not null && Mathf.Abs(_terrain.HeightAt(point.X, point.Z) - point.Y) <= GameData.Tuning.F("build.place.support_tolerance_m");
+
+    /// <summary>Hoehenstufe eines Bodens auf dem Gelaende: klar ueber dem Grund in der Zellmitte (sonst gaelte die Zelle als belegt).</summary>
+    private int GroundIndex((int X, int Z) cell)
+    {
+        var center = Grid.World(2 * cell.X, 2 * cell.Z, 0);
+        var ground = _terrain?.HeightAt(center.X, center.Z) ?? center.Y;
+        return Grid.HeightIndexAbove(ground, 2f * GameData.Tuning.F("build.place.occupied_tolerance_m"));
+    }
+
+    /// <summary>Liegt in dieser Zelle auf dieser Hoehe schon ein Boden (gebaut oder fremde Geometrie)?</summary>
+    private bool FloorTaken(int cx, int cz, int h)
+    {
+        var db = GameData.Db;
+        var key = (2 * cx, 2 * cz, h);
+        if (_pieces.Values.Any(p => db.PartById.TryGetValue(p.Id, out var part) && part.Slot == BuildCatalog.SlotFloor && Grid.Key(p.Pos) == key)) return true;
+        var t = GameData.Tuning;
+        var up = t.F("build.place.probe_up_m");
+        var at = Grid.World(2 * cx, 2 * cz, h);
+        return ProbeDown(at + Vector3.Up * up, up + t.F("build.place.occupied_tolerance_m")) is not null;
+    }
+
+    // ------------------------------------------------------------------ Abbauen
+
+    /// <summary>Taste <c>dismantle</c> halten und ein selbst gebautes Teil anschauen: nach <c>build.place.dismantle_hold_s</c> geht die Anfrage an den Host.</summary>
+    private void UpdateDismantle(PlayerController me, float dt)
+    {
+        var holding = !Placing && !CmdArgs.Has("bot") && Input.MouseMode == Input.MouseModeEnum.Captured && Input.IsActionPressed(InputSetup.Dismantle);
+        BuiltPiece? target = null;
+        if (holding)
+        {
+            var cam = me.Camera;
+            var from = cam.GlobalPosition;
+            var query = PhysicsRayQueryParameters3D.Create(from, from - cam.GlobalBasis.Z * GameData.Tuning.F("build.place.range_m"), WorldLayer | Interactor.InteractLayer);
+            var hit = GetWorld3D().DirectSpaceState.IntersectRay(query);
+            target = hit.Count > 0 ? hit["collider"].AsGodotObject() as BuiltPiece : null;
+        }
+        if (!holding) _dismantleFired = false;
+        if (target is null || !ReferenceEquals(target, _dismantleTarget))
+        {
+            _dismantleTarget = target;
+            _dismantleHeld = 0f;
+            DismantleProgress = 0f;
+            if (target is null) return;
+        }
+        if (_dismantleFired) return;
+        var need = GameData.Tuning.F("build.place.dismantle_hold_s");
+        _dismantleHeld += dt;
+        DismantleProgress = need > 0f ? Mathf.Clamp(_dismantleHeld / need, 0f, 1f) : 1f;
+        if (_dismantleHeld < need) return;
+        _dismantleFired = true; // erst loslassen, dann das naechste Teil
+        DismantleProgress = 0f;
+        RequestDismantle(target.Data.Uid);
+    }
+
+    // ------------------------------------------------------------------ Test-Bot
+
+    private float _botTime, _botWait;
+    private int _botBuildIndex, _botTries, _botCountBefore = -1, _botDismantleTries;
+    private bool _botMade;
+
+    /// <summary>
+    /// Test-Bot (Startargumente, nur mit <c>--bot</c>): <c>--bot-make=a,b</c> stellt jedes Rezept einmal her;
+    /// <c>--bot-craft=&lt;rezept&gt;</c> und <c>--bot-saw</c> (alte Namen) fragen alle 2 s erneut an;
+    /// <c>--bot-build=a,b,c</c> setzt die Teile der Reihe nach <c>build.place.bot_distance_m</c> vor sich (Boden in die Zelle dort,
+    /// Kantenteile an deren ferne Kante, Treppe an die nahe); <c>--bot-dismantle</c> baut danach das zuletzt gesetzte Teil ab.
+    /// </summary>
+    private void BotTick(float dt)
+    {
+        if (LocalPlayer is not { } me) return;
+        _botTime += dt;
+        _botWait -= dt;
+        if (_botWait > 0f || _botTime < 2f) return;
+        _botWait = 2f;
+        var db = GameData.Db;
+
+        if (CmdArgs.Has("bot-make") && !_botMade)
+        {
+            _botMade = true;
+            foreach (var id in CmdArgs.Get("bot-make").Split(',', System.StringSplitOptions.RemoveEmptyEntries | System.StringSplitOptions.TrimEntries)) RequestMake(id);
+        }
+        // Alte Testargumente: Rezepte der frueheren Stationen laufen jetzt ueber das Baumenue (Kochrezepte bleiben bei der Kochstelle).
+        if (CmdArgs.Has("bot-craft") && FindRecipe(db, CmdArgs.Get("bot-craft")) is { } craft) RequestMake(craft.Id);
+        if (CmdArgs.Has("bot-saw") && CraftService.RecipeFor(db, GameData.Tuning.S("craft.station_furniture")) is { } saw) RequestMake(saw.Id);
+
+        var builds = CmdArgs.Get("bot-build").Split(',', System.StringSplitOptions.RemoveEmptyEntries | System.StringSplitOptions.TrimEntries);
+        if (_botBuildIndex < builds.Length)
+        {
+            // Erfolg = es steht ein Teil mehr als vor dem Versuch; nach drei Versuchen geht es mit dem naechsten weiter.
+            if (_botCountBefore >= 0 && (_pieces.Count > _botCountBefore || _botTries >= 3))
+            {
+                _botBuildIndex++;
+                _botTries = 0;
+                _botCountBefore = -1;
+            }
+            if (_botBuildIndex < builds.Length && BuildCatalog.Find(_entries, builds[_botBuildIndex]) is { Kind: not BuildKind.Recipe } entry)
+            {
+                _botCountBefore = _pieces.Count;
+                _botTries++;
+                var (pos, yaw) = BotTarget(me, entry);
+                RequestPlace(entry.Id, pos, yaw);
+            }
+            else if (_botBuildIndex < builds.Length)
+            {
+                GD.PushWarning($"[Bau] --bot-build: unbekanntes Teil '{builds[_botBuildIndex]}' uebergangen");
+                _botBuildIndex++;
+            }
+            return;
+        }
+        if (CmdArgs.Has("bot-dismantle") && _botDismantleTries < 3 && _pieces.Count > 0)
+        {
+            _botDismantleTries++;
+            RequestDismantle(_pieces.Keys.Max());
+        }
+    }
+
+    /// <summary>Ziel des Test-Bots: die Stelle <c>build.place.bot_distance_m</c> vor dem Spieler, auf dem Grund dort.</summary>
+    private (Vector3 Pos, float YawDeg) BotTarget(PlayerController me, BuildEntry entry)
+    {
+        var t = GameData.Tuning;
+        var forward = -me.GlobalBasis.Z;
+        var point = me.GlobalPosition + new Vector3(forward.X, 0, forward.Z).Normalized() * t.F("build.place.bot_distance_m");
+        var range = t.F("build.place.range_m");
+        var playerYaw = Mathf.RadToDeg(me.Rotation.Y);
+        if (entry.Kind == BuildKind.Furniture)
+        {
+            var ground = ProbeDown(point + Vector3.Up * range / 2f, range) ?? me.GlobalPosition.Y;
+            return (new Vector3(point.X, ground, point.Z), BuildCatalog.SnapYaw(playerYaw, t.F("build.furniture_rot_snap_deg")));
+        }
+
+        var part = GameData.Db.PartById[entry.Id];
+        var quarter = BuildGrid.Quarter(playerYaw);
+        var (fx, fz) = BuildGrid.Forward(quarter);
+        var (cx, cz) = Grid.CellOf(point);
+        // Alle Teile eines Laufs auf derselben Hoehenstufe (klar ueber dem Grund in der Zellmitte), damit Wand und Tuer zum Boden passen.
+        // Liegt dort schon ein gebauter Boden, gilt dessen Hoehe.
+        var center = Grid.World(2 * cx, 2 * cz, 0);
+        var floor = _pieces.Values.FirstOrDefault(p => GameData.Db.PartById.TryGetValue(p.Id, out var f) && f.Slot == BuildCatalog.SlotFloor &&
+                                                       Grid.Key(p.Pos) is var k && k.X2 == 2 * cx && k.Z2 == 2 * cz);
+        var below = ProbeDown(new Vector3(center.X, me.GlobalPosition.Y + range / 2f, center.Z), range, floor?.Uid ?? 0) ?? me.GlobalPosition.Y;
+        var h = floor is not null ? Grid.Key(floor.Pos).H : Grid.HeightIndexAbove(below, 2f * t.F("build.place.occupied_tolerance_m"));
+        if (part.Slot == BuildCatalog.SlotFloor) return (Grid.World(2 * cx, 2 * cz, h), quarter * 90f);
+        var side = part.Slot == BuildCatalog.SlotStair ? -1 : 1;
+        return (Grid.World(2 * cx + side * fx, 2 * cz + side * fz, h), quarter * 90f);
+    }
+}

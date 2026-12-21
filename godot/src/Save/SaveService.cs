@@ -139,12 +139,13 @@ public partial class SaveService : Node
         _applying = true;
         TimeService.Instance.Restore(data.World.Day, data.World.Hour);
         _economy.Restore(data.Progress.Trust, data.Progress.Credits, data.Progress.BestRank);
-        if (data.Nodes.Count == _nodes.Nodes.Count) _nodes.Restore(data.Nodes.Depleted);
+        if (data.Nodes.Count == _nodes.Nodes.Count) { _nodes.Restore(data.Nodes.Depleted); _nodes.RestoreHits(data.Nodes.Hits); }
         else GD.Print($"[Speichern] Sammelstellen nicht uebernommen: gespeichert {data.Nodes.Count}, jetzt {_nodes.Nodes.Count}");
         _fires.Restore(data.Fires);
         Build.TowerRepair.Current?.Restore(data.Tower.Repaired);
         Stockpile.Current?.Restore(data.Storage.Items); Build.CraftService.Current?.Restore(data.Storage.BuiltStations(GameData.Tuning.S("craft.station_furniture")));
         Build.CraftService.Current?.RestoreCooking(data.Storage.Cooking);
+        Build.BuildService.Current?.Restore(data.Built);
         DutyService.Current?.Restore(data.Duty);
         OrderService.Current?.Restore(data.Orders);
         QuestService.Current?.Restore(data.Quests);
@@ -200,7 +201,7 @@ public partial class SaveService : Node
             GameCode = GameData.Db.GameCode, Build = BuildInfo.Build, SavedUtc = DateTime.UtcNow.ToString("o"),
             World = new WorldSave { Day = time.Day, Hour = time.Hour },
             Progress = new ProgressSave { Trust = _economy.Trust, Credits = _economy.Credits, BestRank = _economy.BestRank },
-            Nodes = new NodesSave { Count = _nodes.Nodes.Count, Depleted = _nodes.DepletedDays() },
+            Nodes = new NodesSave { Count = _nodes.Nodes.Count, Depleted = _nodes.DepletedDays(), Hits = _nodes.HitStates() },
             Fires = _fires.Snapshot(),
             Tower = new TowerSave { Repaired = Build.TowerRepair.Current?.DoneIds.ToList() ?? new List<string>() },
             Storage = new StorageSave { Items = Stockpile.Current?.Snapshot() ?? new Dictionary<string, int>(), SawhorseBuilt = Build.CraftService.Current?.Built ?? false,
@@ -209,6 +210,7 @@ public partial class SaveService : Node
             Duty = DutyService.Current?.Snapshot() ?? new DutySave(),
             Orders = OrderService.Current?.Snapshot() ?? new OrdersSave(),
             Quests = QuestService.Current?.Snapshot() ?? new QuestSave(),
+            Built = Build.BuildService.Current?.Snapshot() ?? new List<BuiltSave>(),
         };
         foreach (var (name, p) in _absent) data.Players[name] = p;
         foreach (var (peer, name) in NetSession.Instance.Players)
@@ -236,7 +238,7 @@ public partial class SaveService : Node
             _lastSavedDay = data.World.Day;
             _inventory.ShowLocal(Tr("HUD_SAVED"));
             GD.Print($"[Speichern] Tag {data.World.Day} {TimeService.Instance.ClockText} ({reason}): {data.Players.Count} Spieler, " +
-                     $"{data.Nodes.Depleted.Count} geleerte Stellen, {data.Fires.Active.Count} Braende");
+                     $"{data.Nodes.Depleted.Count} geleerte Stellen, {data.Fires.Active.Count} Braende, {data.Built.Count} gebaute Teile");
             return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
@@ -277,6 +279,7 @@ public partial class SaveService : Node
         if (data.World.Day < 1 || data.World.Hour is < 0f or >= 24f) return "Tag oder Uhrzeit ungueltig";
         if (data.Players.Values.Any(p => p.Pos.Length != 3)) return "Spielerlage ungueltig";
         if (data.Fires.Active.Any(f => f.Pos.Length != 3)) return "Brandlage ungueltig";
+        if (data.Built.Any(b => b.Pos.Length != 3)) return "Lage eines gebauten Teils ungueltig";
         return "";
     }
 

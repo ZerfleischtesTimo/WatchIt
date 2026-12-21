@@ -35,6 +35,8 @@ public partial class SelfTest
                 QuestRules.Stored => Stockpile.IsStorable(db, target),
                 QuestRules.StationBuilt => Build.CraftService.StationDefs(t).Any(s => s.Id == target) && db.FurnitureById.ContainsKey(target),
                 QuestRules.Crafted => db.Materials.Crafting.Any(r => r.Id == target && r.Station == t.S("craft.station_furniture")),
+                // Frei gesetztes Teil: steht im Baumenue, ist setzbar und von Anfang an frei (sonst haengt die Reihe an einer Sperre).
+                QuestRules.Built => BuildCatalog.Find(BuildCatalog.Entries(db, t), target) is { Kind: not BuildKind.Recipe, Later: false, Unlock: null },
                 QuestRules.Repaired => spotIds.Contains(target),
                 QuestRules.OwnsTool => ToolService.IsCarried(db, target),
                 QuestRules.TowerStage => db.Tower.Stages.Any(s => s.Stage == g.Count),

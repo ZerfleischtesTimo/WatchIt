@@ -1,16 +1,14 @@
 [gd_resource type="ShaderMaterial" format=3]
 
 [ext_resource type="Shader" path="res://assets/shaders/terrain.gdshader" id="1_vf0ga"]
-[ext_resource type="Texture2D" path="res://assets/env/noise_tile.tres" id="2_6jnqr"]
 [ext_resource type="Texture2D" path="res://assets/map/splat_core.png" id="3_am1ur"]
 
 [resource]
 render_priority = 0
 shader = ExtResource("1_vf0ga")
 shader_parameter/splat = ExtResource("3_am1ur")
-shader_parameter/noise_tex = ExtResource("2_6jnqr")
-shader_parameter/c_grass = Color(0.47, 0.6, 0.33, 1)
-shader_parameter/c_grass_dry = Color(0.7, 0.64, 0.38, 1)
+shader_parameter/c_grass = Color(0.45, 0.62, 0.29, 1)
+shader_parameter/c_grass_dry = Color(0.66, 0.65, 0.34, 1)
 shader_parameter/c_dirt = Color(0.52, 0.39, 0.27, 1)
 shader_parameter/c_needles = Color(0.3, 0.26, 0.19, 1)
 shader_parameter/c_moss = Color(0.26, 0.34, 0.2, 1)

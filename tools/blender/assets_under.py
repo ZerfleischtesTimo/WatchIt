@@ -9,38 +9,42 @@ import math, random
 import bmesh
 from mathutils import Matrix, Vector
 from stylekit import MeshBuilder
-from assets_style import _island, _fir_tier, leaf_wedge, leaf_pad
+from assets_style import _island, _fir_tier, _bough, _slab, _pad, leaf_wedge, leaf_pad
 from assets_nature import _stick, _polys
+from assets_stone import chip_stone, moss_pad, fit_box
 
 UP = Vector((0, 0, 1))
 D_, M_, L_ = "PAL_PinNeedleDark", "PAL_PinNeedle", "PAL_PinNeedleLite"
 
 # --- Jungtannen ------------------------------------------------------------------------------
-# Je Variante: Hoehe, Etagen (Ansatz z, Radius, Haengen, Zipfel, Oberseite, Akzent, Akzent-Anteil, Schulter), Spitze (Ansatz z,
-# Radius), Versatz der Spitze. Gleiche Astkragen wie die grossen Tannen (assets_style._fir_tier), aber bis fast zum Boden.
+# Je Variante: Hoehe, Versatz der Spitze, `crown` = (unterste Etage z, oberste Etage z, Anzahl Etagen), `radius` = (unten, oben),
+# `boughs` = Aeste je Etage, `droop` = Haengen der Astspitzen in Astlaengen (unten, oben). Gleiche Aeste wie die grossen
+# Tannen (assets_style._bough), aber bis fast zum Boden; der Wipfel ist ein gezackter Kragen (assets_style._fir_tier).
 YOUNG_FIRS = {
-    "A": dict(seed=7, height=1.6, lean=(0.03, -0.02),
-              tiers=[(0.33, 0.50, 0.22, 5, M_, L_, 0.35, True), (0.74, 0.37, 0.19, 5, M_, L_, 0.5, False)], tip=(1.20, 0.15)),
-    "B": dict(seed=19, height=2.8, lean=(-0.05, 0.04),
-              tiers=[(0.44, 0.84, 0.32, 6, M_, D_, 0.35, True), (1.08, 0.64, 0.29, 6, M_, L_, 0.35, True),
-                     (1.68, 0.44, 0.22, 5, M_, L_, 0.5, False)], tip=(2.18, 0.22)),
+    "A": dict(seed=7, height=1.6, lean=(0.03, -0.02), crown=(0.30, 1.00, 4), radius=(0.54, 0.30), boughs=5, droop=(0.50, 0.42)),
+    "B": dict(seed=19, height=2.8, lean=(-0.05, 0.04), crown=(0.42, 1.90, 5), radius=(0.82, 0.55), boughs=6, droop=(0.52, 0.46)),
 }
 
 def young_fir(name="SM_Env_FirYoungA", variant="A"):
-    """Jungtanne: Astkragen wie bei SM_Env_FirA/B/C (haengende, gezackte Zipfel, Unterseite dunkel), aber die unterste
-    Etage haengt bis etwa 12 cm ueber den Boden; der kurze Stammfuss darunter liegt im Schatten und ist dunkelgruen
-    (spart das vierte Material). A ca. 1.6 m hoch und 1.0 m breit (68 Dreiecke), B ca. 2.8 m und 1.7 m (110 Dreiecke)."""
+    """Jungtanne: Astetagen aus einzelnen haengenden Aesten wie bei SM_Env_FirA/B/C (ungleich lang, von Etage zu Etage
+    versetzt, Unterseite dunkel, Spitzen hell), die unterste Etage haengt bis knapp ueber den Boden. Innen ein schlanker,
+    dunkler Kegel als Koerper (Stamm und Schatten in einem, spart das vierte Material), oben ein gezackter Wipfelkragen.
+    A ca. 1.6 m hoch und 1.0 m breit, B ca. 2.8 m und 1.6 m."""
     v = YOUNG_FIRS[variant]; rng = random.Random(v["seed"]); mb = MeshBuilder(); H = v["height"]
     lx, ly = v["lean"]
     def ax(z): return Vector((lx * z / H, ly * z / H, z))
-    tiers = v["tiers"]; zs = [t[0] for t in tiers] + [v["tip"][0]]
-    _stick(mb, (0, 0, -0.04), ax(tiers[0][0] + 0.12), 0.05 * H ** 0.5, 0.0, D_, segs=4, roll=rng.uniform(0, 1.5))   # Stammfuss
-    for i, (z, R, droop, n, top, accent, ap, shoulder) in enumerate(tiers):
-        h = max((zs[i + 1] - z) * 1.5, R * 1.15)
-        _fir_tier(mb, rng, ax(z), ax(z + h), R, droop, n, top, accent, ap, shoulder=shoulder,
-                  tilt=rng.uniform(0.03, 0.08), ecc=R * 0.06)
-    z, R = v["tip"]
-    _fir_tier(mb, rng, ax(z), ax(H), R, R * 0.4, 3, L_, shoulder=False, ratio=(1.0, 1.0), notch=(0.72, 0.6))
+    z0, z1, nw = v["crown"]; R0, R1 = v["radius"]; n = v["boughs"]
+    _stick(mb, (0, 0, -0.04), ax(H * 0.9), 0.20 * R0, 0.03 * R0, D_, segs=4, roll=rng.uniform(0, 1.5))      # dunkler Koerper
+    yaw0 = rng.uniform(0, math.tau); step = math.tau / n; dz = (z1 - z0) / (nw - 1)
+    for i in range(nw):
+        t = i / (nw - 1); z = z0 + (z1 - z0) * t; R = R0 + (R1 - R0) * t; yaw0 += step * 0.5 + rng.uniform(-0.2, 0.2)
+        droop = v["droop"][0] + (v["droop"][1] - v["droop"][0]) * t
+        for k in range(n):
+            a = yaw0 + (k + rng.uniform(-0.18, 0.18)) * step; L = R * (1.0, 0.78)[k % 2] * rng.uniform(0.9, 1.1)
+            _bough(mb, rng, ax(z + rng.uniform(-0.12, 0.12) * dz), a, L, 2 * L * 0.95 * math.tan(math.pi / n), droop * rng.uniform(0.85, 1.15),
+                   M_, L_ if rng.random() < 0.3 + 0.4 * t else M_, detail=1, arch=0.2)
+    zt = z1 + dz * 0.8                                                             # Wipfelkragen sitzt auf dem Koerper (Ansatz in dessen Achse)
+    _fir_tier(mb, rng, ax(zt), ax(H), R1 * 0.8, R1 * 0.36, 4, L_, shoulder=False, ratio=(1.0, 0.72), notch=(0.5, 0.25))
     return mb.build_object(name)
 
 # --- Wiesenblumen ----------------------------------------------------------------------------
@@ -157,56 +161,22 @@ def branch_pile(name="SM_Env_BranchPile"):
 # --- Bemooster Findling ----------------------------------------------------------------------
 ROCK_SINK = 0.15       # m: so tief reicht der Findling unter den Pivot (Hanglage)
 
+MOSS_ROCK_BOX = (-0.655, 0.655, -0.44, 0.44, -ROCK_SINK, 0.56)   # Aussenmasse wie das Modell bis 21.12.2026 (Streuung, Skalen in tuning.json)
+
 def moss_rock(name="SM_Env_MossRock", seed=14):
-    """Flacher, bemooster Findling, ca. 1.4 x 1.0 m, 0.6 m hoch, reicht ROCK_SINK unter den Pivot. Vier Siebeneck-Ringe
-    (Fuss, Bauch, Schulter, Kopfflaeche), Flanken unten dunkel, oben hell. Moos als kantige Kappe: bedeckt die Kopfflaeche
-    und haengt auf einer Seite in Zacken ueber die Schulter. 76 Dreiecke, 3 Materialien."""
-    rng = random.Random(seed); mb = MeshBuilder(); n = 7; yaw = rng.uniform(0, math.tau)
-    ang = [yaw + (k + rng.uniform(-0.2, 0.2)) * math.tau / n for k in range(n)]
-    rad = [rng.uniform(0.9, 1.08) for _ in range(n)]
-    tx, ty = 0.07, -0.05                                                           # Kopfflaeche ist schief
-    def ring(fx, fy, z, jz=0.0, jr=0.0, tilt=0.0, shift=(0, 0)):
-        out = []
-        for a, q in zip(ang, rad):
-            q2 = q * (1 + rng.uniform(-jr, jr)); x, y = 0.70 * fx * q2 * math.cos(a) + shift[0], 0.50 * fy * q2 * math.sin(a) + shift[1]
-            out.append(Vector((x, y, z + rng.uniform(-jz, jz) + (x * tx + y * ty) * tilt)))
-        return out
-    R = [ring(0.90, 0.90, -ROCK_SINK), ring(1.0, 1.0, 0.12, jz=0.05), ring(0.84, 0.82, 0.36, jz=0.05, jr=0.05, tilt=1.0, shift=(0.02, 0.01)),
-         ring(0.50, 0.48, 0.52, jz=0.012, tilt=1.0, shift=(0.05, 0.02))]
-    verts = [p for r in R for p in r]; faces = [(tuple(reversed(range(n))), "PAL_RockDark")]
-    for b in range(3):
-        for k in range(n):
-            j = (k + 1) % n; a0, a1, b0, b1 = b * n + k, b * n + j, (b + 1) * n + k, (b + 1) * n + j
-            mat = "PAL_RockDark" if b == 0 or (b == 1 and k % 3 == 0) else "PAL_Rock"
-            if (k + b) % 2: faces += [((a0, a1, b1), mat), ((a0, b1, b0), mat)]    # Diagonale wechselt: unruhige Bruchflaechen
-            else: faces += [((a0, a1, b0), mat), ((a1, b1, b0), mat)]
-    faces.append((tuple(range(3 * n, 4 * n)), "PAL_Rock"))
-    _island(mb, verts, faces)
-    # Mooskappe: innerer Ring ueber der Kopfkante (angehoben), aeusserer Ring haengt auf der Moos-Seite ueber die Schulter
-    top, sh = R[3], R[2]; C = sum(top, Vector()) / n; md = Vector((-0.75, 0.66, 0)).normalized(); lift = 0.05
-    A, Bq = [], []
-    for k in range(n):
-        o = (top[k] - C); side = Vector((o.x, o.y, 0)).normalized().dot(md)
-        if side > -0.35:                                                           # Moos-Seite: Kappe greift ueber die Kante
-            t = (0.95, 0.5)[k % 2] * (0.7 + 0.4 * max(side, 0))
-            hang = top[k].lerp(sh[k], min(t, 0.96)); out = Vector((hang.x - C.x, hang.y - C.y, 0)).normalized()
-            A.append(top[k] + Vector((o.x, o.y, 0)) * 0.06 + UP * lift)
-            Bq.append(hang + out * 0.03 + UP * 0.012)
-        else:                                                                      # kahle Seite: Moos endet auf der Kopfflaeche
-            A.append(C + o * 0.50 + UP * lift * 0.8)
-            Bq.append(C + o * 0.72 + UP * 0.004)
-    Ct = C + UP * (lift * 1.25)                                                    # leicht gewoelbt
-    mverts = [Ct] + A + Bq; mfaces = []
-    for k in range(n):
-        j = (k + 1) % n
-        mfaces.append(((0, 1 + k, 1 + j), "PAL_Moss"))
-        if k % 2:                                                                  # gleiche Diagonale wie die Felsflaeche darunter
-            mfaces.append(((1 + k, 1 + n + k, 1 + j), "PAL_Moss")); mfaces.append(((1 + n + k, 1 + n + j, 1 + j), "PAL_Moss"))
-        else:
-            mfaces.append(((1 + k, 1 + n + k, 1 + n + j), "PAL_Moss")); mfaces.append(((1 + k, 1 + n + j, 1 + j), "PAL_Moss"))
-    mfaces.append((tuple(reversed(range(1 + n, 1 + 2 * n))), "PAL_Moss"))
-    _island(mb, mverts, mfaces)
-    return mb.build_object(name)
+    """Bemooster Findling, 1.31 x 0.88 m, 0.56 m ueber und ROCK_SINK unter dem Pivot (Hanglage): kantiges Bruchgestein
+    (assets_stone.chip_stone), an einer schraegen Kluft in einen hohen und einen niedrigen Block zerfallen; beide sind an
+    derselben Ebene geschnitten und stehen mit schmaler Fuge buendig nebeneinander. Flanken mittel, frischer Bruch dunkel.
+    Moos als kantiges Polster auf beiden Koepfen. 3 Materialien."""
+    rng = random.Random(seed); mb = MeshBuilder(); mats = ("PAL_RockDark", "PAL_Rock", "PAL_Rock"); g = -ROCK_SINK
+    jn = Vector((0.90, -0.30, 0.32)).normalized(); jc = Vector((0.12, 0.0, 0.2)); gap = 0.012
+    t1 = chip_stone(mb, rng, (-0.20, 0.02), (0.95, 0.86, 0.74), cuts=10, yaw=0.5, keep=(0.62, 0.86), lean=(0.08, -0.12), mats=mats, ground=g,
+                    world_cuts=[(jc - jn * gap, jn)])
+    t2 = chip_stone(mb, rng, (0.38, -0.02), (0.72, 0.70, 0.50), cuts=7, yaw=-0.3, lean=(-0.10, 0.18), mats=mats, ground=g,
+                    world_cuts=[(jc + jn * gap, -jn)])
+    if t1: moss_pad(mb, t1[0], lift=0.045, sink=0.02, shrink=0.86, rng=rng)
+    if t2: moss_pad(mb, t2[0], lift=0.035, sink=0.015, shrink=0.78, rng=rng)
+    return fit_box(mb.build_object(name), *MOSS_ROCK_BOX)
 
 # --- Beerenstrauch (Dekor) -------------------------------------------------------------------
 # Laubbueschel (kleine Schollen mit First): (x, y, z, Radius, Bauch bis zum Boden ja/nein). Eng gestellt: sie ueberlappen sich.
@@ -264,8 +234,8 @@ def make_all():
     return {o.name: o for o in obs}
 
 # Tri-Budgets (Obergrenzen); der Validator liest diese Tabelle als Text (validate_models.py, BUDGET_SOURCES)
-BUDGET = {"SM_Env_FirYoungA": 70, "SM_Env_FirYoungB": 110, "SM_Env_FlowersA": 70, "SM_Env_FlowersB": 70, "SM_Env_BranchPile": 90,
-          "SM_Env_MossRock": 80, "SM_Env_BerryBush": 90}
+BUDGET = {"SM_Env_FirYoungA": 150, "SM_Env_FirYoungB": 215, "SM_Env_FlowersA": 70, "SM_Env_FlowersB": 70, "SM_Env_BranchPile": 90,
+          "SM_Env_MossRock": 200, "SM_Env_BerryBush": 90}
 # Unterkante je Modell (min, max) fuer die Pruefung im Export: alles steht auf z = 0, nur der Findling reicht ROCK_SINK darunter
 GROUND = {"SM_Env_MossRock": (-ROCK_SINK - 0.01, -ROCK_SINK + 0.03)}
 MAX_MATERIALS = 3

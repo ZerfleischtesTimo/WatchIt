@@ -6,7 +6,8 @@ namespace SmokeSpotters.Player;
 
 /// <summary>
 /// Blickstrahl des lokalen Spielers: findet das <see cref="IInteractable"/> im Fadenkreuz und zaehlt die Haltedauer
-/// der Interaktionstaste. Haengt nur am lokalen Spieler.
+/// der Interaktionstaste (0 = ein Druck genuegt; gehalten sammelt man im Vorbeigehen alles auf, was man anschaut).
+/// Ziele mit <see cref="IInteractable.Repeat"/> werden geschlagen statt gehalten. Haengt nur am lokalen Spieler.
 /// </summary>
 public partial class Interactor : Node
 {
@@ -20,8 +21,13 @@ public partial class Interactor : Node
     private PlayerController _player = null!;
     private float _held;
     private bool _fired;
+    private float _hitWait;
 
-    public override void _Ready() => _player = GetParent<PlayerController>();
+    public override void _Ready()
+    {
+        _player = GetParent<PlayerController>();
+        AddToGroup("local_interactor");
+    }
 
     private float _botMarkWait;
     private float _botRetry;
@@ -51,10 +57,23 @@ public partial class Interactor : Node
             Reset();
         }
 
+        // Schlagen (IInteractable.Repeat): Die Abklingzeit laeuft immer weiter, auch ohne Ziel und beim Zielwechsel.
+        if (_hitWait > 0f) _hitWait -= (float)delta;
         var bot = CmdArgs.Has("bot");
+        var captured = Input.MouseMode == Input.MouseModeEnum.Captured;
+        if (Target is { Repeat: true })
+        {
+            // Der Test-Bot schlaegt von selbst im Takt; sonst Interagieren oder linke Maustaste, gehalten = weiter im Takt.
+            var striking = bot ? CmdArgs.Has("bot-gather") : captured && (Input.IsActionPressed(InputSetup.Interact) || Input.IsActionPressed(InputSetup.Use));
+            if (!striking || _hitWait > 0f) return;
+            _hitWait = GameData.Tuning.F("interact.hit_cooldown_s");
+            Target.Interact();
+            return;
+        }
+
         var holding = bot
             ? CmdArgs.Has("bot-gather") || CmdArgs.Has("bot-sleep") || CmdArgs.Has("bot-repair") || CmdArgs.Has("bot-store") || CmdArgs.Has("bot-saw") || CmdArgs.Has("bot-craft") || CmdArgs.Has("bot-checkin") || CmdArgs.Has("bot-order") || CmdArgs.Has("bot-open-drop") || (CmdArgs.Has("bot-report") && fires is not null && fires.Fires.Any(f => f.Marked && !f.Reported))
-            : Input.MouseMode == Input.MouseModeEnum.Captured && Input.IsActionPressed(InputSetup.Interact);
+            : captured && Input.IsActionPressed(InputSetup.Interact);
         if (Target is null || !holding)
         {
             // Der Bot haelt dauernd: erst ein neues Ziel loest wieder aus.
@@ -65,7 +84,7 @@ public partial class Interactor : Node
         {
             // Test-Bot am Lager: Der Host kann die erste Anfrage ablehnen (seine Kopie der Position hinkt nach dem
             // Beitritt kurz nach). Darum alle zwei Sekunden noch einmal, solange noch etwas im Rucksack liegt.
-            if (bot && CmdArgs.Has("bot-store") && (_botRetry += (float)delta) > 2f) { _botRetry = 0f; Reset(); }
+            if (bot && (CmdArgs.Has("bot-store") || CmdArgs.Has("bot-gather")) && (_botRetry += (float)delta) > 2f) { _botRetry = 0f; Reset(); }
             return;
         }
 

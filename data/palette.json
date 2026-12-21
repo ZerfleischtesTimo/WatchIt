@@ -159,6 +159,10 @@
     "BerryBlue": {
       "hex": "#3B4A7A",
       "roughness": 0.6
+    },
+    "Skin": {
+      "hex": "#DDA882",
+      "roughness": 0.85
     }
   },
   "paint_sets": {

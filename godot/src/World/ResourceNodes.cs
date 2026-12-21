@@ -12,6 +12,8 @@ namespace SmokeSpotters.World;
 /// Sammelstellen der Welt (<c>world.resource_nodes</c>). Die Lage ist fest: Alle Peers wuerfeln mit demselben
 /// Startwert und lesen die Hoehe aus der Hoehenkarte, darum reicht ein Index als Netz-Kennung.
 /// Sammeln = Anfrage an den Host, der Distanz, Zustand und Rucksack prueft und das Ergebnis verteilt.
+/// Stellen mit <c>hits</c> &gt; 1 (Baum, Fels) werden geschlagen: Der Host wuerfelt beim ersten Schlag den Ertrag,
+/// verteilt ihn ueber die Schlaege und fuehrt je Stelle, wie viele schon sitzen; nach dem letzten ist sie leer.
 /// </summary>
 public partial class ResourceNodes : Node3D
 {
@@ -23,6 +25,8 @@ public partial class ResourceNodes : Node3D
 
     private readonly List<ResourceNode> _nodes = new();
     private readonly RandomNumberGenerator _yieldRng = new();
+    /// <summary>Host: Zeitpunkt des letzten angenommenen Schlags je Spieler (ms), fuer die Abklingzeit.</summary>
+    private readonly Dictionary<long, ulong> _lastHit = new();
     private InventoryService _inventory = null!;
     private Node _players = null!;
 
@@ -37,12 +41,14 @@ public partial class ResourceNodes : Node3D
         Place();
         _yieldRng.Randomize();
         NetSession.Instance.PlayerJoined += OnPlayerJoined;
+        NetSession.Instance.PlayerLeft += OnPlayerLeft;
         TimeService.Instance.DayChanged += OnDayChanged;
     }
 
     public override void _ExitTree()
     {
         NetSession.Instance.PlayerJoined -= OnPlayerJoined;
+        NetSession.Instance.PlayerLeft -= OnPlayerLeft;
         TimeService.Instance.DayChanged -= OnDayChanged;
     }
 
@@ -68,6 +74,20 @@ public partial class ResourceNodes : Node3D
     /// <summary>Taugt das Werkzeug fuer diese Stelle? Stellen ohne Werkzeug gehen immer.</summary>
     public static bool ToolFits(GameDb db, ResourceNodeDef def, string tool) =>
         def.Tool is null || ToolService.GatherMult(db, tool, def.Material) > 0f;
+
+    /// <summary>
+    /// Schlaege, die eine Stelle mit diesem Ertragsfaktor braucht: Ein besseres Werkzeug (<c>gather_mult</c> &gt; 1,
+    /// z. B. die Buegelsaege) braucht weniger, mindestens einen.
+    /// </summary>
+    public static int HitsFor(ResourceNodeDef def, float mult) =>
+        Mathf.Max(1, Mathf.CeilToInt(def.Hits / Mathf.Max(mult, 1f) - 0.001f));
+
+    /// <summary>Anteil des Ertrags fuer Schlag <paramref name="hit"/> (1..<paramref name="hits"/>): gleichmaessig verteilt, die Summe ist genau der Ertrag.</summary>
+    public static int HitShare(int amount, int hits, int hit) => amount * hit / hits - amount * (hit - 1) / hits;
+
+    /// <summary>Host: Nimmt er einen Schlag an? Seit dem letzten muss die Abklingzeit mal Toleranz vergangen sein.</summary>
+    public static bool HitAllowed(Tuning t, ulong nowMs, ulong lastMs) =>
+        nowMs - lastMs >= (ulong)(t.F("interact.hit_cooldown_s") * t.F("interact.hit_host_tolerance") * 1000f);
 
     /// <summary>Bestes Werkzeug des lokalen Spielers fuer diese Stelle (leer = keines).</summary>
     public string LocalBestTool(ResourceNodeDef def) => GetNodeOrNull<ToolService>(ToolsPath)?.LocalBest(def.Material) ?? "";
@@ -190,21 +210,65 @@ public partial class ResourceNodes : Node3D
                 return;
             }
         }
-        var amount = Mathf.RoundToInt(_yieldRng.RandiRange(node.Def.Yield[0], node.Def.Yield[1]) * mult);
-        var given = _inventory.Give(peer, node.Def.Material, amount);
-        DutyService.Current?.NoteCollected(given);
-        if (given == 0)
+        // Schlagen: Abklingzeit je Spieler (mit Toleranz fuer das Netz). Zu schnelle Schlaege fallen still weg.
+        var strike = node.Def.Hits > 1;
+        var now = Time.GetTicksMsec();
+        if (strike && _lastHit.TryGetValue(peer, out var last) && !HitAllowed(t, now, last)) return;
+
+        // Erster Schlag (oder Stelle ohne Schlaege): Ertrag wuerfeln und festlegen, wie viele Schlaege es braucht.
+        if (node.HitsTotal == 0)
         {
+            node.PlannedYield = Mathf.RoundToInt(_yieldRng.RandiRange(node.Def.Yield[0], node.Def.Yield[1]) * mult);
+            node.SetHits(0, HitsFor(node.Def, mult));
+        }
+        var (hit, total) = (node.HitsDone + 1, node.HitsTotal);
+        var share = HitShare(node.PlannedYield, total, hit);
+        var given = share > 0 ? _inventory.Give(peer, node.Def.Material, share) : 0;
+        DutyService.Current?.NoteCollected(given);
+        if (share > 0 && given == 0)
+        {
+            // Nichts passt mehr in den Rucksack: Der Schlag zaehlt nicht, eine unberuehrte Stelle bleibt unberuehrt.
+            if (node.HitsDone == 0) { node.SetHits(0, 0); node.PlannedYield = 0; }
             _inventory.Tell(peer, "HUD_INV_FULL");
             return;
         }
-        GD.Print($"[Sammeln] Peer {peer} +{given} {node.Def.Material} Stelle {index}");
-        Gathered?.Invoke(node.Def.Material, given);
+        if (strike) _lastHit[peer] = now;
+        if (given > 0)
+        {
+            GD.Print($"[Sammeln] Peer {peer} +{given} {node.Def.Material} Stelle {index}");
+            Gathered?.Invoke(node.Def.Material, given);
+        }
+        if (hit < total)
+        {
+            SetHits(index, hit, total);
+            return;
+        }
         // Unerschoepfliche Stellen (interact.node_endless, z. B. die Angelstelle) bleiben stehen und geben jedes Mal wieder.
         // respawn_days 0 allein heisst dagegen: einmalig (Bretterstapel, Schrott, Kiste).
-        if (IsEndless(GameData.Tuning, node.Def.Id)) return;
+        if (IsEndless(GameData.Tuning, node.Def.Id))
+        {
+            node.PlannedYield = 0;
+            if (strike) SetHits(index, 0, 0);
+            else node.SetHits(0, 0);
+            return;
+        }
         node.DepletedDay = TimeService.Instance.Day;
         SetState(index, true);
+    }
+
+    /// <summary>Host: Stand der Schlaege setzen und verteilen (bei allen wackelt das Modell).</summary>
+    private void SetHits(int index, int done, int total)
+    {
+        ApplyHit(index, done, total);
+        if (NetSession.Instance.IsHost && !NetSession.Instance.IsSolo) Rpc(MethodName.ApplyHit, index, done, total);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ApplyHit(int index, int done, int total)
+    {
+        if (index < 0 || index >= _nodes.Count) return;
+        _nodes[index].SetHits(done, total);
+        if (done > 0) _nodes[index].PlayHit();
     }
 
     private void SetState(int index, bool depleted)
@@ -224,6 +288,18 @@ public partial class ResourceNodes : Node3D
     {
         if (!NetSession.Instance.IsHost || peer == Multiplayer.GetUniqueId()) return;
         RpcId(peer, MethodName.ApplyDepletedList, _nodes.Where(n => n.Depleted).Select(n => n.Index).ToArray());
+        // Angeschlagene Stellen: je drei Zahlen (Index, Schlaege bisher, Schlaege gesamt).
+        var hit = _nodes.Where(n => n.HitsDone > 0).SelectMany(n => new[] { n.Index, n.HitsDone, n.HitsTotal }).ToArray();
+        if (hit.Length > 0) RpcId(peer, MethodName.ApplyHitList, hit);
+    }
+
+    private void OnPlayerLeft(long peer) => _lastHit.Remove(peer);
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ApplyHitList(int[] flat)
+    {
+        for (var i = 0; i + 2 < flat.Length; i += 3)
+            if (flat[i] >= 0 && flat[i] < _nodes.Count) _nodes[flat[i]].SetHits(flat[i + 1], flat[i + 2]);
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
@@ -244,7 +320,14 @@ public partial class ResourceNodes : Node3D
     /// <summary>Host: geleerte Stellen fuer den Spielstand (Index -> Tag der Leerung).</summary>
     public Dictionary<int, int> DepletedDays() => _nodes.Where(n => n.Depleted).ToDictionary(n => n.Index, n => n.DepletedDay);
 
-    /// <summary>Host: Stand aus einem Spielstand uebernehmen und verteilen.</summary>
+    /// <summary>
+    /// Host: angeschlagene Stellen fuer den Spielstand (Index -> Schlaege bisher, Schlaege gesamt, gewuerfelter Ertrag).
+    /// Noch nicht im Spielstand: siehe <see cref="RestoreHits"/>.
+    /// </summary>
+    public Dictionary<int, int[]> HitStates() =>
+        _nodes.Where(n => n.HitsDone > 0).ToDictionary(n => n.Index, n => new[] { n.HitsDone, n.HitsTotal, n.PlannedYield });
+
+    /// <summary>Host: Stand aus einem Spielstand uebernehmen und verteilen. Angeschlagene Stellen beginnen wieder vorne.</summary>
     public void Restore(IReadOnlyDictionary<int, int> depleted)
     {
         if (!NetSession.Instance.IsHost) return;
@@ -253,6 +336,21 @@ public partial class ResourceNodes : Node3D
             var was = depleted.TryGetValue(node.Index, out var day);
             if (was) node.DepletedDay = day;
             if (node.Depleted != was) SetState(node.Index, was);
+            else if (node.HitsTotal > 0) { node.PlannedYield = 0; SetHits(node.Index, 0, 0); }
+        }
+    }
+
+    /// <summary>Host: angeschlagene Stellen aus einem Spielstand uebernehmen (nach <see cref="Restore"/> aufrufen).</summary>
+    public void RestoreHits(IReadOnlyDictionary<int, int[]> hits)
+    {
+        if (!NetSession.Instance.IsHost) return;
+        foreach (var (index, v) in hits)
+        {
+            if (index < 0 || index >= _nodes.Count || v.Length != 3 || _nodes[index].Depleted) continue;
+            if (v[1] <= 1 || v[0] <= 0 || v[0] >= v[1] || v[2] < 0) continue;
+            _nodes[index].PlannedYield = v[2];
+            _nodes[index].SetHits(v[0], v[1]);
+            if (!NetSession.Instance.IsSolo) Rpc(MethodName.ApplyHitList, new[] { index, v[0], v[1] });
         }
     }
 

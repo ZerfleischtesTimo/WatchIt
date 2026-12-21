@@ -33,6 +33,16 @@ Werte: `data/world.json`.
 - **Felsen** als Gestaltungsmittel: Felsnasen auf der Kuppe, Blockfelder am Steinbruch, Findlinge am Weg. Sie sind auch Ressourcen-Nodes (Stein).
 - **Technik:** Bäume als MultiMesh pro 256-m-Chunk, LOD0 < 60 m, LOD1 < 400 m, ab da Impostor-Karten. Eine Ebene „Waldhimmel“ (Kronendach-Impostor) bis 3 km sorgt für das „Tannenmeer“ vom Turm aus.
 
+## Vögel (reine Deko)
+
+Vögel machen die Kuppe lebendig und haben **keinen Einfluss aufs Spiel**: Sie stehlen nichts, fressen nichts an, haben keine Kollision und sind nicht synchronisiert (jeder Spieler sieht seine eigenen). Umsetzung: `World/Birds.cs`, Werte in `tuning.json` → `birds`, abschaltbar (`birds.enabled`, Startargument `--no-birds`).
+
+- **Singvögel:** kleine Schwärme (2–5 Vögel, meisenartig, blau-gelb) ziehen in Wipfelhöhe weiche Bahnen um Turm und Spieler: Flügelschlag mit kurzen Gleitphasen, Schräglage in Kurven, sie weichen dem Turm aus.
+- **Landen:** Ab und zu setzt sich ein Vogel auf das Geländer, die Dachkante, den Kamin, die Dachspitze oder die Antenne des Turms, auf eine Tannenspitze oder einen Findling. Er sitzt 5–20 s (dreht sich ruckartig, hüpft, pickt) und flattert auf, sobald ein Spieler näher als 4 m kommt; Nachbarn fliegen mit auf. Landeplätze am Turm gelten nur, wo das Bauteil wirklich steht (Ruine: fehlende Geländer und Dachlöcher fallen weg, nach Reparatur oder Umbau kommen sie dazu).
+- **Greifvögel:** 1–2 kreisen langsam 80–150 m über dem Turm.
+- **Tageslauf:** morgens am meisten, mittags weniger, **nachts keine** (`birds.activity` je Tagesphase). Schwärme kommen von aussen angeflogen und ziehen ab, sie erscheinen nicht aus dem Nichts.
+- **Klang:** Der Tagesteppich `audio.ambience.birds` läuft bereits über dieselben Tageszeiten. Einzelne Rufe an sitzenden Vögeln sind vorbereitet, aber noch nicht gebaut (Kap. 11).
+
 ## Forstwege & Abes Pickup
 
 **Wegenetz** (`world.terrain.roads`, Breite 4.6 m inkl. Bankett, Catmull-Rom-Spline, **max. 11 % Steigung**, in den Hang eingeschnitten): Fahrspuren dunkel, grasiger Mittelstreifen, weicher Rand ins Gelände. Umgesetzt ist bisher die Serpentine (544 m, 6 Kehren) bis in den Talgrund. Weitere Äste: Von der Kuppe führen Äste zu Wiese/Landeplatz-Abwurf, Bach, Holzfällerlager, Lasterwrack → Steinbruch, Zeltplatz. Zum Alten Hain führt nur ein **Fusspfad**, das Mysterium bleibt zu Fuss.

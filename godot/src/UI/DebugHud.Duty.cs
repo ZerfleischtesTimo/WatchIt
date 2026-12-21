@@ -5,37 +5,19 @@ using SmokeSpotters.Core;
 namespace SmokeSpotters.UI;
 
 /// <summary>
-/// Teil des HUD fuer den Tagesrahmen (GDD Kap. 02): Uhr mit Tag und Phase (auch im Release-Build) und die Tafel
-/// mit der Tagesbilanz nach dem Aufwachen. Die Tafel verschwindet nach <c>interact.summary_s</c> oder per Interaktionstaste.
+/// Teil des HUD fuer den Tagesrahmen (GDD Kap. 02): die Tafel mit der Tagesbilanz nach dem Aufwachen
+/// (die Uhr steht oben links, <c>DebugHud.Danger.cs</c>). Die Tafel verschwindet nach <c>interact.summary_s</c> oder per Interaktionstaste.
 /// </summary>
 public partial class DebugHud
 {
-    private Label _clock = null!;
     private PanelContainer _summary = null!;
     private Label _summaryText = null!;
     private float _summaryLeft;
 
     private void SetupDuty(Control root)
     {
-        // Uhr oben in der Mitte, unter der Zielzeile
-        _clock = Text(root, 18);
-        _clock.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterTop, Control.LayoutPresetMode.Minsize);
-        _clock.GrowHorizontal = Control.GrowDirection.Both;
-        _clock.OffsetTop = 38;
-
-        _summary = new PanelContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
-        _summary.SetAnchorsPreset(Control.LayoutPreset.Center);
-        _summary.GrowHorizontal = Control.GrowDirection.Both;
-        _summary.GrowVertical = Control.GrowDirection.Both;
-        var style = new StyleBoxFlat
-        {
-            BgColor = new Color(0.1f, 0.07f, 0.05f, 0.92f), BorderColor = new Color(0.97f, 0.93f, 0.85f, 0.6f),
-            ContentMarginLeft = 28, ContentMarginRight = 28, ContentMarginTop = 18, ContentMarginBottom = 18,
-        };
-        style.SetBorderWidthAll(2);
-        _summary.AddThemeStyleboxOverride("panel", style);
-        root.AddChild(_summary);
-        _summaryText = Text(_summary, 20);
+        _summary = MenuPanel(root, out var rows);
+        _summaryText = Text(rows, HudTheme.FontPx);
 
         if (DutyService.Current is { } duty) duty.SummaryReady += ShowSummary;
     }
@@ -69,10 +51,6 @@ public partial class DebugHud
 
     private void RefreshDuty(double delta)
     {
-        var time = TimeService.Instance;
-        _clock.Text = time.Running
-            ? string.Format(Tr("HUD_CLOCK"), string.Format(Tr("HUD_DAY"), time.Day), time.ClockText, Tr("PHASE_" + time.Phase.ToUpperInvariant())) + DangerSuffix()
-            : "";
         if (!_summary.Visible) return;
         _summaryLeft -= (float)delta;
         if (_summaryLeft <= 0f || Input.IsActionJustPressed(InputSetup.Interact)) _summary.Visible = false;

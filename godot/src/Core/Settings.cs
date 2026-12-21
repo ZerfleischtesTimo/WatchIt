@@ -18,6 +18,8 @@ public partial class Settings : Node
     public const string Fov = "video/fov_deg";
     /// <summary>Volumetrischer Dunst (kostet Grafikleistung); aus = nur der einfache Tiefen-Nebel.</summary>
     public const string Haze = "video/haze";
+    /// <summary>Dichte des Grases um die Kamera, 0 (aus) bis 1 (voll). Siehe <c>World.GrassField</c>.</summary>
+    public const string GrassDensity = "video/grass_density";
     public const string MasterVolume = "audio/master";
     public const string MouseSens = "input/mouse_sens_deg_per_px";
     public const string InvertY = "input/invert_y";
@@ -43,6 +45,7 @@ public partial class Settings : Node
         _defaults[Fullscreen] = false;
         _defaults[VSync] = true;
         _defaults[Haze] = true;
+        _defaults[GrassDensity] = 1.0f;
         _defaults[Fov] = t.F("player.fov_deg");
         _defaults[MasterVolume] = 1.0f;
         _defaults[MouseSens] = t.F("player.mouse_sens_deg_per_px");
@@ -81,6 +84,7 @@ public partial class Settings : Node
         if (key == Fov) value = ClampTuning(value, "player.fov_min_deg", "player.fov_max_deg");
         if (key == MouseSens) value = ClampTuning(value, "player.mouse_sens_min", "player.mouse_sens_max");
         if (key == MasterVolume) value = Mathf.Clamp(value.AsSingle(), 0f, 1f);
+        if (key == GrassDensity) value = Mathf.Clamp(value.AsSingle(), 0f, 1f);
         _file.SetValue(section, name, value);
         Save();
         Apply();

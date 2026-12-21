@@ -1,0 +1,246 @@
+using Godot;
+using SmokeSpotters.Core;
+
+namespace SmokeSpotters.UI;
+
+/// <summary>
+/// Gemeinsamer Stil des Spiel-HUD («Forst-Logbuch»): dunkle, warme Tafeln mit feinem hellem Rand, Schrift creme,
+/// Akzent bernstein. Alle Farben und Masse stehen in <c>tuning.json</c> → <c>hud</c> (Pixel bezogen auf 1920x1080,
+/// das Bild skaliert mit <c>canvas_items</c>). <see cref="Load"/> liest sie einmal je Spielszene.
+/// </summary>
+public static class HudTheme
+{
+    /// <summary>Schrift kommt aus dem Thema des Hauptmenues (Fraunces, OFL).</summary>
+    private const string MenuThemePath = "res://assets/env/theme_main.tres";
+
+    /// <summary>Alle Pfade, die dieser Stil liest (Selbsttest).</summary>
+    public static readonly string[] ColorPaths =
+        { "hud.panel_bg", "hud.panel_border", "hud.slot_bg", "hud.text", "hud.text_dim", "hud.accent", "hud.warn", "hud.shade", "hud.shadow" };
+    public static readonly string[] IntPaths =
+    {
+        "hud.corner_px", "hud.border_px", "hud.pad_px", "hud.menu_pad_px", "hud.margin_px", "hud.gap_px", "hud.font_px", "hud.font_small_px",
+        "hud.font_title_px", "hud.debug_font_px", "hud.slot_px", "hud.slot_gap_px", "hud.icon_pad_px", "hud.glyph_px", "hud.select_border_px",
+        "hud.grid_columns", "hud.grid_slots", "hud.grid_slot_px", "hud.tool_icon_px", "hud.quest_width_px", "hud.tools_width_px", "hud.prompt_top_px",
+        "hud.pip_gap_px", "hud.crosshair_px",
+    };
+    public static readonly string[] SizePaths = { "hud.bar_px", "hud.hold_bar_px", "hud.weight_bar_px", "hud.window_px", "hud.pip_px" };
+    public static readonly string[] FloatPaths = { "hud.name_hold_s", "hud.name_fade_s", "hud.weight_warn", "hud.icon_saturation", "hud.icon_value", "hud.icon_font_scale" };
+
+    public static Color PanelBg, PanelBorder, SlotBg, Ink, InkDim, Accent, Warn, Shade, Shadow;
+    public static Color[] DangerColors = System.Array.Empty<Color>();
+    public static int Corner, Border, Pad, MenuPad, Margin, Gap, FontPx, FontSmallPx, FontTitlePx, DebugFontPx, SlotPx, SlotGap, IconPad, GlyphPx,
+        SelectBorder, GridColumns, GridSlots, GridSlotPx, ToolIconPx, QuestWidth, ToolsWidth, PromptTop, PipGap, CrosshairPx;
+    public static Vector2 BarSize, HoldBarSize, WeightBarSize, WindowSize, PipSize;
+    public static float NameHoldS, NameFadeS, WeightWarn, IconSaturation, IconValue, IconFontScale;
+
+    private static StyleBoxFlat? _slot, _slotSelected;
+
+    public static void Load(Tuning t)
+    {
+        PanelBg = ColorOf(t, "hud.panel_bg");
+        PanelBorder = ColorOf(t, "hud.panel_border");
+        SlotBg = ColorOf(t, "hud.slot_bg");
+        Ink = ColorOf(t, "hud.text");
+        InkDim = ColorOf(t, "hud.text_dim");
+        Accent = ColorOf(t, "hud.accent");
+        Warn = ColorOf(t, "hud.warn");
+        Shade = ColorOf(t, "hud.shade");
+        Shadow = ColorOf(t, "hud.shadow");
+        DangerColors = new Color[t.Count("hud.danger_colors")];
+        for (var i = 0; i < DangerColors.Length; i++) DangerColors[i] = ColorOf(t, $"hud.danger_colors.{i}");
+
+        Corner = t.I("hud.corner_px");
+        Border = t.I("hud.border_px");
+        Pad = t.I("hud.pad_px");
+        MenuPad = t.I("hud.menu_pad_px");
+        Margin = t.I("hud.margin_px");
+        Gap = t.I("hud.gap_px");
+        FontPx = t.I("hud.font_px");
+        FontSmallPx = t.I("hud.font_small_px");
+        FontTitlePx = t.I("hud.font_title_px");
+        DebugFontPx = t.I("hud.debug_font_px");
+        SlotPx = t.I("hud.slot_px");
+        SlotGap = t.I("hud.slot_gap_px");
+        IconPad = t.I("hud.icon_pad_px");
+        GlyphPx = t.I("hud.glyph_px");
+        SelectBorder = t.I("hud.select_border_px");
+        GridColumns = t.I("hud.grid_columns");
+        GridSlots = t.I("hud.grid_slots");
+        GridSlotPx = t.I("hud.grid_slot_px");
+        ToolIconPx = t.I("hud.tool_icon_px");
+        QuestWidth = t.I("hud.quest_width_px");
+        ToolsWidth = t.I("hud.tools_width_px");
+        PromptTop = t.I("hud.prompt_top_px");
+        PipGap = t.I("hud.pip_gap_px");
+        CrosshairPx = t.I("hud.crosshair_px");
+
+        BarSize = SizeOf(t, "hud.bar_px");
+        HoldBarSize = SizeOf(t, "hud.hold_bar_px");
+        WeightBarSize = SizeOf(t, "hud.weight_bar_px");
+        WindowSize = SizeOf(t, "hud.window_px");
+        PipSize = SizeOf(t, "hud.pip_px");
+
+        NameHoldS = t.F("hud.name_hold_s");
+        NameFadeS = t.F("hud.name_fade_s");
+        WeightWarn = t.F("hud.weight_warn");
+        IconSaturation = t.F("hud.icon_saturation");
+        IconValue = t.F("hud.icon_value");
+        IconFontScale = t.F("hud.icon_font_scale");
+        _slot = _slotSelected = null;
+    }
+
+    /// <summary>Farbe aus drei oder vier Werten (ohne vierten Wert deckend).</summary>
+    public static Color ColorOf(Tuning t, string path)
+    {
+        var v = t.FArr(path);
+        return new Color(v[0], v[1], v[2], v.Length > 3 ? v[3] : 1f);
+    }
+
+    private static Vector2 SizeOf(Tuning t, string path)
+    {
+        var v = t.FArr(path);
+        return new Vector2(v[0], v[1]);
+    }
+
+    /// <summary>Farbe einer Gefahrenstufe (1..); ausserhalb der Liste die naechstliegende.</summary>
+    public static Color Danger(int level) =>
+        DangerColors.Length == 0 ? Ink : DangerColors[Mathf.Clamp(level - 1, 0, DangerColors.Length - 1)];
+
+    // ------------------------------------------------------------------ Flaechen
+
+    /// <summary>Tafel: dunkles warmes Braun, leicht durchsichtig, feiner heller Rand.</summary>
+    public static StyleBoxFlat Panel(int? pad = null)
+    {
+        var p = pad ?? Pad;
+        var box = Flat(PanelBg, Corner, p, Mathf.Max(2, p * 2 / 3));
+        box.BorderColor = PanelBorder;
+        box.SetBorderWidthAll(Border);
+        return box;
+    }
+
+    /// <summary>Pille: wie die Tafel, aber ganz rund (Interaktions-Hinweis, Meldungen).</summary>
+    public static StyleBoxFlat Pill()
+    {
+        var box = Panel();
+        box.SetCornerRadiusAll(FontPx);
+        box.ContentMarginLeft = box.ContentMarginRight = Pad + Gap / 2;
+        return box;
+    }
+
+    /// <summary>Platz in Hotbar und Rucksack; der gewaehlte hat einen bernsteinfarbenen Rand.</summary>
+    public static StyleBoxFlat Slot(bool selected)
+    {
+        if (_slot is null)
+        {
+            _slot = Flat(SlotBg, Corner, 0, 0);
+            _slot.BorderColor = PanelBorder;
+            _slot.SetBorderWidthAll(Border);
+            _slotSelected = Flat(PanelBg.Lightened(0.12f), Corner, 0, 0);
+            _slotSelected.BorderColor = Accent;
+            _slotSelected.SetBorderWidthAll(SelectBorder);
+        }
+        return selected ? _slotSelected! : _slot;
+    }
+
+    public static StyleBoxFlat Flat(Color color, int radius, int padX = 0, int padY = 0)
+    {
+        var box = new StyleBoxFlat
+        {
+            BgColor = color, ContentMarginLeft = padX, ContentMarginRight = padX, ContentMarginTop = padY, ContentMarginBottom = padY,
+        };
+        box.SetCornerRadiusAll(radius);
+        return box;
+    }
+
+    /// <summary>Reiter im Inventar-Fenster: nur ein Strich unten, bernstein beim gewaehlten.</summary>
+    private static StyleBoxFlat Tab(Color line)
+    {
+        var box = Flat(new Color(0f, 0f, 0f, 0f), 0, Pad, Gap / 2);
+        box.BorderColor = line;
+        box.BorderWidthBottom = SelectBorder;
+        return box;
+    }
+
+    /// <summary>Thema fuer die HUD-Wurzel: Schrift, Tafeln, Reiter, Balken und Tooltips im selben Stil (gilt auch fuer fremde Reiter).</summary>
+    public static Theme Build()
+    {
+        var theme = new Theme { DefaultFontSize = FontPx };
+        if (ResourceLoader.Exists(MenuThemePath) && GD.Load<Theme>(MenuThemePath)?.DefaultFont is { } font) theme.DefaultFont = font;
+
+        theme.SetColor("font_color", "Label", Ink);
+        theme.SetColor("font_shadow_color", "Label", Shadow);
+        theme.SetStylebox("panel", "PanelContainer", Panel());
+
+        theme.SetStylebox("panel", "TooltipPanel", Panel());
+        theme.SetColor("font_color", "TooltipLabel", Ink);
+        theme.SetFontSize("font_size", "TooltipLabel", FontSmallPx);
+
+        var clear = new Color(0f, 0f, 0f, 0f);
+        theme.SetStylebox("normal", "Button", Tab(clear));
+        theme.SetStylebox("hover", "Button", Tab(PanelBorder));
+        theme.SetStylebox("pressed", "Button", Tab(Accent));
+        theme.SetStylebox("hover_pressed", "Button", Tab(Accent));
+        theme.SetStylebox("disabled", "Button", Tab(clear));
+        theme.SetStylebox("focus", "Button", new StyleBoxEmpty());
+        theme.SetColor("font_color", "Button", InkDim);
+        theme.SetColor("font_hover_color", "Button", Ink);
+        theme.SetColor("font_focus_color", "Button", Ink);
+        theme.SetColor("font_pressed_color", "Button", Accent);
+        theme.SetColor("font_hover_pressed_color", "Button", Accent);
+        theme.SetColor("font_disabled_color", "Button", new Color(InkDim, 0.5f));
+        theme.SetFontSize("font_size", "Button", FontPx);
+
+        theme.SetStylebox("background", "ProgressBar", Flat(SlotBg, Corner / 2));
+        theme.SetStylebox("fill", "ProgressBar", Flat(Ink, Corner / 2));
+        return theme;
+    }
+
+    // ------------------------------------------------------------------ Bausteine
+
+    public static Label MakeLabel(Control parent, int size, Color? color = null)
+    {
+        var label = new Label { MouseFilter = Control.MouseFilterEnum.Ignore, HorizontalAlignment = HorizontalAlignment.Center };
+        label.AddThemeFontSizeOverride("font_size", size);
+        if (color is { } c) label.AddThemeColorOverride("font_color", c);
+        parent.AddChild(label);
+        return label;
+    }
+
+    /// <summary>Schmaler Balken ohne Zahl; die Fuellung gehoert dem Balken allein (Farbe wechselbar).</summary>
+    public static ProgressBar MakeBar(Control parent, Vector2 size, Color fill, out StyleBoxFlat fillBox)
+    {
+        var bar = new ProgressBar
+        {
+            MinValue = 0, MaxValue = 1, ShowPercentage = false, CustomMinimumSize = size,
+            MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+        };
+        fillBox = Flat(fill, Corner / 2);
+        bar.AddThemeStyleboxOverride("fill", fillBox);
+        parent.AddChild(bar);
+        return bar;
+    }
+
+    public static PanelContainer MakePanel(Control parent, StyleBox? style = null)
+    {
+        var panel = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        if (style is not null) panel.AddThemeStyleboxOverride("panel", style);
+        parent.AddChild(panel);
+        return panel;
+    }
+
+    public static HBoxContainer MakeRow(Control parent, int? gap = null)
+    {
+        var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        row.AddThemeConstantOverride("separation", gap ?? Gap);
+        parent.AddChild(row);
+        return row;
+    }
+
+    public static VBoxContainer MakeColumn(Control parent, int? gap = null)
+    {
+        var col = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        col.AddThemeConstantOverride("separation", gap ?? Gap);
+        parent.AddChild(col);
+        return col;
+    }
+}

@@ -127,11 +127,14 @@ public partial class SelfTest
               CraftService.Describe(new[] { ("sawhorse", true), ("workbench", true) }) == "sawhorse,workbench" &&
               CraftService.Describe(new[] { ("sawhorse", false), ("workbench", true) }) == "workbench", "Testausgabe der aufgestellten Stationen");
 
-        // Auftraege: erst die Werkbank aufstellen, dann die Axt herstellen
+        // Auftraege: Mit festen Stationen kommt «Werkbank aufstellen» vor der Axt; ohne sie (craft.stations_enabled = false)
+        // verlangt kein Auftrag mehr eine Station, die Axt stellt man im Baumenue her.
         var quests = db.QuestLine.Quests.ToList();
         var benchAt = quests.FindIndex(q => q.Goal is { Type: QuestRules.StationBuilt, Target: "workbench" });
         var axeAt = quests.FindIndex(q => q.Goal is { Type: QuestRules.OwnsTool, Target: "axe" });
-        Check(benchAt >= 0 && axeAt > benchAt, "Auftrag «Werkbank aufstellen» kommt vor dem Axt-Auftrag");
+        Check(t.Has("craft.stations_enabled") && t.B("craft.stations_enabled") is var _, "tuning 'craft.stations_enabled' vorhanden");
+        if (CraftService.StationsEnabled(t)) Check(benchAt >= 0 && axeAt > benchAt, "Auftrag «Werkbank aufstellen» kommt vor dem Axt-Auftrag");
+        else Check(axeAt >= 0 && quests.All(q => q.Goal.Type != QuestRules.StationBuilt), "Ohne feste Stationen verlangt kein Auftrag eine Station");
 
         // Spielstand: Liste der Stationen, alte Staende kennen nur den Saegebock
         var sawhorse = t.S("craft.station_furniture");

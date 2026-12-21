@@ -9,7 +9,7 @@ namespace SmokeSpotters.UI;
 
 /// <summary>
 /// Teil des HUD fuers Fernglas (<c>PlayerController.Binoculars</c>): dunkler Rand mit runder Oeffnung, feines Fadenkreuz
-/// und der Hinweis ueber der Hotbar («[Rechtsklick] Durchschauen»), solange ein Fernglas gewaehlt ist.
+/// und der Hinweis ueber der Hotbar («[Rechtsklick] Durchschauen», Zeile in <c>DebugHud.Hotbar.cs</c>), solange ein Fernglas gewaehlt ist.
 /// Masse und Farben: <c>tuning.json</c> → <c>binoculars</c>.
 /// </summary>
 public partial class DebugHud
@@ -26,7 +26,6 @@ void fragment() {
     private ColorRect _aimMask = null!;
     private ShaderMaterial _aimMaskMaterial = null!;
     private Control _reticle = null!;
-    private Label _aimHint = null!;
 
     private void SetupBinoculars(Control root)
     {
@@ -48,22 +47,13 @@ void fragment() {
         root.MoveChild(_reticle, 1);
         for (var i = 0; i < 2; i++)
             _reticle.AddChild(new ColorRect { Color = new Color(rgb[0], rgb[1], rgb[2], 0.85f), MouseFilter = Control.MouseFilterEnum.Ignore });
-
-        // Hinweis an derselben Stelle wie der Ess-Hinweis (Nahrung und Fernglas sind nie zugleich gewaehlt)
-        _aimHint = Text(root, t.I("tools.hud_font_size"));
-        _aimHint.HorizontalAlignment = HorizontalAlignment.Right;
-        _aimHint.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomRight, Control.LayoutPresetMode.Minsize, t.I("tools.hud_margin_px"));
-        _aimHint.GrowHorizontal = Control.GrowDirection.Begin;
-        _aimHint.GrowVertical = Control.GrowDirection.Begin;
-        _aimHint.OffsetBottom = -(t.I("tools.hud_margin_px") + t.I("tools.hud_font_size") * HotbarLines);
     }
 
     private void RefreshBinoculars()
     {
-        var me = GetNode("../Players").GetChildren().OfType<PlayerController>().FirstOrDefault(p => p.IsLocal);
-        var through = me is not null && me.AimBlend >= 0.5f;
+        var through = _me is not null && _me.AimBlend >= 0.5f;
         var selected = ToolService.Current?.Selected ?? "";
-        _aimHint.Text = !through && FireRules.IsBinoculars(GameData.Db, selected) ? string.Format(Tr("HUD_AIM_HINT"), AimName()) : "";
+        SetLine(_aimHint, !through && FireRules.IsBinoculars(GameData.Db, selected) ? string.Format(Tr("HUD_AIM_HINT"), AimName()) : "");
         if (_aimMask.Visible != through)
         {
             _aimMask.Visible = through;

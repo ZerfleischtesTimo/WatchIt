@@ -4,28 +4,19 @@ using SmokeSpotters.Core;
 namespace SmokeSpotters.UI;
 
 /// <summary>
-/// Teil des HUD fuer die Auftraege (<see cref="QuestService"/>): eine Zeile unter der Uhr mit dem aktiven Auftrag
-/// («Auftrag: Saege 4 Bretter (1/4)»). Nach einem Abschluss zeigt die Zeile <c>quests.done_notice_s</c> lang den
-/// erledigten Auftrag mit der Belohnung, dann den naechsten.
+/// Teil des HUD fuer die Auftraege (<see cref="QuestService"/>): die schmale Zeile unter dem Status oben rechts mit dem
+/// aktiven Auftrag («Saege 4 Bretter  1/4»). Nach einem Abschluss zeigt die Zeile <c>quests.done_notice_s</c> lang den
+/// erledigten Auftrag mit der Belohnung (Haken statt Raute), dann den naechsten.
 /// </summary>
 public partial class DebugHud
 {
-    /// <summary>Abstand der Zeile vom oberen Rand: direkt unter der Uhr.</summary>
-    private const int QuestTopPx = 64;
-    /// <summary>Die Schlafzeile rueckt darunter, damit sich die beiden nicht ueberdecken.</summary>
-    private const int SleepTopPx = 90;
+    /// <summary>Im HUD steht nur der Auftrag selbst, das Wort «Auftrag» ersetzt das Zeichen davor.</summary>
+    private const string QuestFormat = "{0}", QuestCountFormat = "{0}  {1}/{2}";
 
-    private Label _quest = null!;
     private float _questDoneLeft;
 
-    private void SetupQuests(Control root)
+    private void SetupQuests()
     {
-        _quest = Text(root, 16);
-        _quest.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterTop, Control.LayoutPresetMode.Minsize);
-        _quest.GrowHorizontal = Control.GrowDirection.Both;
-        _quest.OffsetTop = QuestTopPx;
-        _sleep.OffsetTop = SleepTopPx;
-
         if (QuestService.Current is not { } quests) return;
         quests.Changed += RefreshQuestLine;
         quests.Completed += ShowQuestDone;
@@ -46,14 +37,19 @@ public partial class DebugHud
         if (_questDoneLeft > 0f) return; // die Abschluss-Meldung bleibt stehen, bis ihre Zeit um ist
         var quests = QuestService.Current;
         _quest.Text = quests?.Active is { } quest
-            ? QuestLine(Tr("HUD_QUEST"), Tr("HUD_QUEST_COUNT"), Tr(QuestRules.LabelKey(quest)), quests.Progress, quest.Goal.Count)
+            ? QuestLine(QuestFormat, QuestCountFormat, Tr(QuestRules.LabelKey(quest)), quests.Progress, quest.Goal.Count)
             : "";
+        _questGlyph.SetKind(HudGlyph.Kind.Task, HudTheme.Accent);
+        RefreshStatus();
+        RefreshActiveTab();
     }
 
     private void ShowQuestDone(QuestStepDef quest)
     {
         _quest.Text = string.Format(Tr("HUD_QUEST_DONE"), Tr(QuestRules.LabelKey(quest)), quest.Reward.Trust, quest.Reward.Credits);
         _questDoneLeft = GameData.Db.QuestLine.DoneNoticeS;
+        _questGlyph.SetKind(HudGlyph.Kind.Check, HudTheme.Accent);
+        RefreshStatus();
     }
 
     private void RefreshQuests(double delta)

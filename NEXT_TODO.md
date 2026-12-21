@@ -13,6 +13,24 @@
 5. Linux-Workspace (frühere Sessions): `pip install bpy numpy pillow scipy`, Godot 4.8 Linux, `xvfb-run` für Screenshots. Bake immer mit Fenster/Xvfb, nicht `--headless`.
 6. Letzter Commit am Spiel: `3b4bd52` (Unterwuchs, Kochzeit, Ohnmacht gebaut und abgeschaltet), 21.12.2026 20:52. Letzter Build: `builds/2026-12-21_2205_v0.1.0_c8da376/` (= `builds/latest/`). Seit dem Abend neu: Weiher mit Angelstelle, Wind in der Vegetation, sieben Unterwuchs-Schichten, Kochzeit, Ohnmacht (per `survival.faint_enabled` aus), Testschritt `faint` (36 Schritte in `run_tests.sh --list`, neu auch `net-tools` und `net-duty`). Doku dazu nachgeführt (GDD 01, 03, 04, 05, 08, 11, 12, 13, `plan_kernloop.md`, `sim_vs_spiel.md`, `docs/workflows/`).
 
+## Playtest-Feedback 21./22.12.2026 (Richtung: «Tower-Spiel, kein Survival»)
+Volltext, Ursachen und Entscheide: `docs/feedback/2026-12-21_playtest.md`. Pläne: `docs/plan_bausystem.md`, `docs/plan_intro_freischalten.md`.
+
+| Punkt | Stand |
+|---|---|
+| Treppe → Podest, Podest → nächster Lauf, Kopf an der Kabinendiele | behoben (`PlayerController.StepUp`, `TowerCollision.RailStart`, Treppenloch), Test «Aufstieg bis in die Kabine» im Schritt `tower` |
+| Sammeln ohne Ladebalken, Baum und Fels mit Schlägen | gebaut (`world.json` → `hits`, `interact.hit_*`), Tests `gather`, `tools`, `net-gather`, `net-tools` |
+| HUD: Hotbar, Inventar (Tab), Status als Tafeln statt Textzeilen | gebaut (`src/UI/Hud*.cs`, `tuning.hud`), 145 Icons (`godot/assets/icons`, `docs/workflows/icons.md`) |
+| Baumenü im Inventar, Herstellen ohne Station, Bauplan-Vorschau, Abbauen, Schloss | gebaut (`src/Build/BuildService*.cs`, `UI/BuildTab.cs`); Bauteile sind noch farbige Quader, Möbel ohne Funktion |
+| Turm selbst umbauen (Wände, Böden, Treppe versetzen) | in Arbeit: Bauteil-Modelle und Turm-Aufteilung in Kern + Teile, danach Code (Plan Schritte 3–7) |
+| Boden ohne Rauschmuster, dichtes Gras, fallendes Laub | gebaut (`terrain.gdshader` v3, `GrassField`, `LeafFall`), im Bild geprüft |
+| Bäume, Felsen, Props, Werkzeuge detaillierter | überarbeitet, Review in `docs/art/modell_review_2026-12-21.md` |
+| Vögel als Deko, Spielerfigur | gebaut (`Birds.cs`, `PlayerAvatar.cs`, `SM_Char_Ranger`) |
+| Admin-Menü | Konsole F1 jetzt auch im normalen Build (`debug.console_in_release`); ein Panel mit Knöpfen folgt |
+| Intro, Tutorial, Freischalten | geplant (`docs/plan_intro_freischalten.md`), noch nicht gebaut |
+
+Live-Tests mit sichtbarem Fenster sind erlaubt, solange der User nicht am PC ist (Aussage vom 21.12.2026 nachts); sonst gilt weiter: kein Fenster, kein Ton.
+
 ## Entscheide
 | Thema | Entscheid | Quelle |
 |---|---|---|

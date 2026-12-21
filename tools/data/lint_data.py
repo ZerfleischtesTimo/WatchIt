@@ -230,6 +230,7 @@ QUEST_TARGETS = {  # goal.type -> erlaubte Ziele (None = kein target)
     "stored": {m["id"] for m in mats["materials"]},
     "station_built": set(craft_stations),
     "crafted": recipe_ids, "repaired": spot_ids, "owns_tool": tool_ids,
+    "built": furn_ids | part_ids,  # frei gesetztes Moebel oder Bauteil (Build/BuildService.cs)
     "reported": None, "checkin": None, "slept": None, "tower_stage": None,
 }
 unique(quests["quests"], "quests")

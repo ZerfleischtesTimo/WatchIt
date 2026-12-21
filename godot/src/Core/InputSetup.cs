@@ -26,6 +26,12 @@ public static class InputSetup
     /// <summary>Zifferntasten 1.. fuer die Hotbar-Plaetze.</summary>
     public const int HotbarKeys = 5;
     public static string Hotbar(int index) => $"hotbar_{index + 1}";
+    /// <summary>Halten: das angeschaute, selbst gebaute Teil abbauen (Bausystem).</summary>
+    public const string Dismantle = "dismantle";
+    /// <summary>Bauplanphase: Vorschau drehen (zusaetzlich zum Mausrad).</summary>
+    public const string Rotate = "rotate";
+    /// <summary>Inventar-Fenster des HUD oeffnen und schliessen.</summary>
+    public const string Inventory = "inventory";
     public const string Pause = "pause";
     public const string Console = "console";
     public const string ReloadTuning = "reload_tuning";
@@ -51,6 +57,9 @@ public static class InputSetup
         Bind(ToolPrev);
         InputMap.ActionAddEvent(ToolPrev, new InputEventMouseButton { ButtonIndex = MouseButton.WheelUp });
         for (var i = 0; i < HotbarKeys; i++) Bind(Hotbar(i), Key.Key1 + i);
+        Bind(Dismantle, Key.X);
+        Bind(Rotate, Key.R);
+        Bind(Inventory, Key.Tab, Key.I);
         Bind(Pause, Key.Escape);
         Bind(Console, OS.FindKeycodeFromString(GameData.Tuning.S("debug.console_key")));
         Bind(ReloadTuning, OS.FindKeycodeFromString(GameData.Tuning.S("debug.hot_reload_key")));

@@ -18,8 +18,10 @@ public static class QuestRules
 {
     public const string Gathered = "gathered", Stored = "stored", StationBuilt = "station_built", Crafted = "crafted",
         Repaired = "repaired", Reported = "reported", Checkin = "checkin", Slept = "slept", OwnsTool = "owns_tool", TowerStage = "tower_stage";
+    /// <summary>Ein Moebel oder Bauteil frei gesetzt (BuildService; target = Id aus furniture.json oder buildparts.json, zaehlt seit Spielbeginn).</summary>
+    public const string Built = "built";
 
-    public static readonly string[] Types = { Gathered, Stored, StationBuilt, Crafted, Repaired, Reported, Checkin, Slept, OwnsTool, TowerStage };
+    public static readonly string[] Types = { Gathered, Stored, StationBuilt, Crafted, Built, Repaired, Reported, Checkin, Slept, OwnsTool, TowerStage };
 
     /// <summary>
     /// Was die Regeln von der Welt wissen muessen. <see cref="Counters"/> zaehlen Ereignisse seit Spielbeginn
@@ -32,7 +34,7 @@ public static class QuestRules
     /// <summary>Zaehlerschluessel eines Ereignis-Ziels («gathered:wood», «reported»); null = das Ziel liest einen Zustand.</summary>
     public static string? CounterKey(string type, string? target = null) => type switch
     {
-        Gathered or Crafted => $"{type}:{target}",
+        Gathered or Crafted or Built => $"{type}:{target}",
         Reported or Checkin or Slept => type,
         _ => null,
     };
@@ -109,6 +111,7 @@ public partial class QuestService : Node
         // Zaehler: Ereignisse der Dienste. Zustand: deren Changed, danach wird neu gerechnet.
         if (_nodes is not null) _nodes.Gathered += OnGathered;
         if (CraftService.Current is { } craft) { craft.Crafted += OnCrafted; craft.Changed += Evaluate; }
+        if (BuildService.Current is { } build) { build.Crafted += OnCrafted; build.Built += OnBuilt; }
         if (FireSystem.Current is { } fires) fires.Reported += OnReported;
         if (DutyService.Current is { } duty) duty.CheckinMade += OnCheckin;
         if (SleepService.Current is { } sleep) sleep.NightSlept += OnNightSlept;
@@ -137,6 +140,7 @@ public partial class QuestService : Node
         NetSession.Instance.PlayerJoined -= OnPlayerJoined;
         if (_nodes is not null) _nodes.Gathered -= OnGathered;
         if (CraftService.Current is { } craft) { craft.Crafted -= OnCrafted; craft.Changed -= Evaluate; }
+        if (BuildService.Current is { } build) { build.Crafted -= OnCrafted; build.Built -= OnBuilt; }
         if (FireSystem.Current is { } fires) fires.Reported -= OnReported;
         if (DutyService.Current is { } duty) duty.CheckinMade -= OnCheckin;
         if (SleepService.Current is { } sleep) sleep.NightSlept -= OnNightSlept;
@@ -153,6 +157,7 @@ public partial class QuestService : Node
 
     private void OnGathered(string material, int amount) => Count(QuestRules.CounterKey(QuestRules.Gathered, material), amount);
     private void OnCrafted(string recipe) => Count(QuestRules.CounterKey(QuestRules.Crafted, recipe), 1);
+    private void OnBuilt(string id) => Count(QuestRules.CounterKey(QuestRules.Built, id), 1);
     private void OnReported() => Count(QuestRules.CounterKey(QuestRules.Reported), 1);
     private void OnCheckin() => Count(QuestRules.CounterKey(QuestRules.Checkin), 1);
     private void OnNightSlept(int day) => Count(QuestRules.CounterKey(QuestRules.Slept), 1);

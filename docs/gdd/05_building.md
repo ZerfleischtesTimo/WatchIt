@@ -57,9 +57,17 @@ Der Turm ist ein **Raster-Gerüst** mit festen Ebenen. Auf diesem Gerüst setzen
 6. **Kernteile** (`core=true`) haben feste Plätze (Geister-Umriss der Ruine). Man kann sie reparieren und anmalen, aber nicht entfernen.
 7. **Kollision mit Spielern:** Platzieren wird blockiert, wenn ein Spieler im Volumen steht (Hinweis „Platz machen“).
 
-**Werkzeugfluss (Hammer + Baubuch):**
-`Baubuch öffnen (Tab)` → Kategorie → Variante (Karussell mit Vorschau + Kosten + fehlende Materialien rot) → Geist erscheint am Blickpunkt, rastet am nächsten gültigen Slot ein (grün/rot) → `R` dreht (bei Wänden: Aussen/Innen tauschen) → `Linksklick` setzt → Hammer-Animation 0.6 s, Material wird abgezogen (Inventar zuerst, dann Lager im Radius 8 m).
-`Hammer + Rechtsklick` auf ein Teil = **Abbauen** (75 % zurück), auf ein verkohltes Teil = **Reparieren** (50 % der Kosten).
+**Baufluss (Stand, User-Entscheid 21.12.2026: «Baumenü im Inventar, nicht über eine Station»):**
+`Inventar (Tab/I)` → Reiter **Bauen** → Kategorie links (Herstellen, Möbel, dann die Kategorien aus `buildparts.json`) → Kachel mit Icon, Name und Kosten (`vorhanden/nötig`, fehlendes Material rot). Gesperrtes bleibt sichtbar, blass mit **Schloss** und Grund («ab Rang …», «ab Turmstufe …», «braucht: …», «kommt später»).
+
+- **Herstellen:** Klick stellt sofort her, ohne Station und ohne Ladebalken. Zutaten erst aus dem Rucksack, dann aus dem Lager (in Reichweite `build.storage_pull_radius_m`). Was nicht geht, steht vorher auf der Kachel und als Meldung beim Klick.
+- **Bauplanphase:** Klick auf ein Möbel oder Bauteil schliesst das Inventar. Halbtransparente Vorschau am Blickpunkt, grün = setzbar, rot = nicht (Meldung nennt den Grund, auch fehlendes Material). `Mausrad` oder `R` dreht (Möbel 15°, Bauteile 90°), `Linksklick` setzt und zieht das Material sofort ab, `Rechtsklick` oder `Esc` bricht ab. Bei Bauteilen bleibt die Vorschau für das nächste gleiche Teil stehen (Wand an Wand), bei Möbeln endet sie nach dem Setzen.
+- **Abbauen:** Teil ansehen, `X` 0.6 s halten. 100 % des Materials zurück (Rucksack, Rest ins Lager in Reichweite). Kein Platz = es wird nichts abgebaut. Eine Wand mit Tür oder Fenster: zuerst den Einsatz ausbauen.
+- **Aufheben (Möbel):** `E` halten nimmt das Möbel in die Bauplanphase, ohne Kosten. Abbruch stellt es an den alten Ort zurück. So trägt man z. B. den Holzofen in die Kabine hoch.
+
+Regeln der frei gesetzten Teile (`Build/BuildGrid.cs → BuildRules`, Raster 1 m ab Turmmitte, Höhenstufe 0.5 m): Böden brauchen Auflage (Boden daneben auf gleicher Höhe, Wand darunter, fester Grund oder fremde Geometrie wie die Turmplattform daneben). Wände, Geländer und Treppen brauchen einen Boden an der Kante oder festen Grund. Türen und Fenster passen nur in eine Wand mit passender Öffnung. Möbel stehen frei auf jeder begehbaren Fläche. Details, Netz, Spielstand und offene Punkte: `docs/plan_bausystem.md`.
+
+Noch nicht umgesetzt aus den Regeln oben: Statik beim Abbauen (2-Zellen-Auskragung), Dächer, Falltüren, Deko, Wandmöbel, Strom, Limits je Ebene, «Platz machen» für Bauteile, Abbau der **bestehenden Turmruine** (Plan in `docs/plan_bausystem.md`).
 
 ## Varianten (Auszug, vollständig in `buildparts.json`)
 
@@ -91,6 +99,8 @@ Der Turm ist ein **Raster-Gerüst** mit festen Ebenen. Auf diesem Gerüst setzen
 - Verkohlte Teile zeigen den Shader-Zustand „charred“ (Farbe → WoodCharred, Risse) bis zur Reparatur.
 
 ## Werkplatz: Sägebock, Werkbank, Kochstelle (Stand)
+
+> **Stand 21.12.2026:** Sägebock und Werkbank sind als Stationen **abgeschaltet** (`craft.stations_enabled: false`). Alle Rezepte aus `materials.json → crafting` stellt man im Baumenü unter «Herstellen» her (siehe Baufluss oben), die Spalte «Station» der Tabelle gilt nur noch, falls der Schalter wieder an ist. Die **Kochstelle am Lagerfeuer bleibt** wie beschrieben. Der Holzofen (`stove_wood`) ist ein setzbares Möbel, kocht aber noch nicht (späteres Paket).
 
 `CraftService` führt feste Stationen, bis Möbel frei platziert werden können. Host-autoritativ: Der Client fragt an, der Host prüft die Reichweite, nimmt die Zutaten erst aus dem Rucksack, dann aus dem Lager (`Stockpile.TakeCombined`) und gibt Material in den Rucksack, sonst ins Lager. Werkzeuge gehen über `ToolService.Grant` an den Hersteller und belegen keinen Platz. Welche Stationen stehen, geht an alle, an Nachzügler und in den Spielstand; NETSTATE `craft=`.
 

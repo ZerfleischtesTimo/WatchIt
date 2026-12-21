@@ -129,7 +129,9 @@ def tower(a, state, z0=None, with_pole=True):
     inst(a["SM_Bld_StairFlightBroken" if ruin else "SM_Bld_StairFlight"], "Flight2", (1.5, 0.5, Z0 + 3.045), rot_z=180)
     inst(a["SM_Bld_StairFlightBrokenB" if ruin else "SM_Bld_StairFlight"], "Flight3", (-1.5, -0.65, Z0 + 6.045))
     Z = Z0 + 9.045; rng = random.Random(5)
-    hatch = {(0, -1), (1, -1), (0, 0), (1, 0)}
+    # Treppenloch ueber dem ganzen dritten Lauf: Wo der Lauf weniger als 2 m unter dem Kabinenboden liegt, darf keine
+    # Diele sein, sonst stoesst man mit dem Kopf an (User-Befund 21.12.2026).
+    hatch = {(-1, -1), (0, -1), (1, -1), (-1, 0), (0, 0), (1, 0)}
     rotten = {(-2, 1), (2, -2), (-1, 2)} if ruin else set()
     for cx in range(-3, 4):
         for cy in range(-3, 4):

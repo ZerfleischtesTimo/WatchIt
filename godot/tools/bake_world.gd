@@ -250,13 +250,14 @@ func _save_materials(noise: Texture2D) -> void:
 	# Farben = Stand mat_*.tres vom 21.12.2026 (weichen von den Shader-Vorgaben ab). Die dort noch stehenden
 	# Parameter c_needles und c_moss kennt terrain.gdshader nicht mehr; sie werden nicht mehr geschrieben.
 	var t := ShaderMaterial.new(); t.shader = load("res://assets/shaders/terrain.gdshader")
-	t.set_shader_parameter("splat", load(MAP + "splat_core.png")); t.set_shader_parameter("noise_tex", noise)
-	t.set_shader_parameter("c_grass", Color(0.47, 0.6, 0.33)); t.set_shader_parameter("c_grass_dry", Color(0.7, 0.64, 0.38))
+	t.set_shader_parameter("splat", load(MAP + "splat_core.png"))   # terrain.gdshader v3 braucht kein Rauschen mehr
+	t.set_shader_parameter("c_grass", Color(0.45, 0.62, 0.29)); t.set_shader_parameter("c_grass_dry", Color(0.66, 0.65, 0.34))
+	t.set_shader_parameter("c_needles", Color(0.3, 0.26, 0.19)); t.set_shader_parameter("c_moss", Color(0.26, 0.34, 0.2))
 	t.set_shader_parameter("c_dirt", Color(0.52, 0.39, 0.27)); t.set_shader_parameter("c_rock", Color(0.55, 0.54, 0.5))
 	ResourceSaver.save(t, env_dir + "mat_terrain.tres")
 	var r := ShaderMaterial.new(); r.shader = load("res://assets/shaders/road.gdshader"); r.set_shader_parameter("noise_tex", noise)
 	ResourceSaver.save(r, env_dir + "mat_road.tres")
-	var f := ShaderMaterial.new(); f.shader = load("res://assets/shaders/terrain_far.gdshader"); f.set_shader_parameter("noise_tex", noise)
+	var f := ShaderMaterial.new(); f.shader = load("res://assets/shaders/terrain_far.gdshader")
 	f.set_shader_parameter("c_canopy", Color(0.13, 0.27, 0.17)); f.set_shader_parameter("c_canopy2", Color(0.2, 0.36, 0.2))
 	f.set_shader_parameter("c_rock", Color(0.52, 0.48, 0.45)); f.set_shader_parameter("rock_from", 230.0)
 	ResourceSaver.save(f, env_dir + "mat_terrain_far.tres")

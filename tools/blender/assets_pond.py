@@ -11,6 +11,7 @@ from stylekit import MeshBuilder
 from assets_style import _island
 from assets_nature import _stick
 from assets_camp import lathe, rod, gbox, lump, _mat4
+from assets_stone import chip_stone, moss_pad, fit_box
 
 UP = Vector((0, 0, 1))
 WATER_DEPTH = 0.4      # m: so tief reichen Halme, Pfaehle und Steine unter den Wasserspiegel (Pivot)
@@ -116,45 +117,21 @@ def lily_pads(name="SM_Env_LilyPads", seed=5):
     return mb.build_object(name)
 
 # --- Ufersteine ------------------------------------------------------------------------------
-def _slab(mb, c, rx, ry, n, z_top, rng, yaw, shoulder=False, mat="PAL_Rock", moss=None, z_bot=-0.3):
-    """Flacher, kantiger Stein: unregelmaessiges n-Eck, Seiten leicht nach aussen geneigt, Oberseite schief.
-    shoulder=True: abgeschraegte Schulter (zweiter Ring) wie ein gebrochener Plattenrand. moss = Material der Oberseite."""
-    cx, cy = c; tx, ty = rng.uniform(-0.2, 0.2), rng.uniform(-0.2, 0.2)
-    ang = [yaw + (k + rng.uniform(-0.22, 0.22)) * math.tau / n for k in range(n)]
-    rad = [rng.uniform(0.82, 1.12) for _ in range(n)]
-    def ring(f, z, tilt=1.0):
-        out = []
-        for a, q in zip(ang, rad):
-            x, y = rx * q * f * math.cos(a), ry * q * f * math.sin(a)
-            xr, yr = x * math.cos(yaw) - y * math.sin(yaw), x * math.sin(yaw) + y * math.cos(yaw)
-            out.append(Vector((cx + xr, cy + yr, z + (xr * tx + yr * ty) * tilt)))
-        return out
-    rings = [ring(1.3, z_bot, 0.0)]
-    if shoulder: rings += [ring(1.0, z_top * 0.5), ring(0.66, z_top)]
-    else: rings += [ring(0.8, z_top)]
-    verts = [v for r in rings for v in r]; faces = [(tuple(reversed(range(n))), mat)]
-    top = moss or mat
-    for b in range(len(rings) - 1):
-        for k in range(n):
-            j = (k + 1) % n; m = top if (moss and shoulder and b == 1 and k % 3 != 0) else mat
-            faces.append(((b * n + k, b * n + j, (b + 1) * n + j, (b + 1) * n + k), m))
-    faces.append((tuple(range((len(rings) - 1) * n, len(rings) * n)), top))
-    _island(mb, verts, faces)
+POND_STONES_BOX = (-1.015, 1.015, -0.38, 0.38, -0.3, 0.18)   # Aussenmasse wie das Modell bis 21.12.2026 (Standorte in tuning.json: pond.props)
 
 def pond_stones(name="SM_Env_PondStones", seed=17):
-    """Ufersteine: 6 flache, kantige Steine als lockere Reihe entlang X (ca. 2.0 m), der groesste mit Moos, 114 Dreiecke.
-    Pivot = Wasserspiegel Mitte; die Steine reichen 0.3 m darunter (Uferboeschung)."""
-    rng = random.Random(seed); mb = MeshBuilder()
-    #        x      y      rx    ry    n  hoehe  schulter material        moos
-    rows = ((-0.86, 0.05, 0.13, 0.17, 4, 0.07, False, "PAL_RockDark", None),
-            (-0.54, -0.08, 0.17, 0.22, 5, 0.12, True, "PAL_Rock", None),
-            (-0.13, 0.06, 0.22, 0.28, 6, 0.17, True, "PAL_Rock", "PAL_Moss"),
-            (0.30, -0.05, 0.19, 0.18, 5, 0.09, False, "PAL_RockDark", None),
-            (0.65, 0.10, 0.14, 0.20, 5, 0.13, False, "PAL_Rock", None),
-            (0.89, -0.07, 0.10, 0.13, 4, 0.05, False, "PAL_RockDark", None))
-    for x, y, rx, ry, n, h, sh, mat, moss in rows:
-        _slab(mb, (x, y), rx, ry, n, h, rng, rng.uniform(0, math.tau), sh, mat, moss)
-    return mb.build_object(name)
+    """Ufersteine: 6 kantige Bruchsteine (assets_stone.chip_stone) als lockere Reihe entlang X (ca. 2.0 m), verschieden hoch
+    und verschieden geneigt, der groesste mit Moospolster. Pivot = Wasserspiegel Mitte; die Steine reichen 0.3 m darunter
+    (Uferboeschung) und sind dort eben gekappt."""
+    rng = random.Random(seed); mb = MeshBuilder(); zb = POND_STONES_BOX[4]
+    #        x      y      Laenge Breite Hoehe ueber Wasser, dunkel, Moos
+    rows = ((-0.86, 0.05, 0.30, 0.36, 0.07, True, False), (-0.54, -0.08, 0.38, 0.46, 0.12, False, False), (-0.13, 0.06, 0.50, 0.58, 0.18, False, True),
+            (0.30, -0.05, 0.42, 0.40, 0.09, True, False), (0.65, 0.10, 0.32, 0.42, 0.13, False, False), (0.89, -0.07, 0.24, 0.28, 0.05, True, False))
+    for x, y, sx, sy, h, dk, moss in rows:
+        tops = chip_stone(mb, rng, (x, y), (sx, sy, h - zb), cuts=5, lean=(rng.uniform(-0.1, 0.1), rng.uniform(-0.1, 0.1)), taper=(0.5, 0.8),
+                          el=(0.35, 1.25), keep=(0.7, 0.93), ground=zb, mats=("PAL_RockDark", "PAL_RockDark" if dk else "PAL_Rock", "PAL_Rock"), dark=0.25)
+        if moss and tops: moss_pad(mb, tops[0], lift=0.03, sink=0.015, shrink=0.8, rng=rng)
+    return fit_box(mb.build_object(name), *POND_STONES_BOX)
 
 # --- Angelstelle -----------------------------------------------------------------------------
 DECK_TOP = 0.25        # m ueber Wasser
@@ -209,4 +186,4 @@ def make_all():
     return {o.name: o for o in obs}
 
 # Tri-Budgets (Obergrenzen); der Validator liest diese Tabelle als Text (validate_models.py, BUDGET_SOURCES)
-BUDGET = {"SM_Env_ReedsA": 90, "SM_Env_ReedsB": 90, "SM_Env_LilyPads": 80, "SM_Env_PondStones": 120, "SM_Res_FishingSpot": 400}
+BUDGET = {"SM_Env_ReedsA": 90, "SM_Env_ReedsB": 90, "SM_Env_LilyPads": 80, "SM_Env_PondStones": 300, "SM_Res_FishingSpot": 400}

@@ -32,6 +32,12 @@ public partial class GameWorld : Node3D
         // Die Demo-Rauchsaeulen sind Kulisse fuers Menue; im Spiel kommt Rauch nur vom FireSystem.
         if (GetNodeOrNull<Node3D>("World/FX") is { } demoFx) demoFx.Visible = false;
 
+        AddChild(new Birds { Name = "Birds" });   // Voegel: reine Deko, nur lokal
+
+        // Reine Darstellung, haengt sich selbst an die Kamera: dichtes Gras, fallendes Laub und Schwebeteilchen.
+        AddChild(new GrassField { Name = "GrassField" });
+        AddChild(new LeafFall { Name = "LeafFall" });
+
         var session = NetSession.Instance;
         if (session.IsHost)
         {
@@ -110,7 +116,8 @@ public partial class GameWorld : Node3D
                  $"orders={Items.OrderService.Current?.Describe() ?? "?"} " +
                  $"duty={DutyService.Current?.Describe() ?? "?"} " +
                  $"food={SurvivalService.Current?.Describe() ?? "?"} " +
-                 $"time={(TimeService.Instance.Running ? "running" : "stopped")}/{TimeService.Instance.Day}/{TimeService.Instance.ClockText}/{TimeService.Instance.Phase}");
+                 $"time={(TimeService.Instance.Running ? "running" : "stopped")}/{TimeService.Instance.Day}/{TimeService.Instance.ClockText}/{TimeService.Instance.Phase} " +
+                 $"built={Build.BuildService.Current?.Describe() ?? "?"}");
         GetTree().Quit();
     }
 }

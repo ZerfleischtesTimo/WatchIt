@@ -7,7 +7,7 @@ import math, random
 import bmesh
 from mathutils import Matrix, Vector
 from stylekit import MeshBuilder
-from assets_style import _island, _fir_trunk, _axis, leaf_ball, leaf_pad, _pad
+from assets_style import _island, _fir_trunk, _axis, leaf_ball, leaf_pad, leaf_wedge, _pad
 
 UP = Vector((0, 0, 1))
 
@@ -240,35 +240,65 @@ def snag(name="SM_Env_SnagA", seed=71, height=8.0):
     return mb.build_object(name)
 
 # --- Baeume ----------------------------------------------------------------------------------
+# Birke: Stammachse und Ringe (z, Radius), dunkle Rindenbaender (z von, z bis), Laubetagen (z, Abstand von der Achse, Anzahl,
+# Radius der Schollen, Lage 0 = unten ... 2 = Kuppe).
+BIRCH_AXIS = ((0, 0, -0.03), (0.03, -0.02, 1.7), (0.15, 0.04, 3.5), (0.07, 0.12, 5.1), (0.16, 0.10, 6.5))
+BIRCH_RINGS = ((-0.03, 0.155), (0.45, 0.125), (1.7, 0.105), (3.5, 0.078), (5.1, 0.045))
+BIRCH_BANDS = ((-0.03, 0.34), (0.86, 0.93), (1.30, 1.35), (2.05, 2.13), (2.72, 2.77), (3.9, 3.96))
+BIRCH_TIERS = ((3.70, 0.98, 4, 0.80, 0), (4.70, 0.88, 4, 0.80, 1), (5.62, 0.55, 3, 0.70, 1), (6.70, 0.0, 1, 0.66, 2))
+
 def birch(name="SM_Env_BirchA", seed=81):
-    """Junge Birke ca. 7 m als heller Akzent: schlanker heller Stamm mit dunklen Rindenbaendern (folgen dem Stamm),
-    zwei Aeste, kantige Krone aus 5 Lumps in hellem Birkengruen (oben) und Laubgruen (unten)."""
-    rng = random.Random(seed); mb = MeshBuilder()
-    base = Vector((0, 0, 0)); top = Vector((0.16, 0.06, 5.3)); rb, rt = 0.125, 0.05
-    rad = lambda t: rb + (rt - rb) * t
-    _stick(mb, base, top, rb, rt, "PAL_BirchBark", segs=6)
-    for t in (0.07, 0.22, 0.36, 0.48):                                     # Rindenbaender, 4 mm vor der Oberflaeche
-        w = 0.035 / (top - base).length
-        _stick(mb, base.lerp(top, t - w), base.lerp(top, t + w), rad(t - w) + 0.004, rad(t + w) + 0.004, "PAL_WoodCharred", segs=6)
-    crown = [((0.14, 0.05, 4.95), 1.15, (1.0, 1.0, 1.45), "PAL_LeafBirch"),
-             ((-0.72, 0.28, 4.05), 0.85, (1.0, 1.0, 1.0), "PAL_Leaf"),
-             ((0.80, -0.30, 4.35), 0.90, (1.0, 1.0, 1.0), "PAL_Leaf"),
-             ((0.00, -0.62, 5.20), 0.80, (1.0, 1.0, 1.1), "PAL_LeafBirch"),
-             ((0.22, 0.30, 6.05), 0.78, (1.0, 1.0, 1.15), "PAL_LeafBirch")]
-    for c, r, sc, mat in crown:
-        mb.lump(r, scale=sc, loc=c, mat=mat, subdiv=1, jitter=0.16, rng=rng)
-    for t, ci in ((0.50, 1), (0.57, 2)):                                   # Aeste enden im Inneren ihres Lumps
-        s = base.lerp(top, t)
-        _stick(mb, s, Vector(crown[ci][0]) + UP * 0.05, 0.045, 0.022, "PAL_BirchBark", segs=4)
+    """Junge Birke ca. 6.8 m als heller Akzent: schlanker, leicht geschwungener heller Stamm aus einem Stueck mit dunklem
+    Fuss und dunklen Rindenbaendern (liegen 6 mm auf der Stammflaeche), vier duenne, steil ansteigende Aeste. Lockere Krone aus
+    12 kantigen Laubschollen (leaf_pad) in vier Etagen, von Etage zu Etage versetzt, nach aussen geneigt, oben helles
+    Birkengruen, unten Laubgruen; dazwischen bleibt Luft und man sieht Stamm und Aeste. An den unteren Schollen haengen
+    Zweigspitzen herab (Haengebirke)."""
+    rng = random.Random(seed); mb = MeshBuilder(); n = 5; ph = rng.uniform(0, math.tau); at = lambda z: _axis(BIRCH_AXIS, z)
+    rings = [_ring(at(z), X_, Y_, n, r, ph, rng, 0.04 if i else 0.10) for i, (z, r) in enumerate(BIRCH_RINGS)]
+    verts, faces = _loft(rings, ["PAL_BirchBark"] * (len(rings) - 1))
+    tip = len(verts); verts.append(at(6.5)); k0 = (len(rings) - 1) * n
+    faces += [(list(range(n))[::-1], "PAL_BirchBark")] + [((k0 + k, k0 + (k + 1) % n, tip), "PAL_BirchBark") for k in range(n)]
+    _island(mb, verts, faces)
+    def cut(z):                                                            # Stammquerschnitt in Hoehe z, 6 mm nach aussen gesetzt
+        j = max(i for i, (rz, _) in enumerate(BIRCH_RINGS[:-1]) if rz <= z + 1e-6); f = (z - BIRCH_RINGS[j][0]) / (BIRCH_RINGS[j + 1][0] - BIRCH_RINGS[j][0])
+        c = at(z); out = []
+        for pa, pb in zip(rings[j], rings[j + 1]):
+            q = pa.lerp(pb, f); o = Vector((q.x - c.x, q.y - c.y, 0)).normalized(); out.append(q + o * 0.006)
+        return out
+    for i, (za, zb) in enumerate(BIRCH_BANDS):                              # Rindenbaender: schief, ungleich breit
+        A, B = cut(za), cut(zb); sl = rng.uniform(-0.03, 0.03)
+        if i: A = [q + UP * (sl * math.cos(k * math.tau / n)) for k, q in enumerate(A)]; B = [q + UP * (sl * math.cos(k * math.tau / n)) for k, q in enumerate(B)]
+        else: B = [q + UP * rng.uniform(-0.08, 0.14) for q in B]              # Fuss: ausgefranste Oberkante
+        bv, bf = _loft([A, B], ["PAL_WoodCharred"])
+        _island(mb, bv, bf + [(list(range(n))[::-1], "PAL_WoodCharred"), (list(range(n, 2 * n)), "PAL_WoodCharred")])
+    shade = (("PAL_Leaf", "PAL_Leaf", "PAL_LeafBirch"), ("PAL_Leaf", "PAL_LeafBirch", "PAL_LeafBirch"), ("PAL_Leaf", "PAL_LeafBirch", "PAL_LeafBirch"))
+    yaw = rng.uniform(0, math.tau); pads = []
+    for z, off, cnt, R, layer in BIRCH_TIERS:
+        yaw += math.pi / max(cnt, 1) + rng.uniform(-0.25, 0.25)
+        for k in range(cnt):
+            a = yaw + k * math.tau / cnt + rng.uniform(-0.2, 0.2); o = off * rng.uniform(0.85, 1.12); r = R * rng.uniform(0.9, 1.1)
+            c = at(z) + Vector((math.cos(a) * o, math.sin(a) * o, rng.uniform(-0.22, 0.22) if cnt > 1 else 0.0))
+            leaf_pad(mb, rng, c, r, n=6, plateau=True, up=rng.uniform(0.34, 0.42), down=rng.uniform(0.40, 0.50), droop=rng.uniform(0.26, 0.36),
+                     tilt=(a, 0.30 * min(o / 0.9, 1.0)), squash=(rng.uniform(0.95, 1.1), rng.uniform(0.85, 1.0)), mats=shade[layer], lim=0.78,
+                     ratio=(1.0, 0.62), top_r=rng.uniform(0.5, 0.62), accent=0.2)
+            pads.append((c, r, a, layer))
+    for i, (c, r, a, layer) in enumerate(pads):
+        if layer == 0 or (layer == 1 and i % 2 == 0 and c.z < 5.2):          # Aeste: steil aus dem Stamm, enden im Inneren der Scholle
+            _stick(mb, at(c.z - (1.25 if layer == 0 else 1.0)), c + UP * 0.04, 0.04, 0.02, "PAL_BirchBark", segs=3, roll=rng.uniform(0, 2.0))
+        if layer == 0 or i % 3 == 0:                                         # haengende Zweigspitzen am Aussenrand
+            d = Vector((math.cos(a + rng.uniform(-0.5, 0.5)), math.sin(a + rng.uniform(-0.5, 0.5)), 0))
+            base = c + d * (r * 0.45) - UP * 0.02; ln = rng.uniform(0.55, 0.85)
+            leaf_wedge(mb, base, base + d * (r * 0.42) - UP * ln, 0.30, "PAL_LeafBirch", "PAL_Leaf", lift=0.25, at=0.5, skew=rng.uniform(-0.2, 0.2))
     return mb.build_object(name)
 
-# Fern-Tanne: Etagen (Ansatz z, Radius, Haengen, Zipfel, Oberseite, Spitze z) fuer 11 m Hoehe. Zusammen mit dem Stamm 38 Dreiecke.
-FAR_TIERS = ((3.3, 1.90, 0.75, 5, "PAL_PinNeedleDark", 6.7), (5.2, 1.50, 0.55, 5, "PAL_PinNeedle", 8.4),
-             (6.9, 1.10, 0.42, 4, "PAL_PinNeedle", 9.7), (8.5, 0.62, 0.28, 3, "PAL_PinNeedleLite", 11.0))
+# Fern-Tanne: Etagen (Ansatz z, Radius, Haengen, Zipfel, Oberseite, Spitze z) fuer 11 m Hoehe. Zusammen mit dem Stamm 50 Dreiecke.
+# Fuenf gezackte Kragen, Krone ab etwa 3 m wie SM_Env_FirA, Farben wie die nahen Tannen: Oberseiten mittel, Wipfel hell.
+FAR_TIERS = ((3.5, 1.85, 0.80, 5, "PAL_PinNeedle", 6.0), (4.9, 1.70, 0.66, 5, "PAL_PinNeedle", 7.3), (6.3, 1.38, 0.52, 5, "PAL_PinNeedle", 8.5),
+             (7.7, 1.02, 0.40, 4, "PAL_PinNeedle", 9.7), (8.9, 0.68, 0.28, 4, "PAL_PinNeedleLite", 11.0))
 
 def fir_far(name="SM_Env_FirFar", seed=91, height=11.0):
-    """Sehr billige Fern-Tanne (38 Dreiecke) mit der Silhouette von SM_Env_FirA/B/C: kurzer, sichtbarer Dreikant-Stamm,
-    darueber 4 schlanke, haengende Astkragen mit ungleich langen Zipfeln (jeder ragt ueber den darunter hinaus), unten
+    """Sehr billige Fern-Tanne (50 Dreiecke) mit der Silhouette von SM_Env_FirA/B/C: kurzer, sichtbarer Dreikant-Stamm,
+    darueber 5 schlanke, haengende Astkragen mit ungleich langen Zipfeln (jeder ragt ueber den darunter hinaus), unten
     dunkel, Spitze hell. Unterseiten dunkel wie bei den nahen Tannen."""
     rng = random.Random(seed); mb = MeshBuilder(); k = height / 11.0
     mb.cone(0.25 * k, 0.0, 4.6 * k, loc=(0, 0, 0), mat="PAL_Bark", segs=3, flat=True)
@@ -393,5 +423,5 @@ def make_all():
 
 # Tri-Budgets (Obergrenzen) fuer die Pruefung im Export-Skript
 BUDGET = {"SM_Env_FernA": 120, "SM_Env_FernB": 120, "SM_Env_FlowerPatchA": 60, "SM_Env_FlowerPatchB": 60, "SM_Env_FlowerPatchC": 59,
-          "SM_Env_MushroomsA": 60, "SM_Env_StumpA": 200, "SM_Env_LogA": 280, "SM_Env_BirchA": 400, "SM_Env_SnagA": 400,
-          "SM_Env_FirFar": 40, "SM_Env_PineA": 399, "SM_Env_OakA": 449}
+          "SM_Env_MushroomsA": 60, "SM_Env_StumpA": 200, "SM_Env_LogA": 280, "SM_Env_BirchA": 460, "SM_Env_SnagA": 400,
+          "SM_Env_FirFar": 60, "SM_Env_PineA": 399, "SM_Env_OakA": 449}

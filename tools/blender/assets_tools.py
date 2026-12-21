@@ -13,6 +13,7 @@ import bmesh
 from mathutils import Matrix, Vector
 from stylekit import MeshBuilder
 from assets_camp import _rot, _mat4, _finish, lathe, rod, prism, gbox, lump, octa, YZ_ALONG_X
+from assets_stone import chip_stone
 
 TAU = math.tau
 ALONG_NEG_Y = _rot("X", 90)    # lokale Z-Achse eines Drehkoerpers -> Welt -Y (nach vorn)
@@ -38,6 +39,14 @@ def handle(mb, profile, flat_x=1.0, mat="PAL_WoodFresh", segs=8, loc=(0, 0, 0)):
     (ovaler Axtstiel). Flaechen liegen in den Achsrichtungen (8 Kanten) bzw. vorn/hinten (6 Kanten)."""
     M = Matrix.Translation(Vector(loc)) @ Matrix.Diagonal((flat_x, 1.0, 1.0, 1.0))
     return lathe(mb, profile, segs, mat, M, phase=(math.pi / segs if segs % 4 == 0 else 0.0))
+
+def wrap(mb, z0, z1, r, flat_x=1.0, n=3, mat="PAL_WoodDark", segs=8):
+    """Griffwicklung (Lederband): n kantige Baender um den Stiel zwischen z0 und z1, dazwischen schmale Fugen, in denen das
+    Holz sichtbar bleibt. r = Radius in Y, knapp ueber dem Stiel (liegt auf, D3)."""
+    h = (z1 - z0) / (n + (n - 1) * 0.22)
+    for k in range(n):
+        za = z0 + k * h * 1.22
+        handle(mb, [(r, za), (r, za + h)], flat_x, mat, segs)
 
 def tube(mb, pts, r, mat, segs=4, ry=None, side=(1, 0, 0), closed=False):
     """Stab mit festem Querschnitt entlang eines Linienzugs, an den Knicken exakt auf Gehrung (eine geschlossene Insel).
@@ -101,10 +110,14 @@ def lens(mb, M, r_out, length, mat, glass_inset=0.008, wall=0.005, r_back=None, 
 
 # --- Werkzeuge (Pivot = Griffpunkt) -----------------------------------------------------------------------------------
 def axe(name="SM_Tool_Axe"):
-    """Faellaxt, 0.73 m. Ovaler Stiel mit Knauf, Haus (Oese) als Block, Blatt keilfoermig mit Bart, blanke Schneide."""
+    """Faellaxt, 0.73 m. Ovaler Stiel mit Knauf und Lederwicklung am Griff, Haus (Oese) als Block mit abgesetztem Nacken,
+    Stielkopf steht oben vor und ist mit einem Stahlkeil verkeilt, Blatt keilfoermig mit Bart, blanke Schneide."""
     mb = MeshBuilder()
     handle(mb, [(0.027, -0.20), (0.025, -0.17), (0.019, -0.10), (0.020, 0.20), (0.022, 0.40), (0.022, 0.515)], 0.70)
-    gbox(mb, (0.040, 0.065, 0.090), (0, 0.0025, 0.460), "PAL_MetalDark")                     # Haus mit Nacken
+    wrap(mb, -0.092, -0.004, 0.0212, 0.70)
+    gbox(mb, (0.040, 0.053, 0.090), (0, -0.0035, 0.460), "PAL_MetalDark")                    # Haus (Oese)
+    gbox(mb, (0.044, 0.012, 0.074), (0, 0.029, 0.460), "PAL_MetalGrey")                       # Nackenplatte (blank geschlagen)
+    gbox(mb, (0.005, 0.036, 0.004), (0, 0.0, 0.517), "PAL_MetalGrey")                         # Keil im Stielkopf
     cheek = section((-0.020, 0.020), -0.030, (0.415, 0.505))
     mid = section((-0.005, 0.005), -0.098, (0.386, 0.524))
     hull(mb, cheek + mid, "PAL_MetalDark")                                                    # Blatt, nach vorn duenner, Bart
@@ -115,6 +128,8 @@ def pickaxe(name="SM_Tool_Pickaxe"):
     """Spitzhacke (Kreuzpickel), 0.91 m, Kopf 0.53 m: Spitze nach vorn, Querschneide nach hinten. Stiel wird zum Kopf dicker."""
     mb = MeshBuilder()
     handle(mb, [(0.023, -0.27), (0.020, -0.24), (0.019, 0.0), (0.022, 0.45), (0.025, 0.58), (0.025, 0.638)], 0.75)
+    wrap(mb, -0.115, -0.005, 0.0212, 0.75)
+    gbox(mb, (0.058, 0.076, 0.012), (0, 0, 0.563), "PAL_MetalGrey")                           # Bund unter dem Auge
     gbox(mb, (0.052, 0.070, 0.062), (0, 0, 0.600), "PAL_MetalDark")                           # Auge
     a = section((-0.021, 0.021), -0.035, (0.577, 0.623)); b = section((-0.013, 0.013), -0.170, (0.572, 0.602))
     hull(mb, a + b, "PAL_MetalDark")
@@ -127,7 +142,9 @@ def pickaxe(name="SM_Tool_Pickaxe"):
 def hammer(name="SM_Tool_Hammer"):
     """Klauenhammer, 0.33 m: Holzstiel, achtkantige Bahn nach vorn, gespaltene Klaue nach hinten."""
     mb = MeshBuilder(); zc = 0.200
-    handle(mb, [(0.017, -0.11), (0.016, -0.09), (0.013, 0.0), (0.012, 0.12), (0.012, 0.220)], 0.75)
+    handle(mb, [(0.017, -0.11), (0.016, -0.09), (0.013, 0.0), (0.012, 0.12), (0.012, 0.222)], 0.75)
+    wrap(mb, -0.082, -0.012, 0.0172, 0.75)
+    gbox(mb, (0.004, 0.018, 0.003), (0, 0, 0.2232), "PAL_MetalGrey")                          # Keil im Stielkopf
     gbox(mb, (0.026, 0.032, 0.036), (0, 0, zc), "PAL_MetalDark")
     M = _mat4((0, 0, zc), ALONG_NEG_Y); ph = math.pi / 8
     lathe(mb, [(0.012, 0.016), (0.012, 0.040)], 8, "PAL_MetalDark", M, phase=ph)              # Hals
@@ -251,6 +268,8 @@ def flashlight(name="SM_Tool_Flashlight"):
     mb.box((0.046, 0.050, 0.052), loc=(0, -0.002, 0.099), mat="PAL_CrateOlive", bevel=0.006)
     lens(mb, _mat4((0, -0.027, 0.099), ALONG_NEG_Y), 0.031, 0.030, "PAL_MetalDark", wall=0.0045, r_back=0.024)
     gbox(mb, (0.006, 0.012, 0.024), (0.021, 0, 0.030), "PAL_MetalDark")                       # Schalter
+    for z in (-0.060, -0.044, -0.028):                                                         # Griffrippen
+        lathe(mb, [(0.0212, z), (0.0212, z + 0.007)], 8, "PAL_MetalDark", phase=math.pi / 8)
     gbox(mb, (0.012, 0.003, 0.080), (0, 0.0195, 0.020), "PAL_MetalGrey")                      # Guertelclip
     return mb.build_object(name)
 
@@ -309,10 +328,10 @@ def item_plank(name="SM_Item_Plank"):
     return mb.build_object(name)
 
 def item_stone(name="SM_Item_Stone"):
-    """Ein grosser und ein kleiner Steinbrocken."""
+    """Ein grosser und ein kleiner kantiger Bruchstein (assets_stone.chip_stone)."""
     mb = MeshBuilder(); rng = random.Random(7)
-    lump(mb, 0.12, (1.15, 0.95, 0.8), (-0.04, 0, 0), "PAL_Rock", rng, yaw=20, ground=0.0)
-    lump(mb, 0.065, (1.1, 1.0, 0.85), (0.135, -0.035, 0), "PAL_RockDark", rng, yaw=70, ground=0.0)
+    chip_stone(mb, rng, (-0.045, 0.0), (0.225, 0.185, 0.14), cuts=6, yaw=0.35, lean=(0.08, -0.06), dark=0.25)
+    chip_stone(mb, rng, (0.118, -0.035), (0.115, 0.095, 0.075), cuts=5, yaw=1.2, lean=(-0.1, 0.12), mats=("PAL_RockDark", "PAL_RockDark", "PAL_Rock"))
     return mb.build_object(name)
 
 def item_scrap(name="SM_Item_Scrap"):
@@ -583,14 +602,9 @@ def cook_tripod(name="SM_Prop_CookTripod"):
     return mb.build_object(name)
 
 def _field_stone(mb, x, y, r, h, rng, mat):
-    """Kantiger Feldstein mit ebener Oberseite auf Hoehe h (traegt den Rost)."""
-    pts = []
-    for n, rr, z in ((5, r * 0.85, 0.0), (6, r * 1.05, h * 0.45), (5, r * 0.62, h)):
-        a0 = rng.uniform(0, TAU)
-        for i in range(n):
-            a = a0 + TAU * i / n; f = rr * rng.uniform(0.86, 1.12)
-            pts.append((x + f * math.cos(a), y + f * math.sin(a), z if z in (0.0, h) else z * rng.uniform(0.8, 1.25)))
-    hull(mb, pts, mat)
+    """Kantiger Feldstein (Bruchstein) mit ebener Oberseite auf Hoehe h (traegt den Rost)."""
+    chip_stone(mb, rng, (x, y), (r * 2.2, r * 1.75, h), cuts=8, mats=("PAL_RockDark", mat, "PAL_Rock"), el=(0.0, 0.85), keep=(0.72, 0.92),
+               taper=(0.72, 0.95), flat_top=True, dark=0.2)
 
 def grill_grate(name="SM_Prop_GrillGrate", seed=17):
     """Niedriger Grillrost (0.54 x 0.34 m, Oberkante 0.144 m) auf vier Feldsteinen, darunter Glut im Aschebett, darauf eine kleine

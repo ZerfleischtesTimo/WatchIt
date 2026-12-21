@@ -4,7 +4,10 @@ using SmokeSpotters.Player;
 
 namespace SmokeSpotters.World;
 
-/// <summary>Eine Sammelstelle (Asthaufen, lose Steine …). Darstellung vorlaeufig als Quader, Zustand kommt vom Host.</summary>
+/// <summary>
+/// Eine Sammelstelle (Asthaufen, lose Steine …). Zustand kommt vom Host. Stellen ohne Werkzeug nimmt man mit einem
+/// Tastendruck auf; Stellen mit <c>hits</c> &gt; 1 (Baum, Fels) schlaegt man, jeder Schlag gibt einen Teil des Ertrags.
+/// </summary>
 public partial class ResourceNode : StaticBody3D, IInteractable, IToolUser
 {
     public int Index { get; private set; }
@@ -12,22 +15,37 @@ public partial class ResourceNode : StaticBody3D, IInteractable, IToolUser
     public bool Depleted { get; private set; }
     /// <summary>Host: Tag, an dem die Stelle geleert wurde.</summary>
     public int DepletedDay { get; set; }
+    /// <summary>Schlaege, die schon sitzen, und wie viele es insgesamt braucht (0/0 = unberuehrt). Kommt vom Host.</summary>
+    public int HitsDone { get; private set; }
+    public int HitsTotal { get; private set; }
+    /// <summary>Host: gewuerfelter Gesamtertrag der angeschlagenen Stelle, wird ueber die Schlaege verteilt.</summary>
+    public int PlannedYield { get; set; }
 
     private ResourceNodes _owner = null!;
     private CollisionShape3D _shape = null!;
     private Node3D _mesh = null!;
+    private Vector3 _meshScale;
+    private Tween? _hitTween;
 
-    /// <summary>Name der Stelle; braucht sie ein Werkzeug, das man nicht in der Hand hat, steht es dahinter.</summary>
+    /// <summary>
+    /// Name der Stelle; braucht sie ein Werkzeug, das man nicht in der Hand hat, steht es dahinter. Stellen zum Schlagen
+    /// zeigen «Schlagen» und, sobald angeschlagen, den Stand.
+    /// </summary>
     public string PromptText
     {
         get
         {
             var name = Tr($"WORLD_{Def.Id}".ToUpperInvariant());
-            if (Def.Tool is null || _owner.LocalToolFits(Def)) return name;
-            return string.Format(Tr("HUD_NEEDS_TOOL"), name, Tr($"EQUIPMENT_{Def.Tool}".ToUpperInvariant()));
+            if (Def.Tool is not null && !_owner.LocalToolFits(Def))
+                return string.Format(Tr("HUD_NEEDS_TOOL"), name, Tr($"EQUIPMENT_{Def.Tool}".ToUpperInvariant()));
+            if (!Repeat) return name;
+            return HitsTotal > 0 ? string.Format(Tr("NODE_HIT_PROGRESS"), name, HitsDone, HitsTotal) : string.Format(Tr("NODE_HIT"), name);
         }
     }
-    public float HoldTimeS => Def.TimeS;
+    /// <summary>Halten nur noch, wo es gewollt ist (Angelstelle); Stellen zum Schlagen haben keine Haltedauer.</summary>
+    public float HoldTimeS => Def.Hits > 1 ? 0f : Def.TimeS;
+    /// <summary>Schlagen, sobald man das passende Werkzeug hat; ohne Werkzeug genuegt ein Druck fuer den Hinweis des Hosts.</summary>
+    public bool Repeat => Def.Hits > 1 && _owner.LocalToolFits(Def);
     public string? ToolId => Def.Tool is null ? null : _owner.LocalBestTool(Def);
     public bool Available => !Depleted;
     public void Interact() => _owner.RequestGather(Index);
@@ -43,6 +61,7 @@ public partial class ResourceNode : StaticBody3D, IInteractable, IToolUser
         var up = Vector3.Up * (size.Y / 2f);
         _shape = new CollisionShape3D { Shape = new BoxShape3D { Size = size }, Position = up };
         _mesh = ModelLib.Visual(model, size, color);
+        _meshScale = _mesh.Scale;
         AddChild(_shape);
         AddChild(_mesh);
     }
@@ -50,7 +69,30 @@ public partial class ResourceNode : StaticBody3D, IInteractable, IToolUser
     public void SetDepleted(bool depleted)
     {
         Depleted = depleted;
+        // Leer oder nachgewachsen: in beiden Faellen beginnt das Schlagen wieder vorne.
+        SetHits(0, 0);
+        PlannedYield = 0;
         _mesh.Visible = !depleted;
         _shape.SetDeferred(CollisionShape3D.PropertyName.Disabled, depleted);
+    }
+
+    public void SetHits(int done, int total)
+    {
+        HitsDone = done;
+        HitsTotal = total;
+    }
+
+    /// <summary>Rueckmeldung beim Schlag: Das Modell staucht sich kurz und federt zurueck (nur Darstellung).</summary>
+    public void PlayHit()
+    {
+        var t = GameData.Tuning;
+        var (squash, time) = (t.F("interact.hit_squash"), t.F("interact.hit_anim_s"));
+        _hitTween?.Kill();
+        _mesh.Scale = _meshScale;
+        if (!IsInsideTree() || squash <= 0f || time <= 0f) return;
+        var pressed = new Vector3(_meshScale.X * (1f + squash), _meshScale.Y * (1f - squash), _meshScale.Z * (1f + squash));
+        _hitTween = CreateTween();
+        _hitTween.TweenProperty(_mesh, "scale", pressed, time * 0.3f).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
+        _hitTween.TweenProperty(_mesh, "scale", _meshScale, time * 0.7f).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
     }
 }

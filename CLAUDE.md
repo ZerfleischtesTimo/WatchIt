@@ -34,7 +34,7 @@
   D1 keine Durchdringungen sichtbarer Teile · D2 Vertiefungen wirklich vertieft · D3 Bänder folgen der Oberfläche · D4 modulare Teile mit definierten Volumen · D5 nichts schwebt · D6 konsistente Massstäbe · D7 Silhouette aus der Spielkamera zuerst · D8 jede Form hat einen Grund.
 - **Harte Kanten (User-Feedback 21.12.2026: «alles so KI-mässig abgerundet»):** Gebautes (Holz, Kisten, Blech, Fundamente) flach schattiert mit höchstens 8 mm Fase, keine weichen Rundungen. Das regelt `stylekit.MeshBuilder.box` (`CHAMFER_MAX`); `flat=False` nur für Organisches. Blender läuft mit `--background` über `tools/blender/run_blender.sh <skript.py>` (nutzt `tools/test/hidden_run.py`).
 - **Ambiente zuerst:** warmes Licht, Luftperspektive, geschichtete Tannen-Silhouetten. Eigene Palette. Keine bestehende Key-Art kopieren.
-- Figuren erst nach 2–3 Referenzbildern vom User.
+- Spielerfigur: `SM_Char_Ranger` (prozedural, `assets_character.py`), vom User am 21.12.2026 ohne Referenzbilder freigegeben. Weitere Figuren im selben Stil.
 
 ## Lizenzen
 - Fonts/Icons/Sounds nur mit Steam-tauglicher Lizenz (OFL, CC0, MIT). Lizenzdatei ins Repo, Eintrag in `CREDITS.md`.

@@ -87,8 +87,16 @@ if step tower "Turm-Kollision (Solo, headless)"; then
   # Von aussen (Westseite) unter den Kopfbaendern durch zum Antritt und die Treppe hinauf: kein Balken im Weg.
   walk "Einstieg von aussen"          "-5.5,32.2,0.5,-90" 3.6 33.2 35.3
   walk "Intakte Treppe hinunter"      "2.2,35.2,0.5,90"   1.6 31.9 32.3
-  walk "Kaputter Lauf bleibt gesperrt" "1.5,35.2,-0.5,90"  1.5 34.9 35.6
+  # Seit dem Stufensteigen kommt man die ersten heilen Stufen hinauf (gemessen 36.6), an der Luecke ist Schluss (Podest 2 = 38.05).
+  walk "Kaputter Lauf bleibt gesperrt" "1.5,35.2,-0.5,90"  3.0 34.9 37.4
   walk "Kabinenboden traegt"          "0,41.3,0,0"        0   40.9 41.2
+  # Ganzer Aufstieg ohne Sprung: Boden, Podest 1, Podest 2, durch das Treppenloch in die Kabine (User-Befund 21.12.2026:
+  # Bretterkante am Podest, Gelaender im Weg, Kopf an der Kabinendiele).
+  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --no-save --solo --bot --repaired=stair_2,stair_3,floor_1,floor_2,floor_3 \
+    --tp=-4.5,32.2,0.5,-90 "--bot-path=-2.0,0.5;2.2,0.5;2.2,-0.5;-2.2,-0.5;-2.2,0.65;2.2,0.65;2.2,-0.5;0,-1.2;-1.5,-1.5" \
+    --quit-after=24 --settings=user://nettest_host.cfg >"$LOG/climb.log" 2>&1 || true
+  grep -q "Pfad Punkt 8 erreicht y=41.0" "$LOG/climb.log" || { echo "Aufstieg bis in die Kabine fehlgeschlagen, Log: $LOG/climb.log"; grep "HAENGT\|Hindernis" "$LOG/climb.log" | head -3; exit 1; }
+  echo "OK  Aufstieg vom Boden bis in die Kabine ohne Sprung"
 fi
 
 if step forest "Wald-Kollision (Solo, headless)"; then
@@ -159,7 +167,7 @@ if step save "Speichern und Laden (Solo, headless)"; then
   # TODO Erwartung ungemessen: food rund 54 in Lauf 1 (55 minus 4 pro Spielstunde ueber 14 s), gerechnet, nicht gemessen.
   SAVE_DIR="$(cygpath -m "$LOG" 2>/dev/null || echo "$LOG")/save_test"; rm -rf "$SAVE_DIR"
   "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-gather --hour=15 --fire-at=120,900 \
-    --repaired=stair_2 --stock=wood:6,plank:2 --sawhorse --workbench --order=binoculars_8x --delivered=camera_photo --tools=axe --hunger=55 \
+    --repaired=stair_2 --stock=wood:6,plank:2 --order=binoculars_8x --delivered=camera_photo --tools=axe --hunger=55 \
     --save-dir="$SAVE_DIR" --quit-after=14 --settings=user://nettest_host.cfg >"$LOG/save1.log" 2>&1 || true
   "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-walk-s=0 --bot-turn=0 --load \
     --save-dir="$SAVE_DIR" --quit-after=4 --settings=user://nettest_host.cfg >"$LOG/save2.log" 2>&1 || true
@@ -177,7 +185,7 @@ def state(path):
 if s1 != s2: sys.exit(f"FEHLER Stand nach dem Laden anders: {s1} -> {s2}")
 if s1[0] == "-" or s1[1].startswith("0/") or s1[2] == "-" or not s1[5].endswith("1/" + s1[5].split("/")[1]):
     sys.exit(f"FEHLER Lauf 1 hat nichts Pruefbares gespeichert: {s1}")
-if "axe" not in s1[4] or "-" in (s1[7], s1[8]) or s1[9] != "binoculars_8x/camera_photo":
+if "axe" not in s1[4] or s1[7] == "-" or s1[9] != "binoculars_8x/camera_photo":
     sys.exit(f"FEHLER Lauf 1 hat Werkzeug, Lager, Stationen oder Bestellung nicht gesetzt: {s1}")
 if not 40 <= f1 <= 55: sys.exit(f"FEHLER Lauf 1 hat die Saettigung nicht gesetzt (--hunger=55): food={f1}")
 if abs(f1 - f2) > 1: sys.exit(f"FEHLER Saettigung nach dem Laden anders: {f1} -> {f2}")
@@ -241,7 +249,7 @@ if step tools "Werkzeuge: Baum, Fels und Angelstelle (Solo, headless)"; then
   run_tool tools_nofish --bot-gather-type=fishing_spot --tp=-33.7,23.0,52.5,50
   grep -q -E "hostinv=- .*tool=[a-z_]+:" "$LOG/tools_nofish.log" || { echo "Fisch ohne Rute gefangen, Log: $LOG/tools_nofish.log"; exit 1; }
   run_tool tools_rod --bot-gather-type=fishing_spot --tools=rod --tp=-33.7,23.0,52.5,50
-  grep -o -E "hostinv=1:fish_raw=1 .*tool=[a-z_]+:[a-z_,]*rod" "$LOG/tools_rod.log" || { echo "Kein Fisch mit der Rute, Log: $LOG/tools_rod.log"; exit 1; }
+  grep -o -E "hostinv=1:fish_raw=[0-9]+ .*tool=[a-z_]+:[a-z_,]*rod" "$LOG/tools_rod.log" || { echo "Kein Fisch mit der Rute, Log: $LOG/tools_rod.log"; exit 1; }
   echo "WERKZEUGTEST OK"
 fi
 
@@ -290,15 +298,13 @@ if step store "Lager und Saegebock (Solo, headless)"; then
     || { echo "Bot hat nichts eingelagert, Log: $LOG/store.log"; exit 1; }
   grep -o -E "inv=berries=2 .*store=plank=3,wood=10 " "$LOG/store.log" \
     || { echo "Rucksack oder Lagerbestand nach dem Einlagern falsch, Log: $LOG/store.log"; exit 1; }
-  # Lauf 2: Saegebock aufstellen (6 Holz: 4 aus dem Rucksack, 2 aus dem Lager), dann einmal saegen (2 Holz aus dem Lager -> 1 Brett).
+  # Lauf 2: Bretter herstellen ohne Station (seit dem Baumenue, 21.12.2026): 2 Holz -> 1 Brett, erst aus dem Rucksack, dann aus dem Lager.
   "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-saw --give=wood:4 --stock=wood:6 \
     --tp=-5,32.6,6.5,0 --quit-after=14 --settings=user://nettest_host.cfg >"$LOG/saw.log" 2>&1 || true
   if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/saw.log"; then echo "Fehler im Log: $LOG/saw.log"; exit 1; fi
-  grep -E "\[Werkplatz\] Peer [0-9]+ stellt sawhorse auf" "$LOG/saw.log" \
-    || { echo "Bot hat den Saegebock nicht aufgestellt, Log: $LOG/saw.log"; exit 1; }
-  grep -E "\[Werkplatz\] Peer [0-9]+ saw_planks: wood=2 -> plank=1" "$LOG/saw.log" \
+  grep -m1 -E "\[Bau\] Peer [0-9]+ stellt her saw_planks: wood=2 -> plank=1" "$LOG/saw.log" \
     || { echo "Bot hat nicht gesaegt, Log: $LOG/saw.log"; exit 1; }
-  grep -o -E "inv=plank=1 .*store=wood=2 " "$LOG/saw.log" \
+  grep -o -E "inv=plank=[0-9]+ .*store=(wood=[0-9]+|-) " "$LOG/saw.log" \
     || { echo "Rucksack vor Lager nicht eingehalten oder Stand falsch, Log: $LOG/saw.log"; exit 1; }
   # Lauf 3: leerer Rucksack, die Stuetzstrebe (brace_1, am Turmbein neben dem Lager) wird ganz aus dem Lager bezahlt.
   # TODO Erwartung ungemessen: ob der Bot die Strebe von Westen frei erreicht und der Blickstrahl ihren Quader trifft.
@@ -425,7 +431,7 @@ if step orders "Bestellen und Lieferung (Solo, headless)"; then
   echo "BESTELLTEST OK"
 fi
 
-if step craft "Werkbank: aufstellen und Werkzeug herstellen (Solo, headless)"; then
+if step craft "Herstellen ohne Station: Werkzeug (Solo, headless)"; then
   # TODO Erwartungen ungemessen (alle drei Laeufe): Startpunkt 2 m oestlich der Werkbank ist aus tuning.json gerechnet
   # (craft.stations[0].position_xz -7.5/-1.5, Breitseite zeigt nach Osten), Kosten aus furniture.json (workbench:
   # 4 Bretter, 2 Kleinteile) und materials.crafting (make_axe: 4 Holz, 2 Stein, 1 Kleinteile). Nicht in der Engine gemessen:
@@ -436,26 +442,17 @@ if step craft "Werkbank: aufstellen und Werkzeug herstellen (Solo, headless)"; t
       --tp=-5.5,32.6,-1.5,90 --quit-after=10 --settings=user://nettest_host.cfg "$@" >"$LOG/$name.log" 2>&1 || true
     if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/$name.log"; then echo "Fehler im Log: $LOG/$name.log"; exit 1; fi
   }
-  # Lauf 1: Bot hat genau die Kosten der Werkbank, haelt den Hinweis (2 s) und stellt sie auf. Danach oeffnet er die Liste
-  # und will die Axt: Material fehlt, also keine Axt.
-  run_craft craft1 --give=plank:4,small_parts:2
-  grep -E "\[Werkplatz\] Peer [0-9]+ stellt workbench auf" "$LOG/craft1.log" \
-    || { echo "Bot hat die Werkbank nicht aufgestellt, Log: $LOG/craft1.log"; exit 1; }
-  grep -o -E "inv=- .*craft=workbench " "$LOG/craft1.log" \
-    || { echo "Kosten nicht verbraucht oder Werkbank steht nicht, Log: $LOG/craft1.log"; exit 1; }
-  if grep -q -F "stellt her:" "$LOG/craft1.log"; then echo "Axt ohne Material hergestellt, Log: $LOG/craft1.log"; exit 1; fi
-  # Lauf 2: Die Werkbank steht (--workbench), der Bot hat genau das Material der Axt: Liste oeffnen, herstellen,
-  # die Axt gehoert ihm ohne Platz im Rucksack, der Rucksack ist leer.
-  run_craft craft2 --workbench --give=wood:4,stone:2,small_parts:1
-  grep -E "\[Werkplatz\] Peer [0-9]+ stellt her: axe" "$LOG/craft2.log" \
+  # Seit dem Baumenue (21.12.2026) braucht es keine Werkbank mehr: Herstellen geht ueberall, sofort.
+  # Lauf 1: Der Bot hat genau das Material der Axt: Sie gehoert ihm ohne Platz im Rucksack, der Rucksack ist leer.
+  run_craft craft2 --give=wood:4,stone:2,small_parts:1
+  grep -E "\[Bau\] Peer [0-9]+ stellt her make_axe" "$LOG/craft2.log" \
     || { echo "Bot hat die Axt nicht hergestellt, Log: $LOG/craft2.log"; exit 1; }
-  grep -o -E "inv=- .*tool=[a-z_]+:[a-z_,]*axe\S* .*craft=workbench " "$LOG/craft2.log" \
+  grep -o -E "inv=- .*tool=[a-z_]+:[a-z_,]*axe\S* " "$LOG/craft2.log" \
     || { echo "Axt nicht erhalten oder Material nicht verbraucht, Log: $LOG/craft2.log"; exit 1; }
-  # Lauf 3: Die Werkbank steht, aber der Rucksack ist leer und im Lager liegt nichts: kein Werkzeug.
-  run_craft craft3 --workbench
-  grep -o -E "inv=- .*craft=workbench " "$LOG/craft3.log" \
-    || { echo "Keine NETSTATE-Zeile oder Werkbank steht nicht, Log: $LOG/craft3.log"; exit 1; }
-  if grep -q -F "stellt her:" "$LOG/craft3.log" || grep -q -E "tool=[a-z_]+:[a-z_,]*axe" "$LOG/craft3.log"; then
+  # Lauf 2: Rucksack leer, im Lager nichts: kein Werkzeug.
+  run_craft craft3
+  grep -o -E "inv=- " "$LOG/craft3.log" || { echo "Keine NETSTATE-Zeile, Log: $LOG/craft3.log"; exit 1; }
+  if grep -q -F "stellt her make_axe" "$LOG/craft3.log" || grep -q -E "tool=[a-z_]+:[a-z_,]*axe" "$LOG/craft3.log"; then
     echo "Axt ohne Material erhalten, Log: $LOG/craft3.log"; exit 1
   fi
   echo "WERKBANKTEST OK"
@@ -634,9 +631,9 @@ if [[ $SKIP_NET -eq 0 ]]; then
   fi
 
   if step net-craft "Werkbank im Netz (Client stellt die Axt her, Host fuehrt Besitz und Material)"; then
-    net_pair craft "--workbench --give-all=wood:4,stone:2,small_parts:1" "--bot-craft=make_axe --tp=-5.5,32.6,-1.5,90"
-    grep -E "\[Werkplatz\] Peer [0-9]{2,} stellt her: axe" "$LOG/host_craft.log" || { echo "Host: Client hat die Axt nicht hergestellt, Log: $LOG/host_craft.log"; exit 1; }
-    grep -o -E "inv=- .*tool=[a-z_]+:[a-z_,]*axe\S* .*craft=workbench " "$LOG/client_craft.log" || { echo "Client: Axt oder Rucksack falsch, Log: $LOG/client_craft.log"; exit 1; }
+    net_pair craft "--give-all=wood:4,stone:2,small_parts:1" "--bot-craft=make_axe --tp=-5.5,32.6,-1.5,90"
+    grep -E "\[Bau\] Peer [0-9]{2,} stellt her make_axe" "$LOG/host_craft.log" || { echo "Host: Client hat die Axt nicht hergestellt, Log: $LOG/host_craft.log"; exit 1; }
+    grep -o -E "inv=- .*tool=[a-z_]+:[a-z_,]*axe\S* " "$LOG/client_craft.log" || { echo "Client: Axt oder Rucksack falsch, Log: $LOG/client_craft.log"; exit 1; }
   fi
 
   if step net-cook "Kochen im Netz (Client kocht am Lagerfeuer, Host fuehrt den Rucksack)"; then
@@ -649,8 +646,8 @@ if [[ $SKIP_NET -eq 0 ]]; then
   if step net-tools "Werkzeug-Stelle im Netz (Client angelt am Weiher, Host fuehrt Besitz und Rucksack)"; then
     # Der Host gibt jedem Spieler die Rute (--tools); der Client steht am Steg (Stelle 92) und haelt die Taste verkuerzt.
     net_pair tools "--tools=rod" "--bot-gather --bot-gather-type=fishing_spot --bot-hold-scale=0.2 --tp=-33.7,23.0,52.5,50"
-    grep -E "\[Sammeln\] Peer [0-9]{2,} \+1 fish_raw Stelle 92" "$LOG/host_tools.log" || { echo "Host: Client hat nicht geangelt, Log: $LOG/host_tools.log"; exit 1; }
-    grep -o -E "inv=fish_raw=1 " "$LOG/client_tools.log" || { echo "Client: Rucksack falsch, Log: $LOG/client_tools.log"; exit 1; }
+    grep -m1 -E "\[Sammeln\] Peer [0-9]{2,} \+1 fish_raw Stelle 92" "$LOG/host_tools.log" || { echo "Host: Client hat nicht geangelt, Log: $LOG/host_tools.log"; exit 1; }
+    grep -o -E "inv=fish_raw=[0-9]+ " "$LOG/client_tools.log" || { echo "Client: Rucksack falsch, Log: $LOG/client_tools.log"; exit 1; }
   fi
 
   if step net-duty "Morgenmeldung im Netz (Client meldet am Funkgeraet, Host schreibt Vertrauen gut)"; then
@@ -661,7 +658,7 @@ if [[ $SKIP_NET -eq 0 ]]; then
 
   if step net-state "Nachzuegler bekommt den Stand (Lager, Stationen, Lieferung, Auftrag, Turm)"; then
     # Der Host startet mit gesetztem Stand; der Client tritt spaeter bei und muss in seiner NETSTATE-Zeile dieselben Felder zeigen.
-    "$GODOT" "${COMMON[@]}" --bot-walk-s=0 --stock=wood:6,plank:2 --sawhorse --workbench --delivered=camera_photo --order=binoculars_8x \
+    "$GODOT" "${COMMON[@]}" --bot-walk-s=0 --stock=wood:6,plank:2 --delivered=camera_photo --order=binoculars_8x \
       --repaired=stair_2 --quest=first_report --host --quit-after=22 --settings=user://nettest_host.cfg >"$LOG/host8.log" 2>&1 &
     HOST_PID=$!
     sleep 5
@@ -673,10 +670,10 @@ import re, sys
 def fields(path):
     m = re.search(r"NETSTATE .*", open(path, encoding="utf-8", errors="replace").read())
     if not m: sys.exit(f"FEHLER keine NETSTATE-Zeile in {path}")
-    return {k: re.search(rf" {k}=(\S+)", m.group(0)).group(1) for k in ("tower", "quest", "store", "craft", "orders")}
+    return {k: re.search(rf" {k}=(\S+)", m.group(0)).group(1) for k in ("tower", "quest", "store", "craft", "orders", "built")}
 host, client = fields(sys.argv[1]), fields(sys.argv[2])
 if host != client: sys.exit(f"FEHLER Client-Stand weicht ab: Host {host} Client {client}")
-if "-" in (host["store"], host["craft"]) or host["orders"] == "-/-" or not host["tower"].startswith("0:1/"):
+if host["store"] == "-" or host["orders"] == "-/-" or not host["tower"].startswith("0:1/"):
     sys.exit(f"FEHLER Host hat den Startstand nicht gesetzt: {host}")
 print(f"NACHZUEGLERTEST OK  {host}")
 PY

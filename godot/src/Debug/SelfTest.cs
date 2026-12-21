@@ -41,10 +41,16 @@ public partial class SelfTest : Node
         Section("Gefahrenstufe", TestDanger);
         Section("Auftraege", TestQuests);
         Section("Werkzeuge", TestTools);
+        Section("Sammeln", TestGather);
         Section("Fernglas", TestBinoculars);
         Section("Bestellen", TestOrders);
         Section("Werkbank", TestCraft);
+        Section("Bausystem", TestBuild);
         Section("Kochen", TestCook);
+        Section("Spielfigur", TestAvatar);
+        Section("Voegel", TestBirds);
+        Section("Gras und Laub", TestGrass);
+        Section("HUD", TestHud);
         Section("Einstellungen", TestSettings);
         Section("Konsole", TestConsole);
         Section("Szenen", TestScenes);
@@ -118,7 +124,7 @@ public partial class SelfTest : Node
             "interact.range_m", "interact.host_range_slack_m", "interact.notice_s", "interact.node_area_radius_m",
             "interact.node_tower_clear_m", "interact.node_min_spacing_m", "interact.node_trunk_clear_m", "carry.base_capacity",
             "player.walk_speed_mps", "player.sprint_speed_mps", "player.jump_height_m", "player.eye_height_m",
-            "player.capsule_radius_m", "player.capsule_height_m", "player.floor_max_angle_deg", "player.fov_deg",
+            "player.capsule_radius_m", "player.capsule_height_m", "player.floor_max_angle_deg", "player.step_height_m", "player.step_min_m", "player.fov_deg",
             "player.fov_min_deg", "player.fov_max_deg", "player.mouse_sens_deg_per_px", "player.mouse_sens_min",
             "player.mouse_sens_max", "player.pitch_limit_deg", "player.accel_ground_mps2", "player.accel_air_mps2",
             "player.spawn_ring_radius_m", "player.spawn_height_m", "player.respawn_below_y_m",
@@ -138,6 +144,7 @@ public partial class SelfTest : Node
 
         Check(OS.FindKeycodeFromString(t.S("debug.console_key")) != Key.None, "debug.console_key ist eine gueltige Taste");
         Check(OS.FindKeycodeFromString(t.S("debug.hot_reload_key")) != Key.None, "debug.hot_reload_key ist eine gueltige Taste");
+        Check(t.B("debug.console_in_release") || !t.B("debug.console_in_release"), "debug.console_in_release ist ein Wahrheitswert");
         Check(GameData.Instance.Reload(out _), "Hot-Reload laeuft durch");
 
         foreach (var path in new[] { "time.real_s_per_game_min", "time.start_hour", "time.sleep_wake_hour", "net.time_sync_interval_s", "debug.max_time_scale" })

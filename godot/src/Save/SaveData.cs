@@ -27,6 +27,8 @@ public sealed class SaveData
     public DutySave Duty { get; set; } = new();
     /// <summary>Warteliste und Abwurfkiste (OrderService). Fehlt in aelteren Staenden: dann leer.</summary>
     public OrdersSave Orders { get; set; } = new();
+    /// <summary>Frei gesetzte Moebel und Bauteile (BuildService). Fehlt in aelteren Staenden: dann steht nichts.</summary>
+    public List<BuiltSave> Built { get; set; } = new();
     /// <summary>Je Spielername (bis zur eigenen Steam-AppID gibt es keine feste Kennung).</summary>
     public Dictionary<string, PlayerSave> Players { get; set; } = new();
 }
@@ -50,6 +52,8 @@ public sealed class NodesSave
     public int Count { get; set; }
     /// <summary>Geleerte Stellen: Index -> Tag, an dem sie geleert wurden.</summary>
     public Dictionary<int, int> Depleted { get; set; } = new();
+    /// <summary>Angeschlagene Stellen (Baum, Fels): Index -> Zustand aus <c>ResourceNodes.HitStates</c>.</summary>
+    public Dictionary<int, int[]> Hits { get; set; } = new();
 }
 
 public sealed class FiresSave
@@ -121,6 +125,15 @@ public sealed class CookSave
     public int Waiting { get; set; }
     /// <summary>Restliche Kochzeit beim Speichern (0 = war fertig). Beim Laden gilt das Gericht in jedem Fall als fertig.</summary>
     public float LeftS { get; set; }
+}
+
+/// <summary>Ein frei gesetztes Teil (BuildService): Moebel aus furniture.json oder Bauteil aus buildparts.json.</summary>
+public sealed class BuiltSave
+{
+    public string Id { get; set; } = "";
+    public float[] Pos { get; set; } = new float[3];
+    /// <summary>Drehung um die Hochachse in Grad.</summary>
+    public float YawDeg { get; set; }
 }
 
 public sealed class PlayerSave

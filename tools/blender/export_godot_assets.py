@@ -1,5 +1,7 @@
 """Exportiert die Stil-Assets + zusammengesetzte Turm-Zustaende (Ruine/Ausgebaut) als .glb nach godot/assets/models/.
-Aufruf: python3 tools/blender/export_godot_assets.py"""
+Aufruf: python3 tools/blender/export_godot_assets.py
+Mit der Umgebungsvariable EXPORT_ONLY=towers werden nur die beiden Turm-Zustaende neu geschrieben."""
+import os
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -21,7 +23,7 @@ import assets_style as AS
 g = AS.grass_tuft(); g.location.x += 5000; a[g.name] = g
 singles = ["SM_Env_FirA", "SM_Env_FirB", "SM_Env_FirC", "SM_Env_RockA", "SM_Env_RockB", "SM_Env_BushA", "SM_Prop_SupplyCrate",
            "SM_Env_UtilityPole", "SM_Veh_Pickup", "SM_Env_GrassTuft"]
-for n in singles:
+for n in ([] if os.environ.get("EXPORT_ONLY") == "towers" else singles):
     ob = a[n]; ob.location.x -= 5000
     export_sel([ob], OUT / f"{n}.glb"); ob.location.x += 5000
 for state in ("ruin", "restored"):

@@ -18,7 +18,8 @@ eine Kante ist offen, wenn an ihr eine UNGERADE Zahl Flaechen haengt (1 = Loch/K
 2 ist der Normalfall, 4 und mehr heisst nur, dass sich zwei geschlossene Teile genau an einer Kante beruehren.
 
 T4: Budgets der Natur-Kleinmodelle, Requisiten und Sammelstellen kommen aus den BUDGET-Tabellen der Export-Quellen
-(assets_nature.py, assets_pond.py und assets_under.py je Modellname, export_camp.py je Praefix), siehe budget_for. S2: Liste SIZE.
+(assets_nature.py, assets_pond.py, assets_under.py und export_props.py je Modellname, export_camp.py je Praefix), siehe budget_for.
+S2: Liste SIZE.
 Bilder im Ausgabeordner, die dieser Lauf nicht geschrieben hat (alte tt_*.png, contact_sheet.png), nennt der Report als veraltet.
 
 Ausnahmen stehen unten in PIVOT_MODE, ASSEMBLIES und EXCEPTIONS, jede mit Begruendung. Sie erscheinen im Report.
@@ -34,18 +35,21 @@ DEFAULT_OUT = "art/style_scene/validation"
 # Tri-Budgets. Reihenfolge der Suche (siehe budget_for): 1. genauer Modellname aus assets_nature.py (BUDGET),
 # 2. Praefix aus export_camp.py (BUDGET: SM_Prop_, SM_Res_, ...), 3. diese Liste (erster Treffer als Teilwort), 4. 1000.
 # Die Tabellen der Export-Skripte werden als Text gelesen (ast), nicht importiert: export_camp.py wuerde beim Import exportieren.
-BUDGET_SOURCES = [("tools/blender/assets_nature.py", "name"), ("tools/blender/assets_pond.py", "name"), ("tools/blender/assets_under.py", "name"),
+BUDGET_SOURCES = [("tools/blender/assets_nature.py", "name"), ("tools/blender/assets_pond.py", "name"), ("tools/blender/assets_under.py", "name"), ("tools/blender/export_forest.py", "name"),
+                  ("tools/blender/assets_birds.py", "name"), ("tools/blender/assets_character.py", "name"),
                   ("tools/blender/export_camp.py", "prefix"),
-                  ("tools/blender/export_work.py", "prefix")]
+                  ("tools/blender/export_work.py", "prefix"),
+                  ("tools/blender/export_props.py", "name")]   # zuletzt: geht bei gleichem Namen den Tabellen davor vor
 BUDGET = [("Bld_TowerFrame", 9000), ("Bld_Roof", 2500), ("Veh_", 4000), ("Bld_Stair", 1200), ("Bld_Wall", 600),
           ("Bld_Window", 600), ("Bld_Railing", 600), ("Bld_Deck", 300), ("Bld_", 1200), ("Env_Fir", 600), ("Env_Pine", 600),
-          ("Env_Rock", 400), ("Env_Bush", 300), ("Env_", 800), ("Prop_", 1000), ("Furn_", 800), ("Char_", 6000)]
+          ("Env_Rock", 400), ("Env_Bush", 300), ("Env_", 800), ("Prop_", 1000), ("Furn_", 800), ("Char_", 6000),
+          ("Build_stair", 1200), ("Build_", 700)]   # Bauteile des freien Bausystems (assets_build.py): wie Bld_Stair bzw. etwas ueber Bld_Wall
 # S2 (Warnung): erwartete groesste Ausdehnung in Metern, erster Treffer als Teilwort (darum Env_FirFar vor Env_Fir).
 # Natur-Kleinmodelle, Lager-Requisiten und Sammelstellen: Entwurfsmass aus den Docstrings in assets_nature.py bzw.
 # assets_camp.py ("ca. 8 m", "Steinring ca. 1.1 m" ...) mit rund einem Viertel Spielraum. Wo dort kein Mass steht
 # (Farn-Breite, Stumpf mit Wurzeln, Asthaufen, Schrott, Kiste, Strauch, Steine, Pilzstelle, Bretterstapel, Funkgeraet mit
 # Antenne, Feldbett, Lampe, Grasbueschel), ist das Mass des Modells vom 21.12.2026 die Mitte: Das faengt Ausreisser beim Umbau.
-SIZE = [("Env_FirYoungA", (1.2, 2.0)), ("Env_FirYoungB", (2.2, 3.4)), ("Env_Flowers", (0.4, 0.8)), ("Env_BranchPile", (1.4, 2.3)),
+SIZE = [("Char_Ranger", (1.6, 1.9)), ("Env_FirYoungA", (1.2, 2.0)), ("Env_FirYoungB", (2.2, 3.4)), ("Env_Flowers", (0.4, 0.8)), ("Env_BranchPile", (1.4, 2.3)),
         ("Env_MossRock", (1.1, 1.8)), ("Env_BerryBush", (0.7, 1.15)),
         ("Env_Reeds", (1.2, 2.7)), ("Env_LilyPads", (1.0, 1.7)), ("Env_PondStones", (1.5, 2.6)), ("Res_FishingSpot", (2.1, 3.3)),
         ("Env_FirFar", (8, 14)), ("Env_Fir", (2, 20)), ("Env_Pine", (9.5, 14.5)), ("Env_Oak", (7.5, 11.5)), ("Env_Birch", (5.5, 8.5)),
@@ -57,9 +61,17 @@ SIZE = [("Env_FirYoungA", (1.2, 2.0)), ("Env_FirYoungB", (2.2, 3.4)), ("Env_Flow
         ("Prop_CookTripod", (1.05, 1.7)), ("Prop_GrillGrate", (0.45, 0.8)), ("Prop_", (0.1, 2.5)),
         ("Res_BranchPile", (0.5, 1.2)), ("Res_LumberStack", (1.0, 1.6)), ("Res_LooseStones", (0.3, 0.8)), ("Res_ScrapPile", (0.5, 1.2)),
         ("Res_JunkCrate", (0.5, 1.0)), ("Res_BerryBush", (0.7, 1.4)), ("Res_MushroomSpot", (0.25, 0.6)), ("Res_", (0.2, 1.6)),
+        ("Fauna_Hawk", (1.0, 1.4)), ("Fauna_Bird", (0.08, 0.25)),
         ("Bld_Wall", (0.9, 2.6)), ("Bld_Window", (0.5, 1.3)), ("Bld_Deck", (0.9, 1.05)), ("Bld_Railing", (0.9, 1.2)), ("Bld_Stair", (2.5, 4.5)),
-        ("Bld_TowerFrame", (6, 13)), ("Bld_Roof", (6, 8)), ("Veh_Pickup", (4, 6)), ("Bld_AntennaMast", (3, 5))]
+        ("Bld_TowerFrame", (6, 13)), ("Bld_Roof", (6, 8)), ("Veh_Pickup", (4, 6)), ("Bld_AntennaMast", (3, 5)),
+        ("Build_stair", (3.5, 5.5)), ("Build_", (0.5, 2.6)), ("Furn_", (0.3, 2.2))]
 NAME_RE = re.compile(r"^S[MK]_[A-Z][a-z]+_[A-Za-z0-9]+$")
+# Bauteile und Moebel des freien Bausystems heissen nach ihrer Daten-Id (snake_case), damit der Code das Modell ohne Tabelle
+# findet: SM_Build_<id aus buildparts.json>[_Broken|_Boarded], SM_Furn_<id aus furniture.json>. T1 prueft zusaetzlich, dass es
+# die Id in data/ gibt; T3 prueft die Bounding-Box gegen den Quader des Spiels (tools/blender/build_shapes.py).
+DATA_NAME_RE = re.compile(r"^SM_(Build|Furn)_[a-z][a-z0-9_]*[a-z0-9](_Broken|_Boarded)?$")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_shapes
 KEYS = ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "S1", "S2"]
 GROUND_TOL = 0.07   # Unterkante darf bis 7 cm ueber oder unter dem Pivot liegen (Modelle stecken bewusst einige mm im Boden)
 
@@ -91,6 +103,15 @@ PIVOT_MODE["SM_Env_MossRock"] = ("sunk", "Pivot ist die Bodenlinie; der Findling
 ASSEMBLIES = {
     "Tower_Ruin": "zusammengesetzter Turm (Ruine) aus SM_Bld_*-Teilen",
     "Tower_Restored": "zusammengesetzter Turm (restauriert) aus SM_Bld_*-Teilen",
+    "Tower_Core_Ruin": "Turmkern der Ruine (Geruest, Dach, gestuerzte Antenne) ohne die abbaubare Huelle, siehe data/tower_parts.json",
+    "Tower_Core_Restored": "Turmkern restauriert (Geruest, Dach, Antenne) ohne die abbaubare Huelle, siehe data/tower_parts.json",
+}
+# Gliederfiguren (tools/blender/assets_character.py): mehrere starre Teile in einer .glb, jedes mit dem Pivot am Gelenk,
+# damit das Spiel sie ohne Armature bewegt. Der Modellname steht am leeren Wurzelknoten, die Meshes heissen wie die Gelenke.
+# T1: Dateiname nach Muster und genau diese Teile vorhanden. T2: Teile duerfen verschoben sein (Gelenkpunkt), aber nicht
+# gedreht oder skaliert. Alle anderen Regeln gelten fuer die ganze Figur in Ruhestellung (Pivot Boden-Mitte).
+JOINTED = {
+    "SM_Char_Ranger": ("Hips", "Torso", "Head", "Hat", "ArmL", "ArmR", "LegL", "LegR", "Backpack"),
 }
 # Einzelne Regel fuer ein Modell aussetzen: {"SM_Kat_Name": {"T6": "Grund"}}. Im Report als "–" mit dem Grund.
 EXCEPTIONS = {
@@ -205,6 +226,8 @@ def topology(pts, faces):
 
 
 def pivot_ok(name, mn, mx):
+    if DATA_NAME_RE.match(name):   # Bauteil / Moebel: Bounding-Box gegen den Quader des Spiels, Abweichungen stehen in build_shapes.expect
+        return build_shapes.check(name, mn, mx)
     dims = mx - mn; cx, cy = (mn.x + mx.x) / 2, (mn.y + mx.y) / 2
     centred = abs(cx) < max(0.15, dims.x * 0.12) and abs(cy) < max(0.15, dims.y * 0.12)
     mode = PIVOT_MODE.get(name, (None,))[0]
@@ -230,9 +253,20 @@ def check(name, obs, part=False, count=1):
     res = {}; hints = []
     pts, faces, mats = geometry(obs[:1] if part else obs, local=part)
     tris = sum(len(f) - 2 for f in faces)
-    res["T1"] = bool(NAME_RE.match(name)) and (part or any(base_name(o.name) == name for o in obs))
-    if not res["T1"]: hints.append("Name passt nicht zum Muster" if not NAME_RE.match(name) else f"Objekt heisst {', '.join(sorted({o.name for o in obs}))}")
-    if part: res["T2"] = None
+    joints = JOINTED.get(name)
+    if joints and not part:
+        res["T1"] = bool(NAME_RE.match(name)) and sorted(base_name(o.name) for o in obs) == sorted(joints)
+        if not res["T1"]: hints.append(f"Teile {', '.join(sorted(o.name for o in obs))} statt {', '.join(sorted(joints))}")
+        bad = [o.name for o in obs if (any(abs(s - 1) > 1e-4 for s in o.matrix_world.to_scale()) or abs(o.matrix_world.to_quaternion().angle) > 1e-4)]
+        res["T2"] = not bad
+        if bad: hints.append("Teil gedreht oder skaliert: " + ", ".join(bad))
+        hints.append(f"Gliederfigur aus {len(joints)} starren Teilen, Pivots an den Gelenken")
+    else:
+        named = bool(NAME_RE.match(name)) or (bool(DATA_NAME_RE.match(name)) and build_shapes.expect(name) is not None)
+        res["T1"] = named and (part or any(base_name(o.name) == name for o in obs))
+        if not res["T1"]: hints.append("Name passt nicht zum Muster bzw. Id fehlt in data/" if not named else f"Objekt heisst {', '.join(sorted({o.name for o in obs}))}")
+    if joints and not part: pass
+    elif part: res["T2"] = None
     else:
         bad = [o.name for o in obs if (o.matrix_world.to_translation().length > 1e-4 or any(abs(s - 1) > 1e-4 for s in o.matrix_world.to_scale())
                                        or abs(o.matrix_world.to_quaternion().angle) > 1e-4)]
@@ -263,6 +297,8 @@ def check(name, obs, part=False, count=1):
     if not res["S2"]: hints.append(f"Groesse {big:.2f} m ausserhalb {lo}–{hi} m (S2)")
     exc = dict(EXCEPTIONS.get(name, {}))
     if name in PIVOT_MODE: hints.append("Pivot-Art «" + PIVOT_MODE[name][0] + "»: " + PIVOT_MODE[name][1])
+    exp = build_shapes.expect(name) if DATA_NAME_RE.match(name) else None
+    if exp and res["T3"]: hints.append(info + (" · Abweichung: " + exp["why"] if exp["why"] else ""))
     for k, why in exc.items():
         if res.get(k) is False: res[k] = None; hints.append(f"Ausnahme {k}: {why}")
     return dict(name=name, count=count, tris=tris, budget=budget, dims=tuple(round(d, 2) for d in dims), mats=mats, res=res, hints=hints)
@@ -397,7 +433,12 @@ def main():
     lines += [f"- `{k}`: Pivot-Art «{v[0]}». {v[1]}." for k, v in PIVOT_MODE.items()]
     lines += [f"- `{k}.glb`: Baugruppe, {v}. T2 entfaellt, uebrige Regeln je Bauteil (Mesh-Name) in eigenen Koordinaten; "
               f"belegte Anmal-Slots `PAINT_A.<farbe>` / `PAINT_B.<farbe>` zaehlen als Anmal-Slot." for k, v in ASSEMBLIES.items()]
+    lines += [f"- `{k}.glb`: Gliederfigur aus {len(v)} starren Teilen ({', '.join(v)}), Pivots an den Gelenken. T1 prueft die Teile, "
+              f"T2 nur Drehung und Skalierung; uebrige Regeln fuer die ganze Figur." for k, v in JOINTED.items()]
     lines += [f"- `{k}` {rule}: {why}." for k, d in EXCEPTIONS.items() for rule, why in d.items()]
+    lines += ["- `SM_Build_<id>` / `SM_Furn_<id>`: Name = Daten-Id (snake_case, optional `_Broken` / `_Boarded`). T1 verlangt die Id in "
+              "`data/buildparts.json` bzw. `data/furniture.json`; T3 prueft die Bounding-Box gegen den Quader des Spiels "
+              "(`tools/blender/build_shapes.py`, auf 3 mm), begruendete Abweichungen stehen in der Hinweis-Spalte."]
     lines += [f"- Alle: Unterkante darf ±{GROUND_TOL * 100:.0f} cm um den Pivot liegen (Modelle stecken bewusst einige Millimeter im Boden).",
               "", "Detail-Regeln D1–D8 werden zusaetzlich visuell geprueft (Turntable, Engine-Bild)."]
     lines += ["", "## Budgets und Groessen", "",

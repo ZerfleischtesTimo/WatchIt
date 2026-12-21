@@ -1,0 +1,1162 @@
+[
+ {
+  "id": "wood",
+  "group": "material",
+  "kind": "model",
+  "source": "SM_Item_Wood",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "plank",
+  "group": "material",
+  "kind": "model",
+  "source": "SM_Item_Plank",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "stone",
+  "group": "material",
+  "kind": "model",
+  "source": "SM_Item_Stone",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "scrap",
+  "group": "material",
+  "kind": "model",
+  "source": "SM_Item_Scrap",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "metal_sheet",
+  "group": "material",
+  "kind": "model",
+  "source": "SM_Item_MetalSheet",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "small_parts",
+  "group": "material",
+  "kind": "model",
+  "source": "SM_Item_SmallParts",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "glass",
+  "group": "material",
+  "kind": "model",
+  "source": "SM_Item_Glass",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "paint",
+  "group": "material",
+  "kind": "model",
+  "source": "SM_Item_Paint",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "cloth",
+  "group": "material",
+  "kind": "model",
+  "source": "SM_Item_Cloth",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "electronics",
+  "group": "material",
+  "kind": "model",
+  "source": "SM_Item_Electronics",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "fuel",
+  "group": "material",
+  "kind": "model",
+  "source": "SM_Item_Fuel",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "berries",
+  "group": "food",
+  "kind": "model",
+  "source": "SM_Item_Berries",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "mushrooms",
+  "group": "food",
+  "kind": "model",
+  "source": "SM_Item_Mushrooms",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "fish_raw",
+  "group": "food",
+  "kind": "model",
+  "source": "SM_Item_FishRaw",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "fish_cooked",
+  "group": "food",
+  "kind": "model",
+  "source": "SM_Item_FishCooked",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "mushroom_pan",
+  "group": "food",
+  "kind": "model",
+  "source": "SM_Item_MushroomPan",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "ration",
+  "group": "food",
+  "kind": "model",
+  "source": "SM_Item_Ration",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "pancakes",
+  "group": "food",
+  "kind": "model",
+  "source": "SM_Item_Pancakes",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "hands",
+  "group": "tool",
+  "kind": "proxy",
+  "source": "[\"gear\", \"hands\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "binoculars_old",
+  "group": "tool",
+  "kind": "model",
+  "source": "SM_Tool_BinocularsOld",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "binoculars_8x",
+  "group": "tool",
+  "kind": "model",
+  "source": "SM_Tool_Binoculars8x",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "spotting_scope",
+  "group": "tool",
+  "kind": "model",
+  "source": "SM_Tool_SpottingScope",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "axe",
+  "group": "tool",
+  "kind": "model",
+  "source": "SM_Tool_Axe",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "pickaxe",
+  "group": "tool",
+  "kind": "model",
+  "source": "SM_Tool_Pickaxe",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "saw_bow",
+  "group": "tool",
+  "kind": "model",
+  "source": "SM_Tool_SawBow",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "hammer",
+  "group": "tool",
+  "kind": "model",
+  "source": "SM_Tool_Hammer",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "paint_brush",
+  "group": "tool",
+  "kind": "model",
+  "source": "SM_Tool_PaintBrush",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "paint_roller",
+  "group": "tool",
+  "kind": "model",
+  "source": "SM_Tool_PaintRoller",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "stencil_set",
+  "group": "tool",
+  "kind": "model",
+  "source": "SM_Tool_StencilSet",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "rod",
+  "group": "tool",
+  "kind": "model",
+  "source": "SM_Tool_Rod",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "flashlight",
+  "group": "tool",
+  "kind": "model",
+  "source": "SM_Tool_Flashlight",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "handheld_radio",
+  "group": "tool",
+  "kind": "model",
+  "source": "SM_Tool_HandheldRadio",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "camera_photo",
+  "group": "tool",
+  "kind": "model",
+  "source": "SM_Tool_CameraPhoto",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "saw_planks",
+  "group": "recipe",
+  "kind": "model",
+  "source": "SM_Item_Plank",
+  "alias_of": "plank",
+  "fallback": false
+ },
+ {
+  "id": "press_sheet",
+  "group": "recipe",
+  "kind": "model",
+  "source": "SM_Item_MetalSheet",
+  "alias_of": "metal_sheet",
+  "fallback": false
+ },
+ {
+  "id": "salvage_parts",
+  "group": "recipe",
+  "kind": "model",
+  "source": "SM_Item_SmallParts",
+  "alias_of": "small_parts",
+  "fallback": false
+ },
+ {
+  "id": "make_axe",
+  "group": "recipe",
+  "kind": "model",
+  "source": "SM_Tool_Axe",
+  "alias_of": "axe",
+  "fallback": false
+ },
+ {
+  "id": "make_pickaxe",
+  "group": "recipe",
+  "kind": "model",
+  "source": "SM_Tool_Pickaxe",
+  "alias_of": "pickaxe",
+  "fallback": false
+ },
+ {
+  "id": "make_saw_bow",
+  "group": "recipe",
+  "kind": "model",
+  "source": "SM_Tool_SawBow",
+  "alias_of": "saw_bow",
+  "fallback": false
+ },
+ {
+  "id": "make_rod",
+  "group": "recipe",
+  "kind": "model",
+  "source": "SM_Tool_Rod",
+  "alias_of": "rod",
+  "fallback": false
+ },
+ {
+  "id": "make_paint_roller",
+  "group": "recipe",
+  "kind": "model",
+  "source": "SM_Tool_PaintRoller",
+  "alias_of": "paint_roller",
+  "fallback": false
+ },
+ {
+  "id": "backpack_large",
+  "group": "upgrade",
+  "kind": "model",
+  "source": "SM_Prop_Backpack",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "pack_frame",
+  "group": "upgrade",
+  "kind": "proxy",
+  "source": "[\"gear\", \"pack_frame\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "boots_trail",
+  "group": "upgrade",
+  "kind": "proxy",
+  "source": "[\"gear\", \"boots\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "firefinder_kit",
+  "group": "upgrade",
+  "kind": "proxy",
+  "source": "[\"furniture\", \"firefinder\"]",
+  "alias_of": "firefinder_stand",
+  "fallback": false
+ },
+ {
+  "id": "alarm_clock",
+  "group": "upgrade",
+  "kind": "proxy",
+  "source": "[\"furniture\", \"alarm_clock\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "weather_station",
+  "group": "tech",
+  "kind": "proxy",
+  "source": "[\"furniture\", \"weather\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "solar_panel",
+  "group": "tech",
+  "kind": "proxy",
+  "source": "\"solar\"",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "battery_bank",
+  "group": "tech",
+  "kind": "proxy",
+  "source": "[\"gear\", \"battery\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "camera",
+  "group": "tech",
+  "kind": "proxy",
+  "source": "[\"gear\", \"camera\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "camera_ir_upgrade",
+  "group": "tech",
+  "kind": "proxy",
+  "source": "[\"gear\", \"camera\"]",
+  "alias_of": "camera",
+  "fallback": false
+ },
+ {
+  "id": "smoke_sensor",
+  "group": "tech",
+  "kind": "proxy",
+  "source": "[\"gear\", \"smoke_sensor\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "drone",
+  "group": "tech",
+  "kind": "proxy",
+  "source": "[\"gear\", \"drone\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "ration_pack",
+  "group": "catalog",
+  "kind": "model",
+  "source": "SM_Item_Ration",
+  "alias_of": "ration",
+  "fallback": false
+ },
+ {
+  "id": "paint_can",
+  "group": "catalog",
+  "kind": "model",
+  "source": "SM_Item_Paint",
+  "alias_of": "paint",
+  "fallback": false
+ },
+ {
+  "id": "glass_crate",
+  "group": "catalog",
+  "kind": "model",
+  "source": "SM_Item_Glass",
+  "alias_of": "glass",
+  "fallback": false
+ },
+ {
+  "id": "cloth_bale",
+  "group": "catalog",
+  "kind": "model",
+  "source": "SM_Item_Cloth",
+  "alias_of": "cloth",
+  "fallback": false
+ },
+ {
+  "id": "parts_box",
+  "group": "catalog",
+  "kind": "model",
+  "source": "SM_Item_SmallParts",
+  "alias_of": "small_parts",
+  "fallback": false
+ },
+ {
+  "id": "sheet_bundle",
+  "group": "catalog",
+  "kind": "model",
+  "source": "SM_Item_MetalSheet",
+  "alias_of": "metal_sheet",
+  "fallback": false
+ },
+ {
+  "id": "electronics_kit",
+  "group": "catalog",
+  "kind": "model",
+  "source": "SM_Item_Electronics",
+  "alias_of": "electronics",
+  "fallback": false
+ },
+ {
+  "id": "pattern_book_1",
+  "group": "catalog",
+  "kind": "proxy",
+  "source": "[\"gear\", \"book\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "palette_pack_1",
+  "group": "catalog",
+  "kind": "proxy",
+  "source": "[\"gear\", \"swatches_autumn\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "palette_pack_2",
+  "group": "catalog",
+  "kind": "proxy",
+  "source": "[\"gear\", \"swatches_retro\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "hammock_kit",
+  "group": "catalog",
+  "kind": "proxy",
+  "source": "[\"furniture\", \"hammock\"]",
+  "alias_of": "hammock",
+  "fallback": false
+ },
+ {
+  "id": "fuel_can",
+  "group": "catalog",
+  "kind": "model",
+  "source": "SM_Item_Fuel",
+  "alias_of": "fuel",
+  "fallback": false
+ },
+ {
+  "id": "engine_parts",
+  "group": "catalog",
+  "kind": "model",
+  "source": "SM_Item_SmallParts",
+  "alias_of": "small_parts",
+  "fallback": false
+ },
+ {
+  "id": "pickup_paint_job",
+  "group": "catalog",
+  "kind": "model",
+  "source": "SM_Veh_Pickup",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "bed_cot",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Prop_FieldCot",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "bed_wood",
+  "group": "furniture",
+  "kind": "proxy",
+  "source": "[\"furniture\", \"bed_wood\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "hammock",
+  "group": "furniture",
+  "kind": "proxy",
+  "source": "[\"furniture\", \"hammock\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "radio_station",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Prop_FieldRadio",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "map_table",
+  "group": "furniture",
+  "kind": "proxy",
+  "source": "[\"furniture\", \"map_table\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "firefinder_stand",
+  "group": "furniture",
+  "kind": "proxy",
+  "source": "[\"furniture\", \"firefinder\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "stove_wood",
+  "group": "furniture",
+  "kind": "proxy",
+  "source": "[\"furniture\", \"stove\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "workbench",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Prop_Workbench",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "sawhorse",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Prop_Sawhorse",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "crate_storage",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Prop_StorageCrate",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "shelf_wall",
+  "group": "furniture",
+  "kind": "proxy",
+  "source": "[\"furniture\", \"shelf_wall\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "fireproof_chest",
+  "group": "furniture",
+  "kind": "proxy",
+  "source": "[\"furniture\", \"chest\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "chair_wood",
+  "group": "furniture",
+  "kind": "proxy",
+  "source": "[\"furniture\", \"chair\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "armchair",
+  "group": "furniture",
+  "kind": "proxy",
+  "source": "[\"furniture\", \"armchair\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "lightning_stool",
+  "group": "furniture",
+  "kind": "proxy",
+  "source": "[\"furniture\", \"stool\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "table_small",
+  "group": "furniture",
+  "kind": "proxy",
+  "source": "[\"furniture\", \"table\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "rug_round",
+  "group": "furniture",
+  "kind": "proxy",
+  "source": "[\"furniture\", \"rug\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "curtains",
+  "group": "furniture",
+  "kind": "proxy",
+  "source": "[\"furniture\", \"curtains\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "lamp_oil",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Prop_OilLantern",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "lamp_string",
+  "group": "furniture",
+  "kind": "proxy",
+  "source": "[\"furniture\", \"lamp_string\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "plant_pot",
+  "group": "furniture",
+  "kind": "proxy",
+  "source": "[\"furniture\", \"plant\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "tape_player",
+  "group": "furniture",
+  "kind": "proxy",
+  "source": "[\"furniture\", \"tape_player\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "photo_frame",
+  "group": "furniture",
+  "kind": "proxy",
+  "source": "[\"furniture\", \"photo_frame\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "hat_rack",
+  "group": "furniture",
+  "kind": "proxy",
+  "source": "[\"furniture\", \"hat_rack\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "trophy_shelf",
+  "group": "furniture",
+  "kind": "proxy",
+  "source": "[\"furniture\", \"trophy_shelf\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "wall_clock",
+  "group": "furniture",
+  "kind": "proxy",
+  "source": "[\"furniture\", \"clock\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "monitor_desk",
+  "group": "furniture",
+  "kind": "proxy",
+  "source": "[\"furniture\", \"monitor_desk\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "core_leg_brace",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"core\", \"brace\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "core_stair_flight",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"stair\", \"straight\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "core_platform_beam",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"core\", \"beam\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "core_cabin_post",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"core\", \"post\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "core_roof_frame",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"core\", \"roof_frame\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "core_antenna_mast",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"core\", \"mast\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "floor_planks",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"floor\", \"planks\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "floor_logs",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"floor\", \"logs\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "floor_grate",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"floor\", \"grate\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "floor_parquet",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"floor\", \"parquet\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "floor_stone",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"floor\", \"stone\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "wall_planks",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"wall\", \"planks\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "wall_logs",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"wall\", \"logs\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "wall_shingles",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"wall\", \"shingles\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "wall_metal",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"wall\", \"metal\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "wall_half",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"wall\", \"planks\", null, 1.0]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "wall_window_small",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"wall\", \"planks\", [-0.4, 0.4, 0.9, 1.5]]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "wall_window_large",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"wall\", \"planks\", [-0.7, 0.7, 0.7, 1.6]]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "wall_door_frame",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"wall\", \"planks\", [-0.45, 0.45, 0.0, 1.7]]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "wall_panorama",
+  "group": "part",
+  "kind": "proxy",
+  "source": "\"wall_panorama\"",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "door_plank",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"door\", \"plank\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "door_dutch",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"door\", \"dutch\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "door_glass",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"door\", \"glass\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "door_trap",
+  "group": "part",
+  "kind": "proxy",
+  "source": "\"door_trap\"",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "window_shutters",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"window\", \"shutters\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "window_single",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"window\", \"single\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "window_round",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"window\", \"round\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "window_cross",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"window\", \"cross\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "window_slide",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"window\", \"slide\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "stair_ladder",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"stair\", \"ladder\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "stair_straight",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"stair\", \"straight\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "stair_switch",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"stair\", \"switch\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "stair_spiral",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"stair\", \"spiral\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "railing_wood",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"railing\", \"wood\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "railing_rope",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"railing\", \"rope\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "railing_lattice",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"railing\", \"lattice\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "railing_metal",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"railing\", \"metal\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "roof_pyramid",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"roof\", \"pyramid\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "roof_gable",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"roof\", \"gable\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "roof_corrugated",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"roof\", \"corrugated\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "roof_deck",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"roof\", \"deck\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "roof_cell_flat",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"roof\", \"cell\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "util_pulley",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"util\", \"pulley\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "util_lightning_rod",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"util\", \"rod\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "util_bell",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"util\", \"bell\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "util_solar_mount",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"util\", \"solar_mount\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "util_flower_box",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"util\", \"flower_box\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "util_balcony_cell",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"util\", \"balcony\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "window_boards_small",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"window\", \"boards_small\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "window_boards_large",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"window\", \"boards_large\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "roof_patch",
+  "group": "part",
+  "kind": "proxy",
+  "source": "[\"roof\", \"patch\"]",
+  "alias_of": null,
+  "fallback": false
+ }
+]

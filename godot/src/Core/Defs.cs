@@ -39,6 +39,8 @@ public sealed record BuildPartDef
     public string? Fits { get; init; }
     public int[]? Footprint { get; init; }
     public string? Requires { get; init; }
+    /// <summary>Hoehe eines Wandteils im Bausystem, wenn es nicht <c>build.wall_height_m</c> hoch ist (halbhohe Wand).</summary>
+    public float? HeightM { get; init; }
 }
 
 public sealed record BuildPartsFile
@@ -169,6 +171,10 @@ public sealed record FurnitureDef
     public bool RequiresPower { get; init; }
     public bool Found { get; init; }
     public string? FromEquipment { get; init; }
+    /// <summary>Modell aus <c>assets/models</c> fuers Bausystem (fehlt = Platzhalter-Quader).</summary>
+    public string? Model { get; init; }
+    /// <summary>Hoehe von Platzhalter und Kollision im Bausystem (fehlt = <c>build.place.furniture_height_m</c>).</summary>
+    public float? HeightM { get; init; }
 }
 
 public sealed record FurnitureFile
@@ -344,6 +350,8 @@ public sealed record ResourceNodeDef
     public required string Material { get; init; }
     public required int[] Yield { get; init; }
     public required float TimeS { get; init; }
+    /// <summary>Schlaege bis die Stelle leer ist (fehlt = 1: ein Tastendruck bzw. einmal halten). Mehr als 1 = Schlagen statt Halten.</summary>
+    public int Hits { get; init; } = 1;
     public string? Tool { get; init; }
     public required int RespawnDays { get; init; }
     public required int DensityNear { get; init; }

@@ -4,6 +4,7 @@ import math, os, random
 import bmesh
 from mathutils import Matrix, Vector
 from stylekit import MeshBuilder
+from assets_stone import chip_stone, moss_pad, fit_box
 
 # Stil-Variante fuer Vegetation/Felsen: faceted (Standard) | smooth | puffy  (Umgebungsvariable SMSP_STYLE)
 STYLE = os.environ.get("SMSP_STYLE", "faceted")
@@ -111,33 +112,74 @@ def _fir_tier(mb, rng, c, apex, R, droop, n, top, accent=None, accent_p=0.0, sho
     _island(mb, verts, faces)
 
 D_, M_, L_ = "PAL_PinNeedleDark", "PAL_PinNeedle", "PAL_PinNeedleLite"
-# Je Variante: Hoehe, Stammachse, Stammringe (z, r), Aststummel (z, Laenge), Etagen (Ansatz z, Radius, Haengen, Zipfel,
-# Oberseite, Akzent, Akzent-Anteil), Spitze (Ansatz z, Radius), Neigung/Exzentrik der Etagen, Luecke (Etage, Breite, Richtung).
+
+def _bough(mb, rng, root, yaw, L, w, droop, top, tip, under=D_, detail=2, arch=0.17):
+    """Ein Tannenast mit Nadelbehang als flache, geschlossene Insel: Ansatz `root` in der Stammachse, nach aussen breiter,
+    First in der Mitte (Dachform), die Spitze haengt um droop * L. detail 2 (10 Dreiecke): zwei ungleiche Seitenzipfel, die
+    tiefer haengen als der First; detail 1 (6 Dreiecke): Raute mit First. Oberseite `top`, die Flaechen zur Spitze hin `tip`
+    (junge, helle Triebe), Unterseite `under` (dunkel: so liest sich der Ast von unten und im Kroneninneren schattig)."""
+    root = Vector(root); d = Vector((math.cos(yaw), math.sin(yaw), 0)); s = Vector((-d.y, d.x, 0)); U = Vector((0, 0, 1))
+    def P(t, lat=0.0, dz=0.0): return root + d * (L * t) + s * lat + U * (-droop * L * t ** 1.5 + dz)
+    if detail >= 2:
+        tl, tr = rng.uniform(0.54, 0.74), rng.uniform(0.54, 0.74); wl, wr = w * rng.uniform(0.40, 0.58), w * rng.uniform(0.40, 0.58)
+        v = [P(0), P(0.42, 0, arch * L), P(1.0, rng.uniform(-0.10, 0.10) * w), P(0.2, 0.24 * w, -0.02 * L), P(0.2, -0.24 * w, -0.02 * L),
+             P(tl, wl, -0.12 * L), P(tr, -wr, -0.12 * L)]
+        f = [((0, 3, 1), top), ((0, 1, 4), top), ((3, 5, 1), top), ((1, 6, 4), top), ((5, 2, 1), tip), ((1, 2, 6), tip),
+             ((0, 5, 3), under), ((0, 2, 5), under), ((0, 6, 2), under), ((0, 4, 6), under)]
+    else:
+        v = [P(0), P(0.45, 0, arch * L), P(1.0, rng.uniform(-0.08, 0.08) * w), P(rng.uniform(0.45, 0.6), 0.5 * w, -0.05 * L),
+             P(rng.uniform(0.45, 0.6), -0.5 * w, -0.05 * L)]
+        f = [((0, 3, 1), top), ((3, 2, 1), tip), ((0, 1, 4), top), ((1, 2, 4), tip), ((0, 2, 3), under), ((0, 4, 2), under)]
+    _island(mb, v, f)
+
+def _fir_core(mb, rng, c, apex, r, hang, n=5, mat=D_):
+    """Dunkler Kern einer Astetage: kleiner, haengender Kragen dicht am Stamm (n Ecken, 2 n Dreiecke). Er schliesst die Luecken
+    zwischen den Astansaetzen, damit die Krone innen dunkel und nicht durchsichtig ist; der Stamm darueber bleibt frei."""
+    c, apex = Vector(c), Vector(apex); yaw = rng.uniform(0, math.tau); verts = [apex, c]
+    for k in range(n):
+        a = yaw + (k + rng.uniform(-0.15, 0.15)) / n * math.tau; f = rng.uniform(0.85, 1.12)
+        verts.append(c + Vector((math.cos(a) * r * f, math.sin(a) * r * f, -hang * f)))
+    faces = [((0, 2 + k, 2 + (k + 1) % n), mat) for k in range(n)] + [((1, 2 + (k + 1) % n, 2 + k), mat) for k in range(n)]
+    _island(mb, verts, faces)
+
+# Tannen. Je Variante: Hoehe, Stammachse, Stammringe (z, r), Aststummel (z, Laenge) und die Krone: `crown` = (unterste Etage z,
+# oberste Etage z, Anzahl Etagen), `radius` = (groesster Radius, Radius der obersten Etage, Form-Exponent: > 1 schlank, < 1
+# bauchig), `boughs` = Aeste je Etage (unten, oben), `droop` = Haengen der Astspitzen in Astlaengen (unten, oben),
+# `fine` = so viele Etagen von unten bekommen Aeste mit Seitenzipfeln und einen dunklen Kern, `skip` = Anteil fehlender Aeste,
+# `lop` = (Richtung rad, Staerke): auf dieser Seite sind die Aeste laenger (einseitig gewachsene Krone),
+# `gap` = (Etagen, Richtung rad, Breite rad): in diesem Sektor fehlen die Aeste dieser Etagen ganz.
 FIRS = {
-    # A: hoher, schlanker Altbaum, Krone ab 3.9 m (Zipfel bis etwa 3.3 m)
+    # A: hoher, schlanker Altbaum, Krone ab 3.9 m (Astspitzen bis etwa 3.2 m)
     "A": dict(seed=11, height=11.1, axis=[(0, 0, -0.05), (0, 0, 0.5), (0.07, 0.03, 3.9), (-0.08, 0.10, 11.1)],
-              rings=[(-0.05, 0.33), (0.45, 0.25), (4.1, 0.19), (10.1, 0.0)], segs=7, stubs=[(1.6, 0.45), (2.5, 0.7), (3.2, 0.5)],
-              tiers=[(3.90, 1.75, 0.50, 8, D_, None, 0.0), (5.10, 1.78, 0.50, 8, M_, D_, 0.35), (6.20, 1.48, 0.45, 8, M_, L_, 0.25),
-                     (7.20, 1.28, 0.40, 7, M_, L_, 0.45), (8.10, 0.98, 0.32, 7, L_, M_, 0.3), (8.90, 0.74, 0.26, 6, M_, L_, 0.5)],
-              tip=(9.25, 0.36, L_), tilt=0.07, ecc=0.07, gap=None),
-    # B: breiter, voller Baum, Krone ab 3.2 m (Zipfel bis etwa 2.4 m)
+              rings=[(-0.05, 0.33), (0.45, 0.25), (4.1, 0.19), (10.6, 0.0)], segs=7, stubs=[(1.6, 0.45), (2.5, 0.7), (3.2, 0.5)],
+              crown=(3.95, 9.5, 10), radius=(1.85, 0.62, 0.85), boughs=(7, 5), droop=(0.46, 0.30), fine=7, skip=0.08,
+              lop=(0.6, 0.10), gap=None),
+    # B: breiter, voller Baum, Krone ab 3.2 m (Astspitzen bis etwa 2.3 m)
     "B": dict(seed=23, height=14.0, axis=[(0, 0, -0.05), (0, 0, 0.5), (-0.04, 0.05, 3.2), (0.08, -0.06, 14.0)],
-              rings=[(-0.05, 0.38), (0.5, 0.29), (3.5, 0.24), (12.8, 0.0)], segs=7, stubs=[(1.1, 0.45), (1.7, 0.75), (2.2, 0.5), (2.7, 0.65)],
-              tiers=[(3.20, 3.40, 0.72, 9, D_, None, 0.0), (4.60, 3.35, 0.70, 9, D_, M_, 0.45), (6.00, 2.95, 0.62, 8, M_, D_, 0.25),
-                     (7.40, 2.50, 0.55, 8, M_, L_, 0.3), (8.70, 2.05, 0.46, 7, M_, L_, 0.5), (9.90, 1.58, 0.38, 7, L_, M_, 0.3),
-                     (11.0, 1.12, 0.30, 6, M_, L_, 0.5)],
-              tip=(11.65, 0.50, L_), tilt=0.05, ecc=0.09, gap=None),
-    # C: juenger, schmal, schief, lueckige Krone (dritte Etage fehlt halb)
+              rings=[(-0.05, 0.38), (0.5, 0.29), (3.5, 0.24), (13.4, 0.0)], segs=7, stubs=[(1.1, 0.45), (1.7, 0.75), (2.2, 0.5), (2.7, 0.65)],
+              crown=(3.25, 12.1, 11), radius=(3.30, 0.80, 0.85), boughs=(8, 5), droop=(0.42, 0.28), fine=8, skip=0.06,
+              lop=(4.0, 0.08), gap=None),
+    # C: juenger, schmal, schief, lueckige Krone (auf einer Seite fehlen zwei Etagen)
     "C": dict(seed=37, height=8.0, axis=[(0, 0, -0.05), (0, 0, 0.4), (0.12, 0.02, 2.4), (0.85, 0.14, 8.0)],
-              rings=[(-0.05, 0.27), (0.4, 0.20), (2.6, 0.155), (7.3, 0.0)], segs=6, stubs=[(1.2, 0.4), (1.9, 0.6)],
-              tiers=[(2.55, 1.40, 0.40, 7, D_, None, 0.0), (3.50, 1.12, 0.36, 7, M_, D_, 0.3), (4.60, 1.25, 0.34, 7, M_, L_, 0.3),
-                     (5.50, 0.86, 0.30, 6, L_, M_, 0.35), (6.25, 0.62, 0.24, 6, M_, L_, 0.5)],
-              tip=(6.65, 0.30, L_), tilt=0.10, ecc=0.08, gap=(2, 3.3, -0.9)),
+              rings=[(-0.05, 0.27), (0.4, 0.20), (2.6, 0.155), (7.7, 0.0)], segs=6, stubs=[(1.2, 0.4), (1.9, 0.6)],
+              crown=(2.6, 6.75, 8), radius=(1.50, 0.50, 0.9), boughs=(6, 5), droop=(0.48, 0.30), fine=5, skip=0.10,
+              lop=(2.4, 0.16), gap=((2, 3), -0.9, 2.6)),
 }
 
+def fir_whorls(v):
+    """Etagen einer Tanne aus der Variantenbeschreibung: [(z, Radius, Aeste, Haengen, Anteil t 0..1)], unten weit, oben eng."""
+    z0, z1, nw = v["crown"]; R0, R1, p = v["radius"]; out = []
+    for i in range(nw):
+        t = i / (nw - 1); z = z0 + (z1 - z0) * (1.3 * t - 0.3 * t * t)                 # Abstand nimmt nach oben ab
+        R = R1 + (R0 - R1) * (1 - t) ** p
+        if i == 0: R *= 0.9                                                          # unterste Etage etwas kuerzer (abgestorbene Aeste)
+        out.append((z, R, round(v["boughs"][0] + (v["boughs"][1] - v["boughs"][0]) * t), v["droop"][0] + (v["droop"][1] - v["droop"][0]) * t, t))
+    return out
+
 def fir(name="SM_Env_FirA", variant="A"):
-    """Tanne mit sichtbarem Stamm: Wurzelanlauf, kahle Aststummel, Krone erst ueber Kopfhoehe aus haengenden, gezackten
-    Astkragen (unten dunkel, oben hell), schlanke Spitze. Varianten siehe FIRS. Pivot Boden-Mitte."""
+    """Tanne mit sichtbarem Stamm: Wurzelanlauf, kahle Aststummel, darueber Astetagen aus einzelnen, haengenden Aesten
+    (_bough): ungleich lang, von Etage zu Etage versetzt, einzelne fehlen, dazwischen sieht man den Stamm. Unterseiten und
+    Kern dunkel, Oberseiten mittel, Astspitzen und Wipfel hell. Varianten siehe FIRS. Pivot Boden-Mitte."""
     v = FIRS[variant]; rng = random.Random(v["seed"]); mb = MeshBuilder(); axis = v["axis"]
     _fir_trunk(mb, rng, axis, v["rings"], v["segs"])
     yaw = rng.uniform(0, math.tau)
@@ -146,14 +188,26 @@ def fir(name="SM_Env_FirA", variant="A"):
         q = p + Vector((math.cos(yaw) * ln, math.sin(yaw) * ln, ln * rng.uniform(-0.15, 0.3)))
         rot = Vector((0, 0, 1)).rotation_difference((q - p).normalized()).to_matrix()
         mb.cone(0.075, 0.0, (q - p).length, loc=p, mat="PAL_Bark", segs=3, flat=True, rot=rot)
-    tiers = v["tiers"]; zs = [t[0] for t in tiers] + [v["tip"][0]]
-    for i, (z, R, droop, n, top, accent, ap) in enumerate(tiers):
-        h = max((zs[i + 1] - z) * 1.5, R * 1.15)
-        gap = (v["gap"][2], v["gap"][1]) if v["gap"] and v["gap"][0] == i else None
-        _fir_tier(mb, rng, _axis(axis, z), _axis(axis, z + h), R, droop, n, top, accent, ap, gap=gap,
-                  tilt=rng.uniform(0.4, 1.0) * v["tilt"], ecc=R * v["ecc"] * rng.uniform(0.3, 1.0))
-    z, R, mat = v["tip"]
-    _fir_tier(mb, rng, _axis(axis, z), _axis(axis, v["height"]), R, R * 0.35, 3, mat, shoulder=False, ratio=(1.0, 1.0), notch=(0.95, 1.0))
+    wh = fir_whorls(v); yaw0 = rng.uniform(0, math.tau); H = v["height"]
+    for i, (z, R, n, droop, t) in enumerate(wh):
+        last = i + 1 == len(wh); dz = (H - z) if last else (wh[i + 1][0] - z)
+        step = math.tau / n; yaw0 += step * 0.5 + rng.uniform(-0.2, 0.2)
+        if i >= v["fine"]:                                                          # Wipfel: dichte, gezackte Kragen bis zur Spitze
+            _fir_tier(mb, rng, _axis(axis, z), _axis(axis, H if last else z + dz * 1.7), R, droop * R, n, L_ if last or t > 0.85 else M_,
+                      L_, 0.5, shoulder=False, ratio=(1.0, 0.72), notch=(0.5, 0.25), tilt=rng.uniform(0.0, 0.08))
+            continue
+        _fir_core(mb, rng, _axis(axis, z - 0.05), _axis(axis, z + dz * 0.8), R * 0.42, R * 0.18)
+        missing = rng.randrange(n) if rng.random() < v["skip"] * n else -1          # hoechstens ein fehlender Ast je Etage
+        for k in range(n):
+            a = yaw0 + (k + rng.uniform(-0.18, 0.18)) * step
+            if k == missing: continue
+            if v["gap"] and i in v["gap"][0] and abs((a - v["gap"][1] + math.pi) % math.tau - math.pi) < v["gap"][2] / 2: continue
+            f = (1.0, 0.80)[k % 2] * rng.uniform(0.90, 1.10) * (1 + v["lop"][1] * math.cos(a - v["lop"][0]))
+            L = R * f; w = 2 * L * 0.85 * math.tan(math.pi / n) * rng.uniform(0.85, 1.05)
+            top = M_ if t > 0.12 or rng.random() < 0.4 else D_
+            tip = L_ if rng.random() < 0.25 + 0.6 * t else M_ if top == M_ else D_
+            _bough(mb, rng, _axis(axis, z + rng.uniform(-0.12, 0.12) * dz), a, L, w, droop * rng.uniform(0.85, 1.2), top, tip,
+                   detail=2 if t < 0.5 else 1)
     return mb.build_object(name)
 
 def _pad(mb, pts, mat, lift=0.045, sink=0.03, shrink=0.8, out=None, rng=None):
@@ -227,29 +281,66 @@ def _boulder(mb, rng, c, rx, ry, h, n=7, levels=BOULDER, cuts=(), tilt=0.16, lea
 # und Skalen gebacken, die Kollision rechnet mit der alten Huelle; der Neubau wird darum auf genau diese Masse gebracht.
 ROCK_BOX = {"SM_Env_RockA": (-0.753, 0.951, -0.548, 0.566, 0.667), "SM_Env_RockB": (-1.346, 1.525, -1.120, 0.902, 1.152)}
 
+def _slab(mb, rng, c, rx, ry, zb, zt, n=6, tilt=(0.0, 0.0), origin=(0.0, 0.0), flat_bottom=False, chamfer=0.16, under=0.0, jit=0.14,
+          mats=("PAL_RockDark", "PAL_Rock", "PAL_Ash"), dark=0.34):
+    """Kantige Gesteinsbank als eine geschlossene Insel: unregelmaessiges n-Eck als Prisma mit senkrechten Bruchflaechen und
+    einer schmalen, schraegen Kante oben. zb / zt = Hoehe von Unter- und Oberflaeche am Schichtursprung `origin`; beide
+    folgen der Schichtneigung `tilt` (dz/dx, dz/dy), so liegen gestapelte Baenke satt aufeinander. flat_bottom: Unterflaeche
+    waagrecht (steht im Boden). under > 0: der Fuss ist um diesen Anteil eingezogen (Schattenfuge ueber der Bank darunter).
+    Material: mats = (Bruch und Unterseite, Flanke, Oberseite); der Anteil `dark` der Flanken ist frischer, dunkler Bruch.
+    Gibt die Ecken der Oberflaeche zurueck (fuer ein Moospolster)."""
+    yaw = rng.uniform(0, math.tau); out = []
+    for k in range(n):
+        a = yaw + (k + rng.uniform(-0.24, 0.24)) / n * math.tau; r = 1 + rng.uniform(-jit, jit)
+        out.append((c[0] + math.cos(a) * rx * r, c[1] + math.sin(a) * ry * r))
+    cx = sum(x for x, _ in out) / n; cy = sum(y for _, y in out) / n
+    def ring(f, z0, flat=False):
+        pts = []
+        for x, y in out:
+            x, y = cx + (x - cx) * f, cy + (y - cy) * f
+            pts.append(Vector((x, y, z0 + (0.0 if flat else tilt[0] * (x - origin[0]) + tilt[1] * (y - origin[1])))))
+        return pts
+    h = zt - zb; rings = [ring(1 - under, zb, flat_bottom)]
+    if under > 0: rings.append(ring(1.0, zb + h * 0.28))
+    rings += [ring(1.0, zt - h * chamfer * 1.2), ring(1 - chamfer, zt)]
+    side = [mats[0] if rng.random() < dark else mats[1] for _ in range(n)]
+    verts = [q for r in rings for q in r]; faces = [(list(range(n))[::-1], mats[0])]; nr = len(rings)
+    for j in range(nr - 1):
+        for k in range(n):
+            a, b_ = j * n + k, j * n + (k + 1) % n
+            faces.append(((a, b_, b_ + n, a + n), mats[1] if j == nr - 2 else mats[0] if (under > 0 and j == 0) else side[k]))
+    faces.append((list(range((nr - 1) * n, nr * n)), mats[2]))
+    _island(mb, verts, faces)
+    return rings[-1]
+
 def rock(name="SM_Env_RockA", seed=3, size=1.4):
-    """Findling, Pivot Boden-Mitte: facettierter Block, unten breiter als oben, abgeschraegte Oberkante, eine ebene
-    Bruchflaeche (dunkel), Oberseiten hell, dazu Beisteine. Variante A (size < 2) traegt eine Mooskappe, B ist der grosse,
-    zweimal gebrochene Block. Aussenmasse siehe ROCK_BOX."""
-    rng = random.Random(seed); mb = MeshBuilder(); s = size
+    """Felsen, Pivot Boden-Mitte: kantiges Bruchgestein statt Klumpen oder Plattenstapel (assets_stone.chip_stone). Ein
+    Felskopf, der an einer schraegen Kluft in zwei Bloecke zerfallen ist: beide sind an derselben Ebene geschnitten und
+    stehen mit schmaler, dunkler Fuge buendig nebeneinander (keine Durchdringung), jeder mit eigenen, verschieden geneigten
+    Bruchflaechen und eigener Hoehe. Daneben liegen abgebrochene Truemmer. Flanken mittel, frischer Bruch dunkel, Koepfe hell.
+    Variante A (size < 2) traegt Moos auf beiden Koepfen, B ist der grosse Block mit einer dritten, angelehnten Scholle.
+    Aussenmasse siehe ROCK_BOX (die Felsen sind gebacken, die Kollision rechnet mit dieser Huelle)."""
+    rng = random.Random(seed); mb = MeshBuilder(); V = Vector
     if size < 2.0:
-        cap = _boulder(mb, rng, (0, 0, 0), s * 0.50, s * 0.375, s * 0.475, n=7, cuts=[(-1.15, 0.22, 0.22)], tilt=0.14)
-        C = sum(cap, Vector()) / len(cap); md = Vector((-0.6, 0.8, 0)).normalized()          # Moos auf der Schattenseite der Kappe
-        pts = [p if (p - C).dot(md) > -0.12 else C + (p - C) * 0.45 for p in cap]
-        _pad(mb, pts, "PAL_Moss", lift=s * 0.05, sink=s * 0.02, shrink=0.84, out=(0, 0, 1), rng=rng)
-        _boulder(mb, rng, (s * 0.50, -s * 0.20, 0), s * 0.19, s * 0.16, s * 0.21, n=5, levels=PEBBLE, cuts=[(0.4, 0.3, 0.3)])
-        _boulder(mb, rng, (s * 0.28, s * 0.30, 0), s * 0.10, s * 0.085, s * 0.10, n=5, levels=PEBBLE)
+        jn = V((0.93, 0.26, 0.26)).normalized(); jc = V((0.16, 0.0, 0.3)); gap = 0.014
+        t1 = chip_stone(mb, rng, (-0.26, 0.03), (1.20, 1.02, 0.72), cuts=11, yaw=0.35, keep=(0.62, 0.86), lean=(0.10, -0.13), world_cuts=[(jc - jn * gap, jn)])
+        t2 = chip_stone(mb, rng, (0.50, -0.04), (0.98, 0.84, 0.47), cuts=8, yaw=-0.5, lean=(-0.10, 0.20), world_cuts=[(jc + jn * gap, -jn)])
+        chip_stone(mb, rng, (0.80, -0.76), (0.36, 0.26, 0.20), cuts=4, lean=(0.22, 0.10), dark=0.5)
+        chip_stone(mb, rng, (-0.62, 0.70), (0.22, 0.17, 0.12), cuts=4, dark=0.5)
+        if t1: moss_pad(mb, t1[0], lift=0.035, sink=0.02, shrink=0.82, rng=rng)
+        if t2: moss_pad(mb, t2[0], lift=0.028, sink=0.015, shrink=0.72, rng=rng)
     else:
-        _boulder(mb, rng, (-s * 0.08, 0, 0), s * 0.48, s * 0.40, s * 0.48, n=6, levels=BLOCK, cuts=[(-1.9, 0.24, 0.12), (0.7, 0.22, 0.42)],
-                 tilt=0.2, lean=(s * 0.04, s * 0.03))
-        _boulder(mb, rng, (s * 0.40, -s * 0.24, 0), s * 0.24, s * 0.19, s * 0.27, n=5, levels=BLOCK, cuts=[(2.6, 0.3, 0.25)], tilt=0.3)
-        _boulder(mb, rng, (-s * 0.36, -s * 0.40, 0), s * 0.085, s * 0.075, s * 0.08, n=5, levels=PEBBLE)
-    ob = mb.build_object(name); vs = ob.data.vertices; x0, x1, y0, y1, H = ROCK_BOX.get(name, (-s * 0.54, s * 0.68, -s * 0.39, s * 0.40, s * 0.48))
-    mn = [min(v.co[k] for v in vs) for k in range(3)]; mx = [max(v.co[k] for v in vs) for k in range(3)]
-    for v in vs:
-        v.co.x = x0 + (v.co.x - mn[0]) / (mx[0] - mn[0]) * (x1 - x0); v.co.y = y0 + (v.co.y - mn[1]) / (mx[1] - mn[1]) * (y1 - y0)
-        v.co.z = (v.co.z - mn[2]) / (mx[2] - mn[2]) * H
-    return ob
+        jn = V((-0.90, 0.30, 0.30)).normalized(); jc = V((-0.25, 0.0, 0.5)); gap = 0.022
+        kn = V((0.25, -0.93, 0.28)).normalized(); kc = V((0.3, -0.42, 0.4))
+        chip_stone(mb, rng, (0.38, 0.12), (1.85, 1.55, 1.22), cuts=12, yaw=0.2, keep=(0.62, 0.86), lean=(-0.08, 0.10),
+                   world_cuts=[(jc + jn * gap, jn), (kc - kn * gap, kn)])
+        chip_stone(mb, rng, (-0.85, 0.05), (1.25, 1.35, 0.80), cuts=9, yaw=1.1, lean=(0.12, -0.22), world_cuts=[(jc - jn * gap, -jn)])
+        chip_stone(mb, rng, (0.45, -0.95), (1.30, 0.80, 0.55), cuts=7, yaw=0.1, lean=(0.30, 0.05), world_cuts=[(kc + kn * gap, -kn)])
+        chip_stone(mb, rng, (-0.95, -1.05), (0.42, 0.32, 0.26), cuts=5, lean=(0.15, 0.2), dark=0.5)
+        chip_stone(mb, rng, (1.45, -0.85), (0.26, 0.2, 0.14), cuts=4, dark=0.5)
+    ob = mb.build_object(name); s = size
+    x0, x1, y0, y1, H = ROCK_BOX.get(name, (-s * 0.54, s * 0.68, -s * 0.39, s * 0.40, s * 0.48))
+    return fit_box(ob, x0, x1, y0, y1, 0.0, H)
 
 # --- Requisiten ------------------------------------------------------------------------------
 def supply_crate(name="SM_Prop_SupplyCrate"):

@@ -21,6 +21,8 @@ HUD_NEEDS_TOOL,{0} · needs {1},{0} · braucht {1}
 HUD_NEED_AXE,You need an axe,Dafür brauchst du eine Axt
 HUD_NEED_PICKAXE,You need a pickaxe,Dafür brauchst du eine Spitzhacke
 HUD_NEED_ROD,You need a fishing rod,Dafür brauchst du eine Angel
+NODE_HIT,Hit · {0},Schlagen · {0}
+NODE_HIT_PROGRESS,Hit · {0} ({1}/{2}),Schlagen · {0} ({1}/{2})
 MENU_BACK,‹  Back,‹  Zurück
 SET_TITLE,Settings,Einstellungen
 SET_NAME,Name,Name
@@ -31,6 +33,7 @@ SET_INVERT_Y,Invert Y axis,Y-Achse umkehren
 SET_FULLSCREEN,Fullscreen,Vollbild
 SET_VSYNC,VSync,VSync
 SET_HAZE,Light haze,Dunst im Licht
+SET_GRASS,Grass density,Grasdichte
 SET_LANGUAGE,Language,Sprache
 HUD_CONNECTING,Establishing radio link…,Funkverbindung wird hergestellt…
 LOBBY_TITLE,Lobbies,Lobbys
@@ -114,7 +117,7 @@ HUD_STORE_NOTHING,Nothing to store,Nichts zum Einlagern
 HUD_STORAGE_FULL,The storage is full,Das Lager ist voll
 CRAFT_SETUP,Set up {0} · {1},{0} aufstellen · {1}
 CRAFT_PROMPT,{0}: {1} → {2},{0}: {1} → {2}
-CRAFT_SAW_PLANKS,Saw,Sägen
+CRAFT_SAW_PLANKS,Saw planks,Bretter sägen
 HUD_CRAFT_BUILT,Set up,Aufgestellt
 HUD_CRAFT_NO_ROOM,No room for the result,Kein Platz für das Ergebnis
 HUD_CRAFT_TO_STORAGE,Backpack full: put into storage,Rucksack voll: ins Lager gelegt
@@ -174,3 +177,40 @@ HUD_HUNGER_STARVING,Stomach empty. You can barely walk,Magen leer. Du kommst kau
 HUD_FAINTED,You fainted from hunger. You wake up at the cot,Vor Hunger ohnmächtig geworden. Du wachst am Feldbett auf
 HUD_AIM_HINT,[{0}] Look through,[{0}] Durchschauen
 HUD_MOUSE_RIGHT,Right click,Rechtsklick
+HUD_TAB_BACKPACK,Backpack,Rucksack
+HUD_TAB_QUESTS,Tasks,Aufträge
+HUD_INV_TOOLS,Tools,Werkzeuge
+HUD_INV_NO_TOOLS,No tools yet,Noch keine Werkzeuge
+HUD_INV_WEIGHT,{0} / {1} kg,{0} / {1} kg
+HUD_INV_CLOSE,[{0}] Close,[{0}] Schliessen
+HUD_INV_QUEST_ACTIVE,Current task,Aktueller Auftrag
+HUD_INV_QUEST_DONE,Completed,Erledigt
+HUD_INV_QUEST_ALL_DONE,All tasks completed,Alle Aufträge erledigt
+HUD_INV_QUEST_NONE_DONE,Nothing completed yet,Noch nichts erledigt
+HUD_TOWER_SHORT,Tower {0}/{1},Turm {0}/{1}
+HUD_TAB_BUILD,Build,Bauen
+BUILD_CAT_MAKE,Craft,Herstellen
+BUILD_CAT_FURNITURE,Furniture,Möbel
+BUILD_LOCK_RANK,from rank {0},ab Rang {0}
+BUILD_LOCK_STAGE,from tower stage {0},ab Turmstufe {0}
+BUILD_LOCK_CATALOG,needs: {0},braucht: {0}
+BUILD_LOCK_TAPE,find the tape first,erst Tonband finden
+BUILD_LOCK_LATER,coming later,kommt später
+BUILD_TILE_COST,{2}/{0} {1},{2}/{0} {1}
+BUILD_TILE_RESULT,→ {0},→ {0}
+BUILD_TAB_HINT,Click: craft or start the blueprint · red = material missing · lock = not available yet,Klick: herstellen oder Bauplan beginnen · Rot = Material fehlt · Schloss = noch nicht verfügbar
+HUD_BUILD_MISSING,Missing: {0},Es fehlt: {0}
+HUD_BUILD_LOCKED,Not unlocked yet,Noch nicht freigeschaltet
+HUD_BUILD_LIMIT,Too many built parts,Zu viele gebaute Teile
+HUD_BUILD_NO_ROOM,No room for the material · nothing dismantled,Kein Platz fürs Material · nichts abgebaut
+HUD_BUILD_CARRY,{0} picked up · click places it · right click puts it back,{0} aufgehoben · Klick stellt hin · Rechtsklick stellt zurück
+BUILD_BAD_GRID,Does not fit the grid here,Passt hier nicht ins Raster
+BUILD_BAD_OCCUPIED,Something is already here,Hier steht schon etwas
+BUILD_BAD_SUPPORT_FLOOR,A floor needs support: a floor next to it · a wall below · or solid ground,Ein Boden braucht Auflage: Boden daneben · Wand darunter · oder fester Grund
+BUILD_BAD_SUPPORT_WALL,Needs a floor or solid ground,Braucht einen Boden oder festen Grund
+BUILD_BAD_NEEDS_FRAME,Needs a wall with a matching opening,Braucht eine Wand mit passender Öffnung
+BUILD_BAD_HAS_INSERT,Remove the door or window first,Zuerst Tür oder Fenster ausbauen
+BUILD_BAD_GROUND,Needs solid ground,Braucht festen Grund
+BUILD_BAD_BLOCKED,No room here,Hier ist kein Platz
+BUILD_PROMPT_FURNITURE,{0} · hold [{1}] pick up · hold [{2}] dismantle,{0} · [{1}] halten: aufheben · [{2}] halten: abbauen
+BUILD_PROMPT_PART,{0} · hold [{2}] dismantle,{0} · [{2}] halten: abbauen

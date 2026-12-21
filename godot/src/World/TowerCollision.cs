@@ -24,6 +24,11 @@ public partial class TowerCollision : Node3D
     [Export] public float RampThickness = 0.12f;
     [Export] public float RailHeight = 1.0f;
     [Export] public float RailThickness = 0.06f;
+    /// <summary>
+    /// Das Gelaender beginnt erst so weit nach dem Antritt: Der schraege Quader ragt unten sonst rueckwaerts ins Podest
+    /// und versperrt den Wechsel zum naechsten Lauf (User-Befund 21.12.2026).
+    /// </summary>
+    [Export] public float RailStart = 0.75f;
 
     public override void _Ready() => Rebuild();
 
@@ -50,7 +55,7 @@ public partial class TowerCollision : Node3D
                 // ueber die Rampe hinaus und halten die Kapsel auf.
                 body.AddChild(Slab("StairRamp", local, 0f, RampThickness, StairWidth, -RampThickness / 2f));
                 foreach (var side in new[] { -1f, 1f })
-                    body.AddChild(Slab("StairRail", local, side * (StairWidth + RailThickness) / 2f, RailHeight, RailThickness, RailHeight / 2f));
+                    body.AddChild(Slab("StairRail", local, side * (StairWidth + RailThickness) / 2f, RailHeight, RailThickness, RailHeight / 2f, RailStart));
             }
             else body.AddChild(new CollisionShape3D { Shape = mesh.Mesh.CreateTrimeshShape(), Transform = local });
         }
@@ -60,10 +65,11 @@ public partial class TowerCollision : Node3D
     /// Quader entlang der Lauflinie im Koordinatensystem des Treppenlaufs (Lauf in +X, Hoehe in +Y, Pivot am Antritt).
     /// <paramref name="lift"/> verschiebt ihn senkrecht zur Lauflinie (negativ = Oberseite liegt auf der Linie).
     /// </summary>
-    private CollisionShape3D Slab(string name, Transform3D flight, float sideOffset, float height, float width, float lift)
+    private CollisionShape3D Slab(string name, Transform3D flight, float sideOffset, float height, float width, float lift, float start = float.NaN)
     {
         var bottom = new Vector3(-StairLeadIn, 0, 0);
         var top = new Vector3(StairRun, StairRise, 0);
+        if (!float.IsNaN(start)) bottom = top * (start / StairRun);
         var along = top - bottom;
         var basis = new Basis(Vector3.Back, Mathf.Atan2(along.Y, along.X));
         var center = (bottom + top) / 2f + basis.Y * lift + Vector3.Back * sideOffset;

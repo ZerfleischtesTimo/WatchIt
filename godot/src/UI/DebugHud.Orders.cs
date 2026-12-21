@@ -7,11 +7,11 @@ namespace SmokeSpotters.UI;
 
 /// <summary>
 /// Teil des HUD fuer Bestellungen (<see cref="OrderService"/>): die Liste am Anschlagbrett als Tafel in der Bildmitte
-/// (Zeilen «1 Axt · 50 CR», Gesperrtes grau mit Grund) und unter dem Rucksack die Zeile «Bestellt: Axt (morgen frueh)».
+/// (Zeilen «1 Axt · 50 CR», Gesperrtes grau mit Grund). Was bestellt ist, steht klein unter dem Auftrag (<c>DebugHud.Status.cs</c>).
 /// </summary>
 public partial class DebugHud
 {
-    private static readonly Color OrderLocked = new(0.62f, 0.58f, 0.52f, 0.85f);
+    private static Color OrderLocked => new(HudTheme.InkDim, 0.7f);
 
     private PanelContainer _orders = null!;
     private VBoxContainer _orderRows = null!;
@@ -23,16 +23,9 @@ public partial class DebugHud
         panel.SetAnchorsPreset(Control.LayoutPreset.Center);
         panel.GrowHorizontal = Control.GrowDirection.Both;
         panel.GrowVertical = Control.GrowDirection.Both;
-        var style = new StyleBoxFlat
-        {
-            BgColor = new Color(0.1f, 0.07f, 0.05f, 0.92f), BorderColor = new Color(0.97f, 0.93f, 0.85f, 0.6f),
-            ContentMarginLeft = 28, ContentMarginRight = 28, ContentMarginTop = 18, ContentMarginBottom = 18,
-        };
-        style.SetBorderWidthAll(2);
-        panel.AddThemeStyleboxOverride("panel", style);
+        panel.AddThemeStyleboxOverride("panel", HudTheme.Panel(HudTheme.MenuPad));
         root.AddChild(panel);
-        rows = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        panel.AddChild(rows);
+        rows = HudTheme.MakeColumn(panel, HudTheme.Gap / 4);
         return panel;
     }
 
@@ -47,20 +40,10 @@ public partial class DebugHud
 
     private string EquipmentName(string id) => Tr($"EQUIPMENT_{id}".ToUpperInvariant());
 
-    /// <summary>Zeilen unter dem Rucksack: was bestellt ist und ob eine Lieferung wartet.</summary>
-    private string OrdersLine()
-    {
-        if (OrderService.Current is not { } orders) return "";
-        var text = "";
-        if (orders.Pending.Count > 0)
-            text += "\n" + string.Format(Tr("HUD_ORDERED"), string.Join(", ", orders.Pending.Select(o => EquipmentName(o.Id))));
-        if (orders.CrateFilled) text += "\n" + Tr("HUD_DELIVERY_WAITING");
-        return text;
-    }
-
     private void RefreshOrders()
     {
-        RefreshBackpack();
+        RefreshStatus();
+        RefreshActiveTab();
         if (OrderService.Current is not { MenuOpen: true } orders)
         {
             _orders.Visible = false;

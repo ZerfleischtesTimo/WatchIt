@@ -15,7 +15,7 @@ import assets_tools as AT
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "godot/assets/models"; OUT.mkdir(parents=True, exist_ok=True)
-BUDGET = {"SM_Tool_": 350, "SM_Item_": 200, "SM_Prop_": 500}   # Dreiecke muessen UNTER dem Wert liegen
+BUDGET = {"SM_Tool_": 450, "SM_Item_": 200, "SM_Prop_": 600}   # Dreiecke muessen UNTER dem Wert liegen
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 PREVIEW = next((Path(a.split("=", 1)[1]) for a in argv if a.startswith("--preview=")), None)
 ONLY = next((a.split("=", 1)[1] for a in argv if a.startswith("--only=")), None)

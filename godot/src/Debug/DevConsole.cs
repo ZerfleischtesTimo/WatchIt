@@ -8,7 +8,7 @@ using SmokeSpotters.Net;
 namespace SmokeSpotters.Debug;
 
 /// <summary>
-/// Autoload (nur Debug-Builds aktiv). Dev-Konsole auf F1, Hot-Reload der Daten auf F5 (Tasten aus tuning.json).
+/// Autoload (Debug-Builds, im Release nur mit <c>debug.console_in_release</c>). Dev-Konsole auf F1, Hot-Reload der Daten auf F5 (Tasten aus tuning.json).
 /// Andere Systeme melden eigene Befehle mit <see cref="Register"/> an.
 /// </summary>
 public partial class DevConsole : CanvasLayer
@@ -38,7 +38,8 @@ public partial class DevConsole : CanvasLayer
         ProcessMode = ProcessModeEnum.Always;
         BuildUi();
         RegisterBuiltins();
-        if (!OS.IsDebugBuild()) SetProcessInput(false);
+        // Vor dem Release bleibt die Konsole auch im normalen Build an (debug.console_in_release), damit der User sie zum Testen hat.
+        if (!OS.IsDebugBuild() && !GameData.Tuning.B("debug.console_in_release")) SetProcessInput(false);
     }
 
     /// <summary>Meldet einen Befehl an. <paramref name="run"/> bekommt die Argumente und gibt den Ausgabetext zurueck.</summary>
