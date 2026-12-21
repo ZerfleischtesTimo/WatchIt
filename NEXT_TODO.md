@@ -50,6 +50,12 @@
 - Rauch: in der Nähe (< 150 m) noch ohne Funken/Partikel. Säulenform könnte sich oben mehr zum Schirm verbreitern.
 - Software-Rendering: ca. 1 min pro Screenshot-Lauf. Performance auf echter Hardware noch nicht gemessen (25 k Tannen-Instanzen).
 
+## Neu (12:30–13:00)
+- Menü mit Kamerafahrten: `src/UI/MainMenu.cs` (C#, Tween-Bogenflug, Esc = zurück), Ziele `Targets/Cam_Saves|Cam_Settings|Cam_Credits` in `MainMenu.tscn`, Wanderkarten-Tafel mit Spielstand-Pins (`SaveBoard`, Textur `assets/textures/trail_map.png`), Credits als aufsteigender `Label3D`.
+- **C#-Skript nicht kompiliert/getestet** (im Workspace nur Standard-Godot). Erster Schritt in M0: mit Godot 4.8 .NET öffnen, bauen, testen.
+- Boden-/Weg-Shader v2 (ruhige Flächen), Wald dichter (~45 000 Tannen, Abstand 2.55 m).
+- Offen: Credits-Text höher und direkt vor eine grössere Rauchsäule setzen (verschwindet aktuell teils hinter Baumkronen); Einstellungen noch als Panel statt diegetisch (z. B. am Funkgerät).
+
 ## Nächste Arbeitspakete
 1. Feedback zu den Engine-Screenshots einarbeiten (Holzfarben, Fernberge, Wind-Shader für Tannen/Gras).
 2. **M0 Fundament:** C#-Setup (.NET 10), GameData-Loader, ENet/Steam-Transport, Menü-Logik (Buttons → Untermenüs), Dev-Konsole.
