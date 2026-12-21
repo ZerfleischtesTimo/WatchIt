@@ -1,6 +1,6 @@
 # Modell-Validierung
 
-Quelle: `godot/assets/models` (ausgelieferte .glb, frisch importiert) · 81 Modelle, 100 Zeilen
+Quelle: `godot/assets/models` (ausgelieferte .glb, frisch importiert) · 86 Modelle, 105 Zeilen
 
 Turntables: nicht gerendert (--no-turntable).
 
@@ -18,10 +18,14 @@ Turntables: nicht gerendert (--no-turntable).
 | SM_Env_FlowerPatchB | 1 | 56 / 60 | 0.37×0.26×0.32 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_FlowerPatchC | 1 | 58 / 59 | 0.33×0.39×0.29 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_GrassTuft | 1 | 52 / 800 | 0.3×0.31×0.56 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| SM_Env_LilyPads | 1 | 80 / 80 | 1.31×1.13×0.13 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_LogA | 1 | 274 / 280 | 3.14×0.6×0.61 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_MushroomsA | 1 | 56 / 60 | 0.34×0.34×0.18 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_OakA | 1 | 408 / 449 | 9.39×8.27×8.78 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
 | SM_Env_PineA | 1 | 336 / 399 | 7.54×6.37×12.0 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| SM_Env_PondStones | 1 | 114 / 120 | 2.03×0.76×0.48 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1); Pivot-Art «water»: Pivot ist der Wasserspiegel; Halme, Pfaehle und Steine reichen bis 0.4 m darunter (Uferboeschung) |
+| SM_Env_ReedsA | 1 | 88 / 90 | 0.97×0.98×2.19 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Pivot-Art «water»: Pivot ist der Wasserspiegel; Halme, Pfaehle und Steine reichen bis 0.4 m darunter (Uferboeschung) |
+| SM_Env_ReedsB | 1 | 80 / 90 | 1.11×1.3×1.49 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Pivot-Art «water»: Pivot ist der Wasserspiegel; Halme, Pfaehle und Steine reichen bis 0.4 m darunter (Uferboeschung) |
 | SM_Env_RockA | 1 | 170 / 400 | 1.7×1.11×0.67 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_RockB | 1 | 154 / 400 | 2.87×2.02×1.15 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_SnagA | 1 | 148 / 400 | 1.95×1.52×8.03 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
@@ -65,6 +69,7 @@ Turntables: nicht gerendert (--no-turntable).
 | SM_Prop_Workbench | 1 | 584 / 600 | 1.6×0.81×1.48 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Res_BerryBush | 1 | 260 / 300 | 0.99×0.8×0.71 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
 | SM_Res_BranchPile | 1 | 148 / 300 | 0.8×0.66×0.3 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| SM_Res_FishingSpot | 1 | 376 / 400 | 0.98×2.72×1.34 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Pivot-Art «water»: Pivot ist der Wasserspiegel; Halme, Pfaehle und Steine reichen bis 0.4 m darunter (Uferboeschung) |
 | SM_Res_JunkCrate | 1 | 296 / 300 | 0.78×0.5×0.48 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Res_LooseStones | 1 | 100 / 300 | 0.49×0.44×0.19 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
 | SM_Res_LumberStack | 1 | 264 / 300 | 1.2×0.62×0.26 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
@@ -107,7 +112,7 @@ Turntables: nicht gerendert (--no-turntable).
 | Tower_Ruin › SM_Bld_WindowCross | 3 | 468 / 600 | 0.9×0.04×1.2 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | Tower_Ruin › SM_Bld_WindowCrossBroken | 11 | 420 / 600 | 0.9×0.04×1.2 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 
-**Ergebnis:** 0 harte Fehler (T*), 10 Warnungen (S*).
+**Ergebnis:** 0 harte Fehler (T*), 11 Warnungen (S*).
 
 T1 Naming · T2 Transforms angewendet · T3 Pivot · T4 Tri-Budget · T5 nur Palettenmaterial · T6 geschlossen (keine Kante mit ungerader Flaechenzahl, Ecken ueber die Position verschmolzen) · T7 Normalen aussen · S1 Fasen · S2 Proportionen · – = entfaellt bzw. Ausnahme
 
@@ -127,6 +132,10 @@ T1 Naming · T2 Transforms angewendet · T3 Pivot · T4 Tri-Budget · T5 nur Pal
 - `SM_Tool_CameraPhoto`: Pivot-Art «grip». Pivot ist der Griffpunkt (Werkzeug wird in der Hand gehalten), Kopf nach +Z.
 - `SM_Tool_BinocularsOld`: Pivot-Art «grip». Pivot ist der Griffpunkt (Werkzeug wird in der Hand gehalten), Kopf nach +Z.
 - `SM_Tool_Binoculars8x`: Pivot-Art «grip». Pivot ist der Griffpunkt (Werkzeug wird in der Hand gehalten), Kopf nach +Z.
+- `SM_Env_ReedsA`: Pivot-Art «water». Pivot ist der Wasserspiegel; Halme, Pfaehle und Steine reichen bis 0.4 m darunter (Uferboeschung).
+- `SM_Env_ReedsB`: Pivot-Art «water». Pivot ist der Wasserspiegel; Halme, Pfaehle und Steine reichen bis 0.4 m darunter (Uferboeschung).
+- `SM_Env_PondStones`: Pivot-Art «water». Pivot ist der Wasserspiegel; Halme, Pfaehle und Steine reichen bis 0.4 m darunter (Uferboeschung).
+- `SM_Res_FishingSpot`: Pivot-Art «water». Pivot ist der Wasserspiegel; Halme, Pfaehle und Steine reichen bis 0.4 m darunter (Uferboeschung).
 - `Tower_Ruin.glb`: Baugruppe, zusammengesetzter Turm (Ruine) aus SM_Bld_*-Teilen. T2 entfaellt, uebrige Regeln je Bauteil (Mesh-Name) in eigenen Koordinaten; belegte Anmal-Slots `PAINT_A.<farbe>` / `PAINT_B.<farbe>` zaehlen als Anmal-Slot.
 - `Tower_Restored.glb`: Baugruppe, zusammengesetzter Turm (restauriert) aus SM_Bld_*-Teilen. T2 entfaellt, uebrige Regeln je Bauteil (Mesh-Name) in eigenen Koordinaten; belegte Anmal-Slots `PAINT_A.<farbe>` / `PAINT_B.<farbe>` zaehlen als Anmal-Slot.
 - `SM_Prop_CookTripod` T3: Dreibein: Pivot ist die Feuermitte (Schwerpunkt der drei Fuesse, Unterkante bei 0); die Bounding-Box eines Dreiecks liegt um ein Viertel des Fussradius (0.17 m) neben dem Pivot.
@@ -139,6 +148,7 @@ Detail-Regeln D1–D8 werden zusaetzlich visuell geprueft (Turntable, Engine-Bil
 T4: zuerst der genaue Modellname, dann der Praefix aus den Export-Quellen, sonst die Liste `BUDGET` im Validator (Rest 1000).
 
 - `tools/blender/assets_nature.py`: 13 Eintraege, je Modellname
+- `tools/blender/assets_pond.py`: 5 Eintraege, je Modellname
 - `tools/blender/export_camp.py`: 2 Eintraege, je Praefix (SM_Prop_* = 600, SM_Res_* = 300)
 - `tools/blender/export_work.py`: 8 Eintraege, je Praefix (SM_Prop_DropCrate* = 600, SM_Prop_NoticeBoard* = 400, SM_Prop_RepairMarker* = 300, SM_Prop_Sawhorse* = 500, SM_Prop_StorageCrate* = 400, SM_Prop_StorageCrateFull* = 550, SM_Prop_WashLine* = 400, SM_Prop_Workbench* = 600)
 - S2 (Warnung): groesste Ausdehnung gegen die Liste `SIZE` im Validator; Natur-Kleinmodelle, Requisiten und Sammelstellen nach den Entwurfsmassen in `assets_nature.py` / `assets_camp.py`.

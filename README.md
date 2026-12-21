@@ -18,7 +18,12 @@ Gemütliches 3D-Coop-Spiel (1–4 Spieler, First-Person): Ihr repariert einen he
 ## Spielen und Testen
 - Im Menü: **Spielen** → Solo starten, Lobby erstellen oder eine Lobby aus der Liste anklicken. Mit laufendem Steam sind es Steam-Lobbys (AppID 480), sonst LAN-Lobbys.
 - Im Spiel: WASD, Maus, Leertaste, Shift (Sprint), **E** halten (sammeln, schlafen ab 20:00 am Feldbett, Brand am Feldfunkgerät melden), **F** oder mittlere Maustaste (Rauch in Blickrichtung markieren), **Esc** Pausenmenü, **F1** Dev-Konsole (`help`, nur Debug-Builds), **F5** Daten neu laden.
-- Startargumente (nach `--`): `--solo`, `--host`, `--join=127.0.0.1`, `--lobby-host=Name`, `--lobby-join`, `--lan`, `--no-steam`, `--bot`, `--bot-gather`, `--bot-sleep`, `--bot-report`, `--bot-repair`, `--bot-checkin`, `--give=plank:8,small_parts:4`, `--give-all=…`, `--repaired=stair_2,stair_3`, `--quest=repair_stair` (Host springt zu diesem Auftrag aus `data/quests.json`), `--bot-store`, `--bot-saw`, `--stock=wood:6,plank:4`, `--sawhorse`, `--fire-at=45,400`, `--time-scale=60`, `--hour=21`, `--tp=x,y,z,gier`, `--quit-after=10`, `--settings=user://x.cfg`.
+- Startargumente (nach `--`), gelesen über `CmdArgs`:
+  - Start und Netz: `--solo`, `--host`, `--join=127.0.0.1`, `--lobby-host=Name`, `--lobby-join`, `--lan`, `--no-steam`, `--settings=user://x.cfg`, `--menu-view=play`.
+  - Spielstand: `--load` (Stand laden), `--no-save`, `--save-dir=<ordner>` (automatisierte Läufe schreiben nur dorthin).
+  - Startzustand: `--hour=21`, `--time-scale=60`, `--tp=x,y,z,gier`, `--give=plank:8,small_parts:4`, `--give-all=…`, `--tools=axe,rod`, `--credits=200`, `--stock=wood:6,plank:4`, `--sawhorse`, `--workbench`, `--repaired=stair_2,stair_3`, `--quest=repair_stair`, `--order=axe,parts_box`, `--delivered=axe`, `--fire-at=45,400`, `--danger=5`, `--hunger=40`.
+  - Test-Bot: `--bot`, `--bot-walk-s=0`, `--bot-turn=0`, `--bot-gather`, `--bot-gather-type=fishing_spot`, `--bot-hold-scale=0.2`, `--bot-hold=<kennung>`, `--bot-aim`, `--bot-sleep`, `--bot-report`, `--bot-repair`, `--bot-checkin`, `--bot-store`, `--bot-saw`, `--bot-craft=make_axe`, `--bot-order=camera_photo`, `--bot-open-drop`, `--bot-eat=berries`.
+  - Ausgabe und Ende: `--selftest`, `--list-nodes`, `--list-scatter=<ebene>`, `--quit-after=10`.
 - Zwei Instanzen auf einem Rechner: zweite Instanz mit `--lan --settings=user://zweite.cfg` starten.
 
 ## Werkzeuge

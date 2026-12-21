@@ -345,7 +345,7 @@
     "node_min_spacing_m": 4.0,
     "node_trunk_clear_m": 3.0,
     "node_place_attempts": 400,
-    "node_fixed": { "fishing_spot": [[-32.5, 50.5, 270.0]] },
+    "node_fixed": { "fishing_spot": [[-35.50, 51.00, 230.0]] },
     "node_placeholder": {
       "fishing_spot": { "size": [1.6, 0.4, 0.7], "color": [0.45, 0.33, 0.2], "model": "SM_Res_FishingSpot" },
       "branch_pile": {
@@ -656,7 +656,12 @@
     "shader": "res://assets/shaders/pond_water.gdshader",
     "color_shallow": [0.36, 0.55, 0.5], "color_deep": [0.1, 0.25, 0.3], "color_foam": [0.8, 0.88, 0.84],
     "deep_m": 1.0, "foam_m": 0.12, "ripple_m": 2.4, "ripple_speed": 0.25, "ripple_strength": 0.07,
-    "props": []
+    "props": [
+      { "model": "SM_Env_ReedsA", "at": [[-37.0, 47.5, 65, 1.15], [-40.75, 44.25, 318, 1.1], [-41.25, 49.75, 310, 1.12], [-37.75, 46.75, 157, 0.99], [-42.5, 43.0, 202, 0.98], [-44.75, 46.5, 151, 1.11], [-32.75, 50.0, 21, 0.94], [-38.75, 50.5, 221, 1.12], [-39.5, 45.75, 237, 1.01], [-38.75, 46.25, 93, 0.92], [-32.25, 51.0, 315, 1.0], [-44.0, 43.5, 249, 0.88], [-41.5, 43.75, 284, 1.02], [-44.0, 47.75, 85, 1.14], [-42.0, 49.25, 61, 1.07], [-40.0, 50.25, 4, 1.1]] },
+      { "model": "SM_Env_ReedsB", "at": [[-36.0, 47.75, 96, 1.15], [-45.0, 44.75, 42, 1.04], [-35.25, 48.25, 354, 1.13], [-43.0, 48.75, 15, 1.15], [-40.25, 45.0, 266, 0.89], [-31.25, 51.25, 325, 0.85]] },
+      { "model": "SM_Env_LilyPads", "at": [[-42.5, 47.25, 88, 1.03], [-40.5, 47.5, 349, 1.12], [-44.0, 45.5, 49, 0.97], [-38.0, 49.25, 167, 0.99], [-40.75, 45.5, 164, 0.99], [-42.5, 44.0, 25, 1.25]] },
+      { "model": "SM_Env_PondStones", "at": [[-33.5, 49.25, 346, 1.07]] }
+    ]
   },
   "tint": {
     "_doc": "Farbvariation des Waldes je Instanz (VegetationTint.cs). nodes = MultiMesh-Knoten unter World/Vegetation. Grosse Flecken von patch_m Metern mischen zwischen cool und warm (Faktoren auf die Materialfarbe), per_tree hellt jeden Baum zusaetzlich um bis zu diesen Anteil auf oder ab. models = Knoten → Modell: Der Knoten zeigt das aktuelle Mesh aus der .glb statt der gebackenen Kopie.",
