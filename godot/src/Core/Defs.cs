@@ -360,3 +360,29 @@ public sealed record WorldFile
     public required JsonElement Terrain { get; init; }
     public required JsonElement SeedScope { get; init; }
 }
+
+// ---------- daylight.json ----------
+public sealed record DaylightKey
+{
+    public required float Hour { get; init; }
+    public required float SunEnergy { get; init; }
+    public required float[] SunColor { get; init; }
+    public required float AmbientEnergy { get; init; }
+    public required float[] SkyTop { get; init; }
+    public required float[] SkyHorizon { get; init; }
+    public required float[] FogColor { get; init; }
+    public required float FogDensity { get; init; }
+}
+
+public sealed record DaylightFile
+{
+    [JsonPropertyName("_doc")] public string? Doc { get; init; }
+    public required float SunriseHour { get; init; }
+    public required float SunsetHour { get; init; }
+    public required float SunMaxElevationDeg { get; init; }
+    public required float SunMinElevationDeg { get; init; }
+    public required float MoonElevationDeg { get; init; }
+    public required float MoonAzimuthDeg { get; init; }
+    public required float UpdateIntervalS { get; init; }
+    public required List<DaylightKey> Keys { get; init; }
+}

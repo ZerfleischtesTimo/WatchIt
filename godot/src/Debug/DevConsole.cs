@@ -212,6 +212,28 @@ public partial class DevConsole : CanvasLayer
                 : $"'{args[0]}' ist unbekannt oder '{args[1]}' passt nicht zum Typ";
         });
 
+        Register("time", "time [stunde]", "Zeigt die Spielzeit oder setzt die Uhrzeit (Host), z. B. time 18.5", args =>
+        {
+            var time = TimeService.Instance;
+            if (!time.Running) return "Keine laufende Sitzung";
+            if (args.Length > 0)
+            {
+                if (!NetSession.Instance.IsHost) return "Nur der Host stellt die Uhr";
+                if (!args[0].IsValidFloat()) return "Aufruf: time <stunde 0-24>";
+                time.SetHour(args[0].ToFloat());
+            }
+            return $"Tag {time.Day}, {time.ClockText}, Phase {time.Phase}, Tempo x{time.TimeScale:0.#}";
+        });
+
+        Register("timescale", "timescale <faktor>", "Zeitraffer fuer die Spielzeit (Host), 1 = normal", args =>
+        {
+            if (!NetSession.Instance.IsHost) return "Nur der Host stellt das Tempo";
+            if (args.Length == 0 || !args[0].IsValidFloat()) return "Aufruf: timescale <faktor>";
+            var scale = Mathf.Clamp(args[0].ToFloat(), 0f, GameData.Tuning.F("debug.max_time_scale"));
+            TimeService.Instance.SetTimeScale(scale);
+            return $"Tempo x{scale:0.#}";
+        });
+
         Register("solo", "solo", "Startet ein Solo-Spiel", _ =>
         {
             NetSession.Instance.StartSolo();

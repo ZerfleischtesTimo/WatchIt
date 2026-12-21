@@ -88,7 +88,8 @@ public partial class GameWorld : Node3D
         var parts = players.Select(p =>
             $"{p.PeerId}:{p.GlobalPosition.X:F1},{p.GlobalPosition.Y:F1},{p.GlobalPosition.Z:F1}:{p.DisplayName}");
         GD.Print($"NETSTATE role={NetSession.Instance.Role} me={Multiplayer.GetUniqueId()} " +
-                 $"build={BuildInfo.Build} players={players.Count} {string.Join(" ", parts)}");
+                 $"build={BuildInfo.Build} players={players.Count} {string.Join(" ", parts)} " +
+                 $"time={(TimeService.Instance.Running ? "running" : "stopped")}/{TimeService.Instance.Day}/{TimeService.Instance.ClockText}/{TimeService.Instance.Phase}");
         GetTree().Quit();
     }
 }

@@ -283,3 +283,9 @@ LOBBY_FRIENDS,Friends only,Nur Freunde
 PAUSE_TITLE,Paused,Pause
 PAUSE_RESUME,Resume,Weiter
 PAUSE_TO_MENU,Back to main menu,Zurück zum Hauptmenü
+HUD_DAY,Day {0},Tag {0}
+PHASE_MORNING,Morning,Morgen
+PHASE_MIDDAY,Midday,Mittag
+PHASE_AFTERNOON,Afternoon,Nachmittag
+PHASE_EVENING,Evening,Abend
+PHASE_NIGHT,Night,Nacht

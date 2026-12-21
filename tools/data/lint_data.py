@@ -144,5 +144,25 @@ if len(tuning["detection"]["tower_view_factor"]) != len(tower["stages"]): err("t
 
 for w in warnings: print("WARN ", w)
 for e in errors: print("ERROR", e)
+# --- daylight.json ---
+day = load("daylight.json")
+dkeys = day["keys"]
+if [k["hour"] for k in dkeys] != sorted(k["hour"] for k in dkeys): err("daylight.keys: nicht nach hour sortiert")
+if not (0 <= day["sunrise_hour"] < day["sunset_hour"] <= 24): err("daylight: sunrise_hour/sunset_hour unplausibel")
+for k in dkeys:
+    w = f"daylight.keys[{k.get('hour')}]"
+    if not (0 <= k["hour"] < 24): err(f"{w}: hour ausserhalb 0..24")
+    for c in ("sun_color", "sky_top", "sky_horizon", "fog_color"):
+        v = k.get(c)
+        if not (isinstance(v, list) and len(v) == 3 and all(0 <= x <= 1 for x in v)): err(f"{w}: {c} muss RGB 0..1 sein")
+    for n in ("sun_energy", "ambient_energy", "fog_density"):
+        if not (isinstance(k.get(n), (int, float)) and k[n] >= 0): err(f"{w}: {n} muss >= 0 sein")
+
+# --- Tagesphasen decken den ganzen Tag ab (06 bis 30 Uhr) ---
+ph = tuning["time"]["phases"]
+for a_, b_ in zip(ph, ph[1:]):
+    if a_["to_hour"] != b_["from_hour"]: err(f"time.phases: Luecke zwischen {a_['id']} und {b_['id']}")
+if ph[-1]["to_hour"] - ph[0]["from_hour"] != 24: err("time.phases: decken nicht genau 24 h ab")
+
 print(f"Lint: {len(errors)} Fehler, {len(warnings)} Warnungen")
 sys.exit(1 if errors else 0)

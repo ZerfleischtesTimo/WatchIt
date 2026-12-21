@@ -12,11 +12,11 @@ godot/
   data/                         nur waehrend des Exports (Kopie von ../data + build_hash.txt), nicht im Git
   src/
     Core/     GameDb.cs (Lader, ohne Godot)  Defs.cs (Records)  Tuning.cs  GameData.cs (Autoload)
-              Settings.cs (Autoload)  InputSetup.cs  BuildInfo.cs  CmdArgs.cs
+              Settings.cs (Autoload)  InputSetup.cs  BuildInfo.cs  CmdArgs.cs  TimeService.cs (Autoload)
     Net/      INetworkTransport.cs  EnetTransport.cs  NetSession.cs (Autoload)
     Net/Lobby/ ILobbyBackend.cs  LobbyService.cs (Autoload)  SteamLobbyBackend.cs  LanLobbyBackend.cs
     Steam/    SteamService.cs (Autoload)
-    World/    GameWorld.cs  TowerCollision.cs
+    World/    GameWorld.cs  TowerCollision.cs  DayLight.cs (Sonne/Himmel/Dunst nach data/daylight.json)
     Player/   PlayerController.cs
     UI/       MainMenu.cs  PauseMenu.cs  DebugHud.cs
     Debug/    DevConsole.cs (Autoload)  SelfTest.cs (Autoload)
@@ -49,7 +49,7 @@ godot/
 ```
 Dev-Werkzeuge sind bewusst GDScript (laufen auch mit der Standard-Edition und headless). Spielcode bleibt C#.
 
-**Screenshots aus der Engine:** `tools/test/capture.sh res://scenes/ui/MainMenu.tscn out.png --frames=30 [--menu-view=play] [--solo --bot]` (Fenster ohne Fokus, ausserhalb des Bildschirms).
+**Screenshots aus der Engine:** `tools/test/capture.sh res://scenes/ui/MainMenu.tscn out.png --frames=30 [--menu-view=play] [--solo --bot]` . Öffnet ein Godot-Fenster, das in den Vordergrund kommen kann; darum nur mit `CAPTURE_ALLOW=1` und Freigabe des Users.
 
 ## Autoloads (Reihenfolge wie in project.godot)
 
@@ -63,7 +63,7 @@ Dev-Werkzeuge sind bewusst GDScript (laufen auch mit der Standard-Edition und he
 | `DevConsole` | fertig | F1, Befehle (`help`), andere Systeme melden Befehle per `Register` an. Nur Debug-Builds. |
 | `SelfTest` | fertig | `-- --selftest`: Prüfungen headless, Exit-Code. Platzhalter bis GdUnit4. |
 | `DevCapture` | fertig | Screenshots per Kommandozeile (GDScript). |
-| `TimeService` | geplant | Spielzeit (Host-autoritativ), Phasen-Events, Schlaf-Zeitraffer. |
+| `TimeService` | fertig | Spielzeit (Host zählt, Sync alle `net.time_sync_interval_s`), Phasen aus `time.phases`, Events `PhaseChanged`/`DayChanged`, Zeitraffer. Schlafen (Betten) offen. |
 | `EventBus` | geplant | Typisierte C#-Events (Brand gespawnt, gemeldet, Stufe erreicht …), UI hört hier. |
 | `SaveService` | geplant | Laden/Speichern/Autosave/Steam Cloud. |
 | `Telemetry` | geplant | Zählt Spielwerte für den Playtest-Abgleich mit der Sim. |

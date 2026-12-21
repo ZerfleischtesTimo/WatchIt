@@ -20,6 +20,8 @@ public sealed class Tuning
     public bool B(string path) => Node(path).GetValue<bool>();
     public string S(string path) => Node(path).GetValue<string>();
     public float[] FArr(string path) => Node(path).AsArray().Select(n => n!.GetValue<float>()).ToArray();
+    /// <summary>Anzahl der Eintraege einer Liste, z. B. <c>Count("time.phases")</c>; Zugriff dann per <c>time.phases.0.id</c>.</summary>
+    public int Count(string path) => Node(path).AsArray().Count;
     public bool Has(string path) => Find(path) is not null;
 
     /// <summary>Rohwert als JSON-Text, fuer die Dev-Konsole.</summary>

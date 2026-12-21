@@ -16,7 +16,9 @@ def parse(path):
     players = {}
     for pid, x, y, z, name in re.findall(r"(\d+):(-?[\d.]+),(-?[\d.]+),(-?[\d.]+):(\S*)", m.group(5)):
         players[int(pid)] = (float(x), float(y), float(z))
-    return dict(role=m.group(1), me=int(m.group(2)), build=m.group(3), count=int(m.group(4)), players=players, errors=errors)
+    tm = re.search(r"time=(\w+)/(\d+)/(\d\d):(\d\d)/(\w*)", m.group(5))
+    time = dict(running=tm.group(1) == "running", day=int(tm.group(2)), minutes=int(tm.group(3)) * 60 + int(tm.group(4)), phase=tm.group(5)) if tm else None
+    return dict(time=time, role=m.group(1), me=int(m.group(2)), build=m.group(3), count=int(m.group(4)), players=players, errors=errors)
 
 host, client = parse(sys.argv[1]), parse(sys.argv[2])
 fail = []
@@ -37,6 +39,11 @@ else:
     me, other = client["players"][client["me"]], client["players"][1]
     sep = sum((p - q) ** 2 for p, q in zip(me, other)) ** 0.5
     if sep < 0.1: fail.append("Beide Spieler stehen am selben Punkt (kein Spawn-Versatz)")
+# Spielzeit: Der Client muss die Uhr des Hosts uebernommen haben (Start 06:00, wenige Spielminuten vergangen).
+ct = client["time"]
+if not ct or not ct["running"]: fail.append(f"Client hat keine laufende Spielzeit: {ct}")
+elif not (ct["day"] == 1 and 6 * 60 <= ct["minutes"] <= 7 * 60 and ct["phase"] == "morning"):
+    fail.append(f"Client-Spielzeit unplausibel: {ct}")
 if fail:
     print("NETZTEST FEHLGESCHLAGEN"); [print("  -", f) for f in fail]; sys.exit(1)
-print(f"NETZTEST OK  Build {host['build']}  Client sieht {client['players']}  Host meldet {host['players']}")
+print(f"NETZTEST OK  Client-Uhr Tag {ct['day']} {ct['minutes'] // 60:02}:{ct['minutes'] % 60:02}  Build {host['build']}  Client sieht {client['players']}  Host meldet {host['players']}")

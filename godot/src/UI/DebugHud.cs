@@ -55,6 +55,10 @@ public partial class DebugHud : CanvasLayer
         var me = players.FirstOrDefault(p => p.IsLocal);
         var role = session.IsSolo ? "Solo" : session.Role.ToString();
         var text = $"{role} · {players.Count} Spieler · Build {BuildInfo.Build} · {Engine.GetFramesPerSecond():0} fps";
+        var time = TimeService.Instance;
+        if (time.Running)
+            text += $"\n{string.Format(Tr("HUD_DAY"), time.Day)} · {time.ClockText} · {Tr("PHASE_" + time.Phase.ToUpperInvariant())}" +
+                    (Mathf.IsEqualApprox(time.TimeScale, 1f) ? "" : $" · x{time.TimeScale:0.#}");
         if (me is not null)
         {
             var p = me.GlobalPosition;

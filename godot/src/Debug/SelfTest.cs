@@ -115,6 +115,21 @@ public partial class SelfTest : Node
         Check(OS.FindKeycodeFromString(t.S("debug.console_key")) != Key.None, "debug.console_key ist eine gueltige Taste");
         Check(OS.FindKeycodeFromString(t.S("debug.hot_reload_key")) != Key.None, "debug.hot_reload_key ist eine gueltige Taste");
         Check(GameData.Instance.Reload(out _), "Hot-Reload laeuft durch");
+
+        foreach (var path in new[] { "time.real_s_per_game_min", "time.start_hour", "time.sleep_wake_hour", "net.time_sync_interval_s", "debug.max_time_scale" })
+            Check(t.Has(path), $"tuning '{path}' vorhanden");
+        Check(TimeService.PhaseAt(6f) == "morning", "06:00 ist Morgen");
+        Check(TimeService.PhaseAt(13.5f) == "midday", "13:30 ist Mittag");
+        Check(TimeService.PhaseAt(20.9f) == "evening", "20:54 ist Abend");
+        Check(TimeService.PhaseAt(21f) == "night", "21:00 ist Nacht");
+        Check(TimeService.PhaseAt(2f) == "night", "02:00 ist Nacht");
+        Check(TimeService.PhaseAt(5.99f) == "night", "05:59 ist noch Nacht");
+        for (var i = 0; i < t.Count("time.phases"); i++)
+            Check(Tr("PHASE_" + t.S($"time.phases.{i}.id").ToUpperInvariant()) != "PHASE_" + t.S($"time.phases.{i}.id").ToUpperInvariant(),
+                $"Phase {t.S($"time.phases.{i}.id")} hat einen uebersetzten Namen");
+        var day = GameData.Db.Daylight;
+        Check(day.Keys.Count >= 4, "Tageslicht hat Stuetzstellen");
+        Check(day.Keys.All(k => k.SunColor.Length == 3 && k.SkyTop.Length == 3 && k.SkyHorizon.Length == 3 && k.FogColor.Length == 3), "Tageslicht-Farben sind RGB");
     }
 
     private void TestSettings()

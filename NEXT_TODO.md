@@ -9,7 +9,7 @@
    - .NET 10 SDK, Python 3.13, Git Bash. `git remote origin` zeigt auf GitHub, lokaler Branch heisst `main`.
    - Die Skripte finden Godot über `tools/test/godot_env.sh` (sonst `GODOT=<pfad>` setzen).
 3. Nach jeder Änderung: `tools/test/run_tests.sh` → committen → pushen → `tools/build/export_build.sh`.
-4. **Godot nie im Vordergrund starten**, wenn der User arbeitet: Tests laufen headless, Screenshots nur mit `tools/test/capture.sh`.
+4. **Godot nie mit Fenster starten, ohne dass der User es freigibt.** Tests, Import und Export laufen headless. `tools/test/capture.sh` öffnet ein Fenster (kam beim User in den Vordergrund) und ist ohne `CAPTURE_ALLOW=1` gesperrt.
 5. Linux-Workspace (frühere Sessions): `pip install bpy numpy pillow scipy`, Godot 4.8 Linux, `xvfb-run` für Screenshots. Bake immer mit Fenster/Xvfb, nicht `--headless`.
 
 ## Entscheide
@@ -44,7 +44,8 @@
 - Spieler: First-Person-Controller (Gehen, Sprint mit Ausdauer, Sprung, Maus), Synchronisation mit Interpolation, Namensschild, Spawn am Landeplatz mit Blick zum Turm.
 - Turm begehbar: Kollision aus den Modellen, Treppenrampe + Geländer, kaputte Läufe sperren.
 - Menü: Spielen (Solo, Lobbys) neben der Kartentafel, echte Einstellungen, Pausenmenü (Esc), Titel „Watch It“, Lokalisierung DE/EN (`godot/locale/strings.csv`).
-- Dev: Konsole F1 (`help`, `tuning`, `set`, `solo`, `host`, `join`, `leave`, `players`, `reload`, `data`, `build`), Debug-HUD.
+- **Zeit & Tag (M1):** `TimeService` (Host zählt, Clients per Sync), Phasen, Tageswechsel um 06:00, Zeitraffer. `DayLight` fährt Sonne, Himmel und Dunst nach `data/daylight.json` (11 Stützstellen, 19:00 = abgenommener Abend-Look). Uhr im HUD. Übersicht: `art/engine/Game_DayCycle.png`.
+- Dev: Konsole F1 (`help`, `tuning`, `set`, `solo`, `host`, `join`, `leave`, `players`, `reload`, `data`, `build`, `time`, `timescale`), Debug-HUD. Startargument `--hour=13`.
 - Tests: `tools/test/run_tests.sh` (Lint, Build, Selbsttest mit 143 Prüfungen, Turm-Kollision, Lobbytest, Netztest, Build-Ablehnung), `capture.sh`, CI-Vorlage (`tools/ci/github_ci.yml`).
 - Build: `tools/build/export_build.sh` packt Daten + Hash ein, Build in `builds/latest/` geprüft (Host + Client über Lobby).
 - Screenshots: `art/engine/MainMenu.png`, `MainMenu_Play.png`, `MainMenu_Settings.png`, `Game_FirstPerson.png`.
@@ -52,7 +53,7 @@
 ## Offene Entscheide des Users
 1. **Steam-Lobby testen:** Steam starten, Spiel starten (Lobby-Titel zeigt dann „Lobbys · Steam“), Lobby erstellen, mit zweitem Account/Rechner beitreten. Bisher nur gegen die API geprüft, nicht live (Steam lief nicht, und es braucht zwei Accounts).
 2. Endgültiger Titel („Watch It“ ist temporär). Danach Code-Namen, .exe und Spiel-Code umbenennen?
-3. Engine-Screenshots abnehmen (`art/engine/*.png`), insbesondere das neue Layout der Spielen-Ansicht.
+3. Engine-Screenshots abnehmen (`art/engine/*.png`), insbesondere das neue Layout der Spielen-Ansicht und den Tagesverlauf (`Game_DayCycle.png`).
 4. Vegetations-Stil: facettiert (aktuell) beibehalten?
 5. 2–3 Referenzbilder für die Spielfigur (aktuell grüne Kapsel).
 6. Pickup schadensfrei (aktuell) oder mit Pannen?
@@ -62,6 +63,8 @@
 ## Bekannte Schwächen (ehrlich)
 - **Steam live ungetestet** (siehe oben). Overlay-Einladungen, private Lobbys, Freunde-Liste fehlen. Ein Peer, der nie `Hello` schickt, wird noch nicht nach Zeitlimit getrennt.
 - LAN-Suche: Zwei suchende Instanzen auf demselben Rechner teilen sich den Discovery-Port nicht (die zweite sieht keine Liste). Über mehrere Rechner unkritisch. Beim ersten Start kann die Windows-Firewall nachfragen.
+- **Tannen, Büsche und Felsen haben keine Kollision**: Man läuft durch Bäume. Braucht Stamm-Kollision in Chunks um die Spieler.
+- Tageslicht nur an einem Standort geprüft; Schatten zeigen mittags Moiré auf Tannen, Nacht ist sehr dunkel (noch keine Lampe).
 - Spieler: kein Ducken, keine Stufen-Logik (Schritthöhe 0.35 m aus Kap. 08 fehlt; Treppen gehen über Rampen), kein Gamepad, kein Rebinding-Menü, Figur ist eine Kapsel.
 - Kartentafel: Die Pins zeigen noch Beispiel-Spielstände. Es gibt kein Speichern/Laden.
 - Menü: Lobby-Einträge und Eingabefelder nutzen noch das Standard-Aussehen von Godot (kein Logbuch-Stil).
@@ -72,7 +75,7 @@
 
 ## Nächste Arbeitspakete
 1. **Steam-Lobby live prüfen** (User, 2 Accounts) und Fehler daraus beheben. Danach Overlay-Einladungen (`join_requested`), Freunde-Lobbys, Zeitlimit für stumme Peers.
-2. **M1 Zeit & Tag:** `TimeService` (Host-autoritativ, Phasen aus `tuning.time`, Sync 1 Hz), Tageslicht pro Phase (Environment-Kurve), Schlaf-Zeitraffer, Uhr im HUD.
+2. **M1 Zeit & Tag, Rest:** Schlafen (Bett, `time.sleep_*`, Zeitraffer bis 06:00), Tageslicht vom User abnehmen lassen und Werte in `data/daylight.json` nachziehen, Nachtlicht im Turm (Lampe).
 3. **M1 Interaktion & Inventar:** `Interactor` (Blickstrahl, E), `PlayerInventory` (Host-autoritativ), 3 Ressourcen-Knoten aus `world.resource_nodes`, Tragen.
 4. **M1 Bausystem:** Raster auf Ebene L3, Slots floor/wall/insert/stair, `BuildOp`-RPC, Host-Validierung, Reparatur der kaputten Treppenläufe.
 5. **M1 Brände:** `FireSystem` (Spawn/Wachstum nach Sim-Formeln), Rauch-Szenen anbinden, Fernglas, Markieren, Funkmeldung.

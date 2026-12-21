@@ -17,7 +17,7 @@ public sealed class GameDb
     public static readonly string[] FileNames =
     {
         "tuning", "buildparts", "equipment", "fires", "furniture",
-        "materials", "palette", "progression", "tower", "world",
+        "materials", "palette", "progression", "tower", "world", "daylight",
     };
 
     private static readonly JsonSerializerOptions Options = new()
@@ -37,6 +37,7 @@ public sealed class GameDb
     public required ProgressionFile Progression { get; init; }
     public required TowerFile Tower { get; init; }
     public required WorldFile World { get; init; }
+    public required DaylightFile Daylight { get; init; }
 
     // Nachschlagen per Id
     public required IReadOnlyDictionary<string, BuildPartDef> PartById { get; init; }
@@ -80,6 +81,7 @@ public sealed class GameDb
             Progression = Parse<ProgressionFile>("progression"),
             Tower = Parse<TowerFile>("tower"),
             World = Parse<WorldFile>("world"),
+            Daylight = Parse<DaylightFile>("daylight"),
             PartById = parts.Parts.ToDictionary(p => p.Id),
             FurnitureById = furniture.Furniture.ToDictionary(f => f.Id),
             MaterialById = materials.Materials.ToDictionary(m => m.Id),

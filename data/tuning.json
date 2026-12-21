@@ -237,7 +237,8 @@
   },
   "debug": {
     "console_key": "F1",
-    "hot_reload_key": "F5"
+    "hot_reload_key": "F5",
+    "max_time_scale": 600.0
   },
   "vehicle": {
     "_doc": "Pickup (VehicleBody3D, Arcade). Verbrauch in Litern pro km.",
@@ -288,6 +289,7 @@
     "lan_port_tries": 8,
     "lobby_refresh_interval_s": 5.0,
     "lobby_name_max_chars": 32,
-    "lobby_list_max": 50
+    "lobby_list_max": 50,
+    "time_sync_interval_s": 1.0
   }
 }
