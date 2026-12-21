@@ -21,13 +21,13 @@
 # Aufruf: tools/test/run_tests.sh [--skip-net] [--only=<schritt>[,<schritt>...]] [--list]
 #   --skip-net   Schritte 10-14 auslassen
 #   --only=...   nur die genannten Schritte, in der gewohnten Reihenfolge (zum Wiederholen eines einzelnen Schritts).
-#                Namen: lint build selftest tower forest gather sleep fire report repair store save duty food orders craft cook tools quests danger | lobby direct net-gather net-sleep net-report net-repair net-store net-food net-order net-craft net-state
+#                Namen: lint build selftest tower forest gather sleep fire report repair store save duty food orders craft cook tools quests danger | lobby direct net-gather net-sleep net-report net-repair net-store net-food net-order net-craft net-cook net-state
 #                Die letzte Zeile lautet dann "NUR ... OK", NICHT "ALLE TESTS OK": Vor einem Commit zaehlt nur der volle Lauf.
 #                --only baut nicht von selbst: nach C#-Aenderungen "build" mit angeben (--only=build,selftest).
 #   --list       Schrittnamen ausgeben und beenden
 set -euo pipefail
 STEPS_SOLO=(lint build selftest tower forest gather sleep fire report repair store save duty food orders craft cook tools quests danger)
-STEPS_NET=(lobby direct net-gather net-sleep net-report net-repair net-store net-food net-order net-craft net-state)
+STEPS_NET=(lobby direct net-gather net-sleep net-report net-repair net-store net-food net-order net-craft net-cook net-state)
 SKIP_NET=0; ONLY=""
 for arg in "$@"; do
   case "$arg" in
@@ -566,6 +566,12 @@ if [[ $SKIP_NET -eq 0 ]]; then
     net_pair craft "--workbench --give-all=wood:4,stone:2,small_parts:1" "--bot-craft=make_axe --tp=-5.5,32.6,-1.5,90"
     grep -E "\[Werkplatz\] Peer [0-9]{2,} stellt her: axe" "$LOG/host_craft.log" || { echo "Host: Client hat die Axt nicht hergestellt, Log: $LOG/host_craft.log"; exit 1; }
     grep -o -E "inv=- .*tool=[a-z_]+:[a-z_,]*axe\S* .*craft=workbench " "$LOG/client_craft.log" || { echo "Client: Axt oder Rucksack falsch, Log: $LOG/client_craft.log"; exit 1; }
+  fi
+
+  if step net-cook "Kochen im Netz (Client kocht am Lagerfeuer, Host fuehrt den Rucksack)"; then
+    net_pair cook "--give-all=mushrooms:3" "--bot-craft=cook_mushroom_pan --tp=-1.2,32.6,7.0,180"
+    grep -E "\[Kochen\] Peer [0-9]{2,} kocht cook_mushroom_pan" "$LOG/host_cook.log" || { echo "Host: Client hat nicht gekocht, Log: $LOG/host_cook.log"; exit 1; }
+    grep -o -E "inv=mushroom_pan=1 " "$LOG/client_cook.log" || { echo "Client: Rucksack falsch, Log: $LOG/client_cook.log"; exit 1; }
   fi
 
   if step net-state "Nachzuegler bekommt den Stand (Lager, Stationen, Lieferung, Auftrag, Turm)"; then
