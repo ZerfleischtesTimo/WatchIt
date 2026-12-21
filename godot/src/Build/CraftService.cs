@@ -123,6 +123,7 @@ public partial class CraftService : Node3D
             Publish(bench.Index, true);
             GD.Print($"[Werkplatz] Stand gesetzt: {bench.Id} aufgestellt");
         }
+        ApplyCookArgs(); // --cook-ready / --cook-busy (CraftService.Cooking.cs)
     }
 
     public override void _ExitTree()

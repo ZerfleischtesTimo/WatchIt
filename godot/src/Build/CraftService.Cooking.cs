@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using SmokeSpotters.Core;
@@ -14,7 +15,10 @@ namespace SmokeSpotters.Build;
 /// keine zweite Anfrage an. Der Zustand geht an alle und an Nachzuegler; die Station zeigt ihn beim Anschauen.
 /// <b>Nichts verfaellt stillschweigend:</b> Ist der Koch beim Abschluss nicht mehr im Spiel oder sein Rucksack voll, bleibt
 /// das Ergebnis an der Kochstelle (<see cref="CookPhase.Ready"/>), bis es irgendein Spieler dort nimmt.
-/// Nicht im Spielstand: Beendet der Host das Spiel waehrend der Kochzeit oder solange etwas wartet, ist es weg.
+/// <b>Spielstand</b> (<see cref="Save.StorageSave.Cooking"/>): Was kocht oder wartet, wird gespeichert. Beim Laden gilt ein Gericht,
+/// das noch kochte, als fertig und wartet an der Kochstelle (der Koch hat dann evtl. eine andere Peer-ID); jeder kann es nehmen.
+/// Test (nur Debug, nur Host): <c>--cook-ready=&lt;rezept|nahrung&gt;[:stueck]</c> laesst ein Gericht warten,
+/// <c>--cook-busy=&lt;rezept|nahrung&gt;[:sekunden]</c> laesst eines ohne Koch kochen.
 /// </summary>
 public partial class CraftService
 {
@@ -48,6 +52,36 @@ public partial class CraftService
 
     /// <summary>Zustand nach dem Abschluss oder dem Nehmen: Was nicht in einen Rucksack ging, wartet an der Kochstelle.</summary>
     public static CookPhase AfterDelivery(int waiting) => waiting > 0 ? CookPhase.Ready : CookPhase.Idle;
+
+    /// <summary>Speicherform der Kochstelle. Frei = leer; kochend = das ganze Ergebnis des Rezepts steht noch aus; wartend = der Rest.</summary>
+    public static Save.CookSave CookToSave(CookPhase phase, CraftingDef? recipe, int waiting, float left)
+    {
+        if (recipe is null || phase == CookPhase.Idle) return new Save.CookSave();
+        if (phase == CookPhase.Cooking)
+            return new Save.CookSave { Recipe = recipe.Id, Waiting = recipe.Outputs.Values.FirstOrDefault(), LeftS = Mathf.Max(left, 0f) };
+        return waiting > 0 ? new Save.CookSave { Recipe = recipe.Id, Waiting = waiting } : new Save.CookSave();
+    }
+
+    /// <summary>
+    /// Zustand nach dem Laden: Was kochte oder wartete, wartet fertig an der Kochstelle (<see cref="CookPhase.Ready"/>, die Restzeit
+    /// verfaellt). Fehlt der Block (alter Stand), ist das Rezept unbekannt oder nichts uebrig, ist die Kochstelle frei.
+    /// </summary>
+    public static (CookPhase Phase, string Recipe, int Waiting) CookFromSave(Save.CookSave? save, IReadOnlyList<CraftingDef> recipes) =>
+        save is { Recipe.Length: > 0, Waiting: > 0 } && recipes.Any(r => r.Id == save.Recipe)
+            ? (CookPhase.Ready, save.Recipe, save.Waiting)
+            : (CookPhase.Idle, "", 0);
+
+    /// <summary>Kochrezept zu einer Angabe aus dem Test: Rezept-Id, Nahrung des Rezepts (<see cref="CookId"/>) oder das Ergebnis.</summary>
+    public static CraftingDef? FindCookRecipe(IReadOnlyList<CraftingDef> recipes, string key) =>
+        recipes.FirstOrDefault(r => r.Id == key) ?? recipes.FirstOrDefault(r => r.Id == CookId(key)) ?? recipes.FirstOrDefault(r => r.Outputs.ContainsKey(key));
+
+    /// <summary>Testangabe <c>name[:zahl]</c> zerlegen; ohne oder mit unlesbarer Zahl gilt <paramref name="fallback"/>.</summary>
+    public static (string Key, float Number) ParseCookArg(string arg, float fallback)
+    {
+        var parts = arg.Split(':', 2, System.StringSplitOptions.TrimEntries);
+        return (parts[0], parts.Length > 1 && float.TryParse(parts[1], System.Globalization.NumberStyles.Float,
+            System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : fallback);
+    }
 
     // ------------------------------------------------------------------ Anzeige und Bedienung (lokaler Spieler)
 
@@ -139,6 +173,55 @@ public partial class CraftService
         _cookWaiting -= got;
         GD.Print($"[Kochen] Peer {peer} nimmt {id}={got} von der Kochstelle");
         PublishCooking(AfterDelivery(_cookWaiting), _cookWaiting > 0 ? recipe.Id : "", 0f);
+    }
+
+    // ------------------------------------------------------------------ Stand
+
+    /// <summary>Host: Zustand der Kochstelle fuer den Spielstand.</summary>
+    public Save.CookSave SnapshotCooking() => CookToSave(CookState, FindRecipe(CookRecipeId), _cookWaiting, CookLeftS);
+
+    /// <summary>Host: Stand setzen (Spielstand laden). Geht ueber <see cref="PublishCooking"/> an alle; Nachzuegler bekommen ihn in <see cref="SendCooking"/>.</summary>
+    public void RestoreCooking(Save.CookSave? save)
+    {
+        if (!NetSession.Instance.IsHost) return;
+        var (phase, recipe, waiting) = CookFromSave(save, CookBench?.Recipes ?? new List<CraftingDef>());
+        if (phase == CookPhase.Idle && CookState == CookPhase.Idle) return;
+        _cookPeer = 0;
+        _cookWaiting = waiting;
+        PublishCooking(phase, recipe, 0f);
+        GD.Print(phase == CookPhase.Ready
+            ? $"[Kochen] Stand gesetzt: {recipe} wartet an der Kochstelle ({waiting})" + (save is { LeftS: > 0f } ? ", kochte beim Speichern noch" : "")
+            : "[Kochen] Stand gesetzt: Kochstelle frei");
+    }
+
+    /// <summary>Host, nur Debug: <c>--cook-ready=&lt;rezept|nahrung&gt;[:stueck]</c> und <c>--cook-busy=&lt;rezept|nahrung&gt;[:sekunden]</c> geben den Zustand vor.</summary>
+    private void ApplyCookArgs()
+    {
+        var recipes = CookBench?.Recipes ?? new List<CraftingDef>();
+        foreach (var name in new[] { "cook-ready", "cook-busy" })
+        {
+            if (!CmdArgs.Has(name)) continue;
+            var (key, number) = ParseCookArg(CmdArgs.Get(name), -1f);
+            if (FindCookRecipe(recipes, key) is not { } recipe)
+            {
+                GD.PushWarning($"[Kochen] --{name}: kein Kochrezept fuer '{key}'");
+                continue;
+            }
+            _cookPeer = 0;
+            if (name == "cook-ready")
+            {
+                _cookWaiting = number >= 1f ? (int)number : recipe.Outputs.Values.First();
+                PublishCooking(CookPhase.Ready, recipe.Id, 0f);
+                GD.Print($"[Kochen] Stand gesetzt: {recipe.Id} wartet an der Kochstelle ({_cookWaiting})");
+            }
+            else
+            {
+                _cookWaiting = 0;
+                PublishCooking(CookPhase.Cooking, recipe.Id, number > 0f ? number : recipe.TimeS);
+                GD.Print($"[Kochen] Stand gesetzt: {recipe.Id} kocht noch {CookLeftS:0.#} s");
+            }
+            return;
+        }
     }
 
     private void PublishCooking(CookPhase phase, string recipe, float left)

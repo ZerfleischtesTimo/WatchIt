@@ -144,6 +144,7 @@ public partial class SaveService : Node
         _fires.Restore(data.Fires);
         Build.TowerRepair.Current?.Restore(data.Tower.Repaired);
         Stockpile.Current?.Restore(data.Storage.Items); Build.CraftService.Current?.Restore(data.Storage.BuiltStations(GameData.Tuning.S("craft.station_furniture")));
+        Build.CraftService.Current?.RestoreCooking(data.Storage.Cooking);
         DutyService.Current?.Restore(data.Duty);
         OrderService.Current?.Restore(data.Orders);
         QuestService.Current?.Restore(data.Quests);
@@ -203,7 +204,8 @@ public partial class SaveService : Node
             Fires = _fires.Snapshot(),
             Tower = new TowerSave { Repaired = Build.TowerRepair.Current?.DoneIds.ToList() ?? new List<string>() },
             Storage = new StorageSave { Items = Stockpile.Current?.Snapshot() ?? new Dictionary<string, int>(), SawhorseBuilt = Build.CraftService.Current?.Built ?? false,
-                Stations = Build.CraftService.Current?.Snapshot() ?? new List<string>() },
+                Stations = Build.CraftService.Current?.Snapshot() ?? new List<string>(),
+                Cooking = Build.CraftService.Current?.SnapshotCooking() ?? new CookSave() },
             Duty = DutyService.Current?.Snapshot() ?? new DutySave(),
             Orders = OrderService.Current?.Snapshot() ?? new OrdersSave(),
             Quests = QuestService.Current?.Snapshot() ?? new QuestSave(),
@@ -280,4 +282,7 @@ public partial class SaveService : Node
 
     /// <summary>Fuer den Selbsttest: einmal schreiben und wieder lesen.</summary>
     public static SaveData? RoundTrip(SaveData data) => JsonSerializer.Deserialize<SaveData>(JsonSerializer.Serialize(data, Json), Json);
+
+    /// <summary>Fuer den Selbsttest: einen Spielstand aus Text lesen (z. B. einen alten ohne neuere Felder).</summary>
+    public static SaveData? FromJson(string json) => JsonSerializer.Deserialize<SaveData>(json, Json);
 }

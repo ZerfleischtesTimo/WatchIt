@@ -502,6 +502,15 @@ if step cook "Kochen am Lagerfeuer (Solo, headless)"; then
   fi
   grep -o -E "inv=fish_raw=1 .*food=(39|40) time=" "$LOG/cook3.log" \
     || { echo "Roher Fisch fehlt oder Saettigung veraendert, Log: $LOG/cook3.log"; exit 1; }
+  # Kochstelle im Spielstand: kochend speichern (--cook-busy), beim Laden wartet das Gericht und der Bot nimmt es. Gemessen 21.12.2026.
+  COOKSAVE="$LOG/cooksave"; rm -rf "$COOKSAVE"; mkdir -p "$COOKSAVE"
+  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-walk-s=0 --bot-turn=0 --cook-busy=mushroom_pan:600 \
+    --tp=-1.2,32.6,7.0,180 --save-dir="$COOKSAVE" --quit-after=4 --settings=user://nettest_host.cfg >"$LOG/cooksave1.log" 2>&1 || true
+  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-craft=cook_mushroom_pan --load \
+    --save-dir="$COOKSAVE" --quit-after=12 --settings=user://nettest_host.cfg >"$LOG/cooksave2.log" 2>&1 || true
+  if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/cooksave1.log" "$LOG/cooksave2.log"; then echo "Fehler im Log: $LOG/cooksave2.log"; exit 1; fi
+  grep -F "kochte beim Speichern noch" "$LOG/cooksave2.log" >/dev/null || { echo "Kochstelle nicht aus dem Spielstand geladen, Log: $LOG/cooksave2.log"; exit 1; }
+  grep -E "\[Kochen\] Peer 1 nimmt mushroom_pan=1 von der Kochstelle" "$LOG/cooksave2.log" || { echo "Geladenes Gericht nicht genommen, Log: $LOG/cooksave2.log"; exit 1; }
   echo "KOCHTEST OK"
 fi
 

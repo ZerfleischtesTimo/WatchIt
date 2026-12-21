@@ -101,6 +101,8 @@ public sealed class StorageSave
     public bool SawhorseBuilt { get; set; }
     /// <summary>Aufgestellte Stationen des Werkplatzes (Moebel-Ids). Fehlt in aelteren Staenden: dann gilt nur <see cref="SawhorseBuilt"/>.</summary>
     public List<string> Stations { get; set; } = new();
+    /// <summary>Kochstelle: was kocht oder fertig wartet. Fehlt in aelteren Staenden: dann ist sie frei.</summary>
+    public CookSave Cooking { get; set; } = new();
 
     /// <summary>Aufgestellte Stationen aus beiden Feldern; <paramref name="sawhorse"/> = Moebel-Id des Saegebocks.</summary>
     public IEnumerable<string> BuiltStations(string sawhorse)
@@ -108,6 +110,17 @@ public sealed class StorageSave
         foreach (var id in Stations) yield return id;
         if (SawhorseBuilt && !Stations.Contains(sawhorse)) yield return sawhorse;
     }
+}
+
+/// <summary>Zustand der Kochstelle (CraftService.Cooking.cs). Leeres Rezept = frei.</summary>
+public sealed class CookSave
+{
+    /// <summary>Kochrezept, das kocht oder dessen Ergebnis wartet (leer = nichts).</summary>
+    public string Recipe { get; set; } = "";
+    /// <summary>Stueck des Ergebnisses, die noch niemand genommen hat (beim Kochen: das ganze Ergebnis).</summary>
+    public int Waiting { get; set; }
+    /// <summary>Restliche Kochzeit beim Speichern (0 = war fertig). Beim Laden gilt das Gericht in jedem Fall als fertig.</summary>
+    public float LeftS { get; set; }
 }
 
 public sealed class PlayerSave

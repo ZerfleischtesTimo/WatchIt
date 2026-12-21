@@ -107,5 +107,35 @@ public partial class SelfTest
             "Was nicht in den Rucksack ging, wartet an der Kochstelle");
         Check(recipes.All(r => Mathf.IsEqualApprox(r.TimeS, time)), "Jedes Kochrezept dauert cook.time_s");
         Check(time < t.F("cook.flare_s"), "Das Feuer lodert laenger, als gekocht wird");
+
+        // Spielstand: Zustand -> Speicherform -> Zustand. Kochendes ist nach dem Laden fertig und wartet, Wartendes wartet weiter.
+        if (recipes.FirstOrDefault(r => r.Id == CraftService.CookId("mushroom_pan")) is not { } dish) return;
+        var made = dish.Outputs.Values.First();
+        var idle = CraftService.CookToSave(CraftService.CookPhase.Idle, null, 0, 0f);
+        Check(idle is { Recipe: "", Waiting: 0 } && CraftService.CookFromSave(idle, recipes) == (CraftService.CookPhase.Idle, "", 0), "Freie Kochstelle: nichts im Spielstand, nach dem Laden frei");
+        var busy = CraftService.CookToSave(CraftService.CookPhase.Cooking, dish, 0, time / 2f);
+        Check(busy.Recipe == dish.Id && busy.Waiting == made && busy.LeftS > 0f, "Kochendes Gericht steht mit dem ganzen Ergebnis im Spielstand");
+        Check(CraftService.CookFromSave(busy, recipes) == (CraftService.CookPhase.Ready, dish.Id, made), "Kochendes Gericht ist nach dem Laden fertig und wartet");
+        var ready = CraftService.CookToSave(CraftService.CookPhase.Ready, dish, 2, 0f);
+        Check(ready is { Waiting: 2, LeftS: 0f } && CraftService.CookFromSave(ready, recipes) == (CraftService.CookPhase.Ready, dish.Id, 2), "Wartendes Gericht wartet nach dem Laden weiter");
+        Check(CraftService.CookToSave(CraftService.CookPhase.Ready, dish, 0, 0f).Recipe == "" && CraftService.CookToSave(CraftService.CookPhase.Cooking, null, 0, 1f).Recipe == "",
+            "Ohne Rest oder ohne Rezept steht nichts im Spielstand");
+        Check(CraftService.CookFromSave(null, recipes).Phase == CraftService.CookPhase.Idle &&
+              CraftService.CookFromSave(new Save.CookSave { Recipe = "cook_gibt_es_nicht", Waiting = 1 }, recipes).Phase == CraftService.CookPhase.Idle &&
+              CraftService.CookFromSave(new Save.CookSave { Recipe = dish.Id, Waiting = 0 }, recipes).Phase == CraftService.CookPhase.Idle,
+            "Fehlender Block, unbekanntes Rezept oder nichts uebrig: Kochstelle frei");
+        var cookBack = Save.SaveService.RoundTrip(new Save.SaveData { Storage = new Save.StorageSave { Cooking = busy } });
+        Check(cookBack is not null && cookBack.Storage.Cooking is { } c && c.Recipe == dish.Id && c.Waiting == made && Mathf.IsEqualApprox(c.LeftS, busy.LeftS) &&
+              CraftService.CookFromSave(c, recipes) == (CraftService.CookPhase.Ready, dish.Id, made), "Die Kochstelle bleibt im Spielstand erhalten");
+        Check(Save.SaveService.RoundTrip(new Save.SaveData()) is { Storage.Cooking: { Recipe: "", Waiting: 0 } }, "Stand ohne Kochstelle: frei");
+        Check(Save.SaveService.FromJson("{\"storage\":{\"items\":{\"wood\":1}}}") is { Storage: { Cooking: { } oldCook } oldStore } && oldStore.Items.GetValueOrDefault("wood") == 1 &&
+              CraftService.CookFromSave(oldCook, recipes).Phase == CraftService.CookPhase.Idle, "Alter Spielstand ohne das Feld laedt, die Kochstelle ist frei");
+
+        // Testangaben --cook-ready / --cook-busy
+        Check(CraftService.FindCookRecipe(recipes, "mushroom_pan") == dish && CraftService.FindCookRecipe(recipes, dish.Id) == dish, "Testangabe: Rezept-Id oder Nahrung findet das Kochrezept");
+        Check(CraftService.FindCookRecipe(recipes, "fish_cooked")?.Id == CraftService.CookId("fish_raw") && CraftService.FindCookRecipe(recipes, "gibt_es_nicht") is null,
+            "Testangabe: das Ergebnis findet das Rezept, Unbekanntes nichts");
+        Check(CraftService.ParseCookArg("mushroom_pan:2", -1f) == ("mushroom_pan", 2f) && CraftService.ParseCookArg("mushroom_pan", -1f) == ("mushroom_pan", -1f) &&
+              CraftService.ParseCookArg("fish_raw:x", 3f) == ("fish_raw", 3f), "Testangabe name[:zahl] wird zerlegt");
     }
 }
