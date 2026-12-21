@@ -2,7 +2,7 @@
 
 **Stand:** 21.12.2026 · **Version:** 0.1 · **Kürzel:** `smsp` · **Engine:** Godot 4.8 .NET (C#, .NET 10)
 
-> Ein gemütliches 3D-Coop-Spiel (1–4 Spieler, First-Person): Ihr findet einen verfallenen Feuerturm im Wald, baut ihn Stück für Stück wieder auf, richtet ihn nach eurem Geschmack ein und haltet ab Nachmittag Ausschau nach Rauch.
+> Ein gemütliches 3D-Coop-Spiel (1–4 Spieler, First-Person): Ihr findet einen heruntergekommenen Feuerturm auf einer Kuppe im dichten Tannenwald, repariert ihn und baut ihn Stück für Stück aus, richtet ihn nach eurem Geschmack ein und haltet ab Nachmittag Ausschau nach Rauch.
 
 ## Kapitel
 
