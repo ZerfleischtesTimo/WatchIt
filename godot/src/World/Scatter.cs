@@ -116,7 +116,7 @@ public partial class Scatter : Node3D
                 var mm = new MultiMesh
                 {
                     TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = tinted,
-                    Mesh = tinted ? VegetationTint.WithInstanceColor(meshes[key.Model].Mesh) : meshes[key.Model].Mesh, InstanceCount = list.Count,
+                    Mesh = tinted ? VegetationTint.WithInstanceColor(Wind.For(t.S($"{p}.models.{key.Model}"), meshes[key.Model].Mesh)) : Wind.For(t.S($"{p}.models.{key.Model}"), meshes[key.Model].Mesh), InstanceCount = list.Count,
                 };
                 for (var i = 0; i < list.Count; i++)
                 {

@@ -32,7 +32,7 @@ public partial class VegetationTint : Node
             if (vegetation.GetNodeOrNull<MultiMeshInstance3D>(name) is not { Multimesh: { } source } node || source.UseColors) continue;
             // Der gebackene Wald traegt eine Kopie des Meshes vom Backtag. Steht in tint.models ein Modell fuer den Knoten,
             // gilt das aktuelle Mesh aus der .glb (gleicher Pivot), damit neue Baum-Modelle ohne Neubacken ankommen.
-            var fresh = t.Has($"tint.models.{name}") ? Scatter.LoadMesh(t.S($"tint.models.{name}")).Mesh : null;
+            var fresh = t.Has($"tint.models.{name}") ? Wind.For(t.S($"tint.models.{name}"), Scatter.LoadMesh(t.S($"tint.models.{name}")).Mesh) : null;
             node.Multimesh = Tinted(source, fresh ?? source.Mesh, node.GlobalTransform, noise, cool, warm, jitter);
             count += source.InstanceCount;
         }

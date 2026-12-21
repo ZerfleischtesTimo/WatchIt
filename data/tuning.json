@@ -663,6 +663,16 @@
       { "model": "SM_Env_PondStones", "at": [[-33.5, 49.25, 346, 1.07]] }
     ]
   },
+  "wind": {
+    "_doc": "Wind in der Vegetation (Wind.cs, vegetation_wind.gdshader), reine Darstellung. models: Modellname → Auslenkung der Spitze in Metern (quadratisch ueber die Hoehe, der Fuss steht). dir_deg = Richtung, in die der Wind weht (0 = +X/Ost, 90 = +Z/Sued). speed in rad/s, Boeen wandern mit gust_speed (rad/s) und Wellenlaenge gust_len_m. Felsen, Stuempfe, Pilze stehen nicht in der Liste.",
+    "enabled": true, "shader": "res://assets/shaders/vegetation_wind.gdshader",
+    "dir_deg": 25.0, "speed": 1.1, "gust_len_m": 70.0, "gust_speed": 0.45, "flutter": 0.18,
+    "models": {
+      "SM_Env_FirA": 0.3, "SM_Env_FirB": 0.3, "SM_Env_FirC": 0.26, "SM_Env_PineA": 0.3, "SM_Env_OakA": 0.14, "SM_Env_BirchA": 0.3,
+      "SM_Env_BushA": 0.05, "SM_Env_GrassTuft": 0.07, "SM_Env_FernA": 0.06, "SM_Env_FernB": 0.06,
+      "SM_Env_ReedsA": 0.16, "SM_Env_ReedsB": 0.1
+    }
+  },
   "tint": {
     "_doc": "Farbvariation des Waldes je Instanz (VegetationTint.cs). nodes = MultiMesh-Knoten unter World/Vegetation. Grosse Flecken von patch_m Metern mischen zwischen cool und warm (Faktoren auf die Materialfarbe), per_tree hellt jeden Baum zusaetzlich um bis zu diesen Anteil auf oder ab. models = Knoten → Modell: Der Knoten zeigt das aktuelle Mesh aus der .glb statt der gebackenen Kopie.",
     "nodes": ["Forest_FirA", "Forest_FirB", "Forest_FirC", "Bushes", "GrassTufts", "Rocks_RockA", "Rocks_RockB"],

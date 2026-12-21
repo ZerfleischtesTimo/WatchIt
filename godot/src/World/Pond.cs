@@ -65,6 +65,7 @@ public partial class Pond : Node3D
                 node.Position = new Vector3(at[0] - c[0], 0f, at[1] - c[1]);
                 node.Rotation = new Vector3(0, Mathf.DegToRad(at[2]), 0);
                 node.Scale = Vector3.One * at[3];
+                Wind.Apply(model, node);
                 AddChild(node);
                 placed++;
             }
