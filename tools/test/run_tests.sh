@@ -7,6 +7,7 @@
 #    duty: Tagesdienst beim Tageswechsel (+2 V, +10 CR ohne Waldbrand) und Morgenmeldung am Funkgeraet (+1 V)
 #    store: Lager am Turm (einlagern), Saegebock (aufstellen, saegen), Reparatur zieht aus dem Lager
 #    orders: Bestellen am Anschlagbrett (Gutschriften sinken), Lieferung beim Tageswechsel, Abwurfkiste oeffnen (Werkzeug erhalten)
+#    craft: Werkbank (aufstellen, Axt aus Material herstellen ueber die Liste, ohne Material kein Werkzeug)
 #    quests: Auftraege (erster Auftrag durch Sammeln erledigt, Sprung per --quest, Reparatur-Auftrag, schon Erfuelltes zaehlt sofort)
 # Netz, je 2 Instanzen (entfaellt mit --skip-net):
 #   10. Lobbytest (LAN)                11. Direktverbindung --host/--join und Ablehnung fremder Builds
@@ -17,12 +18,12 @@
 # Aufruf: tools/test/run_tests.sh [--skip-net] [--only=<schritt>[,<schritt>...]] [--list]
 #   --skip-net   Schritte 10-14 auslassen
 #   --only=...   nur die genannten Schritte, in der gewohnten Reihenfolge (zum Wiederholen eines einzelnen Schritts).
-#                Namen: lint build selftest tower forest gather sleep fire report repair store save duty orders quests | lobby direct net-gather net-sleep net-report net-repair net-store
+#                Namen: lint build selftest tower forest gather sleep fire report repair store save duty orders craft tools quests | lobby direct net-gather net-sleep net-report net-repair net-store
 #                Die letzte Zeile lautet dann "NUR ... OK", NICHT "ALLE TESTS OK": Vor einem Commit zaehlt nur der volle Lauf.
 #                --only baut nicht von selbst: nach C#-Aenderungen "build" mit angeben (--only=build,selftest).
 #   --list       Schrittnamen ausgeben und beenden
 set -euo pipefail
-STEPS_SOLO=(lint build selftest tower forest gather sleep fire report repair store save duty orders tools quests)
+STEPS_SOLO=(lint build selftest tower forest gather sleep fire report repair store save duty orders craft tools quests)
 STEPS_NET=(lobby direct net-gather net-sleep net-report net-repair net-store)
 SKIP_NET=0; ONLY=""
 for arg in "$@"; do
@@ -277,30 +278,68 @@ fi
 
 if step orders "Bestellen und Lieferung (Solo, headless)"; then
   # TODO Erwartungen ungemessen (alle drei Laeufe): Startpunkte sind aus den Lagen in tuning.json gerechnet
-  # (Anschlagbrett 4.5/4.0, Abwurfstelle 9.0/2.0), Betraege aus equipment.json (Axt 50 CR) und economy.credits_start (60).
-  # Lauf 1: Bot steht 2.8 m vor dem Brett, oeffnet die Liste und bestellt die Axt: 60 - 50 = 10 CR, Bestellung wartet.
-  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --no-save --solo --bot --bot-order=axe --tp=6.5,32.3,6,0 --quit-after=8 \
+  # (Anschlagbrett 4.5/4.0, Abwurfstelle 9.0/2.0), Betraege aus equipment.json (Fotokamera 30 CR) und economy.credits_start (60).
+  # Bestellt wird die Fotokamera: Axt und die anderen Arbeitswerkzeuge stellt man an der Werkbank her (Schritt "craft"),
+  # sie stehen nicht mehr im Katalog. TODO Erwartungen mit camera_photo ungemessen (vorher axe, 50 CR, eco=0/10).
+  # Lauf 1: Bot steht 2.8 m vor dem Brett, oeffnet die Liste und bestellt die Kamera: 60 - 30 = 30 CR, Bestellung wartet.
+  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --no-save --solo --bot --bot-order=camera_photo --tp=6.5,32.3,6,0 --quit-after=8 \
     --settings=user://nettest_host.cfg >"$LOG/orders1.log" 2>&1 || true
   if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/orders1.log"; then echo "Fehler im Log: $LOG/orders1.log"; exit 1; fi
-  grep -E "\[Bestellung\] Peer [0-9]+ bestellt axe fuer 50 CR" "$LOG/orders1.log" \
+  grep -E "\[Bestellung\] Peer [0-9]+ bestellt camera_photo fuer 30 CR" "$LOG/orders1.log" \
     || { echo "Bot hat nicht bestellt, Log: $LOG/orders1.log"; exit 1; }
-  grep -o -E "eco=0/10/candidate .*orders=axe/- duty=" "$LOG/orders1.log" \
+  grep -o -E "eco=0/30/candidate .*orders=camera_photo/- duty=" "$LOG/orders1.log" \
     || { echo "Gutschriften oder Warteliste nach dem Bestellen falsch, Log: $LOG/orders1.log"; exit 1; }
   # Lauf 2 wie der Schritt duty: Start 05:36 im Feldbett mit einer wartenden Bestellung, um 06:00 beginnt Tag 2 und die Kiste liegt da.
-  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --no-save --solo --bot --bot-sleep --order=axe --hour=5.6 --tp=6,32.3,5,0 --quit-after=14 \
+  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --no-save --solo --bot --bot-sleep --order=camera_photo --hour=5.6 --tp=6,32.3,5,0 --quit-after=14 \
     --settings=user://nettest_host.cfg >"$LOG/orders2.log" 2>&1 || true
   if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/orders2.log"; then echo "Fehler im Log: $LOG/orders2.log"; exit 1; fi
-  grep -F "[Lieferung] Tag 2: axe" "$LOG/orders2.log" || { echo "Keine Lieferung beim Tageswechsel, Log: $LOG/orders2.log"; exit 1; }
-  grep -o -E "orders=-/axe duty=\S+ time=running/2/" "$LOG/orders2.log" \
+  grep -F "[Lieferung] Tag 2: camera_photo" "$LOG/orders2.log" || { echo "Keine Lieferung beim Tageswechsel, Log: $LOG/orders2.log"; exit 1; }
+  grep -o -E "orders=-/camera_photo duty=\S+ time=running/2/" "$LOG/orders2.log" \
     || { echo "Stand nach der Lieferung falsch, Log: $LOG/orders2.log"; exit 1; }
-  # Lauf 3: Die Kiste liegt schon da, der Bot geht hin und haelt sie auf (2 s): Axt in der Hotbar, Kiste weg.
-  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --no-save --solo --bot --bot-open-drop --delivered=axe --tp=7,32.3,3.5,0 --quit-after=10 \
+  # Lauf 3: Die Kiste liegt schon da, der Bot geht hin und haelt sie auf (2 s): Kamera im Besitz, Kiste weg.
+  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --no-save --solo --bot --bot-open-drop --delivered=camera_photo --tp=7,32.3,3.5,0 --quit-after=10 \
     --settings=user://nettest_host.cfg >"$LOG/orders3.log" 2>&1 || true
   if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/orders3.log"; then echo "Fehler im Log: $LOG/orders3.log"; exit 1; fi
-  grep -E "\[Lieferung\] Peer [0-9]+ oeffnet: axe" "$LOG/orders3.log" || { echo "Bot hat die Kiste nicht geoeffnet, Log: $LOG/orders3.log"; exit 1; }
-  grep -o -E "tool=[a-z_]+:[a-z_,]*axe\S* .*orders=-/- duty=" "$LOG/orders3.log" \
-    || { echo "Axt nicht erhalten oder Kiste nicht leer, Log: $LOG/orders3.log"; exit 1; }
+  grep -E "\[Lieferung\] Peer [0-9]+ oeffnet: camera_photo" "$LOG/orders3.log" || { echo "Bot hat die Kiste nicht geoeffnet, Log: $LOG/orders3.log"; exit 1; }
+  grep -o -E "tool=[a-z_]+:[a-z_,]*camera_photo\S* .*orders=-/- duty=" "$LOG/orders3.log" \
+    || { echo "Kamera nicht erhalten oder Kiste nicht leer, Log: $LOG/orders3.log"; exit 1; }
   echo "BESTELLTEST OK"
+fi
+
+if step craft "Werkbank: aufstellen und Werkzeug herstellen (Solo, headless)"; then
+  # TODO Erwartungen ungemessen (alle drei Laeufe): Startpunkt 2 m oestlich der Werkbank ist aus tuning.json gerechnet
+  # (craft.stations[0].position_xz -7.5/-1.5, Breitseite zeigt nach Osten), Kosten aus furniture.json (workbench:
+  # 10 Bretter, 4 Altmetall, 4 Kleinteile) und materials.crafting (make_axe: 4 Holz, 2 Stein, 1 Kleinteile). Nicht in der Engine gemessen:
+  # ob der Bot die Station von dort frei erreicht, ob der Blickstrahl Hinweis und Werkbank trifft, und die Laufzeiten.
+  run_craft() { # $1 = Logname, Rest = Argumente
+    local name="$1"; shift
+    "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --no-save --solo --bot --bot-craft=make_axe \
+      --tp=-5.5,32.6,-1.5,90 --quit-after=10 --settings=user://nettest_host.cfg "$@" >"$LOG/$name.log" 2>&1 || true
+    if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/$name.log"; then echo "Fehler im Log: $LOG/$name.log"; exit 1; fi
+  }
+  # Lauf 1: Bot hat genau die Kosten der Werkbank, haelt den Hinweis (2 s) und stellt sie auf. Danach oeffnet er die Liste
+  # und will die Axt: Material fehlt, also keine Axt.
+  run_craft craft1 --give=plank:10,scrap:4,small_parts:4
+  grep -E "\[Werkplatz\] Peer [0-9]+ stellt workbench auf" "$LOG/craft1.log" \
+    || { echo "Bot hat die Werkbank nicht aufgestellt, Log: $LOG/craft1.log"; exit 1; }
+  grep -o -E "inv=- .*craft=workbench " "$LOG/craft1.log" \
+    || { echo "Kosten nicht verbraucht oder Werkbank steht nicht, Log: $LOG/craft1.log"; exit 1; }
+  if grep -q -F "stellt her:" "$LOG/craft1.log"; then echo "Axt ohne Material hergestellt, Log: $LOG/craft1.log"; exit 1; fi
+  # Lauf 2: Die Werkbank steht (--workbench), der Bot hat genau das Material der Axt: Liste oeffnen, herstellen,
+  # die Axt gehoert ihm ohne Platz im Rucksack, der Rucksack ist leer.
+  run_craft craft2 --workbench --give=wood:4,stone:2,small_parts:1
+  grep -E "\[Werkplatz\] Peer [0-9]+ stellt her: axe" "$LOG/craft2.log" \
+    || { echo "Bot hat die Axt nicht hergestellt, Log: $LOG/craft2.log"; exit 1; }
+  grep -o -E "inv=- .*tool=[a-z_]+:[a-z_,]*axe\S* .*craft=workbench " "$LOG/craft2.log" \
+    || { echo "Axt nicht erhalten oder Material nicht verbraucht, Log: $LOG/craft2.log"; exit 1; }
+  # Lauf 3: Die Werkbank steht, aber der Rucksack ist leer und im Lager liegt nichts: kein Werkzeug.
+  run_craft craft3 --workbench
+  grep -o -E "inv=- .*craft=workbench " "$LOG/craft3.log" \
+    || { echo "Keine NETSTATE-Zeile oder Werkbank steht nicht, Log: $LOG/craft3.log"; exit 1; }
+  if grep -q -F "stellt her:" "$LOG/craft3.log" || grep -q -E "tool=[a-z_]+:[a-z_,]*axe" "$LOG/craft3.log"; then
+    echo "Axt ohne Material erhalten, Log: $LOG/craft3.log"; exit 1
+  fi
+  echo "WERKBANKTEST OK"
 fi
 
 if [[ $SKIP_NET -eq 0 ]]; then

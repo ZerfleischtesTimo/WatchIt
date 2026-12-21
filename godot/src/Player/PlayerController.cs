@@ -273,6 +273,8 @@ public partial class PlayerController : CharacterBody3D
             return Items.Stockpile.Current?.Crate is { } crate ? BotApproach(crate.AimPoint) : Vector2.Zero;
         if (CmdArgs.Has("bot-saw"))
             return Build.CraftService.Current?.BotAim is { } saw ? BotApproach(saw) : Vector2.Zero;
+        if (CmdArgs.Has("bot-craft"))
+            return Build.CraftService.Current?.BotAimFor(CmdArgs.Get("bot-craft")) is { } bench ? BotApproach(bench) : Vector2.Zero;
         if (CmdArgs.Has("bot-order"))
             return Items.OrderService.Current?.Board is { } board ? BotApproach(board.AimPoint) : Vector2.Zero;
         if (CmdArgs.Has("bot-open-drop"))

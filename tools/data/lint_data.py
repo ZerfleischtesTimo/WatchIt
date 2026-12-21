@@ -101,6 +101,41 @@ for e in eq["tools"] + eq["upgrades"] + eq["tech"]:
     if "price" in e and (not isinstance(e["price"], int) or e["price"] <= 0): err(f"equipment.{e['id']}: price ungueltig")
     if "requires_part" in e and e["requires_part"] not in part_ids: err(f"equipment.{e['id']}: requires_part unbekannt")
 
+# --- materials.crafting: Station ist ein Moebel, Zutaten sind Material, Ergebnis genau eines von out / tool ---
+unique(mats["crafting"], "crafting")
+only_mat_ids = {m["id"] for m in mats["materials"]}
+tool_by_id = {t["id"]: t for t in eq["tools"]}
+craft_tools = set()
+for c in mats["crafting"]:
+    w = f"crafting.{c.get('id')}"
+    for k in c:
+        if k not in ("id", "station", "in", "out", "tool", "time_s"): err(f"{w}: unbekanntes Feld '{k}'")
+    if c.get("station") not in furn_ids: err(f"{w}: station '{c.get('station')}' ist kein Moebel")
+    if not c.get("in"): err(f"{w}: 'in' fehlt oder ist leer")
+    for k, v in c.get("in", {}).items():
+        if k not in only_mat_ids: err(f"{w}: Zutat '{k}' ist kein Material")
+        if not isinstance(v, int) or v <= 0: err(f"{w}: Zutat '{k}' muss int > 0 sein")
+    if ("out" in c) == ("tool" in c): err(f"{w}: braucht genau eines von 'out' und 'tool'")
+    if "out" in c:
+        if not c["out"]: err(f"{w}: 'out' ist leer")
+        check_cost(c["out"], w)
+    if "tool" in c:
+        tl = tool_by_id.get(c["tool"])
+        if tl is None or c["tool"] == "hands": err(f"{w}: tool '{c['tool']}' ist kein Werkzeug")
+        elif tl.get("placeable"): err(f"{w}: tool '{c['tool']}' ist fest aufgestellt, nicht tragbar")
+        elif tl.get("hand"): err(f"{w}: tool '{c['tool']}' ist ein Handgeraet (bleibt beim Bestellen)")
+        elif tl.get("start"): err(f"{w}: tool '{c['tool']}' ist ein Startwerkzeug")
+        if c["tool"] in craft_tools: err(f"{w}: tool '{c['tool']}' hat schon ein Rezept")
+        craft_tools.add(c["tool"])
+    if not (isinstance(c.get("time_s"), (int, float)) and c["time_s"] > 0): err(f"{w}: time_s muss > 0 sein")
+craft_stations = [tuning["craft"]["station_furniture"]] + [s_.get("furniture") for s_ in tuning["craft"].get("stations", [])]
+if len(set(craft_stations)) != len(craft_stations): err("tuning.craft: Station doppelt")
+for sid in craft_stations:
+    if sid not in furn_ids: err(f"tuning.craft: Station '{sid}' ist kein Moebel")
+    elif not any(c.get("station") == sid for c in mats["crafting"]): err(f"tuning.craft: Station '{sid}' hat kein Rezept")
+for c in mats["crafting"]:
+    if "tool" in c and c.get("station") not in craft_stations: err(f"crafting.{c.get('id')}: Station '{c.get('station')}' steht nicht in tuning.craft (Werkzeug waere unerreichbar)")
+
 veh = eq.get("vehicle")
 if veh:
     for st in veh["repair_steps"]:
@@ -193,7 +228,7 @@ recipe_ids = {c["id"] for c in mats["crafting"]}
 QUEST_TARGETS = {  # goal.type -> erlaubte Ziele (None = kein target)
     "gathered": {m["id"] for m in mats["materials"]} | {f["id"] for f in mats["food"]},
     "stored": {m["id"] for m in mats["materials"]},
-    "station_built": {tuning["craft"]["station_furniture"]},
+    "station_built": set(craft_stations),
     "crafted": recipe_ids, "repaired": spot_ids, "owns_tool": tool_ids,
     "reported": None, "checkin": None, "slept": None, "tower_stage": None,
 }

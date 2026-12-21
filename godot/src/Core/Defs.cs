@@ -209,7 +209,10 @@ public sealed record CraftingDef
     public required string Id { get; init; }
     public required string Station { get; init; }
     [JsonPropertyName("in")] public required Dictionary<string, int> Inputs { get; init; }
-    [JsonPropertyName("out")] public required Dictionary<string, int> Outputs { get; init; }
+    /// <summary>Ergebnis als Material. Leer bei Werkzeug-Rezepten (<see cref="Tool"/>): genau eines von beiden (Lint, Selbsttest).</summary>
+    [JsonPropertyName("out")] public Dictionary<string, int> Outputs { get; init; } = new();
+    /// <summary>Ergebnis als Werkzeug (<c>equipment.tools</c>): geht ohne Platz direkt an den Hersteller.</summary>
+    public string? Tool { get; init; }
     public required float TimeS { get; init; }
 }
 

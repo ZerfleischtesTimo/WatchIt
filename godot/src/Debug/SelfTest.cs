@@ -40,6 +40,7 @@ public partial class SelfTest : Node
         Section("Auftraege", TestQuests);
         Section("Werkzeuge", TestTools);
         Section("Bestellen", TestOrders);
+        Section("Werkbank", TestCraft);
         Section("Einstellungen", TestSettings);
         Section("Konsole", TestConsole);
         Section("Szenen", TestScenes);

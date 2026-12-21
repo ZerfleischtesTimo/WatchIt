@@ -1,5 +1,5 @@
 {
-  "_doc": "Auftraege, die durch den Kern-Loop fuehren (QuestService, docs/plan_kernloop.md Paket 5). Feste Reihenfolge: immer genau einer ist aktiv, das Team teilt den Fortschritt, der Host zaehlt. goal.type: gathered = an Sammelstellen gesammeltes Material (target = Material, zaehlt seit Spielbeginn), stored = Material liegt jetzt im Lager (target = Material), station_built = Werkplatz steht (target = Moebel aus tuning.craft.station_furniture), crafted = Rezept hergestellt (target = Rezept aus materials.crafting, zaehlt seit Spielbeginn), repaired = Reparaturstelle erledigt (target = Id aus tuning.repair.spots), reported = Braende per Funk gemeldet, checkin = Morgenmeldungen, slept = durchgeschlafene Naechte (alle seit Spielbeginn), owns_tool = jemand im Team besitzt das Werkzeug (target = Werkzeug aus equipment.tools), tower_stage = Turmstufe mindestens count. count = Ziel (ohne Angabe 1). Was beim Aktivieren schon erfuellt ist, zaehlt sofort. reward geht ueber EconomyService an die Gruppe; Summe aller Auftraege hoechstens etwa zwei Tagesdienste (tuning.economy.daily_duty_*), tools/balancing/sim.py kennt diese Auftraege nicht. label_de / label_en werden zu Textschluesseln QUESTS_<ID>. done_notice_s = wie lange die Zeile im HUD den erledigten Auftrag zeigt. Die laengerfristigen Funkauftraege der Zentrale stehen weiter in progression.json (quests) und sind noch nicht im Spiel.",
+  "_doc": "Auftraege, die durch den Kern-Loop fuehren (QuestService, docs/plan_kernloop.md Paket 5). Feste Reihenfolge: immer genau einer ist aktiv, das Team teilt den Fortschritt, der Host zaehlt. goal.type: gathered = an Sammelstellen gesammeltes Material (target = Material, zaehlt seit Spielbeginn), stored = Material liegt jetzt im Lager (target = Material), station_built = Station des Werkplatzes steht (target = Moebel aus tuning.craft.station_furniture oder tuning.craft.stations[].furniture), crafted = Rezept hergestellt (target = Rezept aus materials.crafting, zaehlt seit Spielbeginn), repaired = Reparaturstelle erledigt (target = Id aus tuning.repair.spots), reported = Braende per Funk gemeldet, checkin = Morgenmeldungen, slept = durchgeschlafene Naechte (alle seit Spielbeginn), owns_tool = jemand im Team besitzt das Werkzeug (target = Werkzeug aus equipment.tools; hergestellt an der Werkbank, geliefert oder mitgebracht), tower_stage = Turmstufe mindestens count. count = Ziel (ohne Angabe 1). Was beim Aktivieren schon erfuellt ist, zaehlt sofort. reward geht ueber EconomyService an die Gruppe; Summe aller Auftraege hoechstens etwa zwei Tagesdienste (tuning.economy.daily_duty_*), tools/balancing/sim.py kennt diese Auftraege nicht. label_de / label_en werden zu Textschluesseln QUESTS_<ID>. done_notice_s = wie lange die Zeile im HUD den erledigten Auftrag zeigt. Die laengerfristigen Funkauftraege der Zentrale stehen weiter in progression.json (quests) und sind noch nicht im Spiel.",
   "done_notice_s": 4.0,
   "quests": [
     {
@@ -59,11 +59,18 @@
       "label_en": "Sleep through a night"
     },
     {
+      "id": "workbench",
+      "goal": { "type": "station_built", "target": "workbench" },
+      "reward": { "trust": 0, "credits": 1 },
+      "label_de": "Stell die Werkbank auf",
+      "label_en": "Set up the workbench"
+    },
+    {
       "id": "axe",
       "goal": { "type": "owns_tool", "target": "axe" },
-      "reward": { "trust": 0, "credits": 2 },
-      "label_de": "Besorg eine Axt",
-      "label_en": "Get an axe"
+      "reward": { "trust": 0, "credits": 1 },
+      "label_de": "Stell an der Werkbank eine Axt her",
+      "label_en": "Craft an axe at the workbench"
     },
     {
       "id": "tower_stage_1",

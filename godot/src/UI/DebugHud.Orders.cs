@@ -16,22 +16,29 @@ public partial class DebugHud
     private PanelContainer _orders = null!;
     private VBoxContainer _orderRows = null!;
 
-    private void SetupOrders(Control root)
+    /// <summary>Tafel in der Bildmitte fuer eine Liste (Anschlagbrett, Werkbank): unsichtbar angelegt, Zeilen kommen in <paramref name="rows"/>.</summary>
+    private static PanelContainer MenuPanel(Control root, out VBoxContainer rows)
     {
-        _orders = new PanelContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
-        _orders.SetAnchorsPreset(Control.LayoutPreset.Center);
-        _orders.GrowHorizontal = Control.GrowDirection.Both;
-        _orders.GrowVertical = Control.GrowDirection.Both;
+        var panel = new PanelContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
+        panel.SetAnchorsPreset(Control.LayoutPreset.Center);
+        panel.GrowHorizontal = Control.GrowDirection.Both;
+        panel.GrowVertical = Control.GrowDirection.Both;
         var style = new StyleBoxFlat
         {
             BgColor = new Color(0.1f, 0.07f, 0.05f, 0.92f), BorderColor = new Color(0.97f, 0.93f, 0.85f, 0.6f),
             ContentMarginLeft = 28, ContentMarginRight = 28, ContentMarginTop = 18, ContentMarginBottom = 18,
         };
         style.SetBorderWidthAll(2);
-        _orders.AddThemeStyleboxOverride("panel", style);
-        root.AddChild(_orders);
-        _orderRows = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        _orders.AddChild(_orderRows);
+        panel.AddThemeStyleboxOverride("panel", style);
+        root.AddChild(panel);
+        rows = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        panel.AddChild(rows);
+        return panel;
+    }
+
+    private void SetupOrders(Control root)
+    {
+        _orders = MenuPanel(root, out _orderRows);
 
         if (OrderService.Current is not { } orders) return;
         orders.Changed += RefreshOrders;

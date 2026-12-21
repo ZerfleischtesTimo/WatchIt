@@ -11,43 +11,82 @@ using SmokeSpotters.World;
 namespace SmokeSpotters.Build;
 
 /// <summary>
-/// Werkplatz am Turm (GDD Kap. 05, Paket 2 in docs/plan_kernloop.md): ein fester Saegebock, bis das freie Bausystem steht.
-/// Er muss zuerst fuer die Kosten des Moebels (<c>furniture.json</c>) aufgestellt werden; danach laeuft dort das Rezept
-/// aus <c>materials.crafting</c>, dessen Station das Moebel ist. Host-autoritativ: Clients fragen an, der Host prueft
-/// Reichweite, nimmt die Zutaten erst aus dem Rucksack, dann aus dem Lager (<see cref="Stockpile.TakeCombined"/>) und
-/// gibt das Ergebnis in den Rucksack, sonst ins Lager. «Aufgestellt» geht an alle und an Nachzuegler.
+/// Werkplatz am Turm (GDD Kap. 05, Paket 2 in docs/plan_kernloop.md): feste Stationen aus <c>tuning.craft</c>, bis das freie
+/// Bausystem steht. Die erste ist der Saegebock (Felder direkt in <c>craft</c>), weitere stehen in <c>craft.stations</c>
+/// (Werkbank). Jede muss zuerst fuer die Kosten ihres Moebels (<c>furniture.json</c>) aufgestellt werden; danach laufen dort
+/// die Rezepte aus <c>materials.crafting</c>, deren Station das Moebel ist. Eine Station mit einem Rezept stellt es beim
+/// Halten der Interaktionstaste her (Saegebock); eine mit mehreren oeffnet eine Liste (HUD), die Auswahl stellt sofort her.
+/// Host-autoritativ: Clients fragen an, der Host prueft Reichweite, nimmt die Zutaten erst aus dem Rucksack, dann aus dem
+/// Lager (<see cref="Stockpile.TakeCombined"/>) und gibt Material in den Rucksack, sonst ins Lager; Werkzeuge
+/// (Rezept mit <c>tool</c>) gehen ueber <see cref="ToolService.Grant"/> an den Hersteller. «Aufgestellt» geht an alle und an Nachzuegler.
 /// </summary>
 public partial class CraftService : Node3D
 {
     public static CraftService? Current { get; private set; }
+
+    /// <summary>Warum eine Zeile der Liste gesperrt ist.</summary>
+    public enum Block { None, Missing, NoRoom, Owned }
+
+    /// <summary>Eine feste Station: Daten, Zustand und ihre zwei Koerper in der Welt.</summary>
+    public sealed class Bench
+    {
+        public required int Index { get; init; }
+        /// <summary>Moebel-Id der Station.</summary>
+        public required string Id { get; init; }
+        /// <summary>Tuning-Pfad der Station (<c>craft</c> oder <c>craft.stations.N</c>).</summary>
+        public required string Prefix { get; init; }
+        public required IReadOnlyDictionary<string, int> SetupCost { get; init; }
+        public required IReadOnlyList<CraftingDef> Recipes { get; init; }
+        public bool Built { get; internal set; }
+        /// <summary>Hinweis «aufstellen» (Latten-Buendel), solange nicht aufgestellt.</summary>
+        public CraftStation? Marker { get; internal set; }
+        /// <summary>Die Station selbst, sobald aufgestellt.</summary>
+        public CraftStation? Station { get; internal set; }
+        /// <summary>Mehr als ein Rezept: die Interaktionstaste oeffnet eine Liste.</summary>
+        public bool HasMenu => Recipes.Count > 1;
+        /// <summary>Was gerade bedienbar ist (Zielpunkt fuer den Test-Bot).</summary>
+        public Vector3? BotAim => (Built ? Station : Marker)?.AimPoint;
+    }
 
     [Export] public NodePath WorldPath = "../World";
     [Export] public NodePath PlayersPath = "../Players";
     [Export] public NodePath InventoryPath = "../Inventory";
     [Export] public NodePath StoragePath = "../Storage";
 
+    /// <summary>Aufgestellt, Liste oder Auswahl haben sich geaendert.</summary>
     public event Action? Changed;
     /// <summary>Host: Ein Rezept wurde einmal hergestellt (Rezept-Id). Fuer Auftraege.</summary>
     public event Action<string>? Crafted;
 
+    private readonly List<Bench> _benches = new();
     private InventoryService _inventory = null!;
     private Stockpile _storage = null!;
     private Node _players = null!;
+    private Bench? _menu;
+    private bool _botCrafted;
 
+    /// <summary>Alle festen Stationen, der Saegebock zuerst.</summary>
+    public IReadOnlyList<Bench> Stations => _benches;
+
+    // Die erste Station (Saegebock) unter den alten Namen.
     /// <summary>Der Saegebock ist aufgestellt.</summary>
-    public bool Built { get; private set; }
-    /// <summary>Moebel-Id der Station (<c>craft.station_furniture</c>).</summary>
-    public string StationId { get; private set; } = "";
-    /// <summary>Das Rezept dieser Station (null = Datenfehler, der Selbsttest prueft es).</summary>
-    public CraftingDef? Recipe { get; private set; }
-    public IReadOnlyDictionary<string, int> SetupCost { get; private set; } = new Dictionary<string, int>();
-    /// <summary>Hinweis «aufstellen» (Latten-Buendel), solange nicht aufgestellt.</summary>
-    public CraftStation? Marker { get; private set; }
-    /// <summary>Der Saegebock selbst, sobald aufgestellt.</summary>
-    public CraftStation? Station { get; private set; }
+    public bool Built => _benches.Count > 0 && _benches[0].Built;
+    /// <summary>Moebel-Id der ersten Station (<c>craft.station_furniture</c>).</summary>
+    public string StationId => _benches.Count > 0 ? _benches[0].Id : "";
+    /// <summary>Das Rezept des Saegebocks (null = Datenfehler, der Selbsttest prueft es).</summary>
+    public CraftingDef? Recipe => _benches.Count > 0 ? _benches[0].Recipes.FirstOrDefault() : null;
+    public IReadOnlyDictionary<string, int> SetupCost => _benches[0].SetupCost;
+    public CraftStation? Marker => _benches.Count > 0 ? _benches[0].Marker : null;
+    public CraftStation? Station => _benches.Count > 0 ? _benches[0].Station : null;
+    /// <summary>Zielpunkt fuer den Test-Bot am Saegebock (<c>--bot-saw</c>).</summary>
+    public Vector3? BotAim => _benches.Count > 0 ? _benches[0].BotAim : null;
 
-    /// <summary>Zielpunkt fuer den Test-Bot: was gerade bedienbar ist.</summary>
-    public Vector3? BotAim => (Built ? Station : Marker)?.AimPoint;
+    /// <summary>Der lokale Spieler hat die Liste einer Station offen (Zifferntasten und Mausrad gehoeren dann der Liste).</summary>
+    public bool MenuOpen => _menu is not null;
+    /// <summary>Station der offenen Liste.</summary>
+    public Bench? MenuBench => _menu;
+    /// <summary>Markierte Zeile der offenen Liste.</summary>
+    public int Cursor { get; private set; }
 
     public override void _EnterTree() => Current = this;
 
@@ -56,20 +95,30 @@ public partial class CraftService : Node3D
         _inventory = GetNode<InventoryService>(InventoryPath);
         _storage = GetNode<Stockpile>(StoragePath);
         _players = GetNode(PlayersPath);
-        var t = GameData.Tuning;
-        StationId = t.S("craft.station_furniture");
-        Recipe = RecipeFor(GameData.Db, StationId);
-        SetupCost = GameData.Db.FurnitureById[StationId].Cost;
+        var db = GameData.Db;
+        foreach (var (prefix, id) in StationDefs(GameData.Tuning))
+            _benches.Add(new Bench { Index = _benches.Count, Id = id, Prefix = prefix, SetupCost = db.FurnitureById[id].Cost, Recipes = RecipesFor(db, id) });
         Place();
         NetSession.Instance.PlayerJoined += OnPlayerJoined;
+        _inventory.Changed += OnOutsideChanged;
+        _storage.Changed += OnOutsideChanged;
+        if (ToolService.Current is { } tools) tools.Changed += OnOutsideChanged;
 
-        // Test: --sawhorse startet mit aufgestelltem Saegebock
-        if (NetSession.Instance.IsHost && OS.IsDebugBuild() && CmdArgs.Has("sawhorse")) Restore(true);
+        // Test: --sawhorse / --workbench startet mit dieser Station aufgestellt
+        if (!NetSession.Instance.IsHost || !OS.IsDebugBuild()) return;
+        foreach (var bench in _benches.Where(b => CmdArgs.Has(b.Id)))
+        {
+            Publish(bench.Index, true);
+            GD.Print($"[Werkplatz] Stand gesetzt: {bench.Id} aufgestellt");
+        }
     }
 
     public override void _ExitTree()
     {
         NetSession.Instance.PlayerJoined -= OnPlayerJoined;
+        _inventory.Changed -= OnOutsideChanged;
+        _storage.Changed -= OnOutsideChanged;
+        if (ToolService.Current is { } tools) tools.Changed -= OnOutsideChanged;
         if (Current == this) Current = null;
     }
 
@@ -77,22 +126,26 @@ public partial class CraftService : Node3D
     {
         var t = GameData.Tuning;
         if (TerrainSampler.Find(GetNode(WorldPath)) is not { } terrain) return;
-        var xz = t.FArr("craft.position_xz");
-        var at = new Vector3(xz[0], terrain.HeightAt(xz[0], xz[1]), xz[1]);
-        var yaw = new Vector3(0, Mathf.DegToRad(t.F("craft.yaw_deg")), 0);
-
-        Marker = new CraftStation();
-        Marker.Setup(this, marker: true, Vec(t.FArr("craft.marker_size_m")), Rgb(t.FArr("craft.marker_color")), t.S("craft.marker_model"));
-        Station = new CraftStation();
-        Station.Setup(this, marker: false, Vec(t.FArr("craft.size_m")), Rgb(t.FArr("craft.color")), t.S("craft.model"));
-        foreach (var body in new[] { Marker, Station })
+        foreach (var bench in _benches)
         {
-            body.Position = at;
-            body.Rotation = yaw;
-            AddChild(body);
+            var p = bench.Prefix;
+            var xz = t.FArr($"{p}.position_xz");
+            var at = new Vector3(xz[0], terrain.HeightAt(xz[0], xz[1]), xz[1]);
+            var yaw = new Vector3(0, Mathf.DegToRad(t.F($"{p}.yaw_deg")), 0);
+
+            bench.Marker = new CraftStation();
+            bench.Marker.Setup(this, bench, marker: true, Vec(t.FArr($"{p}.marker_size_m")), Rgb(t.FArr($"{p}.marker_color")), t.S($"{p}.marker_model"));
+            bench.Station = new CraftStation();
+            bench.Station.Setup(this, bench, marker: false, Vec(t.FArr($"{p}.size_m")), Rgb(t.FArr($"{p}.color")), t.S($"{p}.model"));
+            foreach (var body in new[] { bench.Marker, bench.Station })
+            {
+                body.Position = at;
+                body.Rotation = yaw;
+                AddChild(body);
+            }
+            bench.Marker.SetActive(true);
+            bench.Station.SetActive(false);
         }
-        Marker.SetActive(true);
-        Station.SetActive(false);
     }
 
     private static Vector3 Vec(float[] v) => new(v[0], v[1], v[2]);
@@ -100,8 +153,26 @@ public partial class CraftService : Node3D
 
     // ------------------------------------------------------------------ Reine Regeln (im Selbsttest geprueft)
 
+    /// <summary>Stationen aus <c>tuning.craft</c>: Tuning-Pfad und Moebel-Id, der Saegebock zuerst, dann <c>craft.stations</c>.</summary>
+    public static IReadOnlyList<(string Prefix, string Id)> StationDefs(Tuning t)
+    {
+        var list = new List<(string, string)> { ("craft", t.S("craft.station_furniture")) };
+        if (!t.Has("craft.stations")) return list;
+        for (var i = 0; i < t.Count("craft.stations"); i++)
+            list.Add(($"craft.stations.{i}", t.S($"craft.stations.{i}.furniture")));
+        return list;
+    }
+
     /// <summary>Erstes Rezept aus <c>materials.crafting</c>, das an dieser Station laeuft.</summary>
     public static CraftingDef? RecipeFor(GameDb db, string station) => db.Materials.Crafting.FirstOrDefault(r => r.Station == station);
+
+    /// <summary>Alle Rezepte einer Station in der Reihenfolge der Liste: erst die Werkzeuge, dann Material, je wie in den Daten.</summary>
+    public static IReadOnlyList<CraftingDef> RecipesFor(GameDb db, string station) =>
+        db.Materials.Crafting.Where(r => r.Station == station).OrderBy(r => r.Tool is null).ToList();
+
+    /// <summary>Werkzeuge, die es als Rezept gibt (und darum nicht mehr im Bestellkatalog stehen).</summary>
+    public static IEnumerable<string> CraftableTools(GameDb db) =>
+        db.Materials.Crafting.Where(r => r.Tool is not null).Select(r => r.Tool!);
 
     /// <summary>
     /// Spielt ein Rezept auf Kopien durch: Zutaten erst aus dem Rucksack, dann aus dem Lager (wenn <paramref name="pull"/>),
@@ -130,22 +201,157 @@ public partial class CraftService : Node3D
         return "";
     }
 
+    /// <summary>
+    /// Darf hergestellt werden? Ein Werkzeug, das der Hersteller schon hat (<paramref name="owned"/>), gibt es kein zweites Mal;
+    /// sonst gilt <see cref="Problem"/> (Material fehlt, kein Platz fuers Ergebnis).
+    /// </summary>
+    public static Block Check(GameDb db, CraftingDef recipe, Inventory bag, float capacity,
+        IReadOnlyDictionary<string, int> stock, int slots, bool pull, bool owned)
+    {
+        if (recipe.Tool is not null && owned) return Block.Owned;
+        return Problem(db, recipe, bag, capacity, stock, slots, pull) switch
+        {
+            "" => Block.None,
+            "HUD_CRAFT_NO_ROOM" => Block.NoRoom,
+            _ => Block.Missing,
+        };
+    }
+
+    /// <summary>Textschluessel fuer den Grund in der Liste und die Ablehnung an den Spieler.</summary>
+    public static string BlockKey(Block block) => block switch
+    {
+        Block.Missing => "CRAFT_BLOCK_MISSING",
+        Block.NoRoom => "CRAFT_BLOCK_ROOM",
+        Block.Owned => "CRAFT_BLOCK_OWNED",
+        _ => "",
+    };
+
+    /// <summary>Testausgabe: aufgestellte Stationen mit Komma, <c>-</c> wenn keine steht.</summary>
+    public static string Describe(IEnumerable<(string Id, bool Built)> stations)
+    {
+        var built = string.Join(",", stations.Where(s => s.Built).Select(s => s.Id));
+        return built.Length == 0 ? "-" : built;
+    }
+
+    // ------------------------------------------------------------------ Stationen
+
+    public Bench? BenchById(string id) => _benches.FirstOrDefault(b => b.Id == id);
+
+    public bool IsBuilt(string station) => BenchById(station)?.Built == true;
+
+    /// <summary>Zielpunkt fuer den Test-Bot (<c>--bot-craft=&lt;rezept&gt;</c>): die Station dieses Rezepts.</summary>
+    public Vector3? BotAimFor(string recipeId) =>
+        GameData.Db.Materials.Crafting.FirstOrDefault(r => r.Id == recipeId) is { } recipe ? BenchById(recipe.Station)?.BotAim : null;
+
+    // ------------------------------------------------------------------ Liste an der Station (lokaler Spieler)
+
+    private PlayerController? LocalPlayer => _players.GetNodeOrNull<PlayerController>(Multiplayer.GetUniqueId().ToString());
+
+    /// <summary>Zeilen der offenen Liste fuer den lokalen Spieler, mit dem Grund, falls gesperrt.</summary>
+    public IReadOnlyList<(CraftingDef Recipe, Block Block)> Rows()
+    {
+        if (_menu is not { Station: { } body } bench) return Array.Empty<(CraftingDef, Block)>();
+        var db = GameData.Db;
+        var pull = _storage.InPullRange(body.GlobalPosition);
+        var mine = ToolService.Current?.Local;
+        return bench.Recipes
+            .Select(r => (r, Check(db, r, _inventory.Local, _inventory.Capacity, _storage.Stock, _storage.Slots, pull, r.Tool is { } tool && mine?.Contains(tool) == true)))
+            .ToList();
+    }
+
+    /// <summary>Liste einer Station oeffnen. Es ist immer nur eine Liste offen (auch nicht neben dem Anschlagbrett).</summary>
+    public void OpenMenu(int station)
+    {
+        if (MenuOpen || OrderService.Current?.MenuOpen == true) return;
+        if (station < 0 || station >= _benches.Count || !_benches[station].Built) return;
+        _menu = _benches[station];
+        Cursor = 0;
+        Changed?.Invoke();
+    }
+
+    public void CloseMenu()
+    {
+        if (!MenuOpen) return;
+        _menu = null;
+        Changed?.Invoke();
+    }
+
+    private void MoveCursor(int dir)
+    {
+        var rows = Rows().Count;
+        if (rows == 0) return;
+        Cursor = Mathf.PosMod(Cursor + dir, rows);
+        Changed?.Invoke();
+    }
+
+    /// <summary>Zeile der offenen Liste herstellen. Gesperrte Zeilen sagen nur, warum nicht.</summary>
+    private void CraftRow(int row)
+    {
+        var rows = Rows();
+        if (row < 0 || row >= rows.Count) return;
+        Cursor = row;
+        Changed?.Invoke();
+        var (recipe, block) = rows[row];
+        if (block != Block.None) _inventory.ShowLocal(Tr(BlockKey(block)));
+        else RequestCraft(recipe.Id);
+    }
+
+    /// <summary>Solange die Liste offen ist, gehoeren Pause, Zifferntasten, Mausrad und die Interaktionstaste ihr.</summary>
+    public override void _Input(InputEvent e)
+    {
+        if (!MenuOpen) return;
+        if (e.IsActionPressed(InputSetup.Pause)) CloseMenu();
+        else if (e.IsActionPressed(InputSetup.ToolNext)) MoveCursor(1);
+        else if (e.IsActionPressed(InputSetup.ToolPrev)) MoveCursor(-1);
+        else if (e.IsActionPressed(InputSetup.Interact)) CraftRow(Cursor);
+        else
+        {
+            var slot = Enumerable.Range(0, InputSetup.HotbarKeys).FirstOrDefault(i => e.IsActionPressed(InputSetup.Hotbar(i)), -1);
+            if (slot < 0) return;
+            CraftRow(slot);
+        }
+        GetViewport().SetInputAsHandled();
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_menu is not { } bench) return;
+        // Weggehen oder Einschlafen schliesst die Liste.
+        if (bench.Station is not { } body || !bench.Built || LocalPlayer is not { } me || SleepService.Current?.LocalSleeping == true ||
+            Flat(me.GlobalPosition, body.GlobalPosition) > GameData.Tuning.F("craft.menu_radius_m"))
+        {
+            CloseMenu();
+            return;
+        }
+        // Test-Bot: --bot-craft=make_axe stellt genau dieses Rezept her, sobald die Liste offen ist.
+        if (_botCrafted || !CmdArgs.Has("bot-craft")) return;
+        _botCrafted = true;
+        RequestCraft(CmdArgs.Get("bot-craft"));
+    }
+
+    private static float Flat(Vector3 a, Vector3 b) => new Vector2(a.X - b.X, a.Z - b.Z).Length();
+
+    private void OnOutsideChanged()
+    {
+        if (MenuOpen) Changed?.Invoke();
+    }
+
     // ------------------------------------------------------------------ Anfragen
 
-    /// <summary>Lokaler Spieler will den Saegebock aufstellen.</summary>
-    public void RequestSetup()
+    /// <summary>Lokaler Spieler will eine Station aufstellen (Index in <see cref="Stations"/>).</summary>
+    public void RequestSetup(int station)
     {
-        if (NetSession.Instance.IsHost) SetUp(Multiplayer.GetUniqueId());
-        else RpcId(MultiplayerPeer.TargetPeerServer, MethodName.SetupRequest);
+        if (NetSession.Instance.IsHost) SetUp(Multiplayer.GetUniqueId(), station);
+        else RpcId(MultiplayerPeer.TargetPeerServer, MethodName.SetupRequest, station);
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    private void SetupRequest()
+    private void SetupRequest(int station)
     {
-        if (NetSession.Instance.IsHost) SetUp(Multiplayer.GetRemoteSenderId());
+        if (NetSession.Instance.IsHost) SetUp(Multiplayer.GetRemoteSenderId(), station);
     }
 
-    /// <summary>Lokaler Spieler will ein Rezept herstellen (Id aus <c>materials.crafting</c>).</summary>
+    /// <summary>Lokaler Spieler will ein Rezept herstellen (Id aus <c>materials.crafting</c>); die Station ergibt sich aus dem Rezept.</summary>
     public void RequestCraft(string recipe)
     {
         if (NetSession.Instance.IsHost) Craft(Multiplayer.GetUniqueId(), recipe);
@@ -168,28 +374,40 @@ public partial class CraftService : Node3D
         return false;
     }
 
-    private void SetUp(long peer)
+    private void SetUp(long peer, int station)
     {
-        if (Built || Marker is null || !InReach(peer, Marker)) return; // schon aufgestellt: jemand war schneller
-        if (!_storage.TakeCombined(peer, SetupCost, Marker.GlobalPosition))
+        if (station < 0 || station >= _benches.Count) return;
+        var bench = _benches[station];
+        if (bench.Built || bench.Marker is null || !InReach(peer, bench.Marker)) return; // schon aufgestellt: jemand war schneller
+        if (!_storage.TakeCombined(peer, bench.SetupCost, bench.Marker.GlobalPosition))
         {
             _inventory.Tell(peer, "HUD_REPAIR_MISSING");
             return;
         }
-        Publish(true);
+        Publish(station, true);
         _inventory.Tell(peer, "HUD_CRAFT_BUILT");
-        GD.Print($"[Werkplatz] Peer {peer} stellt {StationId} auf: {Stockpile.Describe(SetupCost)}");
+        GD.Print($"[Werkplatz] Peer {peer} stellt {bench.Id} auf: {Stockpile.Describe(bench.SetupCost)}");
     }
 
     private void Craft(long peer, string recipeId)
     {
-        if (!Built || Station is null || Recipe is not { } recipe || recipe.Id != recipeId || !InReach(peer, Station)) return;
-        var at = Station.GlobalPosition;
+        if (GameData.Db.Materials.Crafting.FirstOrDefault(r => r.Id == recipeId) is not { } recipe) return;
+        if (BenchById(recipe.Station) is not { Built: true, Station: { } body } bench || !bench.Recipes.Contains(recipe) || !InReach(peer, body)) return;
+        var at = body.GlobalPosition;
         var pull = _storage.InPullRange(at);
-        var problem = Problem(GameData.Db, recipe, _inventory.Of(peer), _inventory.Capacity, _storage.Stock, _storage.Slots, pull);
-        if (problem.Length > 0 || !_storage.TakeCombined(peer, recipe.Inputs, at))
+        var owned = recipe.Tool is { } wanted && ToolService.Current?.Owns(peer, wanted) != false; // ohne Werkzeugdienst kein Werkzeug
+        var block = Check(GameData.Db, recipe, _inventory.Of(peer), _inventory.Capacity, _storage.Stock, _storage.Slots, pull, owned);
+        if (block != Block.None || !_storage.TakeCombined(peer, recipe.Inputs, at))
         {
-            _inventory.Tell(peer, problem.Length > 0 ? problem : "HUD_REPAIR_MISSING");
+            _inventory.Tell(peer, block switch { Block.Owned => BlockKey(block), Block.NoRoom => "HUD_CRAFT_NO_ROOM", _ => "HUD_REPAIR_MISSING" });
+            return;
+        }
+        if (recipe.Tool is { } tool)
+        {
+            // Der Werkzeugdienst meldet dem Hersteller selbst «Neues Werkzeug».
+            ToolService.Current?.Grant(peer, tool);
+            GD.Print($"[Werkplatz] Peer {peer} stellt her: {tool} ({Stockpile.Describe(recipe.Inputs)})");
+            Crafted?.Invoke(recipe.Id);
             return;
         }
         var stored = 0;
@@ -199,6 +417,7 @@ public partial class CraftService : Node3D
             if (rest > 0) stored += _storage.Give(id, rest);
         }
         if (stored > 0) _inventory.Tell(peer, "HUD_CRAFT_TO_STORAGE");
+        else if (bench.HasMenu) _inventory.Tell(peer, "HUD_CRAFT_DONE");
         GD.Print($"[Werkplatz] Peer {peer} {recipe.Id}: {Stockpile.Describe(recipe.Inputs)} -> {Stockpile.Describe(recipe.Outputs)}" +
                  (stored > 0 ? $" ({stored} ins Lager)" : ""));
         Crafted?.Invoke(recipe.Id);
@@ -206,36 +425,42 @@ public partial class CraftService : Node3D
 
     // ------------------------------------------------------------------ Stand
 
-    /// <summary>Host: «aufgestellt» setzen (Spielstand laden, Test).</summary>
-    public void Restore(bool built)
+    /// <summary>Host: aufgestellte Stationen fuer den Spielstand (Moebel-Ids).</summary>
+    public List<string> Snapshot() => _benches.Where(b => b.Built).Select(b => b.Id).ToList();
+
+    /// <summary>Host: Stand setzen (Spielstand laden): genau diese Stationen stehen, Unbekanntes faellt weg.</summary>
+    public void Restore(IEnumerable<string> built)
     {
         if (!NetSession.Instance.IsHost) return;
-        Publish(built);
-        GD.Print($"[Werkplatz] Stand gesetzt: {StationId} {(built ? "aufgestellt" : "nicht aufgestellt")}");
+        var set = built.ToHashSet();
+        foreach (var bench in _benches) Publish(bench.Index, set.Contains(bench.Id));
+        GD.Print($"[Werkplatz] Stand gesetzt: {Describe()}");
     }
 
-    private void Publish(bool built)
+    private void Publish(int station, bool built)
     {
-        ApplyBuilt(built);
-        if (NetSession.Instance.IsHost && !NetSession.Instance.IsSolo) Rpc(MethodName.ApplyBuilt, built);
+        ApplyBuilt(station, built);
+        if (NetSession.Instance.IsHost && !NetSession.Instance.IsSolo) Rpc(MethodName.ApplyBuilt, station, built);
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    private void ApplyBuilt(bool built)
+    private void ApplyBuilt(int station, bool built)
     {
-        Built = built;
-        Marker?.SetActive(!built);
-        Station?.SetActive(built);
+        if (station < 0 || station >= _benches.Count) return;
+        var bench = _benches[station];
+        bench.Built = built;
+        bench.Marker?.SetActive(!built);
+        bench.Station?.SetActive(built);
         Changed?.Invoke();
     }
 
-    /// <summary>Wer spaeter beitritt, erfaehrt, ob der Saegebock steht.</summary>
+    /// <summary>Wer spaeter beitritt, erfaehrt, welche Stationen stehen.</summary>
     private void OnPlayerJoined(long peer)
     {
         if (!NetSession.Instance.IsHost || peer == Multiplayer.GetUniqueId()) return;
-        RpcId(peer, MethodName.ApplyBuilt, Built);
+        foreach (var bench in _benches) RpcId(peer, MethodName.ApplyBuilt, bench.Index, bench.Built);
     }
 
-    /// <summary>Testausgabe: <c>1</c> = aufgestellt, <c>0</c> = nicht.</summary>
-    public string Describe() => Built ? "1" : "0";
+    /// <summary>Testausgabe: aufgestellte Stationen (<c>sawhorse,workbench</c>), <c>-</c> wenn keine steht.</summary>
+    public string Describe() => Describe(_benches.Select(b => (b.Id, b.Built)));
 }

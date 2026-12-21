@@ -105,6 +105,7 @@ public partial class GameWorld : Node3D
                  $"tower={GetNode<Build.TowerRepair>("Repair").Describe()} " +
                  $"quest={QuestService.Current?.Describe() ?? "?"} " +
                  $"store={GetNode<Items.Stockpile>("Storage").Describe()} " +
+                 $"craft={Build.CraftService.Current?.Describe() ?? "?"} " +
                  $"orders={Items.OrderService.Current?.Describe() ?? "?"} " +
                  $"duty={DutyService.Current?.Describe() ?? "?"} " +
                  $"time={(TimeService.Instance.Running ? "running" : "stopped")}/{TimeService.Instance.Day}/{TimeService.Instance.ClockText}/{TimeService.Instance.Phase}");

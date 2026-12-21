@@ -1,5 +1,5 @@
 {
-  "_doc": "Materialien + Nahrung. weight = Traglast-Einheiten (tuning.carry.base_capacity). stack = max. Stapel im Lagerplatz. source: gather | craft | order | found. food.satiety = Saettigung pro Verzehr.",
+  "_doc": "Materialien + Nahrung. weight = Traglast-Einheiten (tuning.carry.base_capacity). stack = max. Stapel im Lagerplatz. source: gather | craft | order | found. food.satiety = Saettigung pro Verzehr. crafting: Rezepte je Station (Moebel aus furniture.json, aufgestellt ueber tuning.craft). in = Zutaten (nur materials), Ergebnis ist genau eines von out (Material) oder tool (tragbares Arbeitswerkzeug aus equipment.tools, geht ohne Platz an den Hersteller; solche Werkzeuge stehen nicht mehr im Bestellkatalog). time_s = Haltezeit, wenn die Station nur ein Rezept hat (Saegebock); Stationen mit mehreren Rezepten zeigen eine Liste und stellen sofort her.",
   "materials": [
     {
       "id": "wood",
@@ -243,6 +243,61 @@
       "out": {
         "small_parts": 1
       },
+      "time_s": 3
+    },
+    {
+      "id": "make_axe",
+      "station": "workbench",
+      "in": {
+        "wood": 4,
+        "stone": 2,
+        "small_parts": 1
+      },
+      "tool": "axe",
+      "time_s": 4
+    },
+    {
+      "id": "make_pickaxe",
+      "station": "workbench",
+      "in": {
+        "wood": 3,
+        "stone": 4,
+        "small_parts": 1
+      },
+      "tool": "pickaxe",
+      "time_s": 4
+    },
+    {
+      "id": "make_saw_bow",
+      "station": "workbench",
+      "in": {
+        "wood": 3,
+        "scrap": 4,
+        "small_parts": 2
+      },
+      "tool": "saw_bow",
+      "time_s": 6
+    },
+    {
+      "id": "make_rod",
+      "station": "workbench",
+      "in": {
+        "wood": 2,
+        "cloth": 1,
+        "small_parts": 1
+      },
+      "tool": "rod",
+      "time_s": 3
+    },
+    {
+      "id": "make_paint_roller",
+      "station": "workbench",
+      "in": {
+        "wood": 1,
+        "cloth": 2,
+        "small_parts": 1
+      },
+      "tool": "paint_roller",
       "time_s": 3
     }
   ]

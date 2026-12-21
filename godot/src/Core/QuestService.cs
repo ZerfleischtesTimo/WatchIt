@@ -168,7 +168,7 @@ public partial class QuestService : Node
     private QuestRules.State WorldState() => new(
         _counters,
         material => Stockpile.Current?.Stock.GetValueOrDefault(material) ?? 0,
-        station => CraftService.Current is { Built: true } craft && craft.StationId == station,
+        station => CraftService.Current?.IsBuilt(station) == true,
         spot => TowerRepair.Current?.DoneIds.Contains(spot) ?? false,
         tool => ToolService.Current is { } tools && NetSession.Instance.Players.Keys.Any(peer => tools.Owns(peer, tool)),
         TowerRepair.Current?.Stage ?? 0);

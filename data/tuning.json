@@ -615,8 +615,18 @@
       [-5.0, 3.0, 1.2],
       [-6.5, 5.5, 1.4],
       [4.5, 4.0, 1.2],
-      [9.0, 2.0, 1.2]
+      [9.0, 2.0, 1.2],
+      [-7.5, -1.5, 1.4]
     ]
+  },
+  "tint": {
+    "_doc": "Farbvariation des Waldes je Instanz (VegetationTint.cs). nodes = MultiMesh-Knoten unter World/Vegetation. Grosse Flecken von patch_m Metern mischen zwischen cool und warm (Faktoren auf die Materialfarbe), per_tree hellt jeden Baum zusaetzlich um bis zu diesen Anteil auf oder ab.",
+    "nodes": ["Forest_FirA", "Forest_FirB", "Forest_FirC", "Bushes"],
+    "seed": 9,
+    "patch_m": 70.0,
+    "cool": [0.72, 0.86, 0.92],
+    "warm": [1.12, 1.08, 0.8],
+    "per_tree": 0.14
   },
   "tools": {
     "_doc": "Was man in der Hand haelt (ToolService, PlayerController.ShowTool): Arbeitswerkzeuge von selbst an der passenden Stelle, sonst der Hotbar-Eintrag (Handgeraet oder Gegenstand aus dem Rucksack). view_* = Lage, Drehung und Massstab vor der Kamera des eigenen Spielers (bewusst groesser als echt, sonst wirkt es winzig), remote_* = am Kopf-Knoten fremder Spieler. *_item_scale gilt fuer Gegenstaende (SM_Item_…), *_scale fuer Werkzeuge (SM_Tool_…). hud_* = Hotbar-Zeile unten rechts.",
@@ -832,7 +842,7 @@
     "hud_radius_m": 6.0
   },
   "craft": {
-    "_doc": "Werkplatz am Turm (CraftService.cs, GDD Kap. 05, docs/plan_kernloop.md Paket 2): fester Saegebock, bis das freie Bausystem steht. station_furniture = Moebel aus furniture.json; seine cost sind die Kosten fuers Aufstellen, sein Rezept ist das erste aus materials.crafting mit dieser station (Dauer time_s = Haltezeit). Bis er aufgestellt ist, liegt dort nur ein Hinweis (marker_model, steht nicht im Weg), Haltezeit setup_hold_time_s. position_xz in Weltmetern, Hoehe aus dem Gelaende. size_m / color und marker_size_m / marker_color = Kollision und Platzhalter-Quader.",
+    "_doc": "Werkplatz am Turm (CraftService.cs, GDD Kap. 05, docs/plan_kernloop.md Paket 2): fester Saegebock, bis das freie Bausystem steht. station_furniture = Moebel aus furniture.json; seine cost sind die Kosten fuers Aufstellen, sein Rezept ist das erste aus materials.crafting mit dieser station (Dauer time_s = Haltezeit). Bis er aufgestellt ist, liegt dort nur ein Hinweis (marker_model, steht nicht im Weg), Haltezeit setup_hold_time_s. position_xz in Weltmetern, Hoehe aus dem Gelaende. size_m / color und marker_size_m / marker_color = Kollision und Platzhalter-Quader. stations = weitere feste Stationen mit denselben Feldern (furniture statt station_furniture), heute die Werkbank westlich des Turms, suedlich neben dem Zugang zur Treppe (der Zugang bei z = 0.5 bleibt frei; Lage steht auch in scatter.clearings). Hat eine Station mehr als ein Rezept, oeffnet die Interaktionstaste eine Liste (HUD, wie am Anschlagbrett) und die Auswahl stellt sofort her: Material in Rucksack oder Lager, Werkzeuge (Rezept mit tool) direkt an den Hersteller. menu_radius_m = wer weiter weggeht, schliesst die Liste; menu_font_size = Schrift der Liste.",
     "station_furniture": "sawhorse",
     "position_xz": [-6.5, 5.5],
     "yaw_deg": -30.0,
@@ -842,7 +852,22 @@
     "marker_model": "SM_Prop_RepairMarker",
     "marker_size_m": [0.9, 0.3, 0.5],
     "marker_color": [0.66, 0.52, 0.34],
-    "setup_hold_time_s": 2.0
+    "setup_hold_time_s": 2.0,
+    "menu_radius_m": 4.0,
+    "menu_font_size": 20,
+    "stations": [
+      {
+        "furniture": "workbench",
+        "position_xz": [-7.5, -1.5],
+        "yaw_deg": 90.0,
+        "size_m": [1.6, 1.48, 0.8],
+        "color": [0.5, 0.38, 0.24],
+        "model": "SM_Prop_Workbench",
+        "marker_model": "SM_Prop_RepairMarker",
+        "marker_size_m": [0.9, 0.3, 0.5],
+        "marker_color": [0.66, 0.52, 0.34]
+      }
+    ]
   },
   "repair": {
     "_doc": "Turm-Reparatur an festen Stellen (GDD Kap. 04/05, docs/plan_kernloop.md Paket 1), bis das freie Bausystem steht. restored_model = ausgebautes Turmmodell (assets/models), aus dem die reparierten Teile kommen. spots: id = Kennung (Spielstand, Tests), part = Bauteil aus buildparts.json (Kosten), mode repair = Teil steht und wird geflickt (Kosten x tower.ruin_start.repair_cost_share, aufgerundet), build = Teil fehlt (volle Kosten) oder place = Geraet wird aufgestellt (part ist dann ein Moebel aus furniture.json, volle Kosten; nodes[0] ist nur der Ankerpunkt und wird nicht getauscht; sichtbar wird model an model_offset_m mit model_yaw_deg, im Koordinatensystem des Ankers; die Id der Stelle erfuellt item_repaired der Turmstufen), nodes = Knotennamen, die Tower_Ruin.glb und Tower_Restored.glb gemeinsam haben (werden getauscht bzw. ergaenzt), requires = Ids der Stellen, die vorher gemacht sein muessen, count = Stueckzahl (Kosten x count; zaehlt fuer core_complete und damage_max der Turmstufen), label = Textschluessel fuer den Hinweis, box_center_m / box_size_m = Interaktions-Quader im Koordinatensystem des ersten Knotens (Godot: Y oben; Treppenlauf: Lauf +X; Wand: Dicke Z). Der Quader muss ueber die Turm-Geometrie hinausragen, damit der Blickstrahl ihn zuerst trifft. Die Reihenfolge der Liste ist die Netz-Kennung: neue Stellen hinten anfuegen.",

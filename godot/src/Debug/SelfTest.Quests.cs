@@ -15,7 +15,7 @@ public partial class SelfTest
         var db = GameData.Db;
         var t = GameData.Tuning;
         var quests = db.QuestLine.Quests;
-        Check(quests.Count is >= 8 and <= 10, $"8 bis 10 Auftraege geladen (sind {quests.Count})");
+        Check(quests.Count is >= 8 and <= 12, $"8 bis 12 Auftraege geladen (sind {quests.Count})");
         Check(quests.Select(q => q.Id).Distinct().Count() == quests.Count, "Auftrags-Ids sind eindeutig");
         Check(db.QuestLine.DoneNoticeS > 0f, "quests.done_notice_s ist positiv");
 
@@ -33,7 +33,7 @@ public partial class SelfTest
             {
                 QuestRules.Gathered => db.MaterialById.ContainsKey(target) && nodeMaterials.Contains(target),
                 QuestRules.Stored => Stockpile.IsStorable(db, target),
-                QuestRules.StationBuilt => target == t.S("craft.station_furniture") && db.FurnitureById.ContainsKey(target),
+                QuestRules.StationBuilt => Build.CraftService.StationDefs(t).Any(s => s.Id == target) && db.FurnitureById.ContainsKey(target),
                 QuestRules.Crafted => db.Materials.Crafting.Any(r => r.Id == target && r.Station == t.S("craft.station_furniture")),
                 QuestRules.Repaired => spotIds.Contains(target),
                 QuestRules.OwnsTool => ToolService.IsCarried(db, target),

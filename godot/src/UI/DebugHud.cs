@@ -117,6 +117,7 @@ public partial class DebugHud : CanvasLayer
         RefreshBackpack();
         SetupDuty(root);
         SetupOrders(root);
+        SetupCraft(root);
         SetupQuests(root);
     }
 

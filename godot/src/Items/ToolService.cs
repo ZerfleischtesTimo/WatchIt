@@ -231,7 +231,7 @@ public partial class ToolService : Node
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (OrderService.Current?.MenuOpen == true) return;
+        if (OrderService.Current?.MenuOpen == true || Build.CraftService.Current?.MenuOpen == true) return;
         if (Input.MouseMode != Input.MouseModeEnum.Captured || World.SleepService.Current?.LocalSleeping == true) return;
         if (e.IsActionPressed(InputSetup.ToolNext)) Cycle(1);
         else if (e.IsActionPressed(InputSetup.ToolPrev)) Cycle(-1);

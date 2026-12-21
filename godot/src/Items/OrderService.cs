@@ -125,12 +125,14 @@ public partial class OrderService : Node3D
     /// <summary>
     /// Katalog in fester Reihenfolge: tragbare Werkzeuge mit Preis, dann Verbrauchsgueter, die etwas Bekanntes
     /// liefern (<c>gives</c>). Freischaltungen ohne <c>gives</c> (Musterbuecher, Farbmuster) folgen mit ihren Systemen.
+    /// Werkzeuge, die man an der Werkbank herstellt (Rezept mit <c>tool</c> in <c>materials.crafting</c>), stehen nicht im Katalog.
     /// </summary>
     public static IReadOnlyList<Entry> Catalog(GameDb db)
     {
         var none = new Dictionary<string, int>();
+        var crafted = Build.CraftService.CraftableTools(db).ToHashSet();
         var tools = db.Equipment.Tools
-            .Where(t => t.Price is not null && ToolService.IsCarried(db, t.Id))
+            .Where(t => t.Price is not null && ToolService.IsCarried(db, t.Id) && !crafted.Contains(t.Id))
             .Select(t => new Entry(t.Id, t.Price!.Value, t.MinRank ?? 0, true, none));
         var goods = db.Equipment.ConsumablesCatalog
             .Where(c => c.Gives is { Count: > 0 } g && g.All(kv => kv.Value > 0 && Inventory.IsKnown(db, kv.Key)))
@@ -212,7 +214,7 @@ public partial class OrderService : Node3D
 
     public void OpenMenu()
     {
-        if (MenuOpen) return;
+        if (MenuOpen || Build.CraftService.Current?.MenuOpen == true) return; // immer nur eine Liste offen
         MenuOpen = true;
         Cursor = 0;
         Changed?.Invoke();

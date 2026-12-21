@@ -110,6 +110,16 @@ CRAFT_SAW_PLANKS,Saw,Sägen
 HUD_CRAFT_BUILT,Set up,Aufgestellt
 HUD_CRAFT_NO_ROOM,No room for the result,Kein Platz für das Ergebnis
 HUD_CRAFT_TO_STORAGE,Backpack full: put into storage,Rucksack voll: ins Lager gelegt
+HUD_CRAFT_DONE,Made,Hergestellt
+CRAFT_PRESS_SHEET,Press sheet metal,Blech pressen
+CRAFT_SALVAGE_PARTS,Strip scrap,Altmetall zerlegen
+CRAFT_BENCH_PROMPT,Craft,Herstellen
+CRAFT_ROW,{0} {1},{0} {1}
+CRAFT_ROW_LOCKED,{0} {1} · {2},{0} {1} · {2}
+CRAFT_BLOCK_MISSING,material missing,Material fehlt
+CRAFT_BLOCK_ROOM,no room,kein Platz
+CRAFT_BLOCK_OWNED,already owned,schon vorhanden
+CRAFT_HINT,[1–{0}] or wheel + [{1}] craft · [{2}] close,[1–{0}] oder Mausrad + [{1}] herstellen · [{2}] schliessen
 ORDER_BOARD_PROMPT,Order supplies,Bestellen
 ORDER_DROP_PROMPT,Open delivery,Lieferung öffnen
 ORDER_TITLE,Supply catalog · {0} credits,Bestellkatalog · {0} Gutschriften

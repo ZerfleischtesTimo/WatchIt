@@ -97,8 +97,17 @@ public sealed class StorageSave
 {
     /// <summary>Gemeinsamer Lagerbestand: Material -> Menge.</summary>
     public Dictionary<string, int> Items { get; set; } = new();
-    /// <summary>Der Saegebock ist aufgestellt.</summary>
+    /// <summary>Der Saegebock ist aufgestellt. Aeltere Staende kennen nur dieses Feld; es wird weiter mitgeschrieben.</summary>
     public bool SawhorseBuilt { get; set; }
+    /// <summary>Aufgestellte Stationen des Werkplatzes (Moebel-Ids). Fehlt in aelteren Staenden: dann gilt nur <see cref="SawhorseBuilt"/>.</summary>
+    public List<string> Stations { get; set; } = new();
+
+    /// <summary>Aufgestellte Stationen aus beiden Feldern; <paramref name="sawhorse"/> = Moebel-Id des Saegebocks.</summary>
+    public IEnumerable<string> BuiltStations(string sawhorse)
+    {
+        foreach (var id in Stations) yield return id;
+        if (SawhorseBuilt && !Stations.Contains(sawhorse)) yield return sawhorse;
+    }
 }
 
 public sealed class PlayerSave

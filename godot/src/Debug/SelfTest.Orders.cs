@@ -40,9 +40,10 @@ public partial class SelfTest
 
         // Katalog: tragbare Werkzeuge mit Preis und Verbrauchsgueter mit bekanntem Inhalt
         var catalog = OrderService.Catalog(db);
-        var axe = OrderService.Find(catalog, "axe");
+        var camera = OrderService.Find(catalog, "camera_photo");
         var parts = OrderService.Find(catalog, "parts_box");
-        Check(axe is { IsTool: true, MinRank: 0 } && axe.Price == db.ToolById["axe"].Price, "Axt steht mit ihrem Preis im Katalog");
+        Check(camera is { IsTool: true, MinRank: 0 } && camera.Price == db.ToolById["camera_photo"].Price, "Fotokamera steht mit ihrem Preis im Katalog");
+        Check(OrderService.Find(catalog, "axe") is null, "Was man an der Werkbank herstellt, steht nicht im Katalog");
         Check(parts is { IsTool: false } && parts.Gives.GetValueOrDefault("small_parts") > 0, "Kleinteilbox liefert Kleinteile");
         Check(OrderService.Find(catalog, "hammer") is null && OrderService.Find(catalog, ToolService.Hands) is null,
             "Werkzeuge ohne Preis stehen nicht im Katalog");
@@ -60,27 +61,27 @@ public partial class SelfTest
         Check(catalog.Any(e => e.MinRank == 0 && e.Price <= t.I("economy.credits_start")), "Am ersten Tag ist etwas bezahlbar");
 
         // Regeln als reine Funktionen: Preis, Rang, schon vorhanden, schon bestellt, Warteliste voll
-        if (axe is not null && parts is not null)
+        if (camera is not null && parts is not null)
         {
             var max = t.I("orders.max_pending");
-            Check(OrderService.Check(axe, 0, axe.Price, false, false, 0, max) == OrderService.Block.None, "Genau genug Gutschriften reichen");
-            Check(OrderService.Check(axe, 0, axe.Price - 1, false, false, 0, max) == OrderService.Block.Credits, "Eine Gutschrift zu wenig: zu teuer");
-            Check(OrderService.Check(axe, 0, 999, true, false, 0, max) == OrderService.Block.Owned, "Werkzeug im Besitz: gesperrt");
-            Check(OrderService.Check(axe, 0, 999, false, true, 0, max) == OrderService.Block.Ordered, "Werkzeug schon bestellt: gesperrt");
+            Check(OrderService.Check(camera, 0, camera.Price, false, false, 0, max) == OrderService.Block.None, "Genau genug Gutschriften reichen");
+            Check(OrderService.Check(camera, 0, camera.Price - 1, false, false, 0, max) == OrderService.Block.Credits, "Eine Gutschrift zu wenig: zu teuer");
+            Check(OrderService.Check(camera, 0, 999, true, false, 0, max) == OrderService.Block.Owned, "Werkzeug im Besitz: gesperrt");
+            Check(OrderService.Check(camera, 0, 999, false, true, 0, max) == OrderService.Block.Ordered, "Werkzeug schon bestellt: gesperrt");
             Check(OrderService.Check(parts, 0, 999, true, true, 0, max) == OrderService.Block.None, "Verbrauchsgueter kann man mehrfach bestellen");
             Check(OrderService.Check(parts, 0, 999, false, false, max, max) == OrderService.Block.Full, "Volle Warteliste sperrt");
-            var ranked = axe with { MinRank = 2 };
+            var ranked = camera with { MinRank = 2 };
             Check(OrderService.Check(ranked, 1, 999, false, false, 0, max) == OrderService.Block.Rank && OrderService.Check(ranked, 2, 999, false, false, 0, max) == OrderService.Block.None,
                 "Rang schaltet frei");
-            Check(OrderService.Listed(ranked, 1, 1) && !OrderService.Listed(ranked, 0, 1) && OrderService.Listed(axe, 0, 0), "Die Liste zeigt nur die naechsten Raenge");
+            Check(OrderService.Listed(ranked, 1, 1) && !OrderService.Listed(ranked, 0, 1) && OrderService.Listed(camera, 0, 0), "Die Liste zeigt nur die naechsten Raenge");
 
             // Kiste: Werkzeuge einzeln mit Besteller, Verbrauchsgueter als Material; Unbekanntes faellt weg
             var tools = new List<OrderService.Order>();
             var goods = new Dictionary<string, int>();
-            OrderService.Unpack(catalog, new[] { new OrderService.Order("axe", "Abe"), new OrderService.Order("parts_box", "Abe"), new OrderService.Order("parts_box", ""), new OrderService.Order("gibt_es_nicht", "") }, tools, goods);
-            Check(tools.Count == 1 && tools[0] == new OrderService.Order("axe", "Abe"), "Werkzeug liegt mit Besteller in der Kiste");
+            OrderService.Unpack(catalog, new[] { new OrderService.Order("camera_photo", "Abe"), new OrderService.Order("parts_box", "Abe"), new OrderService.Order("parts_box", ""), new OrderService.Order("gibt_es_nicht", "") }, tools, goods);
+            Check(tools.Count == 1 && tools[0] == new OrderService.Order("camera_photo", "Abe"), "Werkzeug liegt mit Besteller in der Kiste");
             Check(goods.Count == 1 && goods["small_parts"] == 2 * parts.Gives["small_parts"], "Zwei Kleinteilboxen liegen als Kleinteile in der Kiste");
-            Check(OrderService.Describe(new[] { new OrderService.Order("rod", "") }, tools, goods) == $"rod/axe,small_parts={goods["small_parts"]}", "Testausgabe wartend/geliefert");
+            Check(OrderService.Describe(new[] { new OrderService.Order("rod", "") }, tools, goods) == $"rod/camera_photo,small_parts={goods["small_parts"]}", "Testausgabe wartend/geliefert");
             Check(OrderService.Describe(System.Array.Empty<OrderService.Order>(), new List<OrderService.Order>(), new Dictionary<string, int>()) == "-/-", "Leere Testausgabe ist -/-");
         }
         Check(OrderService.ParseIds("axe, parts_box,,").SequenceEqual(new[] { "axe", "parts_box" }), "Startargument-Liste wird gelesen");

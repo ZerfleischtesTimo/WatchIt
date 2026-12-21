@@ -193,7 +193,7 @@ PROGRESSION_TAPE_09,"Spuren, so gross wie Teller","Spuren, so gross wie Teller"
 PROGRESSION_TAPE_10,Ein Paket ohne Absender,Ein Paket ohne Absender
 PROGRESSION_TAPE_11,Die Hand zittert,Die Hand zittert
 PROGRESSION_TAPE_12,"Peilung 012, zwei Meilen","Peilung 012, zwei Meilen"
-QUESTS_AXE,Get an axe,Besorg eine Axt
+QUESTS_AXE,Craft an axe at the workbench,Stell an der Werkbank eine Axt her
 QUESTS_CHECKIN,Do the morning check-in at the radio,Mach die Morgenmeldung am Funkgerät
 QUESTS_FIRST_REPORT,Report a smoke by radio,Melde einen Rauch per Funk
 QUESTS_GATHER_WOOD,Gather 8 wood,Sammle 8 Holz
@@ -203,6 +203,7 @@ QUESTS_SAW_PLANKS,Saw 4 planks,Säge 4 Bretter
 QUESTS_SLEEP,Sleep through a night,Schlaf eine Nacht durch
 QUESTS_STORE_WOOD,Store 6 wood at the tower,Lagere 6 Holz am Turm ein
 QUESTS_TOWER_STAGE_1,Bring the tower to stage 1,Bring den Turm auf Stufe 1
+QUESTS_WORKBENCH,Set up the workbench,Stell die Werkbank auf
 TOWER_,Dachausguck,Dachausguck
 TOWER_BROKEN_WINDOWS,Kaputte Fenster (Glas gebrochen),Kaputte Fenster (Glas gebrochen)
 TOWER_DAMAGED_WALLS,Wände mit losen/fehlenden Brettern,Wände mit losen/fehlenden Brettern
@@ -366,6 +367,16 @@ CRAFT_SAW_PLANKS,Saw,Sägen
 HUD_CRAFT_BUILT,Set up,Aufgestellt
 HUD_CRAFT_NO_ROOM,No room for the result,Kein Platz für das Ergebnis
 HUD_CRAFT_TO_STORAGE,Backpack full: put into storage,Rucksack voll: ins Lager gelegt
+HUD_CRAFT_DONE,Made,Hergestellt
+CRAFT_PRESS_SHEET,Press sheet metal,Blech pressen
+CRAFT_SALVAGE_PARTS,Strip scrap,Altmetall zerlegen
+CRAFT_BENCH_PROMPT,Craft,Herstellen
+CRAFT_ROW,{0} {1},{0} {1}
+CRAFT_ROW_LOCKED,{0} {1} · {2},{0} {1} · {2}
+CRAFT_BLOCK_MISSING,material missing,Material fehlt
+CRAFT_BLOCK_ROOM,no room,kein Platz
+CRAFT_BLOCK_OWNED,already owned,schon vorhanden
+CRAFT_HINT,[1–{0}] or wheel + [{1}] craft · [{2}] close,[1–{0}] oder Mausrad + [{1}] herstellen · [{2}] schliessen
 ORDER_BOARD_PROMPT,Order supplies,Bestellen
 ORDER_DROP_PROMPT,Open delivery,Lieferung öffnen
 ORDER_TITLE,Supply catalog · {0} credits,Bestellkatalog · {0} Gutschriften
