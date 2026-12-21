@@ -30,6 +30,7 @@ SET_VOLUME,Volume,Lautstärke
 SET_INVERT_Y,Invert Y axis,Y-Achse umkehren
 SET_FULLSCREEN,Fullscreen,Vollbild
 SET_VSYNC,VSync,VSync
+SET_HAZE,Light haze,Dunst im Licht
 SET_LANGUAGE,Language,Sprache
 HUD_CONNECTING,Establishing radio link…,Funkverbindung wird hergestellt…
 LOBBY_TITLE,Lobbies,Lobbys

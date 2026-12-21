@@ -16,6 +16,8 @@ public partial class Settings : Node
     public const string Fullscreen = "video/fullscreen";
     public const string VSync = "video/vsync";
     public const string Fov = "video/fov_deg";
+    /// <summary>Volumetrischer Dunst (kostet Grafikleistung); aus = nur der einfache Tiefen-Nebel.</summary>
+    public const string Haze = "video/haze";
     public const string MasterVolume = "audio/master";
     public const string MouseSens = "input/mouse_sens_deg_per_px";
     public const string InvertY = "input/invert_y";
@@ -40,6 +42,7 @@ public partial class Settings : Node
         var t = GameData.Tuning;
         _defaults[Fullscreen] = false;
         _defaults[VSync] = true;
+        _defaults[Haze] = true;
         _defaults[Fov] = t.F("player.fov_deg");
         _defaults[MasterVolume] = 1.0f;
         _defaults[MouseSens] = t.F("player.mouse_sens_deg_per_px");

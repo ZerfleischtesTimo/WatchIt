@@ -23,12 +23,25 @@ public partial class DayLight : Node
     private CpuParticles3D _fireflies = null!;
     private double _timer;
 
+    private bool _hazeInScene;
+
+    public override void _ExitTree() => Settings.Instance.Changed -= ApplyHaze;
+
+    /// <summary>Volumetrischer Dunst nach der Einstellung (nur wenn die Umgebung ihn vorsieht).</summary>
+    private void ApplyHaze(string key)
+    {
+        if (key == Settings.Haze) _env.VolumetricFogEnabled = _hazeInScene && Settings.Instance.GetBool(Settings.Haze);
+    }
+
     public override void _Ready()
     {
         _sun = GetNode<DirectionalLight3D>(SunPath);
         var world = GetNode<WorldEnvironment>(EnvironmentPath);
         _env = (Godot.Environment)world.Environment.Duplicate(true);
         world.Environment = _env;
+        _hazeInScene = _env.VolumetricFogEnabled;
+        ApplyHaze(Settings.Haze);
+        Settings.Instance.Changed += ApplyHaze;
         _sky = _env.Sky?.SkyMaterial as ShaderMaterial;
         _backdrop = world.GetParent().GetNodeOrNull<Backdrop>("Backdrop");
         var d = GameData.Db.Daylight;

@@ -306,6 +306,7 @@ public partial class MainMenu : Node3D
         list.AddChild(ToggleRow("SET_INVERT_Y", Settings.InvertY));
         list.AddChild(ToggleRow("SET_FULLSCREEN", Settings.Fullscreen));
         list.AddChild(ToggleRow("SET_VSYNC", Settings.VSync));
+        list.AddChild(ToggleRow("SET_HAZE", Settings.Haze));
 
         var language = new OptionButton { AutoTranslateMode = AutoTranslateModeEnum.Disabled };
         string[] codes = { "de", "en" };
