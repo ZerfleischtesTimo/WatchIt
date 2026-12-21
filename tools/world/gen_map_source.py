@@ -126,14 +126,14 @@ FH.tofile(OUT / "heights_far.bin")
 def h_at(x, z):
     return float(final_height(np.array([[x]]), np.array([[z]]))[0][0, 0])
 trees = {"FirA": [], "FirB": [], "FirC": []}
-sp = 3.3; coords = np.arange(-CORE / 2 + 4, CORE / 2 - 4, sp)
+sp = 2.55; coords = np.arange(-CORE / 2 + 4, CORE / 2 - 4, sp)   # dichter Tannenwald
 for x0 in coords:
     for z0 in coords:
-        x = x0 + rng.uniform(-1.3, 1.3); z = z0 + rng.uniform(-1.3, 1.3); rr = math.hypot(x, z)
+        x = x0 + rng.uniform(-1.0, 1.0); z = z0 + rng.uniform(-1.0, 1.0); rr = math.hypot(x, z)
         if rr < 17.5 or rr > CORE / 2 - 6: continue
         d, _ = road_tree.query((x, z))
         if d < 4.6: continue
-        if rng.random() < 0.07: continue
+        if rng.random() < 0.03: continue
         if rr < 34 and rng.random() < 0.5: continue
         k = "FirA" if rng.random() < 0.5 else ("FirB" if rng.random() < 0.55 else "FirC")
         # Kuppenrand: niedriger Jungwuchs, damit der Blick vom Balkon ueber die Kronen geht

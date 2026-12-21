@@ -5,21 +5,85 @@
 [ext_resource type="Theme" path="res://assets/env/theme_main.tres" id="3"]
 [ext_resource type="FontFile" path="res://assets/fonts/Fraunces-Variable.ttf" id="4"]
 [ext_resource type="FontFile" path="res://assets/fonts/CourierPrime-Regular.ttf" id="5"]
+[ext_resource type="Texture2D" path="res://assets/textures/trail_map.png" id="6"]
+[ext_resource type="Script" path="res://src/UI/MainMenu.cs" id="7"]
+
 
 [sub_resource type="FontVariation" id="fv_title"]
 base_font = ExtResource("4")
 variation_opentype = {"opsz": 144, "wght": 640, "SOFT": 100, "WONK": 1}
 
+
 [sub_resource type="Gradient" id="g_shade"]
 offsets = PackedFloat32Array(0, 0.55, 1)
 colors = PackedColorArray(0.08, 0.06, 0.06, 0.62, 0.08, 0.06, 0.06, 0.28, 0.08, 0.06, 0.06, 0)
+
+
+[sub_resource type="StandardMaterial3D" id="wood"]
+albedo_color = Color(0.55, 0.40, 0.27, 1)
+roughness = 0.9
+
+
+[sub_resource type="StandardMaterial3D" id="wooddark"]
+albedo_color = Color(0.36, 0.27, 0.19, 1)
+roughness = 0.9
+
+
+[sub_resource type="StandardMaterial3D" id="mapmat"]
+albedo_texture = ExtResource("6")
+roughness = 0.95
+
+
+[sub_resource type="StandardMaterial3D" id="pinmat"]
+albedo_color = Color(0.75, 0.2, 0.15, 1)
+roughness = 0.4
+
+
+[sub_resource type="StyleBoxFlat" id="panel_sb"]
+bg_color = Color(0.08, 0.06, 0.06, 0.6)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 28.0
+content_margin_top = 22.0
+content_margin_right = 28.0
+content_margin_bottom = 22.0
 
 [sub_resource type="GradientTexture2D" id="gt_shade"]
 gradient = SubResource("g_shade")
 width = 256
 height = 8
 
+
+[sub_resource type="BoxMesh" id="post"]
+material = SubResource("wood")
+size = Vector3(0.12, 2.2, 0.12)
+
+
+[sub_resource type="BoxMesh" id="board"]
+material = SubResource("wood")
+size = Vector3(2.15, 1.45, 0.08)
+
+
+[sub_resource type="BoxMesh" id="roof"]
+material = SubResource("wooddark")
+size = Vector3(2.4, 0.06, 0.45)
+
+
+[sub_resource type="QuadMesh" id="mapquad"]
+material = SubResource("mapmat")
+size = Vector2(1.95, 1.3)
+
+
+[sub_resource type="SphereMesh" id="pin"]
+material = SubResource("pinmat")
+radius = 0.025
+height = 0.05
+
+
 [node name="MainMenu" type="Node3D"]
+script = ExtResource("7")
 
 [node name="World" parent="." instance=ExtResource("1")]
 
@@ -126,3 +190,187 @@ theme_override_colors/font_color = Color(0.95, 0.91, 0.83, 0.45)
 theme_override_fonts/font = ExtResource("5")
 theme_override_font_sizes/font_size = 15
 text = "v0.1.0  ·  Timo"
+
+[node name="Targets" type="Node3D" parent="."]
+
+[node name="Cam_Saves" type="Camera3D" parent="Targets"]
+position = Vector3(-11.84, 33.72, 10.84)
+rotation_degrees = Vector3(-4.0, -45.0, 0)
+fov = 50.0
+
+[node name="Cam_Settings" type="Camera3D" parent="Targets"]
+position = Vector3(2.2, 43.00, 3.0)
+rotation_degrees = Vector3(-3.0, 150.0, 0)
+fov = 60.0
+
+[node name="Cam_Credits" type="Camera3D" parent="Targets"]
+position = Vector3(0.0, 43.20, -3.6)
+rotation_degrees = Vector3(0.69, 24.73, 0)
+fov = 55.0
+far = 4000.0
+
+[node name="SaveBoard" type="Node3D" parent="."]
+position = Vector3(-10.5, 32.0, 9.5)
+rotation_degrees = Vector3(0, -45.0, 0)
+
+[node name="PostL" type="MeshInstance3D" parent="SaveBoard"]
+position = Vector3(-0.98, 1.1, -0.06)
+mesh = SubResource("post")
+
+[node name="PostR" type="MeshInstance3D" parent="SaveBoard"]
+position = Vector3(0.98, 1.1, -0.06)
+mesh = SubResource("post")
+
+[node name="Board" type="MeshInstance3D" parent="SaveBoard"]
+position = Vector3(0, 1.55, 0)
+mesh = SubResource("board")
+
+[node name="Map" type="MeshInstance3D" parent="SaveBoard"]
+position = Vector3(0, 1.55, 0.046)
+mesh = SubResource("mapquad")
+
+[node name="Roof" type="MeshInstance3D" parent="SaveBoard"]
+position = Vector3(0, 2.33, 0.05)
+rotation_degrees = Vector3(12, 0, 0)
+mesh = SubResource("roof")
+
+[node name="Pin0" type="MeshInstance3D" parent="SaveBoard"]
+position = Vector3(-0.55, 1.77, 0.07)
+mesh = SubResource("pin")
+
+[node name="Card0" type="Label3D" parent="SaveBoard"]
+position = Vector3(-0.51, 1.74, 0.058)
+pixel_size = 0.0011
+text = "Saison 1 · Tag 7
+Rang: Feuerwächter
+Timo + 1"
+font = ExtResource("5")
+font_size = 52
+modulate = Color(0.17, 0.15, 0.13, 1)
+outline_size = 0
+horizontal_alignment = 0
+vertical_alignment = 0
+double_sided = false
+
+[node name="Pin1" type="MeshInstance3D" parent="SaveBoard"]
+position = Vector3(0.35, 1.37, 0.07)
+mesh = SubResource("pin")
+
+[node name="Card1" type="Label3D" parent="SaveBoard"]
+position = Vector3(0.38999999999999996, 1.34, 0.058)
+pixel_size = 0.0011
+text = "Saison 2 · Tag 2
+Rang: Anwärter
+Solo"
+font = ExtResource("5")
+font_size = 52
+modulate = Color(0.17, 0.15, 0.13, 1)
+outline_size = 0
+horizontal_alignment = 0
+vertical_alignment = 0
+double_sided = false
+
+[node name="Pin2" type="MeshInstance3D" parent="SaveBoard"]
+position = Vector3(0.45, 1.97, 0.07)
+mesh = SubResource("pin")
+
+[node name="Card2" type="Label3D" parent="SaveBoard"]
+position = Vector3(0.49, 1.94, 0.058)
+pixel_size = 0.0011
+text = "+ Neue Saison"
+font = ExtResource("5")
+font_size = 52
+modulate = Color(0.17, 0.15, 0.13, 1)
+outline_size = 0
+horizontal_alignment = 0
+vertical_alignment = 0
+double_sided = false
+
+[node name="CreditsColumn" type="Node3D" parent="."]
+
+[node name="CreditsText" type="Label3D" parent="CreditsColumn"]
+visible = false
+position = Vector3(-29.29, 29.20, -67.18)
+pixel_size = 0.03
+billboard = 1
+text = "SMOKE SPOTTERS
+
+Idee & Design
+Timo
+
+Entwicklung
+Timo · Claude
+
+Schriften
+Fraunces · Courier Prime (SIL OFL)
+
+Engine
+Godot 4.8
+
+Danke fürs Wachehalten."
+font = SubResource("fv_title")
+font_size = 64
+modulate = Color(0.98, 0.93, 0.84, 0.92)
+outline_size = 10
+outline_modulate = Color(0.2, 0.12, 0.08, 0.35)
+
+[node name="Back" type="Button" parent="UI/Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 112.0
+offset_top = -140.0
+offset_right = 420.0
+offset_bottom = -90.0
+text = "‹  Zurück"
+alignment = 0
+
+[node name="SettingsPanel" type="PanelContainer" parent="UI/Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -560.0
+offset_top = -220.0
+offset_right = -110.0
+offset_bottom = 220.0
+theme_override_styles/panel = SubResource("panel_sb")
+
+[node name="List" type="VBoxContainer" parent="UI/Root/SettingsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="H" type="Label" parent="UI/Root/SettingsPanel/List"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 40
+text = "Einstellungen"
+
+[node name="A" type="Button" parent="UI/Root/SettingsPanel/List"]
+layout_mode = 2
+text = "Allgemein"
+alignment = 0
+
+[node name="B" type="Button" parent="UI/Root/SettingsPanel/List"]
+layout_mode = 2
+text = "Grafik"
+alignment = 0
+
+[node name="C" type="Button" parent="UI/Root/SettingsPanel/List"]
+layout_mode = 2
+text = "Audio"
+alignment = 0
+
+[node name="D" type="Button" parent="UI/Root/SettingsPanel/List"]
+layout_mode = 2
+text = "Steuerung"
+alignment = 0
+
+[node name="E" type="Button" parent="UI/Root/SettingsPanel/List"]
+layout_mode = 2
+text = "Barrierefreiheit"
+alignment = 0
