@@ -55,7 +55,11 @@ public partial class ResourceNodes : Node3D
     /// Sie werden nach den anderen und mit eigenem Startwert gesetzt, damit deren Lage gleich bleibt.
     /// </summary>
     public static IEnumerable<ResourceNodeDef> ToolTypes(GameDb db, Tuning t) =>
-        db.World.ResourceNodes.Where(d => d.Tool is not null && Inventory.IsKnown(db, d.Material) && t.Has($"interact.node_placeholder.{d.Id}.model"));
+        db.World.ResourceNodes.Where(d => d.Tool is not null && Inventory.IsKnown(db, d.Material) && t.Has($"interact.node_placeholder.{d.Id}.model") && !t.Has($"interact.node_fixed.{d.Id}"));
+
+    /// <summary>Typen mit festen Standorten (<c>interact.node_fixed.&lt;typ&gt;</c>: x, z, Drehung in Grad), z. B. die Angelstelle am Weiher.</summary>
+    public static IEnumerable<ResourceNodeDef> FixedTypes(GameDb db, Tuning t) =>
+        db.World.ResourceNodes.Where(d => Inventory.IsKnown(db, d.Material) && t.Has($"interact.node_fixed.{d.Id}") && t.Has($"interact.node_placeholder.{d.Id}.model"));
 
     /// <summary>Taugt das Werkzeug fuer diese Stelle? Stellen ohne Werkzeug gehen immer.</summary>
     public static bool ToolFits(GameDb db, ResourceNodeDef def, string tool) =>
@@ -112,6 +116,20 @@ public partial class ResourceNodes : Node3D
                 break;
             }
         }
+        // Feste Standorte zuletzt, damit die Nummern der gewuerfelten Stellen gleich bleiben. Hoehe: Wasserspiegel am Weiher.
+        foreach (var def in FixedTypes(GameData.Db, t))
+            for (var i = 0; i < t.Count($"interact.node_fixed.{def.Id}"); i++)
+            {
+                var at = t.FArr($"interact.node_fixed.{def.Id}.{i}");
+                var rgb = t.FArr($"interact.node_placeholder.{def.Id}.color");
+                var y = Mathf.Max(terrain.HeightAt(at[0], at[1]), Pond.InClear(t, at[0], at[1]) ? Pond.Level(t, terrain) : float.MinValue);
+                var node = new ResourceNode();
+                node.Setup(this, _nodes.Count, def, Vec(t.FArr($"interact.node_placeholder.{def.Id}.size")), new Color(rgb[0], rgb[1], rgb[2]), t.S($"interact.node_placeholder.{def.Id}.model"));
+                node.Position = new Vector3(at[0], y, at[1]);
+                node.Rotation = new Vector3(0, Mathf.DegToRad(at[2]), 0);
+                AddChild(node);
+                _nodes.Add(node);
+            }
         GD.Print($"[Welt] {_nodes.Count} Sammelstellen gesetzt");
         if (CmdArgs.Has("list-nodes"))
             foreach (var n in _nodes.Where(n => n.Def.Tool is not null))

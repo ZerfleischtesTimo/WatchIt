@@ -345,7 +345,9 @@
     "node_min_spacing_m": 4.0,
     "node_trunk_clear_m": 3.0,
     "node_place_attempts": 400,
+    "node_fixed": { "fishing_spot": [[-32.5, 50.5, 270.0]] },
     "node_placeholder": {
+      "fishing_spot": { "size": [1.6, 0.4, 0.7], "color": [0.45, 0.33, 0.2], "model": "SM_Res_FishingSpot" },
       "branch_pile": {
         "size": [
           0.9,
@@ -647,6 +649,14 @@
       [9.0, 2.0, 1.2],
       [-7.5, -1.5, 1.4]
     ]
+  },
+  "pond": {
+    "_doc": "Weiher in der Mulde der Strassenkehre (Pond.cs). Pegel = Gelaendehoehe bei deepest_xz + depth_m; die Wasserflaeche (size_m) ist ein Rechteck um center_xz, das Gelaende schneidet das Ufer aus. Im Umkreis clear_radius_m um center_xz stehen keine Tannen und keine Streuung. props: Ufermodelle mit Standorten [x, z, Drehung Grad, Skala], Hoehe = Pegel.",
+    "center_xz": [-38.5, 47.5], "deepest_xz": [-41.0, 48.0], "depth_m": 1.1, "size_m": [22.0, 14.0], "clear_radius_m": 8.5,
+    "shader": "res://assets/shaders/pond_water.gdshader",
+    "color_shallow": [0.36, 0.55, 0.5], "color_deep": [0.1, 0.25, 0.3], "color_foam": [0.8, 0.88, 0.84],
+    "deep_m": 1.0, "foam_m": 0.12, "ripple_m": 2.4, "ripple_speed": 0.25, "ripple_strength": 0.07,
+    "props": []
   },
   "tint": {
     "_doc": "Farbvariation des Waldes je Instanz (VegetationTint.cs). nodes = MultiMesh-Knoten unter World/Vegetation. Grosse Flecken von patch_m Metern mischen zwischen cool und warm (Faktoren auf die Materialfarbe), per_tree hellt jeden Baum zusaetzlich um bis zu diesen Anteil auf oder ab. models = Knoten → Modell: Der Knoten zeigt das aktuelle Mesh aus der .glb statt der gebackenen Kopie.",

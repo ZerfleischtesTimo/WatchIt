@@ -60,6 +60,9 @@ public partial class VegetationTint : Node
             System.Array.Copy(from, a, to, b, TransformFloats);
             // Lage der Instanz: vierte Spalte der 3x4-Matrix
             var pos = world * new Vector3(from[a + 3], from[a + 7], from[a + 11]);
+            // Im Weiher steht nichts: Instanz auf Groesse null (die Kollision laesst sie ebenfalls aus).
+            if (Pond.InClear(GameData.Tuning, pos.X, pos.Z))
+                foreach (var k in new[] { 0, 1, 2, 4, 5, 6, 8, 9, 10 }) to[b + k] = 0f;
             var patch = noise.GetNoise2D(pos.X, pos.Z) * 0.5f + 0.5f;
             var tree = Hash(pos.X, pos.Z) * 2f - 1f;
             var c = TintAt(Mathf.SmoothStep(0.3f, 0.7f, patch), tree, cool, warm, perTree);

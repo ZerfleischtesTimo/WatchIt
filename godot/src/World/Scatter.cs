@@ -87,7 +87,7 @@ public partial class Scatter : Node3D
                 if (!far)
                 {
                     if (x * x + z * z < towerClear * towerClear) continue;
-                    if (InClearing(clearings, x, z)) continue;
+                    if (InClearing(clearings, x, z) || Pond.InClear(t, x, z)) continue;
                     var px = Mathf.Clamp(Mathf.RoundToInt((x + half) / (2f * half) * (splat.GetWidth() - 1)), 0, splat.GetWidth() - 1);
                     var pz = Mathf.Clamp(Mathf.RoundToInt((z + half) / (2f * half) * (splat.GetHeight() - 1)), 0, splat.GetHeight() - 1);
                     if (!GroundFits(ground, splat.GetPixel(px, pz), roadMax, rockMax)) continue;

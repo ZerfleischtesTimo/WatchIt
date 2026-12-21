@@ -205,7 +205,7 @@ if step repair "Turm-Reparatur (Solo, headless)"; then
   grep -o -E "tower=0:1/[0-9]+ .*time=" "$LOG/repairwalk.log" || { echo "--repaired=stair_2 nicht uebernommen, Log: $LOG/repairwalk.log"; exit 1; }
 fi
 
-if step tools "Werkzeuge: Baum und Fels (Solo, headless)"; then
+if step tools "Werkzeuge: Baum, Fels und Angelstelle (Solo, headless)"; then
   # Der Bot steht neben dem umgestuerzten Baum (Stelle 80). Wer keine Axt besitzt, bekommt nichts; wer eine besitzt,
   # benutzt sie von selbst. Neben dem Felsbrocken (Stelle 87) mit Spitzhacke Stein. Gemessen: 13 Holz aus zwei Baeumen, 5 Stein.
   run_tool() { # $1 = Logname, Rest = Argumente
@@ -220,6 +220,11 @@ if step tools "Werkzeuge: Baum und Fels (Solo, headless)"; then
   grep -o -E "hostinv=1:wood=[0-9]+ .*tool=[a-z_]+:[a-z_,]*axe" "$LOG/tools_axe.log" || { echo "Kein Holz mit der Axt, Log: $LOG/tools_axe.log"; exit 1; }
   run_tool tools_pick --bot-gather-type=boulder --tools=pickaxe --tp=-12.1,32.4,-1.5
   grep -o -E "hostinv=1:stone=[0-9]+ .*tool=[a-z_]+:[a-z_,]*pickaxe" "$LOG/tools_pick.log" || { echo "Kein Stein mit der Spitzhacke, Log: $LOG/tools_pick.log"; exit 1; }
+  # Angelstelle am Weiher (interact.node_fixed.fishing_spot, Stelle 92 bei -32.5/50.5): ohne Rute nichts, mit Rute 1 Fisch.
+  run_tool tools_nofish --bot-gather-type=fishing_spot --tp=-29.5,23.4,50.5,90
+  grep -q -E "hostinv=- .*tool=[a-z_]+:" "$LOG/tools_nofish.log" || { echo "Fisch ohne Rute gefangen, Log: $LOG/tools_nofish.log"; exit 1; }
+  run_tool tools_rod --bot-gather-type=fishing_spot --tools=rod --tp=-29.5,23.4,50.5,90
+  grep -o -E "hostinv=1:fish_raw=1 .*tool=[a-z_]+:[a-z_,]*rod" "$LOG/tools_rod.log" || { echo "Kein Fisch mit der Rute, Log: $LOG/tools_rod.log"; exit 1; }
   echo "WERKZEUGTEST OK"
 fi
 

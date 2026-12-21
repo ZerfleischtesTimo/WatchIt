@@ -74,6 +74,7 @@ public partial class ForestCollision : Node3D
             {
                 foreach (var xf in Instances(node))
                 {
+                    if (Pond.InClear(t, xf.Origin.X, xf.Origin.Z)) continue;   // im Weiher steht kein Baum
                     var scale = xf.Basis.Y.Length();
                     var trunk = new Trunk(xf.Origin, _trunkRadius * scale, _trunkHeight * scale);
                     var key = Cell(trunk.Position);

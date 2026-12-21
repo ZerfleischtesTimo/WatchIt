@@ -112,6 +112,9 @@
       "id": "rod",
       "label_de": "Angelrute",
       "label_en": "Fishing rod",
+      "gather_mult": {
+        "fish_raw": 1.0
+      },
       "price": 35,
       "min_rank": 0
     },
