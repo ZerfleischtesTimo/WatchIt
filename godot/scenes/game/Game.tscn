@@ -14,8 +14,12 @@
 
 [ext_resource type="Script" path="res://src/World/Camp.cs" id="12"]
 [ext_resource type="Script" path="res://src/Build/TowerRepair.cs" id="repair1"]
+[ext_resource type="Script" path="res://src/Items/Stockpile.cs" id="storage1"]
+[ext_resource type="Script" path="res://src/Build/CraftService.cs" id="craft1"]
 [ext_resource type="Script" path="res://src/Audio/AudioService.cs" id="audio1"]
 [ext_resource type="Script" path="res://src/Save/SaveService.cs" id="save1"]
+[ext_resource type="Script" path="res://src/Core/DutyService.cs" id="duty1"]
+[ext_resource type="Script" path="res://src/Items/ToolService.cs" id="tools1"]
 
 [node name="Game" type="Node3D"]
 script = ExtResource("2")
@@ -30,6 +34,9 @@ script = ExtResource("6")
 
 [node name="Inventory" type="Node" parent="."]
 script = ExtResource("7")
+
+[node name="Tools" type="Node" parent="."]
+script = ExtResource("tools1")
 
 [node name="ResourceNodes" type="Node3D" parent="."]
 script = ExtResource("8")
@@ -49,8 +56,17 @@ script = ExtResource("11")
 [node name="Repair" type="Node3D" parent="."]
 script = ExtResource("repair1")
 
+[node name="Storage" type="Node3D" parent="."]
+script = ExtResource("storage1")
+
+[node name="Craft" type="Node3D" parent="."]
+script = ExtResource("craft1")
+
 [node name="Audio" type="Node3D" parent="."]
 script = ExtResource("audio1")
+
+[node name="Duty" type="Node" parent="."]
+script = ExtResource("duty1")
 
 [node name="Save" type="Node" parent="."]
 script = ExtResource("save1")

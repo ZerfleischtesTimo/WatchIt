@@ -17,7 +17,16 @@ public partial class ResourceNode : StaticBody3D, IInteractable
     private CollisionShape3D _shape = null!;
     private Node3D _mesh = null!;
 
-    public string PromptText => Tr($"WORLD_{Def.Id}".ToUpperInvariant());
+    /// <summary>Name der Stelle; braucht sie ein Werkzeug, das man nicht in der Hand hat, steht es dahinter.</summary>
+    public string PromptText
+    {
+        get
+        {
+            var name = Tr($"WORLD_{Def.Id}".ToUpperInvariant());
+            if (Def.Tool is null || _owner.LocalToolFits(Def)) return name;
+            return string.Format(Tr("HUD_NEEDS_TOOL"), name, Tr($"EQUIPMENT_{Def.Tool}".ToUpperInvariant()));
+        }
+    }
     public float HoldTimeS => Def.TimeS;
     public bool Available => !Depleted;
     public void Interact() => _owner.RequestGather(Index);

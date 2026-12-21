@@ -52,7 +52,7 @@ public partial class Interactor : Node
 
         var bot = CmdArgs.Has("bot");
         var holding = bot
-            ? CmdArgs.Has("bot-gather") || CmdArgs.Has("bot-sleep") || CmdArgs.Has("bot-repair") || (CmdArgs.Has("bot-report") && fires is not null && fires.Fires.Any(f => f.Marked && !f.Reported))
+            ? CmdArgs.Has("bot-gather") || CmdArgs.Has("bot-sleep") || CmdArgs.Has("bot-repair") || CmdArgs.Has("bot-store") || CmdArgs.Has("bot-saw") || CmdArgs.Has("bot-checkin") || (CmdArgs.Has("bot-report") && fires is not null && fires.Fires.Any(f => f.Marked && !f.Reported))
             : Input.MouseMode == Input.MouseModeEnum.Captured && Input.IsActionPressed(InputSetup.Interact);
         if (Target is null || !holding)
         {

@@ -30,6 +30,7 @@ public partial class DebugHud : CanvasLayer
     private Fires.EconomyService _economy = null!;
     private Fires.FireSystem _fires = null!;
     private Label _goal = null!;
+    private bool _storageNear;
 
     public override void _Ready()
     {
@@ -103,7 +104,7 @@ public partial class DebugHud : CanvasLayer
 
         // Zielzeile oben in der Mitte: Fortschritt der Turm-Reparatur und Turmstufe
         _goal = Text(root, 16);
-        _goal.SetAnchorsPreset(Control.LayoutPreset.CenterTop);
+        _goal.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterTop, Control.LayoutPresetMode.Minsize);
         _goal.GrowHorizontal = Control.GrowDirection.Both;
         _goal.OffsetTop = 12;
         if (Build.TowerRepair.Current is { } repair) repair.Changed += RefreshGoal;
@@ -111,8 +112,10 @@ public partial class DebugHud : CanvasLayer
 
         _inventory = GetNode<InventoryService>("../Inventory");
         _inventory.Changed += RefreshBackpack;
+        if (Stockpile.Current is { } storage) storage.Changed += RefreshBackpack;
         _inventory.Notice += ShowNotice;
         RefreshBackpack();
+        SetupDuty(root);
     }
 
     private static Label Text(Control parent, int size)
@@ -141,6 +144,15 @@ public partial class DebugHud : CanvasLayer
         var db = GameData.Db;
         var lines = _inventory.Local.Items.OrderBy(kv => kv.Key).Select(kv => $"{kv.Value} {Tr(Inventory.Info(db, kv.Key).NameKey)}");
         _backpack.Text = string.Join("\n", lines.Prepend(string.Format(Tr("HUD_BACKPACK"), $"{_inventory.LocalWeight:0.#}", $"{_inventory.Capacity:0.#}")));
+        _backpack.Text += StorageLine();
+    }
+
+    /// <summary>Lagerzeile unter dem Rucksack, nur in der Naehe des Lagers: «Lager 2/8: 6 Holz · 3 Bretter».</summary>
+    private string StorageLine()
+    {
+        if (!_storageNear || Stockpile.Current is not { } storage) return "";
+        var items = storage.Stock.OrderBy(kv => kv.Key).Select(kv => $"{kv.Value} {Tr(Inventory.Info(GameData.Db, kv.Key).NameKey)}").ToList();
+        return "\n" + string.Format(Tr("HUD_STORAGE"), storage.UsedSlots, storage.Slots, items.Count == 0 ? Tr("HUD_STORAGE_EMPTY") : string.Join(" · ", items));
     }
 
     private void ShowNotice(string text)
@@ -151,6 +163,7 @@ public partial class DebugHud : CanvasLayer
 
     private void RefreshInteraction(double delta)
     {
+        if ((Stockpile.Current?.LocalNear ?? false) != _storageNear) { _storageNear = !_storageNear; RefreshBackpack(); }
         if (_noticeLeft > 0f && (_noticeLeft -= (float)delta) <= 0f) _notice.Text = "";
         var sleep = World.SleepService.Current;
         _dim.Visible = sleep?.LocalSleeping == true;
@@ -170,6 +183,7 @@ public partial class DebugHud : CanvasLayer
     public override void _Process(double delta)
     {
         RefreshInteraction(delta);
+        RefreshDuty(delta);
         _timer -= (float)delta;
         if (_timer > 0f || !_label.Visible) return;
         _timer = RefreshS;

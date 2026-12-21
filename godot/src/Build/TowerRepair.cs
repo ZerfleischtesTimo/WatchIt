@@ -14,7 +14,7 @@ namespace SmokeSpotters.Build;
 /// Turm-Reparatur an festen Stellen (GDD Kap. 04/05, Paket 1 in docs/plan_kernloop.md), bis das freie Bausystem steht.
 /// Reparieren = den Knoten des Ruinenmodells durch den gleichnamigen Knoten des ausgebauten Modells ersetzen und
 /// die Turm-Kollision neu bauen. Host-autoritativ: Clients fragen an, der Host prueft Reichweite, Voraussetzung und
-/// Material im Rucksack und schickt die Liste der erledigten Stellen an alle (und an Nachzuegler).
+/// Material (Rucksack, dann Lager) und schickt die Liste der erledigten Stellen an alle (und an Nachzuegler).
 /// Die Stellen stehen in <c>tuning.repair.spots</c>; der Index in dieser Liste ist die Netz-Kennung.
 /// </summary>
 public partial class TowerRepair : Node3D
@@ -119,9 +119,13 @@ public partial class TowerRepair : Node3D
     {
         var done = DoneSet();
         return _spots
-            .Where(s => !s.Done && TowerRules.RequiresMet(s.Def, done) && TowerRules.CanAfford(s.Cost, _inventory.Local.Count))
+            .Where(s => !s.Done && TowerRules.RequiresMet(s.Def, done) && TowerRules.CanAfford(s.Cost, id => LocalAvailable(id, s.GlobalPosition)))
             .MinBy(s => s.GlobalPosition.DistanceSquaredTo(from));
     }
+
+    /// <summary>Was der lokale Spieler an einer Stelle ausgeben kann: Rucksack plus Lager in Reichweite (Kopie des Host-Stands).</summary>
+    private int LocalAvailable(string id, Vector3 at) =>
+        _inventory.Local.Count(id) + (Stockpile.Current is { } storage && storage.InPullRange(at) ? storage.Stock.GetValueOrDefault(id) : 0);
 
     private HashSet<string> DoneSet() => _spots.Where(s => s.Done).Select(s => s.Def.Id).ToHashSet();
 
@@ -158,7 +162,9 @@ public partial class TowerRepair : Node3D
             _inventory.Tell(peer, "HUD_REPAIR_LOCKED");
             return;
         }
-        if (!_inventory.TakeAll(peer, spot.Cost))
+        // Erst der Rucksack, der Rest aus dem Lager, wenn die Stelle nah genug am Lager liegt (build.storage_pull_radius_m).
+        var paid = Stockpile.Current is { } storage ? storage.TakeCombined(peer, spot.Cost, spot.GlobalPosition) : _inventory.TakeAll(peer, spot.Cost);
+        if (!paid)
         {
             _inventory.Tell(peer, "HUD_REPAIR_MISSING");
             return;

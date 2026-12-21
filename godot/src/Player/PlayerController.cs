@@ -16,6 +16,8 @@ public partial class PlayerController : CharacterBody3D
     [Export] public Vector3 NetPosition { get; set; }
     [Export] public float NetYaw { get; set; }
     [Export] public float NetPitch { get; set; }
+    /// <summary>Werkzeug in der Hand (Kennung aus equipment.json, leer oder "hands" = nichts). Setzt der Eigentuemer.</summary>
+    [Export] public string NetTool { get; set; } = "";
 
     public long PeerId { get; private set; }
     public string DisplayName { get; set; } = "";
@@ -32,6 +34,8 @@ public partial class PlayerController : CharacterBody3D
     private MeshInstance3D _body = null!;
     private Label3D _nameplate = null!;
     private Vector3 _spawn;
+    private Node3D? _toolView;
+    private string _shownTool = "";
 
     // Werte aus tuning.json (bei Hot-Reload neu gelesen)
     private float _walk, _sprint, _jumpSpeed, _accelGround, _accelAir, _pitchLimit, _respawnBelowY;
@@ -142,6 +146,35 @@ public partial class PlayerController : CharacterBody3D
         }
     }
 
+    public override void _Process(double delta)
+    {
+        if (NetTool != _shownTool) ShowTool(NetTool);
+    }
+
+    /// <summary>
+    /// Werkzeug-Modell in die Hand legen: beim lokalen Spieler vor die Kamera (unten rechts), bei anderen an die Seite
+    /// des Koerpers. Lage und Drehung: <c>tuning.json</c> → <c>tools.view_*</c> / <c>tools.remote_*</c>.
+    /// </summary>
+    private void ShowTool(string id)
+    {
+        _shownTool = id;
+        _toolView?.QueueFree();
+        _toolView = null;
+        if (id.Length == 0 || id == Items.ToolService.Hands || !Items.ToolService.IsCarried(GameData.Db, id)) return;
+        var t = GameData.Tuning;
+        var key = IsLocal ? "view" : "remote";
+        var pos = t.FArr($"tools.{key}_offset_m");
+        var rot = t.FArr($"tools.{key}_rotation_deg");
+        var size = t.FArr("tools.placeholder_size_m");
+        _toolView = new Node3D
+        {
+            Name = "Tool", Position = new Vector3(pos[0], pos[1], pos[2]),
+            RotationDegrees = new Vector3(rot[0], rot[1], rot[2]),
+        };
+        _toolView.AddChild(World.ModelLib.Visual(Items.ToolService.ModelName(id), new Vector3(size[0], size[1], size[2]), new Color(0.5f, 0.4f, 0.3f)));
+        (IsLocal ? (Node)_camera : _head).AddChild(_toolView);
+    }
+
     public override void _PhysicsProcess(double delta)
     {
         var dt = (float)delta;
@@ -231,6 +264,12 @@ public partial class PlayerController : CharacterBody3D
         }
         if (CmdArgs.Has("bot-repair"))
             return Build.TowerRepair.Current?.NearestForBot(GlobalPosition) is { } spot ? BotApproach(spot.GlobalPosition) : Vector2.Zero;
+        if (CmdArgs.Has("bot-checkin"))
+            return Fires.FireSystem.Current?.RadioNode is { } radio ? BotApproach(radio.GlobalPosition) : Vector2.Zero;
+        if (CmdArgs.Has("bot-store"))
+            return Items.Stockpile.Current?.Crate is { } crate ? BotApproach(crate.AimPoint) : Vector2.Zero;
+        if (CmdArgs.Has("bot-saw"))
+            return Build.CraftService.Current?.BotAim is { } saw ? BotApproach(saw) : Vector2.Zero;
         if (CmdArgs.Has("bot-sleep"))
             return World.SleepService.Current?.StartCot is { } cot ? BotApproach(cot.GlobalPosition) : Vector2.Zero;
         if (_botTime > walkS) return Vector2.Zero;

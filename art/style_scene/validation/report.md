@@ -1,6 +1,6 @@
 # Modell-Validierung
 
-Quelle: `godot/assets/models` (ausgelieferte .glb, frisch importiert) · 71 Modelle, 90 Zeilen
+Quelle: `godot/assets/models` (ausgelieferte .glb, frisch importiert) · 79 Modelle, 98 Zeilen
 
 Turntables: nicht gerendert (--no-turntable).
 
@@ -47,12 +47,20 @@ Turntables: nicht gerendert (--no-turntable).
 | SM_Item_Wood | 1 | 176 / 1000 | 0.42×0.21×0.19 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Prop_Backpack | 1 | 288 / 600 | 0.36×0.23×0.46 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Prop_Campfire | 1 | 300 / 600 | 1.07×1.04×0.19 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| SM_Prop_DropCrate | 1 | 480 / 600 | 0.89×0.88×0.73 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Prop_FieldCot | 1 | 472 / 600 | 1.9×0.7×0.53 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Prop_FieldRadio | 1 | 476 / 600 | 0.5×0.4×1.28 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Prop_LogSeat | 1 | 98 / 600 | 0.49×0.44×0.45 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| SM_Prop_NoticeBoard | 1 | 348 / 400 | 1.26×0.34×1.87 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Prop_OilLantern | 1 | 384 / 600 | 0.17×0.14×0.32 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Pivot-Art «top»: Pivot ist der Aufhaengepunkt oben (haengt am Haken in der Kabine) |
+| SM_Prop_RepairMarker | 1 | 212 / 300 | 0.52×0.35×0.87 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| SM_Prop_Sawhorse | 1 | 376 / 500 | 1.12×0.67×0.83 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| SM_Prop_StorageCrate | 1 | 336 / 400 | 0.94×0.71×0.55 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| SM_Prop_StorageCrateFull | 1 | 540 / 550 | 0.94×0.71×0.64 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Prop_SupplyCrate | 1 | 484 / 600 | 0.98×0.62×0.59 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Prop_ToolRack | 1 | 408 / 600 | 1.2×0.46×1.5 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| SM_Prop_WashLine | 1 | 344 / 400 | 2.94×0.33×1.82 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | Groesse 2.94 m ausserhalb 0.1–2.5 m (S2) |
+| SM_Prop_Workbench | 1 | 584 / 600 | 1.6×0.81×1.48 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Res_BerryBush | 1 | 260 / 300 | 0.99×0.8×0.71 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
 | SM_Res_BranchPile | 1 | 148 / 300 | 0.8×0.66×0.3 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Res_JunkCrate | 1 | 296 / 300 | 0.78×0.5×0.48 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
@@ -97,7 +105,7 @@ Turntables: nicht gerendert (--no-turntable).
 | Tower_Ruin › SM_Bld_WindowCross | 3 | 468 / 600 | 0.9×0.04×1.2 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | Tower_Ruin › SM_Bld_WindowCrossBroken | 11 | 420 / 600 | 0.9×0.04×1.2 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 
-**Ergebnis:** 0 harte Fehler (T*), 14 Warnungen (S*).
+**Ergebnis:** 0 harte Fehler (T*), 15 Warnungen (S*).
 
 T1 Naming · T2 Transforms angewendet · T3 Pivot · T4 Tri-Budget · T5 nur Palettenmaterial · T6 geschlossen (keine Kante mit ungerader Flaechenzahl, Ecken ueber die Position verschmolzen) · T7 Normalen aussen · S1 Fasen · S2 Proportionen · – = entfaellt bzw. Ausnahme
 
@@ -129,6 +137,7 @@ T4: zuerst der genaue Modellname, dann der Praefix aus den Export-Quellen, sonst
 
 - `tools/blender/assets_nature.py`: 13 Eintraege, je Modellname
 - `tools/blender/export_camp.py`: 2 Eintraege, je Praefix (SM_Prop_* = 600, SM_Res_* = 300)
+- `tools/blender/export_work.py`: 8 Eintraege, je Praefix (SM_Prop_DropCrate* = 600, SM_Prop_NoticeBoard* = 400, SM_Prop_RepairMarker* = 300, SM_Prop_Sawhorse* = 500, SM_Prop_StorageCrate* = 400, SM_Prop_StorageCrateFull* = 550, SM_Prop_WashLine* = 400, SM_Prop_Workbench* = 600)
 - S2 (Warnung): groesste Ausdehnung gegen die Liste `SIZE` im Validator; Natur-Kleinmodelle, Requisiten und Sammelstellen nach den Entwurfsmassen in `assets_nature.py` / `assets_camp.py`.
 
 ## Veraltete Bilder

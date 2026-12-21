@@ -44,10 +44,10 @@ def sawhorse(name="SM_Prop_Sawhorse"):
     r_in = 0.075; R = r_in / math.cos(TAU / 12); zc = zx + (r_in + a * c) / s
     M = _mat4((0, 0, zc), YZ_ALONG_X)
     lathe(mb, [(R, -0.530), (R, 0.400)], 6, "PAL_Bark", M)
-    lathe(mb, [(R, 0.412), (R, 0.540)], 6, "PAL_Bark", M)
+    lathe(mb, [(R, 0.420), (R, 0.540)], 6, "PAL_Bark", M)
     k = 0.997                                                                               # Steg unter dem Saegeschnitt
-    prism(mb, [(-R * k, 0.0), (-R * k / 2, -r_in * k), (R * k / 2, -r_in * k), (R * k, 0.0)], 0.016, "PAL_Bark",
-          _mat4((0.406, 0, zc), YZ_ALONG_X))
+    prism(mb, [(-R * k, 0.0), (-R * k / 2, -r_in * k), (R * k / 2, -r_in * k), (R * k, 0.0)], 0.024, "PAL_Bark",
+          _mat4((0.410, 0, zc), YZ_ALONG_X))
     for x0, x1 in ((-0.533, -0.528), (0.538, 0.543)):                                       # helle Schnittflaechen
         lathe(mb, [(R * 0.84, x0), (R * 0.84, x1)], 6, "PAL_WoodFresh", M)
     rod(mb, (-0.16, 0.02, zc + r_in - 0.012), (-0.20, 0.05, zc + r_in + 0.045), 0.022, 0.017, segs=5, mat="PAL_Bark")   # Aststummel
@@ -60,7 +60,7 @@ def sawhorse(name="SM_Prop_Sawhorse"):
     # Buegelsaege: liegt 25 mm vor den Beinen auf dem vorderen Laengsholm, Blatt unten am Boden
     co = 0.025 + 0.007
     def P(sx, t): return F0 + n_f * co + d_f * t + X_AX * (sx - xo)
-    bt, bh = 0.004, 0.035; t0 = (c * 0.5 * bt * 0 + 0.25 * bt - 0.5 * co) / c
+    bt, bh = 0.004, 0.035; t0 = s * (bt / 2 - co) / c   # Unterkante des Blatts steht am Boden
     gbox(mb, (0.68, bt, bh), P(0, t0 + bh / 2), "PAL_MetalGrey", rot=R_f)
     pts = [(-0.33, 0.012), (-0.27, 0.25), (0.20, 0.25), (0.33, 0.012)]
     for (s0, t_0), (s1, t_1) in zip(pts, pts[1:]):
@@ -72,28 +72,27 @@ CRATE = dict(W=0.90, D=0.50, H=0.52, t=0.025, gap=0.012, oy=-0.08)
 
 def _crate_body(mb):
     """Offene Bretterkiste: Boden, je Seite drei Bretter (25 mm) mit Fugen, Eckleisten aussen an Front und Rueckseite,
-    Seilgriffe an den Schmalseiten (durch das oberste Brett gesteckt, innen verknotet), Deckel lehnt hinten an."""
+    Seilgriffe an den Schmalseiten (am obersten Brett befestigt), Deckel lehnt hinten an."""
     W, D, H, t, gap, oy = (CRATE[k] for k in ("W", "D", "H", "t", "gap", "oy"))
     bh = (H - 2 * gap) / 3
     gbox(mb, (W - 2 * t, D - 2 * t, t), (0, oy, t / 2), "PAL_WoodWeathered")
     for i in range(3):
         z = bh / 2 + i * (bh + gap)
         for sy in (-1, 1):
-            gbox(mb, (W, t, bh), (0, oy + sy * (D / 2 - t / 2), z), "PAL_WoodWeathered" if (i + sy) % 3 == 0 else "PAL_WoodFresh")
+            gbox(mb, (W, t, bh), (0, oy + sy * (D / 2 - t / 2), z), "PAL_WoodWeathered" if (i, sy) in ((0, -1), (2, 1)) else "PAL_WoodFresh")
         for sx in (-1, 1):
-            gbox(mb, (t, D - 2 * t, bh), (sx * (W / 2 - t / 2), oy, z), "PAL_WoodWeathered" if (i + sx) == 1 else "PAL_WoodFresh")
+            gbox(mb, (t, D - 2 * t, bh), (sx * (W / 2 - t / 2), oy, z), "PAL_WoodWeathered" if (i, sx) in ((1, -1), (0, 1)) else "PAL_WoodFresh")
     for sx in (-1, 1):
         for sy in (-1, 1):
             gbox(mb, (0.06, 0.02, H), (sx * (W / 2 - 0.03), oy + sy * (D / 2 + 0.01), H / 2), "PAL_WoodDark")
-    # Seilgriffe
-    zh = H - bh / 2; rr = 0.012
+    # Seilgriffe: Seil (Vierkant 20 mm) liegt aussen an der Schmalseite, Enden stecken im obersten Brett
+    zh = H - bh / 2; rw = 0.02
     for sx in (-1, 1):
-        xi, xo = sx * (W / 2 - 0.012), sx * (W / 2 + rr * 0.72)
-        pts = [(xi, -0.10, zh), (xo, -0.07, zh - 0.065), (xo, 0.07, zh - 0.065), (xi, 0.10, zh)]
-        for p, q in zip(pts, pts[1:]):
-            rod(mb, (p[0], oy + p[1], p[2]), (q[0], oy + q[1], q[2]), rr, segs=4, mat="PAL_Rope", phase=TAU / 8)
-        for y in (-0.10, 0.10):
-            gbox(mb, (0.028, 0.032, 0.032), (sx * (W / 2 - t - 0.013), oy + y, zh), "PAL_Rope")
+        xo = sx * (W / 2 + rw / 2 - 0.001)
+        pts = [(-0.085, zh + 0.02), (-0.06, zh - 0.07), (0.06, zh - 0.07), (0.085, zh + 0.02)]
+        for (y0, z0), (y1, z1) in zip(pts, pts[1:]):
+            e = (Vector((0, y1 - y0, z1 - z0))).normalized() * (rw * 0.35)                      # Stoesse ueberlappen
+            mb.beam(Vector((xo, oy + y0, z0)) - e, Vector((xo, oy + y1, z1)) + e, rw, rw, mat="PAL_Rope", bevel=0.0, up=(1, 0, 0))
     # Deckel: drei Bretter und zwei Querleisten, lehnt mit 75 Grad an den hinteren Eckleisten
     a = math.radians(75); lt = 0.02; Ll = 0.56; bw = (Ll - 0.01) / 3
     u = Vector((0, -math.cos(a), math.sin(a))); n = Vector((0, math.sin(a), math.cos(a)))   # n zeigt von der Kiste weg
@@ -116,8 +115,8 @@ def storage_crate_full(name="SM_Prop_StorageCrateFull", seed=17):
     rng = random.Random(seed); mb = MeshBuilder(); _crate_body(mb)
     W, D, H, t, oy = (CRATE[k] for k in ("W", "D", "H", "t", "oy"))
     xl = -(W / 2 - t - 0.008); y_f = oy - (D / 2 - t - 0.008)
-    # Bretterstapel (ein Block bis 37 cm, darauf drei einzelne Bretter)
-    bw_x, bd, zb = 0.41, 0.30, 0.37
+    # Bretterstapel (ein Block bis 44 cm, darauf drei einzelne Bretter)
+    bw_x, bd, zb = 0.41, 0.30, 0.44
     gbox(mb, (bw_x, bd, zb - t), (xl + bw_x / 2, y_f + bd / 2, t + (zb - t) / 2), "PAL_WoodWeathered")
     for k in range(3):
         gbox(mb, (bw_x - rng.uniform(0.0, 0.03), 0.094, 0.025), (xl + bw_x / 2 - 0.006 * k, y_f + 0.05 + k * 0.099, zb + 0.0125),
@@ -126,22 +125,22 @@ def storage_crate_full(name="SM_Prop_StorageCrateFull", seed=17):
     # Scheite quer auf dem Stapel: drei Spaltscheite, ein Rundling, eins obenauf
     tri = [(-0.055, 0.0), (0.055, 0.0), (0.008, 0.08)]
     ym = y_f + bd / 2
-    for x, mat, yaw in ((xl + 0.07, "PAL_WoodFresh", 4), (xl + 0.20, "PAL_Bark", -5), (xl + 0.335, "PAL_WoodFresh", 3)):
+    for x, mat, yaw in ((xl + 0.07, "PAL_WoodFresh", 4), (xl + 0.20, "PAL_WoodFresh", -5), (xl + 0.335, "PAL_WoodFresh", 3)):
         prism(mb, tri, 0.29, mat, _mat4((x, ym, zt), _rot("Z", yaw) @ XZ_ALONG_Y), ground=zt)
-    rod(mb, (xl + 0.13, ym - 0.145, zt + 0.2), (xl + 0.145, ym + 0.14, zt + 0.2), 0.045, segs=6, mat="PAL_Bark", ground=zt + 0.058)
+    rod(mb, (xl + 0.13, ym - 0.145, zt + 0.2), (xl + 0.145, ym + 0.14, zt + 0.2), 0.045, segs=6, mat="PAL_Bark", ground=zt + 0.018)
     # zwei Bretter hochkant hinter dem Stapel, lehnen an der Innenkante der Rueckwand
     b = math.radians(12); yb_in = oy + D / 2 - t
     ub = Vector((0, math.sin(b), math.cos(b))); nb = Vector((0, -math.cos(b), math.sin(b)))
     Rb = _frame(X_AX, -nb, ub)
     foot = Vector((0, yb_in - (H - t) * math.tan(b), t)) + nb * 0.0125
     for x, L, mat in ((xl + 0.085, 0.62, "PAL_WoodFresh"), (xl + 0.235, 0.55, "PAL_WoodWeathered")):
-        gbox(mb, (0.13, 0.025, L), foot + X_AX * x + ub * (L / 2 + 0.004), mat, rot=Rb)
+        gbox(mb, (0.13, 0.025, L), foot + X_AX * x + ub * (L / 2), mat, rot=Rb)
     # Sack mit Hals und Schnur
     sx_, sy_ = 0.215, oy
-    faces = lump(mb, 0.185, (1.0, 0.98, 1.85), (sx_, sy_, 0), "PAL_Canvas", rng, jitter=0.07, yaw=20, ground=t)
-    top = max(c.z for c, _ in faces)
-    lathe(mb, [(0.05, top - 0.03), (0.032, top + 0.03), (0.06, top + 0.07)], 5, "PAL_Canvas", _mat4((sx_, sy_, 0), _rot("Y", 8)))
-    lathe(mb, [(0.04, top + 0.022), (0.04, top + 0.04)], 5, "PAL_Rope", _mat4((sx_, sy_, 0), _rot("Y", 8)))
+    Ms = _mat4((sx_, sy_, t), _rot("Z", 20) @ _rot("Y", 3))
+    lathe(mb, [(0.14, 0.0), (0.19, 0.10), (0.185, 0.36), (0.10, 0.47), (0.034, 0.515), (0.08, 0.575)], 6,
+          "PAL_Canvas", Ms, ground=t, jitter=0.05, rng=rng)
+    lathe(mb, [(0.044, 0.507), (0.044, 0.523)], 6, "PAL_Rope", Ms)
     return mb.build_object(name)
 
 # --- Werkbank -------------------------------------------------------------------------------------------------
@@ -176,13 +175,13 @@ def workbench(name="SM_Prop_Workbench"):
     for k in range(3):
         gbox(mb, (1.40, 0.02, 0.18), (0, yb - 0.01, top + 0.005 + 0.09 + k * 0.19), "PAL_WoodWeathered")
     # Hammer auf zwei Haken
-    xh, zp = 0.36, 1.33
+    xh, zp = 0.30, 1.33
     for dx in (-0.032, 0.032):
         gbox(mb, (0.014, 0.05, 0.014), (xh + dx, yp - 0.022, zp), "PAL_MetalDark")
-    gbox(mb, (0.03, 0.02, 0.30), (xh, yp - 0.010, zp + 0.045 - 0.15), "PAL_WoodFresh")
+    gbox(mb, (0.03, 0.02, 0.30), (xh, yp - 0.010, zp + 0.050 - 0.15), "PAL_WoodFresh")
     gbox(mb, (0.12, 0.034, 0.038), (xh, yp - 0.017, zp + 0.007 + 0.019), "PAL_MetalDark")
     # Fuchsschwanz: Griff (C-Form) haengt an einem Haken, Blatt nach unten
-    xs, zk = -0.08, 1.40
+    xs, zk = -0.22, 1.40
     gbox(mb, (0.014, 0.05, 0.014), (xs, yp - 0.022, zk), "PAL_MetalDark")
     gbox(mb, (0.13, 0.022, 0.03), (xs, yp - 0.011, zk + 0.007 + 0.015), "PAL_WoodFresh")                     # Griff oben (liegt auf dem Haken)
     gbox(mb, (0.03, 0.022, 0.07), (xs + 0.05, yp - 0.011, zk - 0.028), "PAL_WoodFresh")                      # Griffruecken
@@ -198,9 +197,9 @@ def workbench(name="SM_Prop_Workbench"):
     gbox(mb, (0.15, 0.03, 0.06), (vx, yj - 0.015, zj - 0.01), "PAL_MetalGrey")                                # feste Backe
     gap = 0.03; ym = yj - 0.03 - gap
     gbox(mb, (0.15, 0.03, 0.13), (vx, ym - 0.015, zj + 0.02 - 0.065), "PAL_MetalGrey")                        # bewegliche Backe
-    gbox(mb, (0.05, 0.11, 0.04), (vx, ym + 0.02, top + 0.045), "PAL_MetalGrey")                               # Fuehrung
+    gbox(mb, (0.05, 0.10, 0.04), (vx, ym + 0.03, top + 0.045), "PAL_MetalGrey")                               # Fuehrung
     gbox(mb, (0.09, gap, 0.17), (vx + 0.005, yj - 0.03 - gap / 2, top + 0.065 + 0.085), "PAL_WoodFresh")      # eingespannter Klotz
-    zsp = top + 0.03
+    zsp = top + 0.045
     rod(mb, (vx, ym - 0.028, zsp), (vx, ym - 0.085, zsp), 0.02, segs=6, mat="PAL_MetalDark")                  # Spindelkopf
     rod(mb, (vx - 0.035, ym - 0.066, zsp - 0.10), (vx + 0.035, ym - 0.066, zsp + 0.10), 0.008, segs=4, mat="PAL_MetalGrey")   # Knebel
     return mb.build_object(name)
@@ -229,11 +228,15 @@ def drop_crate(name="SM_Prop_DropCrate", seed=5):
         for sy in (-1, 1):
             c0 = Vector((sx * 0.345, sy * 0.345, T))
             gbox(mb, (0.045, 0.012, 0.045), c0 + Vector((0, 0, 0.0215)), "PAL_MetalDark", rot=_rot("Z", 45 * sx * sy))
-            rod(mb, c0 + Vector((0, 0, 0.026)), (sx * 0.07 - 0.02, sy * 0.05 + 0.08, T + 0.012), 0.008, segs=4, mat="PAL_Rope")
+            rod(mb, c0 + Vector((0, 0, 0.026)), (sx * 0.07 - 0.02, sy * 0.05 + 0.08, T + 0.014), 0.011, segs=4, mat="PAL_Rope")
     # Fallschirm: drei flache Stoffhaufen und eine Bahn, die hinten ueber die Kante haengt
-    lump(mb, 0.23, (1.25, 1.0, 0.52), (-0.04, 0.10, 0), "PAL_CrateStencil", rng, jitter=0.13, yaw=10, ground=T - 0.003)
-    lump(mb, 0.17, (1.2, 0.9, 0.55), (0.17, -0.06, 0), "PAL_SignalRed", rng, jitter=0.13, yaw=35, ground=T - 0.003)
-    lump(mb, 0.12, (1.2, 1.0, 0.5), (-0.20, -0.10, 0), "PAL_SignalRed", rng, jitter=0.13, yaw=-20, ground=T - 0.003)
+    lump(mb, 0.29, (1.12, 1.0, 0.40), (0.0, 0.08, 0), "PAL_CrateStencil", rng, jitter=0.15, yaw=10, ground=T - 0.003)
+    lump(mb, 0.19, (1.2, 0.9, 0.42), (0.17, -0.10, 0), "PAL_SignalRed", rng, jitter=0.15, yaw=35, ground=T - 0.003)
+    lump(mb, 0.15, (1.2, 1.0, 0.42), (-0.22, 0.14, 0), "PAL_SignalRed", rng, jitter=0.15, yaw=-20, ground=T - 0.003)
+    # rote Bahn haengt links ueber die Kante (oberhalb der Griffleiste)
+    lo2 = [(-0.10, T + 0.005), (-0.406, T + 0.005), (-0.412, T - 0.10), (-0.43, T - 0.20)]
+    up2 = [(-0.10, T + 0.02), (-0.37, T + 0.023), (-0.423, T + 0.012), (-0.428, T - 0.10), (-0.447, T - 0.195)]
+    prism(mb, lo2 + up2[::-1], 0.34, "PAL_SignalRed", _mat4((0, 0.15, 0), XZ_ALONG_Y))
     lo = [(0.12, T + 0.005), (0.406, T + 0.005), (0.413, T - 0.16), (0.428, T - 0.33), (0.455, T - 0.405)]
     up = [(0.12, T + 0.021), (0.36, T + 0.024), (0.424, T + 0.013), (0.430, T - 0.16), (0.445, T - 0.33), (0.472, T - 0.40)]
     prism(mb, lo + up[::-1], 0.44, "PAL_CrateStencil", _mat4((0.06, 0, 0), YZ_ALONG_X))
@@ -245,7 +248,7 @@ def repair_marker(name="SM_Prop_RepairMarker", seed=3):
     hinten geneigt) mit Querlatte und Stuetze, vorn ein helles Brett als Schild mit Hammer-Symbol (2 mm erhaben, rot),
     darunter liegt ein mit Schnur gebundenes Bündel Latten."""
     rng = random.Random(seed); mb = MeshBuilder()
-    zt, yb_, yt_ = 0.86, -0.10, 0.02
+    zt, yb_, yt_ = 0.86, -0.16, -0.04
     phi = math.atan2(yt_ - yb_, zt); u = Vector((0, math.sin(phi), math.cos(phi))); nf = Vector((0, -math.cos(phi), math.sin(phi)))
     def on_plane(z): return Vector((0, yb_ + (yt_ - yb_) * z / zt, z))
     for sx in (-1, 1):
@@ -260,15 +263,15 @@ def repair_marker(name="SM_Prop_RepairMarker", seed=3):
     # Querlatte hinten und Stuetze
     zq = 0.80; Pq = on_plane(zq) - nf * (0.011 + 0.011)
     gbox(mb, (0.30, 0.022, 0.045), Pq, "PAL_WoodWeathered", rot=R)
-    mb.beam(Pq - nf * 0.019, (0, 0.225, 0.004), 0.022, 0.04, mat="PAL_WoodWeathered", bevel=0.0, up=(1, 0, 0))
+    mb.beam(Pq - nf * 0.012, (0, 0.165, 0.004), 0.022, 0.04, mat="PAL_WoodWeathered", bevel=0.0, up=(1, 0, 0))
     # Lattenbuendel unter dem Bock (2 Lagen zu 3 Latten, zwei Schnuere)
     for layer in range(2):
         for k in range(3):
             L = rng.uniform(0.46, 0.52)
-            gbox(mb, (L, 0.04, 0.02), (rng.uniform(-0.012, 0.012), 0.02 + (k - 1) * 0.042, 0.01 + layer * 0.02),
+            gbox(mb, (L, 0.04, 0.02), (rng.uniform(-0.012, 0.012), -0.04 + (k - 1) * 0.042, 0.01 + layer * 0.02),
                  "PAL_WoodFresh" if (layer + k) % 3 else "PAL_WoodWeathered")
     for x in (-0.13, 0.13):
-        gbox(mb, (0.022, 0.124 + 0.008, 0.04 + 0.006), (x, 0.02, 0.02 + 0.001), "PAL_Rope")
+        gbox(mb, (0.022, 0.124 + 0.008, 0.04 + 0.006), (x, -0.04, 0.02 + 0.001), "PAL_Rope")
     return mb.build_object(name)
 
 # --- Anschlagbrett --------------------------------------------------------------------------------------------

@@ -143,6 +143,8 @@ public partial class SaveService : Node
         else GD.Print($"[Speichern] Sammelstellen nicht uebernommen: gespeichert {data.Nodes.Count}, jetzt {_nodes.Nodes.Count}");
         _fires.Restore(data.Fires);
         Build.TowerRepair.Current?.Restore(data.Tower.Repaired);
+        Stockpile.Current?.Restore(data.Storage.Items); Build.CraftService.Current?.Restore(data.Storage.SawhorseBuilt);
+        DutyService.Current?.Restore(data.Duty);
         foreach (var peer in NetSession.Instance.Players.Keys.ToList()) OnPlayerJoined(peer);
         _applying = false;
         GD.Print($"[Speichern] Geladen: Tag {data.World.Day} {TimeService.Instance.ClockText}, " +
@@ -155,6 +157,7 @@ public partial class SaveService : Node
         if (!NetSession.Instance.IsHost || !NetSession.Instance.Players.TryGetValue(peer, out var name)) return;
         if (!_absent.Remove(name, out var saved)) return;
         _inventory.Restore(peer, saved.Inventory);
+        ToolService.Current?.Restore(peer, saved.Tools);
     }
 
     // ------------------------------------------------------------------ Speichern
@@ -180,6 +183,7 @@ public partial class SaveService : Node
         {
             Pos = new[] { pos.X, pos.Y, pos.Z }, YawDeg = Mathf.RadToDeg(player.Rotation.Y),
             Inventory = _inventory.Of(peer).Items.ToDictionary(kv => kv.Key, kv => kv.Value),
+            Tools = ToolService.Current?.Of(peer).ToList() ?? new List<string>(), Equipped = player.NetTool,
         };
     }
 
@@ -194,6 +198,8 @@ public partial class SaveService : Node
             Nodes = new NodesSave { Count = _nodes.Nodes.Count, Depleted = _nodes.DepletedDays() },
             Fires = _fires.Snapshot(),
             Tower = new TowerSave { Repaired = Build.TowerRepair.Current?.DoneIds.ToList() ?? new List<string>() },
+            Storage = new StorageSave { Items = Stockpile.Current?.Snapshot() ?? new Dictionary<string, int>(), SawhorseBuilt = Build.CraftService.Current?.Built ?? false },
+            Duty = DutyService.Current?.Snapshot() ?? new DutySave(),
         };
         foreach (var (name, p) in _absent) data.Players[name] = p;
         foreach (var (peer, name) in NetSession.Instance.Players)

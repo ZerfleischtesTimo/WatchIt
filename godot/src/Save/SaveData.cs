@@ -19,6 +19,10 @@ public sealed class SaveData
     public NodesSave Nodes { get; set; } = new();
     public FiresSave Fires { get; set; } = new();
     public TowerSave Tower { get; set; } = new();
+    /// <summary>Lager am Turm und Werkplatz. Fehlt in aelteren Staenden: dann leer und nicht aufgestellt.</summary>
+    public StorageSave Storage { get; set; } = new();
+    /// <summary>Zaehler des laufenden Tages (DutyService). Fehlt in aelteren Staenden: der Tag beginnt dann frisch.</summary>
+    public DutySave Duty { get; set; } = new();
     /// <summary>Je Spielername (bis zur eigenen Steam-AppID gibt es keine feste Kennung).</summary>
     public Dictionary<string, PlayerSave> Players { get; set; } = new();
 }
@@ -72,9 +76,32 @@ public sealed class TowerSave
     public List<string> Repaired { get; set; } = new();
 }
 
+public sealed class DutySave
+{
+    /// <summary>Tag, zu dem die Zaehler gehoeren (0 = keine gespeichert).</summary>
+    public int Day { get; set; }
+    public int Collected { get; set; }
+    public int Reports { get; set; }
+    public int Wildfires { get; set; }
+    public bool Checkin { get; set; }
+    /// <summary>Vertrauen und Gutschriften am Tagesbeginn, fuer die Differenz in der Tagesbilanz.</summary>
+    public int TrustStart { get; set; }
+    public int CreditsStart { get; set; }
+}
+
+public sealed class StorageSave
+{
+    /// <summary>Gemeinsamer Lagerbestand: Material -> Menge.</summary>
+    public Dictionary<string, int> Items { get; set; } = new();
+    /// <summary>Der Saegebock ist aufgestellt.</summary>
+    public bool SawhorseBuilt { get; set; }
+}
+
 public sealed class PlayerSave
 {
     public float[] Pos { get; set; } = new float[3];
     public float YawDeg { get; set; }
     public Dictionary<string, int> Inventory { get; set; } = new();
+    public List<string> Tools { get; set; } = new();
+    public string Equipped { get; set; } = "";
 }

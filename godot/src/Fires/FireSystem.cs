@@ -206,6 +206,7 @@ public partial class FireSystem : Node3D
         GD.Print($"[Brand] {fire.Id} entsteht{(tutorial ? " (Tutorial-Brand)" : "")}: Peilung {FireRules.BearingDeg(_tower, pos):0}, " +
                  $"{distance:0} m, Hoehe {pos.Y:0.0}, Sektor {SectorOf(fire).Id}, Ring {RingOf(fire)}");
         Publish(fire);
+        DutyService.Current?.NoteNewFire();
     }
 
     private void Wildfire(Fire fire)
@@ -216,6 +217,7 @@ public partial class FireSystem : Node3D
             : t.I("penalties.wildfire.extra_fire_trust_loss");
         _wildfiresToday++;
         _economy.Add(-loss, 0);
+        DutyService.Current?.NoteWildfire();
         GD.Print($"[Brand] {fire.Id} wird zum Waldbrand, Vertrauen -{loss}");
         Remove(fire, "HUD_WILDFIRE", loss);
     }
@@ -349,6 +351,7 @@ public partial class FireSystem : Node3D
         fire.OutInMin = t.F("fire.extinguish_after_report_s");
         _firstReportDone = true;
         _economy.Add(trust, credits);
+        DutyService.Current?.NoteReport();
         GD.Print($"[Brand] {fire.Id} gemeldet von Peer {peer}: Stufe {fire.Stage}, +{credits} CR, +{trust} V");
         Publish(fire);
         if (peer == Multiplayer.GetUniqueId()) Rewarded(credits, trust);

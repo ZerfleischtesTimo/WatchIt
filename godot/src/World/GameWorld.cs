@@ -101,7 +101,10 @@ public partial class GameWorld : Node3D
                  $"hostinv={(NetSession.Instance.IsHost ? GetNode<Items.InventoryService>("Inventory").DescribeAll() : "?")} " +
                  $"nodes={GetNode<ResourceNodes>("ResourceNodes").Describe()} sleep={GetNode<SleepService>("Sleep").Describe()} " +
                  $"fires={GetNode<Fires.FireSystem>("Fires").Describe()} eco={GetNode<Fires.EconomyService>("Economy").Describe()} " +
+                 $"tool={Items.ToolService.Current?.Describe() ?? "?"} " +
                  $"tower={GetNode<Build.TowerRepair>("Repair").Describe()} " +
+                 $"store={GetNode<Items.Stockpile>("Storage").Describe()} " +
+                 $"duty={DutyService.Current?.Describe() ?? "?"} " +
                  $"time={(TimeService.Instance.Running ? "running" : "stopped")}/{TimeService.Instance.Day}/{TimeService.Instance.ClockText}/{TimeService.Instance.Phase}");
         GetTree().Quit();
     }

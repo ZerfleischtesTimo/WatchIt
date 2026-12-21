@@ -19,6 +19,7 @@ public partial class ResourceNodes : Node3D
     [Export] public NodePath PlayersPath = "../Players";
     [Export] public NodePath InventoryPath = "../Inventory";
     [Export] public NodePath ForestPath = "../ForestCollision";
+    [Export] public NodePath ToolsPath = "../Tools";
 
     private readonly List<ResourceNode> _nodes = new();
     private readonly RandomNumberGenerator _yieldRng = new();
@@ -47,6 +48,21 @@ public partial class ResourceNodes : Node3D
     public static IEnumerable<ResourceNodeDef> PlacedTypes(GameDb db) =>
         db.World.ResourceNodes.Where(d => d.Tool is null && Inventory.IsKnown(db, d.Material));
 
+    /// <summary>
+    /// Typen, die ein Werkzeug brauchen und schon eine Darstellung haben (<c>interact.node_placeholder</c>).
+    /// Sie werden nach den anderen und mit eigenem Startwert gesetzt, damit deren Lage gleich bleibt.
+    /// </summary>
+    public static IEnumerable<ResourceNodeDef> ToolTypes(GameDb db, Tuning t) =>
+        db.World.ResourceNodes.Where(d => d.Tool is not null && Inventory.IsKnown(db, d.Material) && t.Has($"interact.node_placeholder.{d.Id}.model"));
+
+    /// <summary>Taugt das Werkzeug fuer diese Stelle? Stellen ohne Werkzeug gehen immer.</summary>
+    public static bool ToolFits(GameDb db, ResourceNodeDef def, string tool) =>
+        def.Tool is null || ToolService.GatherMult(db, tool, def.Material) > 0f;
+
+    /// <summary>Hat der lokale Spieler ein passendes Werkzeug in der Hand?</summary>
+    public bool LocalToolFits(ResourceNodeDef def) =>
+        ToolFits(GameData.Db, def, GetNodeOrNull<ToolService>(ToolsPath)?.LocalEquipped ?? ToolService.Hands);
+
     private void Place()
     {
         var t = GameData.Tuning;
@@ -57,7 +73,7 @@ public partial class ResourceNodes : Node3D
             return;
         }
         var forest = GetNodeOrNull<ForestCollision>(ForestPath);
-        var rng = new RandomNumberGenerator { Seed = (ulong)t.I("interact.node_seed") };
+        var plainRng = new RandomNumberGenerator { Seed = (ulong)t.I("interact.node_seed") };
         var area = t.F("interact.node_area_radius_m");
         var clear = t.F("interact.node_tower_clear_m");
         var spacing = t.F("interact.node_min_spacing_m");
@@ -66,8 +82,10 @@ public partial class ResourceNodes : Node3D
         var tower = GameData.Db.World.TowerPosition;
         var center = new Vector2(tower[0], tower[2]);
 
-        foreach (var def in PlacedTypes(GameData.Db))
+        var toolRng = new RandomNumberGenerator { Seed = (ulong)t.I("interact.node_seed") + 1 };
+        foreach (var (def, dice) in PlacedTypes(GameData.Db).Select(d => (d, plainRng)).Concat(ToolTypes(GameData.Db, t).Select(d => (d, toolRng))))
         {
+            var rng = dice;
             var size = Vec(t.FArr($"interact.node_placeholder.{def.Id}.size"));
             var rgb = t.FArr($"interact.node_placeholder.{def.Id}.color");
             for (var n = 0; n < def.DensityNear; n++)
@@ -91,13 +109,17 @@ public partial class ResourceNodes : Node3D
             }
         }
         GD.Print($"[Welt] {_nodes.Count} Sammelstellen gesetzt");
+        if (CmdArgs.Has("list-nodes"))
+            foreach (var n in _nodes.Where(n => n.Def.Tool is not null))
+                GD.Print($"[Welt] Stelle {n.Index} {n.Def.Id} {n.Position.X:0.0},{n.Position.Y:0.0},{n.Position.Z:0.0}");
     }
 
     private static Vector3 Vec(float[] v) => new(v[0], v[1], v[2]);
 
     /// <summary>Naechste nicht geleerte Sammelstelle (fuer den Test-Bot).</summary>
     public ResourceNode? Nearest(Vector3 from) =>
-        _nodes.Where(n => n.Available).MinBy(n => n.GlobalPosition.DistanceSquaredTo(from));
+        _nodes.Where(n => n.Available && (CmdArgs.Has("bot-gather-type") ? n.Def.Id == CmdArgs.Get("bot-gather-type") : LocalToolFits(n.Def)))
+            .MinBy(n => n.GlobalPosition.DistanceSquaredTo(from));
 
     /// <summary>Lokaler Spieler will sammeln: direkt pruefen (Host) oder beim Host anfragen (Client).</summary>
     public void RequestGather(int index)
@@ -127,8 +149,21 @@ public partial class ResourceNodes : Node3D
             return;
         }
 
-        var amount = _yieldRng.RandiRange(node.Def.Yield[0], node.Def.Yield[1]);
+        // Stellen mit Werkzeug: Der Host prueft, was der Spieler in der Hand hat und besitzt; das Werkzeug bestimmt den Ertrag.
+        var mult = 1f;
+        if (node.Def.Tool is not null)
+        {
+            var tool = GetNodeOrNull<ToolService>(ToolsPath)?.EquippedOf(peer) ?? ToolService.Hands;
+            mult = ToolService.GatherMult(GameData.Db, tool, node.Def.Material);
+            if (mult <= 0f)
+            {
+                _inventory.Tell(peer, $"HUD_NEED_{node.Def.Tool}".ToUpperInvariant());
+                return;
+            }
+        }
+        var amount = Mathf.RoundToInt(_yieldRng.RandiRange(node.Def.Yield[0], node.Def.Yield[1]) * mult);
         var given = _inventory.Give(peer, node.Def.Material, amount);
+        DutyService.Current?.NoteCollected(given);
         if (given == 0)
         {
             _inventory.Tell(peer, "HUD_INV_FULL");

@@ -17,6 +17,11 @@ public static class InputSetup
     public const string Crouch = "crouch";
     public const string Interact = "interact";
     public const string Mark = "mark";
+    public const string ToolNext = "tool_next";
+    public const string ToolPrev = "tool_prev";
+    /// <summary>Zifferntasten 1.. fuer die Hotbar-Plaetze.</summary>
+    public const int HotbarKeys = 6;
+    public static string Hotbar(int index) => $"hotbar_{index + 1}";
     public const string Pause = "pause";
     public const string Console = "console";
     public const string ReloadTuning = "reload_tuning";
@@ -33,6 +38,11 @@ public static class InputSetup
         Bind(Interact, Key.E);
         Bind(Mark, Key.F);
         InputMap.ActionAddEvent(Mark, new InputEventMouseButton { ButtonIndex = MouseButton.Middle });
+        Bind(ToolNext, Key.Q);
+        InputMap.ActionAddEvent(ToolNext, new InputEventMouseButton { ButtonIndex = MouseButton.WheelDown });
+        Bind(ToolPrev);
+        InputMap.ActionAddEvent(ToolPrev, new InputEventMouseButton { ButtonIndex = MouseButton.WheelUp });
+        for (var i = 0; i < HotbarKeys; i++) Bind(Hotbar(i), Key.Key1 + i);
         Bind(Pause, Key.Escape);
         Bind(Console, OS.FindKeycodeFromString(GameData.Tuning.S("debug.console_key")));
         Bind(ReloadTuning, OS.FindKeycodeFromString(GameData.Tuning.S("debug.hot_reload_key")));

@@ -16,6 +16,11 @@ MENU_SOLO,New solo game,Neues Solo-Spiel
 MENU_CONTINUE,"Continue solo · day {0}, {1}","Solo fortsetzen · Tag {0}, {1}"
 LOBBY_LOAD_SAVE,Host saved game,Mit Spielstand hosten
 HUD_SAVED,Game saved,Spiel gespeichert
+HUD_TOOL_GAINED,New tool: {0},Neues Werkzeug: {0}
+HUD_NEEDS_TOOL,{0} · needs {1},{0} · braucht {1}
+HUD_NEED_AXE,You need an axe in hand,Dafür brauchst du die Axt in der Hand
+HUD_NEED_PICKAXE,You need a pickaxe in hand,Dafür brauchst du die Spitzhacke in der Hand
+HUD_NEED_ROD,You need a fishing rod in hand,Dafür brauchst du die Angel in der Hand
 MENU_BACK,‹  Back,‹  Zurück
 SET_TITLE,Settings,Einstellungen
 SET_NAME,Name,Name
@@ -74,3 +79,34 @@ REPAIR_BRACE,Fit leg brace,Stützstrebe einbauen
 REPAIR_FLOOR,Lay floorboards,Dielen einsetzen
 REPAIR_WALL,Repair wall,Wand reparieren
 REPAIR_ROOF,Patch roof,Dach flicken
+HUD_CLOCK,{0} · {1} · {2},{0} · {1} · {2}
+HUD_CHECKIN_DONE,Check-in logged: +{0} trust,Morgenmeldung durch: +{0} Vertrauen
+HUD_CHECKIN_ALREADY,Already checked in today,Heute schon gemeldet
+HUD_CHECKIN_CLOSED,No check-in at this hour,Um diese Zeit keine Morgenmeldung
+HUD_ANN_PATROL_SOON,Dispatch: patrol turns back in {0} minutes,Zentrale: Patrouille dreht in {0} Minuten ab
+HUD_ANN_FOREST_YOURS,Dispatch: patrol is gone. The forest is yours.,Zentrale: Patrouille ist weg. Der Wald gehört euch.
+HUD_ANN_SLEEP,You can sleep now,Ihr könnt jetzt schlafen
+HUD_ANN_SMOKE,Smoke is rising somewhere,Irgendwo steigt Rauch auf
+SUMMARY_TITLE,Day {0} · Log,Tag {0} · Bilanz
+SUMMARY_REPORTS,Fires reported: {0},Brände gemeldet: {0}
+SUMMARY_WILDFIRES,Wildfires: {0},Waldbrände: {0}
+SUMMARY_COLLECTED,Material gathered: {0},Material gesammelt: {0}
+SUMMARY_CHECKIN_DONE,Morning check-in: done,Morgenmeldung: gemacht
+SUMMARY_CHECKIN_MISSED,Morning check-in: missed,Morgenmeldung: verpasst
+SUMMARY_DUTY_PAID,Daily duty: +{0} trust · +{1} credits,Tagesdienst: +{0} Vertrauen · +{1} Gutschriften
+SUMMARY_DUTY_NONE,Daily duty: none (wildfire),Tagesdienst: keiner (Waldbrand)
+SUMMARY_TRUST,Trust: {0},Vertrauen: {0}
+SUMMARY_CREDITS,Credits: {0},Gutschriften: {0}
+SUMMARY_CLOSE,[{0}] Close,[{0}] Schliessen
+STORAGE_DEPOSIT,Store materials,Einlagern
+HUD_STORAGE,Storage {0}/{1}: {2},Lager {0}/{1}: {2}
+HUD_STORAGE_EMPTY,empty,leer
+HUD_STORED,Stored,Eingelagert
+HUD_STORE_NOTHING,Nothing to store,Nichts zum Einlagern
+HUD_STORAGE_FULL,The storage is full,Das Lager ist voll
+CRAFT_SETUP,Set up {0} · {1},{0} aufstellen · {1}
+CRAFT_PROMPT,{0}: {1} → {2},{0}: {1} → {2}
+CRAFT_SAW_PLANKS,Saw,Sägen
+HUD_CRAFT_BUILT,Set up,Aufgestellt
+HUD_CRAFT_NO_ROOM,No room for the result,Kein Platz für das Ergebnis
+HUD_CRAFT_TO_STORAGE,Backpack full: put into storage,Rucksack voll: ins Lager gelegt

@@ -4,17 +4,26 @@ using SmokeSpotters.Player;
 
 namespace SmokeSpotters.Fires;
 
-/// <summary>Funkgeraet: Halten meldet den aeltesten markierten Brand. Vorlaeufig ein Quader am Boden beim Turm.</summary>
+/// <summary>Funkgeraet: Halten meldet den aeltesten markierten Brand, sonst im Morgenfenster die Morgenmeldung. Vorlaeufig ein Quader am Boden beim Turm.</summary>
 public partial class Radio : StaticBody3D, IInteractable
 {
     private const uint WorldLayer = 1;
 
     private FireSystem _owner = null!;
 
-    public string PromptText => Tr("HUD_REPORT_FIRE");
-    public float HoldTimeS => GameData.Tuning.F("report.report_time_s_without_firefinder");
+    /// <summary>Rangfolge: Brand melden vor Morgenmeldung; ohne beides bleibt es beim Melden (der Host sagt dann, was fehlt).</summary>
+    private bool Checkin =>
+        DutyService.Current is { CheckinAvailable: true } && !System.Linq.Enumerable.Any(_owner.Fires, f => f.Marked && !f.Reported);
+
+    public string PromptText => Tr(Checkin ? "RADIO_CHECKIN" : "HUD_REPORT_FIRE");
+    public float HoldTimeS => GameData.Tuning.F(Checkin ? "report.checkin_time_s" : "report.report_time_s_without_firefinder");
     public bool Available => true;
-    public void Interact() => _owner.RequestReport();
+
+    public void Interact()
+    {
+        if (Checkin) DutyService.Current!.RequestCheckin();
+        else _owner.RequestReport();
+    }
 
     public void Setup(FireSystem owner, Vector3 size, Color color, string model)
     {

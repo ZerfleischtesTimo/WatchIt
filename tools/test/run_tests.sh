@@ -4,21 +4,24 @@
 #    1. Daten-Lint                      2. C#-Build                        3. Selbsttest in der Engine
 #    4. Turm-Kollision (Bot laeuft)     5. Wald-Kollision (Tanne)          6. Sammeln
 #    7. Schlafen (Zeitraffer, Tag 2)    8. Brand waechst zum Waldbrand     9. Rauch markieren und melden
+#    duty: Tagesdienst beim Tageswechsel (+2 V, +10 CR ohne Waldbrand) und Morgenmeldung am Funkgeraet (+1 V)
+#    store: Lager am Turm (einlagern), Saegebock (aufstellen, saegen), Reparatur zieht aus dem Lager
 # Netz, je 2 Instanzen (entfaellt mit --skip-net):
 #   10. Lobbytest (LAN)                11. Direktverbindung --host/--join und Ablehnung fremder Builds
 #   12. Sammeln im Netz                13. Schlafen im Netz               14. Melden im Netz
+#    net-store: Einlagern im Netz (Client lagert ein, Nachzuegler bekommt den Bestand)
 # Erfolg = letzte Zeile "ALLE TESTS OK". Nie zwei Laeufe gleichzeitig (fester ENet-Port, eine LAN-Suche pro Rechner).
 # Nicht enthalten: Balancing-Sim (tools/balancing/sim.py), Modell-Validator (tools/blender/validate_models.py), Bilder, Export.
 # Aufruf: tools/test/run_tests.sh [--skip-net] [--only=<schritt>[,<schritt>...]] [--list]
 #   --skip-net   Schritte 10-14 auslassen
 #   --only=...   nur die genannten Schritte, in der gewohnten Reihenfolge (zum Wiederholen eines einzelnen Schritts).
-#                Namen: lint build selftest tower forest gather sleep fire report repair save | lobby direct net-gather net-sleep net-report net-repair
+#                Namen: lint build selftest tower forest gather sleep fire report repair store save duty | lobby direct net-gather net-sleep net-report net-repair net-store
 #                Die letzte Zeile lautet dann "NUR ... OK", NICHT "ALLE TESTS OK": Vor einem Commit zaehlt nur der volle Lauf.
 #                --only baut nicht von selbst: nach C#-Aenderungen "build" mit angeben (--only=build,selftest).
 #   --list       Schrittnamen ausgeben und beenden
 set -euo pipefail
-STEPS_SOLO=(lint build selftest tower forest gather sleep fire report repair save)
-STEPS_NET=(lobby direct net-gather net-sleep net-report net-repair)
+STEPS_SOLO=(lint build selftest tower forest gather sleep fire report repair store save duty tools)
+STEPS_NET=(lobby direct net-gather net-sleep net-report net-repair net-store)
 SKIP_NET=0; ONLY=""
 for arg in "$@"; do
   case "$arg" in
@@ -133,7 +136,7 @@ if step save "Speichern und Laden (Solo, headless)"; then
   "$PYTHON" - "$LOG/save1.log" "$LOG/save2.log" <<'PY' || { echo "Logs: $LOG/save1.log, save2.log"; exit 1; }
 import re, sys
 def state(path):
-    m = re.search(r"NETSTATE .* 1:(-?[\d.]+),(-?[\d.]+),(-?[\d.]+):\S+ .*inv=(\S+) .*nodes=(\S+) .*fires=(\S+) eco=(\S+) tower=(\S+) time=\w+/(\d+)/",
+    m = re.search(r"NETSTATE .* 1:(-?[\d.]+),(-?[\d.]+),(-?[\d.]+):\S+ .*inv=(\S+) .*nodes=(\S+) .*fires=(\S+) eco=(\S+) .*tower=(\S+) .*time=\w+/(\d+)/",
                   open(path, encoding="utf-8", errors="replace").read())
     if not m: sys.exit(f"FEHLER keine NETSTATE-Zeile in {path}")
     return [float(v) for v in m.groups()[:3]], m.groups()[3:]
@@ -155,14 +158,86 @@ if step repair "Turm-Reparatur (Solo, headless)"; then
     || { echo "Bot hat Lauf 2 nicht repariert, Log: $LOG/repair.log"; exit 1; }
   # TODO Erwartung ungemessen: sicher ist nur Lauf 2 (1/N, Rest 4 Bretter + 2 Kleinteile). Ob der Bot danach ueber den
   # reparierten Lauf bis zu Lauf 3 kommt (2/N, Rucksack leer), ist noch nicht gemessen; beides gilt als bestanden.
-  grep -o -E "inv=(-|plank=4,small_parts=2) .*tower=0:[12]/[0-9]+ time=" "$LOG/repair.log" \
+  grep -o -E "inv=(-|plank=4,small_parts=2) .*tower=0:[12]/[0-9]+ .*time=" "$LOG/repair.log" \
     || { echo "Material nicht verbraucht oder Stand falsch, Log: $LOG/repair.log"; exit 1; }
   # Startzustand --repaired: Der reparierte Lauf 2 traegt (Rampe), Podest 2 liegt auf 38.05.
   # TODO Erwartung ungemessen: Hoehe 37.8..38.3 ist aus den Modellmassen gerechnet (Podest 2 = 32 + 6.045), nicht gemessen.
   "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-turn=0 --bot-walk-s=2.5 --tp=2.2,35.2,-0.5,90 \
     --repaired=stair_2 --quit-after=6 --settings=user://nettest_host.cfg >"$LOG/repairwalk.log" 2>&1 || true
   "$PYTHON" "$ROOT/tools/test/check_pos.py" "$LOG/repairwalk.log" "Reparierter Lauf traegt" 37.8 38.3 || { echo "Log: $LOG/repairwalk.log"; exit 1; }
-  grep -o -E "tower=0:1/[0-9]+ time=" "$LOG/repairwalk.log" || { echo "--repaired=stair_2 nicht uebernommen, Log: $LOG/repairwalk.log"; exit 1; }
+  grep -o -E "tower=0:1/[0-9]+ .*time=" "$LOG/repairwalk.log" || { echo "--repaired=stair_2 nicht uebernommen, Log: $LOG/repairwalk.log"; exit 1; }
+fi
+
+if step tools "Werkzeuge: Baum und Fels (Solo, headless)"; then
+  # Der Bot steht neben dem umgestuerzten Baum (Stelle 80). Ohne Axt in der Hand gibt es nichts, mit Axt Holz;
+  # neben dem Felsbrocken (Stelle 87) mit der Spitzhacke Stein. Gemessen: 13 Holz aus zwei Baeumen, 5 Stein.
+  run_tool() { # $1 = Logname, Rest = Argumente
+    local name="$1"; shift
+    "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --no-save --solo --bot --bot-gather --tools=axe,pickaxe \
+      --bot-hold-scale=0.2 --quit-after=10 --settings=user://nettest_host.cfg "$@" >"$LOG/$name.log" 2>&1 || true
+    if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/$name.log"; then echo "Fehler im Log: $LOG/$name.log"; exit 1; fi
+  }
+  run_tool tools_hands --bot-gather-type=fallen_tree --tp=-9.5,32.3,17.9
+  grep -q -E "hostinv=- .*tool=hands:" "$LOG/tools_hands.log" || { echo "Baum ohne Axt gesammelt, Log: $LOG/tools_hands.log"; exit 1; }
+  run_tool tools_axe --bot-gather-type=fallen_tree --bot-tool=axe --tp=-9.5,32.3,17.9
+  grep -o -E "hostinv=1:wood=[0-9]+ .*tool=axe:[a-z_,]+" "$LOG/tools_axe.log" || { echo "Kein Holz mit der Axt, Log: $LOG/tools_axe.log"; exit 1; }
+  run_tool tools_pick --bot-gather-type=boulder --bot-tool=pickaxe --tp=-12.1,32.4,-1.5
+  grep -o -E "hostinv=1:stone=[0-9]+ .*tool=pickaxe:" "$LOG/tools_pick.log" || { echo "Kein Stein mit der Spitzhacke, Log: $LOG/tools_pick.log"; exit 1; }
+  echo "WERKZEUGTEST OK"
+fi
+
+if step store "Lager und Saegebock (Solo, headless)"; then
+  # TODO Erwartungen ungemessen (alle drei Laeufe): Startpunkte und Laufzeiten sind aus den Lagen in tuning.json gerechnet
+  # (Lager -5/3, Saegebock -6.5/5.5), nicht in der Engine gemessen.
+  # Lauf 1: Bot steht neben dem Lager und lagert ein. Nahrung (berries) bleibt im Rucksack.
+  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-store --give=wood:10,plank:3,berries:2 \
+    --tp=-5,32.6,5.5,180 --quit-after=10 --settings=user://nettest_host.cfg >"$LOG/store.log" 2>&1 || true
+  if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/store.log"; then echo "Fehler im Log: $LOG/store.log"; exit 1; fi
+  grep -E "\[Lager\] Peer [0-9]+ lagert ein: plank=3,wood=10" "$LOG/store.log" \
+    || { echo "Bot hat nichts eingelagert, Log: $LOG/store.log"; exit 1; }
+  grep -o -E "inv=berries=2 .*store=plank=3,wood=10 " "$LOG/store.log" \
+    || { echo "Rucksack oder Lagerbestand nach dem Einlagern falsch, Log: $LOG/store.log"; exit 1; }
+  # Lauf 2: Saegebock aufstellen (6 Holz: 4 aus dem Rucksack, 2 aus dem Lager), dann einmal saegen (2 Holz aus dem Lager -> 1 Brett).
+  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-saw --give=wood:4 --stock=wood:6 \
+    --tp=-5,32.6,6.5,0 --quit-after=14 --settings=user://nettest_host.cfg >"$LOG/saw.log" 2>&1 || true
+  if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/saw.log"; then echo "Fehler im Log: $LOG/saw.log"; exit 1; fi
+  grep -E "\[Werkplatz\] Peer [0-9]+ stellt sawhorse auf" "$LOG/saw.log" \
+    || { echo "Bot hat den Saegebock nicht aufgestellt, Log: $LOG/saw.log"; exit 1; }
+  grep -E "\[Werkplatz\] Peer [0-9]+ saw_planks: wood=2 -> plank=1" "$LOG/saw.log" \
+    || { echo "Bot hat nicht gesaegt, Log: $LOG/saw.log"; exit 1; }
+  grep -o -E "inv=plank=1 .*store=wood=2 " "$LOG/saw.log" \
+    || { echo "Rucksack vor Lager nicht eingehalten oder Stand falsch, Log: $LOG/saw.log"; exit 1; }
+  # Lauf 3: leerer Rucksack, die Stuetzstrebe (brace_1, am Turmbein neben dem Lager) wird ganz aus dem Lager bezahlt.
+  # TODO Erwartung ungemessen: ob der Bot die Strebe von Westen frei erreicht und der Blickstrahl ihren Quader trifft.
+  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-repair --stock=wood:40,small_parts:20 \
+    --tp=-5.5,32.6,0.5,-90 --quit-after=14 --settings=user://nettest_host.cfg >"$LOG/storerepair.log" 2>&1 || true
+  if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/storerepair.log"; then echo "Fehler im Log: $LOG/storerepair.log"; exit 1; fi
+  grep -E "\[Lager\] Peer [0-9]+ nimmt aus dem Lager: small_parts=[0-9]+,wood=[0-9]+" "$LOG/storerepair.log" \
+    && grep -E "\[Reparatur\] Peer [0-9]+ repariert brace_1" "$LOG/storerepair.log" \
+    || { echo "Reparatur hat nicht aus dem Lager gezogen, Log: $LOG/storerepair.log"; exit 1; }
+  grep -o -E "inv=- .*tower=0:1/[0-9]+ store=small_parts=[0-9]+,wood=[0-9]+ " "$LOG/storerepair.log" \
+    || { echo "Stand nach der Reparatur aus dem Lager falsch, Log: $LOG/storerepair.log"; exit 1; }
+fi
+
+if step duty "Tagesdienst und Morgenmeldung (Solo, headless)"; then
+  # Lauf 1 wie der Schlaf-Test: Start 05:36 im Feldbett, um 06:00 beginnt Tag 2. Tag 1 hatte keinen Waldbrand: +2 V, +10 CR.
+  # TODO Erwartung ungemessen: eco=2/70 ist aus tuning.json gerechnet (Start 0/60 + economy.daily_duty_*), nicht gemessen.
+  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-sleep --hour=5.6 --tp=6,32.3,5,0 --quit-after=14 \
+    --settings=user://nettest_host.cfg >"$LOG/duty1.log" 2>&1 || true
+  if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/duty1.log"; then echo "Fehler im Log: $LOG/duty1.log"; exit 1; fi
+  grep -F "[Dienst] Tag 1 ohne Waldbrand: +2 V, +10 CR" "$LOG/duty1.log" \
+    || { echo "Tagesdienst nicht gutgeschrieben, Log: $LOG/duty1.log"; exit 1; }
+  grep -o -E "eco=2/70/candidate .*duty=0/0/0 time=running/2/" "$LOG/duty1.log" \
+    || { echo "Stand nach dem Tagesdienst falsch, Log: $LOG/duty1.log"; exit 1; }
+  # Lauf 2: 08:06 neben dem Feldfunkgeraet, kein Rauch markiert: Der Bot haelt die Morgenmeldung (3 s), einmal, +1 V.
+  # TODO Erwartung ungemessen: Der Weg zum Funkgeraet ist derselbe wie im Schritt "report", die Haltezeit hier ungekuerzt.
+  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-checkin --hour=8.1 --tp=3,32.3,6,0 --quit-after=12 \
+    --settings=user://nettest_host.cfg >"$LOG/duty2.log" 2>&1 || true
+  if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/duty2.log"; then echo "Fehler im Log: $LOG/duty2.log"; exit 1; fi
+  grep -E "\[Dienst\] Morgenmeldung von Peer [0-9]+: \+1 V" "$LOG/duty2.log" \
+    || { echo "Keine Morgenmeldung, Log: $LOG/duty2.log"; exit 1; }
+  grep -o -E "eco=1/60/candidate .*duty=1/0/0 time=" "$LOG/duty2.log" \
+    || { echo "Stand nach der Morgenmeldung falsch, Log: $LOG/duty2.log"; exit 1; }
 fi
 
 if [[ $SKIP_NET -eq 0 ]]; then
@@ -238,9 +313,25 @@ if [[ $SKIP_NET -eq 0 ]]; then
     grep -E "\[Reparatur\] Peer [0-9]{2,} repariert stair_2, Turmstufe 0" "$LOG/host6.log" \
       || { echo "Host: keine Reparatur vom Client, Log: $LOG/host6.log"; exit 1; }
     # TODO Erwartung ungemessen: brace_1 + Lauf 2 = 2/N sicher; 3/N, falls der Bot auch Lauf 3 erreicht (siehe Solo-Schritt).
-    grep -o -E "inv=(-|plank=4,small_parts=2) .*tower=0:[23]/[0-9]+ time=" "$LOG/client6.log" \
+    grep -o -E "inv=(-|plank=4,small_parts=2) .*tower=0:[23]/[0-9]+ .*time=" "$LOG/client6.log" \
       || { echo "Client: Material oder Stand nach der Reparatur falsch, Log: $LOG/client6.log"; exit 1; }
-    grep -o -E "tower=0:[23]/[0-9]+ time=" "$LOG/host6.log" || { echo "Host: Stand falsch, Log: $LOG/host6.log"; exit 1; }
+    grep -o -E "tower=0:[23]/[0-9]+ .*time=" "$LOG/host6.log" || { echo "Host: Stand falsch, Log: $LOG/host6.log"; exit 1; }
+  fi
+
+  if step net-store "Einlagern im Netz (Client lagert ein, Host fuehrt den Bestand)"; then
+    # Der Host startet mit 6 Holz im Lager: Der Client muss sie als Nachzuegler bekommen und legt 5 Holz und 2 Bretter dazu.
+    # TODO Erwartung ungemessen (Startpunkt wie im Solo-Schritt gerechnet).
+    "$GODOT" "${COMMON[@]}" --give-all=wood:5,plank:2 --stock=wood:6 --host --quit-after=24 --settings=user://nettest_host.cfg >"$LOG/host7.log" 2>&1 &
+    HOST_PID=$!
+    sleep 4
+    "$GODOT" "${COMMON[@]}" --bot-store --tp=-5,32.6,5.5,180 --join=127.0.0.1 --quit-after=14 --settings=user://nettest_client.cfg >"$LOG/client7.log" 2>&1 || true
+    wait $HOST_PID || true
+    if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/host7.log" "$LOG/client7.log"; then echo "Fehler in den Logs: $LOG"; exit 1; fi
+    grep -E "\[Lager\] Peer [0-9]{2,} lagert ein: plank=2,wood=5" "$LOG/host7.log" \
+      || { echo "Host: kein Einlagern vom Client, Log: $LOG/host7.log"; exit 1; }
+    grep -o -E "inv=- .*store=plank=2,wood=11 " "$LOG/client7.log" \
+      || { echo "Client: Rucksack oder Lagerbestand falsch, Log: $LOG/client7.log"; exit 1; }
+    grep -o -E "store=plank=2,wood=11 " "$LOG/host7.log" || { echo "Host: Lagerbestand falsch, Log: $LOG/host7.log"; exit 1; }
   fi
 fi
 
