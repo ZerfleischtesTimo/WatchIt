@@ -33,7 +33,7 @@ public partial class Interactor : Node
 
         var bot = CmdArgs.Has("bot");
         var holding = bot
-            ? CmdArgs.Has("bot-gather")
+            ? CmdArgs.Has("bot-gather") || CmdArgs.Has("bot-sleep")
             : Input.MouseMode == Input.MouseModeEnum.Captured && Input.IsActionPressed(InputSetup.Interact);
         if (Target is null || !holding)
         {

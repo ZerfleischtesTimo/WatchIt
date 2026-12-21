@@ -48,7 +48,8 @@
 - **Zeit & Tag (M1):** `TimeService` (Host zählt, Clients per Sync), Phasen, Tageswechsel um 06:00, Zeitraffer. `DayLight` fährt Sonne, Himmel und Dunst nach `data/daylight.json` (11 Stützstellen, 19:00 = abgenommener Abend-Look). Uhr im HUD. Übersicht: `art/engine/Game_DayCycle.png`.
 - Dev: Konsole F1 (`help`, `tuning`, `set`, `solo`, `host`, `join`, `leave`, `players`, `reload`, `data`, `build`, `time`, `timescale`), Debug-HUD. Startargument `--hour=13`.
 - **Interaktion & Inventar (M1, erster Teil):** `Interactor` (Blickstrahl 2.5 m, E halten, Haltebalken), `IInteractable`, `InventoryService` + `Inventory` (Host-autoritativ, Traggewicht 40, Stapelgrössen aus `materials.json`), 78 Sammelstellen in 7 Typen ohne Werkzeug (`ResourceNodes`, feste Lage aus Startwert + Höhenkarte, Platzhalter-Quader). Sammeln = Anfrage an den Host (Distanz, Zustand, Rucksack), Leeren/Nachwachsen wird verteilt, Nachzügler bekommen die Liste. HUD: Hinweis «[E] Asthaufen», Rucksack unten links, Meldungen («+3 Holz», «Der Rucksack ist voll»). Konsole: `give <material> [menge]`, `inv`. Werte in `tuning.json` → `interact`.
-- Tests: `tools/test/run_tests.sh` (Lint, Build, Selbsttest mit 218 Prüfungen, Turm- und Wald-Kollision, Sammeln solo und im Netz, Lobbytest, Netztest, Build-Ablehnung), `capture.sh`, CI-Vorlage (`tools/ci/github_ci.yml`).
+- **Schlafen:** `SleepService` + `Bed` (Feldbett als Platzhalter-Quader beim Turm, Lage in `tuning.json` → `sleep`). Ab 20:00 mit E hinlegen, Zeitraffer ×6 nur wenn alle schlafen, um 06:00 wachen alle auf (neuer Tag). Host-autoritativ; HUD dunkelt ab und zeigt «1/2 schlafen». Wer schläft, kann sich nicht bewegen; E am Bett = aufstehen.
+- Tests: `tools/test/run_tests.sh` (Lint, Build, Selbsttest mit 229 Prüfungen, Turm- und Wald-Kollision, Sammeln und Schlafen solo und im Netz, Lobbytest, Netztest, Build-Ablehnung), `capture.sh`, CI-Vorlage (`tools/ci/github_ci.yml`).
 - Build: `tools/build/export_build.sh` packt Daten + Hash ein, Build in `builds/latest/` geprüft (Host + Client über Lobby).
 - Screenshots: `art/engine/MainMenu.png`, `MainMenu_Play.png`, `MainMenu_Settings.png`, `Game_FirstPerson.png`.
 
@@ -68,6 +69,7 @@
 - Wald-Kollision nur per Bot geprüft (eine Tanne), nicht von Hand: Stammradius 0.25 m × Instanz-Skalierung ist geschätzt, Fels-Hüllen sind konvex (Mulden zu). Büsche bleiben absichtlich durchlässig. Kollision gilt nur für den lokalen Spieler; spätere Host-Objekte (Tiere, Pickup) brauchen eine eigene Quelle.
 - Sammeln nur per Bot geprüft, nie von Hand gespielt und nie gesehen (keine Screenshots, Godot läuft nur headless): Lage der Stellen, Grösse der Quader, Lesbarkeit des HUD sind ungeprüft. Sammelstellen sind Platzhalter-Quader ohne Modell, Ton und Animation.
 - Sammeln, Lücken: `density_near` wird vorläufig als Anzahl im Umkreis von 120 m um den Turm gelesen (nicht als Dichte im ganzen Nah-Ring). Typen mit Werkzeug (umgestürzter Baum, Felsbrocken, Angelstelle) stehen noch nicht. Der Host prüft die Haltedauer nicht (ein manipulierter Client könnte sofort sammeln). Passt nur ein Teil des Ertrags in den Rucksack, verfällt der Rest. Stellen können auf dem Weg oder in Felsen liegen (nur Stämme und Turmlichtung werden gemieden). Rucksack geht beim Verlassen verloren (kein Speichern), Ablegen/Wegwerfen fehlt.
+- Schlafen, Lücken: nur per Bot geprüft. Ein Bett für alle (keine Belegung), keine Liege-Pose und keine Kamerafahrt, keine Tagesbilanz-Blende, kein Speichern beim Schlafen, Sättigung im Schlaf noch nicht (Hunger fehlt). Das Feldbett steht fest im Freien bei (6 / 9), bis das Bausystem Möbel setzen kann. Das Abdunkeln ist ein schwarzer Schleier im vorläufigen HUD.
 - Tageslicht nur an einem Standort geprüft; Schatten zeigen mittags Moiré auf Tannen, Nacht ist sehr dunkel (noch keine Lampe).
 - Spieler: kein Ducken, keine Stufen-Logik (Schritthöhe 0.35 m aus Kap. 08 fehlt; Treppen gehen über Rampen), kein Gamepad, kein Rebinding-Menü, Figur ist eine Kapsel.
 - Kartentafel: Die Pins zeigen noch Beispiel-Spielstände. Es gibt kein Speichern/Laden.
@@ -79,7 +81,7 @@
 
 ## Nächste Arbeitspakete
 1. **Steam-Lobby live prüfen** (User, 2 Accounts) und Fehler daraus beheben. Danach Overlay-Einladungen (`join_requested`), Freunde-Lobbys, Zeitlimit für stumme Peers.
-2. **M1 Zeit & Tag, Rest:** Schlafen (Bett, `time.sleep_*`, Zeitraffer bis 06:00), Tageslicht vom User abnehmen lassen und Werte in `data/daylight.json` nachziehen, Nachtlicht im Turm (Lampe).
+2. **M1 Zeit & Tag, Rest:** Tageslicht vom User abnehmen lassen und Werte in `data/daylight.json` nachziehen, Nachtlicht im Turm (Lampe).
 3. **M1 Interaktion & Inventar, Rest:** Werkzeuge (Axt, Spitzhacke, Angel) und die Sammelstellen dazu, Tragen von 2-Hand-Objekten, Ablegen, Lager im Turm, Modelle für die Sammelstellen (Blender-Pipeline), Haltedauer beim Host prüfen, Rucksack-Ansicht im Logbuch.
 4. **M1 Bausystem:** Raster auf Ebene L3, Slots floor/wall/insert/stair, `BuildOp`-RPC, Host-Validierung, Reparatur der kaputten Treppenläufe.
 5. **M1 Brände:** `FireSystem` (Spawn/Wachstum nach Sim-Formeln), Rauch-Szenen anbinden, Fernglas, Markieren, Funkmeldung.

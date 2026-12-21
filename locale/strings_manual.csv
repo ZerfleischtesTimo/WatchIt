@@ -48,3 +48,8 @@ HUD_BACKPACK,Backpack {0}/{1},Rucksack {0}/{1}
 HUD_GAINED,+{0} {1},+{0} {1}
 HUD_INV_FULL,Your backpack is full,Der Rucksack ist voll
 HUD_TOO_FAR,Too far away,Zu weit weg
+BED_SLEEP,Sleep ({0}),Schlafen ({0})
+BED_WAKE,Get up,Aufstehen
+HUD_SLEEP_TOO_EARLY,You can sleep from {0}:00,Schlafen geht ab {0}:00 Uhr
+HUD_SLEEPERS,{0}/{1} asleep,{0}/{1} schlafen
+HUD_SLEEPING,You are asleep,Du schläfst

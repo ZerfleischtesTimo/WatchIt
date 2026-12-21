@@ -158,6 +158,17 @@ public partial class SelfTest : Node
         foreach (var key in new[] { "HUD_PROMPT", "HUD_BACKPACK", "HUD_GAINED", "HUD_INV_FULL", "HUD_TOO_FAR" })
             Check(Tr(key) != key, $"Text {key} vorhanden");
 
+        foreach (var key in new[] { "BED_SLEEP", "BED_WAKE", "HUD_SLEEP_TOO_EARLY", "HUD_SLEEPERS", "HUD_SLEEPING", "FURNITURE_BED_COT" })
+            Check(Tr(key) != key, $"Text {key} vorhanden");
+        float from = t.F("time.sleep_allowed_from_hour"), wake = t.F("time.sleep_wake_hour");
+        Check(t.F("time.sleep_time_scale") > 1f && t.F("sleep.start_cot_height_m") > 0f && t.F("sleep.start_cot_yaw_deg") is var _, "Schlaf-Werte vorhanden");
+        Check(t.FArr("sleep.start_cot_position_xz").Length == 2 && t.FArr("sleep.start_cot_color").Length == 3, "Feldbett hat Lage und Farbe");
+        Check(db.FurnitureById.ContainsKey("bed_cot"), "Moebel bed_cot vorhanden");
+        Check(SleepService.CanSleepAt(from, from, wake) && SleepService.CanSleepAt(23.5f, from, wake) && SleepService.CanSleepAt(wake - 0.5f, from, wake),
+            "Schlafen geht abends und nachts");
+        Check(!SleepService.CanSleepAt(wake, from, wake) && !SleepService.CanSleepAt(12f, from, wake) && !SleepService.CanSleepAt(from - 0.1f, from, wake),
+            "Schlafen geht tagsueber nicht");
+
         var inv = new Inventory();
         var wood = db.MaterialById["wood"];
         var stone = db.MaterialById["stone"];

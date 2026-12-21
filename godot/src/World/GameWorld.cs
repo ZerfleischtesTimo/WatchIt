@@ -92,7 +92,7 @@ public partial class GameWorld : Node3D
                  $"trunks={GetNode<ForestCollision>("ForestCollision").ActiveTrunks} " +
                  $"inv={Items.InventoryService.Describe(GetNode<Items.InventoryService>("Inventory").Local)} " +
                  $"hostinv={(NetSession.Instance.IsHost ? GetNode<Items.InventoryService>("Inventory").DescribeAll() : "?")} " +
-                 $"nodes={GetNode<ResourceNodes>("ResourceNodes").Describe()} " +
+                 $"nodes={GetNode<ResourceNodes>("ResourceNodes").Describe()} sleep={GetNode<SleepService>("Sleep").Describe()} " +
                  $"time={(TimeService.Instance.Running ? "running" : "stopped")}/{TimeService.Instance.Day}/{TimeService.Instance.ClockText}/{TimeService.Instance.Phase}");
         GetTree().Quit();
     }

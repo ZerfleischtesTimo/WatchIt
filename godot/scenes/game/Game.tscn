@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/world/KettleRidge.tscn" id="1"]
 [ext_resource type="Script" path="res://src/World/GameWorld.cs" id="2"]
@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://src/World/ForestCollision.cs" id="6"]
 [ext_resource type="Script" path="res://src/Items/InventoryService.cs" id="7"]
 [ext_resource type="Script" path="res://src/World/ResourceNodes.cs" id="8"]
+[ext_resource type="Script" path="res://src/World/SleepService.cs" id="9"]
 
 [node name="Game" type="Node3D"]
 script = ExtResource("2")
@@ -25,6 +26,9 @@ script = ExtResource("7")
 
 [node name="ResourceNodes" type="Node3D" parent="."]
 script = ExtResource("8")
+
+[node name="Sleep" type="Node3D" parent="."]
+script = ExtResource("9")
 
 [node name="Players" type="Node3D" parent="."]
 

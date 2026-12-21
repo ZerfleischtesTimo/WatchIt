@@ -398,5 +398,19 @@
         ]
       }
     }
+  },
+  "sleep": {
+    "_doc": "Schlafen (GDD Kap. 02). Regeln (ab wann, Zeitraffer, Weckzeit) stehen unter time.sleep_*. Bis zum Bausystem steht ein Feldbett (furniture bed_cot) fest beim Turm: Lage x/z in Weltmetern, Hoehe aus dem Gelaende. Platzhalter-Quader.",
+    "start_cot_position_xz": [
+      6.0,
+      9.0
+    ],
+    "start_cot_yaw_deg": 20.0,
+    "start_cot_height_m": 0.45,
+    "start_cot_color": [
+      0.42,
+      0.47,
+      0.36
+    ]
   }
 }

@@ -24,12 +24,19 @@ public partial class DebugHud : CanvasLayer
     private InventoryService _inventory = null!;
     private float _timer;
     private float _noticeLeft;
+    private ColorRect _dim = null!;
+    private Label _sleep = null!;
 
     public override void _Ready()
     {
         var root = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
         root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(root);
+
+        // Wer schlaeft, sieht fast schwarz (die Tagesbilanz-Blende folgt mit dem Logbuch).
+        _dim = new ColorRect { Color = new Color(0.03f, 0.02f, 0.02f, 0.88f), Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
+        _dim.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        root.AddChild(_dim);
 
         _label = new Label
         {
@@ -74,6 +81,11 @@ public partial class DebugHud : CanvasLayer
         _backpack.OffsetLeft = 16;
         _backpack.OffsetBottom = -12;
 
+        _sleep = Text(root, 20);
+        _sleep.SetAnchorsPreset(Control.LayoutPreset.CenterTop);
+        _sleep.GrowHorizontal = Control.GrowDirection.Both;
+        _sleep.OffsetTop = 72;
+
         _inventory = GetNode<InventoryService>("../Inventory");
         _inventory.Changed += RefreshBackpack;
         _inventory.Notice += ShowNotice;
@@ -106,6 +118,10 @@ public partial class DebugHud : CanvasLayer
     private void RefreshInteraction(double delta)
     {
         if (_noticeLeft > 0f && (_noticeLeft -= (float)delta) <= 0f) _notice.Text = "";
+        var sleep = World.SleepService.Current;
+        _dim.Visible = sleep?.LocalSleeping == true;
+        _sleep.Text = sleep is null || sleep.Sleeping == 0 ? ""
+            : (sleep.LocalSleeping ? Tr("HUD_SLEEPING") + " · " : "") + string.Format(Tr("HUD_SLEEPERS"), sleep.Sleeping, sleep.Total);
         var interactor = GetNode("../Players").GetChildren().OfType<PlayerController>().FirstOrDefault(p => p.IsLocal)
             ?.GetNodeOrNull<Interactor>("Interactor");
         var target = interactor?.Target;

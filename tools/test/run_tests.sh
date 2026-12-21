@@ -42,6 +42,14 @@ if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/gather.log"; then echo "Fehler im Log
 grep -o -E "inv=[a-z_]+=[0-9]\S* hostinv=\S+ nodes=[1-9][0-9]*/[0-9]+" "$LOG/gather.log" \
   || { echo "Bot hat nichts gesammelt, Log: $LOG/gather.log"; exit 1; }
 
+step "Schlafen (Solo, headless)"
+# Start 05:36 neben dem Feldbett: Ohne Schlaf waere nach 14 s erst 05:50, mit Zeitraffer beginnt Tag 2.
+"$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-sleep --hour=5.6 --tp=6,32.3,5,0 --quit-after=14 \
+  --settings=user://nettest_host.cfg >"$LOG/sleep.log" 2>&1 || true
+if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/sleep.log"; then echo "Fehler im Log: $LOG/sleep.log"; exit 1; fi
+grep -q "\[Schlaf\] Alle wach, Tag 2" "$LOG/sleep.log" && grep -o -E "sleep=0/1 time=running/2/06:[0-9]+/morning" "$LOG/sleep.log" \
+  || { echo "Schlafen hat den Tag nicht gewechselt, Log: $LOG/sleep.log"; exit 1; }
+
 if [[ "${1:-}" != "--skip-net" ]]; then
   # Steam bleibt in den Tests aus (--no-steam), sonst erscheint der Benutzer als "spielt Spacewar".
   COMMON=(--headless --path "$ROOT/godot" -- --no-steam --bot)
@@ -73,6 +81,18 @@ if [[ "${1:-}" != "--skip-net" ]]; then
   "$GODOT" "${COMMON[@]}" --bot-gather --join=127.0.0.1 --quit-after=14 --settings=user://nettest_client.cfg >"$LOG/client3.log" 2>&1 || true
   wait $HOST_PID || true
   "$PYTHON" "$ROOT/tools/test/check_gather.py" "$LOG/host3.log" "$LOG/client3.log" || { echo "Logs: $LOG"; exit 1; }
+
+  step "Schlafen im Netz (Zeitraffer erst, wenn beide schlafen)"
+  "$GODOT" "${COMMON[@]}" --bot-sleep --hour=4.5 --tp=6,32.3,5,0 --host --quit-after=28 --settings=user://nettest_host.cfg >"$LOG/host4.log" 2>&1 &
+  HOST_PID=$!
+  sleep 4
+  "$GODOT" "${COMMON[@]}" --bot-sleep --tp=6,32.3,5,0 --join=127.0.0.1 --quit-after=18 --settings=user://nettest_client.cfg >"$LOG/client4.log" 2>&1 || true
+  wait $HOST_PID || true
+  if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/host4.log" "$LOG/client4.log"; then echo "Fehler in den Logs: $LOG"; exit 1; fi
+  grep -q "schlaeft, 2/2" "$LOG/host4.log" && grep -q "\[Schlaf\] Alle wach, Tag 2" "$LOG/host4.log" \
+    || { echo "Host: nicht beide eingeschlafen oder kein Wecken, Log: $LOG/host4.log"; exit 1; }
+  grep -o -E "sleep=0/2 time=running/2/06:[0-9]+/morning" "$LOG/client4.log" \
+    || { echo "Client: Tag 2 nicht erreicht oder noch im Schlaf, Log: $LOG/client4.log"; exit 1; }
 fi
 
 echo; echo "ALLE TESTS OK"

@@ -152,7 +152,8 @@ public partial class PlayerController : CharacterBody3D
         var input = Vector2.Zero;
         var wantsSprint = false;
         var wantsJump = false;
-        if (CmdArgs.Has("bot")) input = BotInput(dt);
+        if (World.SleepService.Current?.LocalSleeping == true) { } // wer schlaeft, bleibt liegen
+        else if (CmdArgs.Has("bot")) input = BotInput(dt);
         else if (Input.MouseMode == Input.MouseModeEnum.Captured)
         {
             input = Input.GetVector(InputSetup.MoveLeft, InputSetup.MoveRight, InputSetup.MoveForward, InputSetup.MoveBack);
@@ -214,18 +215,18 @@ public partial class PlayerController : CharacterBody3D
     {
         var walkS = CmdArgs.GetFloat("bot-walk-s", 4f);
         _botTime += dt;
-        if (CmdArgs.Has("bot-gather")) return BotGather();
+        if (CmdArgs.Has("bot-gather"))
+            return GetNodeOrNull<World.ResourceNodes>("../../ResourceNodes")?.Nearest(GlobalPosition) is { } node ? BotApproach(node.GlobalPosition) : Vector2.Zero;
+        if (CmdArgs.Has("bot-sleep"))
+            return World.SleepService.Current?.StartCot is { } cot ? BotApproach(cot.GlobalPosition) : Vector2.Zero;
         if (_botTime > walkS) return Vector2.Zero;
         RotateY(Mathf.DegToRad(CmdArgs.GetFloat("bot-turn", 20f)) * dt);
         return new Vector2(0, -1);
     }
 
-    /// <summary>Testlauf <c>--bot-gather</c>: zur naechsten Sammelstelle gehen, hinschauen und (ueber den Interactor) sammeln.</summary>
-    private Vector2 BotGather()
+    /// <summary>Testlauf <c>--bot-gather</c> / <c>--bot-sleep</c>: zum Ziel gehen und hinschauen; ausgeloest wird ueber den Interactor.</summary>
+    private Vector2 BotApproach(Vector3 aim)
     {
-        var node = GetNodeOrNull<World.ResourceNodes>("../../ResourceNodes")?.Nearest(GlobalPosition);
-        if (node is null) return Vector2.Zero;
-        var aim = node.GlobalPosition;
         var flat = new Vector3(aim.X - GlobalPosition.X, 0, aim.Z - GlobalPosition.Z);
         Rotation = new Vector3(0, Mathf.Atan2(-flat.X, -flat.Z), 0);
         var eye = _head.GlobalPosition;

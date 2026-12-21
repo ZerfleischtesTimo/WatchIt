@@ -74,6 +74,9 @@ public partial class InventoryService : Node
     /// <summary>Host: Schickt einem Spieler eine HUD-Meldung (Uebersetzungsschluessel).</summary>
     public void Tell(long peer, string key) => Send(peer, MethodName.NotifyKey, key);
 
+    /// <summary>Zeigt dem lokalen Spieler eine fertige Meldung im HUD.</summary>
+    public void ShowLocal(string text) => Notice?.Invoke(text);
+
     /// <summary>Host: Bestand eines Spielers (fuer Pruefungen und Tests).</summary>
     public Inventory Of(long peer)
     {
