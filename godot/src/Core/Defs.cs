@@ -393,6 +393,8 @@ public sealed record DaylightFile
     public required float MoonElevationDeg { get; init; }
     public required float MoonAzimuthDeg { get; init; }
     public required float UpdateIntervalS { get; init; }
+    /// <summary>Anteil des Himmels am Umgebungslicht (0..1); der Rest hat die Farbe von Sonne bzw. Mond.</summary>
+    public required float AmbientSkyContribution { get; init; }
     public required List<DaylightKey> Keys { get; init; }
     public required CloudsDef Clouds { get; init; }
     public required BackdropDef Backdrop { get; init; }

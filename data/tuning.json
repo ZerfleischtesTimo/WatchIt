@@ -349,6 +349,7 @@
     "node_min_spacing_m": 4.0,
     "node_trunk_clear_m": 3.0,
     "node_place_attempts": 400,
+    "node_endless": ["fishing_spot"],
     "node_fixed": { "fishing_spot": [[-35.50, 51.00, 230.0]] },
     "node_placeholder": {
       "fishing_spot": { "size": [1.6, 0.4, 0.7], "color": [0.45, 0.33, 0.2], "model": "SM_Res_FishingSpot" },

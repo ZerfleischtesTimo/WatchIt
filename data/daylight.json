@@ -7,6 +7,7 @@
   "moon_elevation_deg": 42.0,
   "moon_azimuth_deg": 150.0,
   "update_interval_s": 0.25,
+  "ambient_sky_contribution": 0.55,
   "keys": [
     {
       "hour": 0.0,

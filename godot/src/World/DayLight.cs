@@ -74,6 +74,9 @@ public partial class DayLight : Node
         _sun.LightColor = Mix(a.SunColor, b.SunColor, t);
         _sun.ShadowEnabled = _sun.LightEnergy > 0.01f;
         _env.AmbientLightEnergy = Mathf.Lerp(a.AmbientEnergy, b.AmbientEnergy, t);
+        // Schatten und Innenraeume nicht rein himmelblau: ein Teil des Umgebungslichts traegt die Farbe von Sonne bzw. Mond.
+        _env.AmbientLightSkyContribution = d.AmbientSkyContribution;
+        _env.AmbientLightColor = Mix(a.SunColor, b.SunColor, t);
         _env.FogLightColor = Mix(a.FogColor, b.FogColor, t);
         _env.FogDensity = Mathf.Lerp(a.FogDensity, b.FogDensity, t);
         if (_sky is not null)

@@ -54,6 +54,10 @@ public partial class SelfTest
             Check(Tr(key) != key, $"Hinweistext '{key}' vorhanden");
         }
         Check(ResourceNodes.PlacedTypes(db).All(d => ResourceNodes.ToolFits(db, d, ToolService.Hands)), "Stellen ohne Werkzeug gehen mit leerer Hand");
+        Check(ResourceNodes.IsEndless(GameData.Tuning, "fishing_spot") && !ResourceNodes.IsEndless(GameData.Tuning, "lumber_stack"),
+            "Die Angelstelle ist unerschoepflich, der Bretterstapel einmalig");
+        Check(Enumerable.Range(0, GameData.Tuning.Count("interact.node_endless")).All(i => db.World.ResourceNodes.Any(d => d.Id == GameData.Tuning.S($"interact.node_endless.{i}"))),
+            "interact.node_endless nennt nur bekannte Stellen");
         foreach (var key in new[] { "HUD_TOOL_GAINED", "HUD_NEEDS_TOOL" }) Check(Tr(key) != key, $"Text '{key}' vorhanden");
     }
 }

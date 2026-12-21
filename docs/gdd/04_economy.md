@@ -2,7 +2,7 @@
 
 Werte: `tuning.economy, report, deliveries, penalties, survival, orders, craft, cook`, `progression.ranks/quests`, `quests.json` (Aufträge im Spiel), `equipment.json` (Preise), `materials.json`.
 
-**Stand der Umsetzung (21.12.2026):** Umgesetzt sind Vertrauen, Gutschriften und Rang (`EconomyService`), Meldebelohnung, Tagesdienst und Morgenmeldung (`DutyService`), Aufträge (`QuestService`), Bestellen und Lieferung (`OrderService`), Hunger und Essen (`SurvivalService`), Kochen, Sägebock und Werkbank (`CraftService`), Lager (`Stockpile`), Werkzeuge (`ToolService`). Nicht umgesetzt: Ohnmacht, Basislieferung, Fehlmeldungen, Waldbrand-Folgen ausser dem Vertrauensverlust, die Freischaltungen der Ränge ausser dem Bestellkatalog, Tragen und Seilzug. Abweichungen zwischen Spiel und Sim: `docs/balancing/sim_vs_spiel.md`.
+**Stand der Umsetzung (21.12.2026):** Umgesetzt sind Vertrauen, Gutschriften und Rang (`EconomyService`), Meldebelohnung, Tagesdienst und Morgenmeldung (`DutyService`), Aufträge (`QuestService`), Bestellen und Lieferung (`OrderService`), Hunger und Essen (`SurvivalService`), Kochen mit Kochzeit, Sägebock und Werkbank (`CraftService`), Lager (`Stockpile`), Werkzeuge (`ToolService`), eine Angelstelle am Weiher. Gebaut, aber abgeschaltet: Ohnmacht (`survival.faint_enabled` false). Nicht umgesetzt: Basislieferung, Fehlmeldungen, Waldbrand-Folgen ausser dem Vertrauensverlust, die Freischaltungen der Ränge ausser dem Bestellkatalog, Tragen und Seilzug. Abweichungen zwischen Spiel und Sim: `docs/balancing/sim_vs_spiel.md`.
 
 ## Drei Ressourcen-Ebenen
 
@@ -40,16 +40,17 @@ Sättigung: −4 pro Spielstunde wach, −1.5 im Schlaf  → ~74 pro Tag
 | Verbrauch im Schlaf | −1.5 pro Spielstunde, nicht unter 10 (`sleep_satiety_floor`) |
 | Hungrig (< 30) | Ausdauer erholt sich × 0.6 |
 | Schwach (< 15) | Ausdauer × 0.4, Tempo × 0.7 |
-| Leer (0) | Ausdauer × 0.2, Tempo × 0.7; **keine Ohnmacht, kein Tod** |
+| Leer (0) | Ausdauer × 0.2, Tempo × 0.7; **kein Tod**; Ohnmacht nur mit `survival.faint_enabled` (heute false, siehe unten) |
 
 - **Essen:** Nahrung in der Hotbar wählen (Kap. 08), Linksklick (`use`). Der Host prüft den Besitz, nimmt ein Stück und schreibt den Nährwert gut (gedeckelt auf 100). Wer satt ist (Anzeige 100), isst nicht («HUD_EAT_FULL»).
 - **Rohes:** Nahrung mit `cook_to` (Pilze, roher Fisch) ist roh nicht essbar; sie wird am Lagerfeuer gekocht (Kap. 05).
 - Nährwerte im Spiel: Beeren +6, Gebratener Fisch +28, Pilzpfanne +20 (aus 3 Pilzen), Ration +35. Pfannkuchen (+45) fehlen, bis es Freischaltungen gibt (`unlock: tape_04`).
-- Quellen im Spiel: Beerenstrauch und Pilzstelle (Sammelstellen), Rationen nur über das Anschlagbrett (30 CR für 4). Angelstellen stehen noch nicht in der Welt (kein Eintrag in `interact.node_placeholder`); die Angelrute lässt sich herstellen, roher Fisch kommt nur über `--give`.
+- Quellen im Spiel: Beerenstrauch und Pilzstelle (Sammelstellen), Rationen nur über das Anschlagbrett (30 CR für 4). Roher Fisch von der Angelstelle am Weiher (`interact.node_fixed.fishing_spot`, Steg bei −35.5 / 51.0, rund 63 m vom Turm): E halten 25 s, 1 Fisch, nur mit Angelrute (Werkbank, `gather_mult.fish_raw` in `equipment.json`), ohne Minispiel. Die Stelle hat in `world.json` `respawn_days` 0 und gilt damit wie die einmaligen Stellen: Nach dem ersten Fang bleibt sie leer und ihr Modell ausgeblendet (`ResourceNodes.OnDayChanged` füllt nur Stellen mit `respawn_days` > 0 nach).
 - HUD: Anzeige unten links über dem Rucksack, unter 30 warm-rot; Meldung beim Erreichen einer schlechteren Stufe. Gespeichert je Spieler (`players.<name>.satiety`), `food=` in NETSTATE, Konsole `hunger <wert>`, Dev-Schalter `--hunger=<wert>`.
 - Verderb (`spoil_days`) wirkt nicht.
+- **Ohnmacht (gebaut, abgeschaltet):** `Player/SurvivalService.Faint.cs`. Mit `survival.faint_enabled` true zählt der Host je Spieler, wie lange die Sättigung auf 0 steht (Echtsekunden bei normalem Tempo, mit dem Zeitraffer schneller; im Schlaf steht der Zähler). Nach `survival.zero_to_faint_s` (60 s) gilt `penalties.faint`: die Hälfte jedes Materialstapels im Rucksack weg (abgerundet; Nahrung und Werkzeuge bleiben), Vertrauen −2, Uhr +3 h für alle, Sättigung 30. Der Spieler steht danach am Feldbett (ohne Bett am Startpunkt), sein HUD blendet kurz schwarz (`DebugHud.Faint.cs`, `survival.faint_fade_s`, `faint_dark_s`). Nicht gebaut: Füttern durch Mitspieler (`survival.revive_window_s` liest niemand). Der Zähler steht nicht im Spielstand. Dev-Schalter `--faint-s=<sekunden>` (Debug) schaltet die Ohnmacht ein und setzt die Frist; Testschritt `faint`.
 
-> **Offen (User):** (1) **Ohnmacht:** Das GDD (Kap. 01) sieht bei Sättigung 0 nach 60 s die Ohnmacht vor (halber Rucksack weg, +3 h, −2 V); `survival.zero_to_faint_s`, `revive_window_s` und `penalties.faint` stehen in den Daten, der Code liest sie nicht. Ohnmacht einbauen oder bei den milden Stufen bleiben? (2) **Basislieferung:** Im Spiel gibt es weder Startrationen noch die 3 Rationen pro Spieler alle 2 Tage; die Rechnung «Nahrungsdruck» oben und die Sim gehen davon aus. (3) **Pilze roh:** In den Daten haben Pilze einen eigenen Nährwert (+5), sind aber wegen `cook_to` roh gesperrt. Roh essbar machen oder den Wert streichen? (4) Verderb der Nahrung einbauen oder streichen? **Nachtrag 21.12.2026 abends:** Die Ohnmacht ist gebaut (`SurvivalService.Faint.cs`) und per `survival.faint_enabled` abgeschaltet, bis der User entscheidet. Die Kochstelle wartet jetzt `cook.time_s`.
+> **Offen (User):** (1) **Ohnmacht:** Das GDD (Kap. 01) sieht bei Sättigung 0 nach 60 s die Ohnmacht vor (halber Rucksack weg, +3 h, −2 V); `survival.zero_to_faint_s`, `revive_window_s` und `penalties.faint` stehen in den Daten, der Code liest sie erst mit `survival.faint_enabled` (heute false; `revive_window_s` liest er nie). Ohnmacht einschalten oder bei den milden Stufen bleiben? (2) **Basislieferung:** Im Spiel gibt es weder Startrationen noch die 3 Rationen pro Spieler alle 2 Tage; die Rechnung «Nahrungsdruck» oben und die Sim gehen davon aus. (3) **Pilze roh:** In den Daten haben Pilze einen eigenen Nährwert (+5), sind aber wegen `cook_to` roh gesperrt. Roh essbar machen oder den Wert streichen? (4) Verderb der Nahrung einbauen oder streichen? **Nachtrag 21.12.2026 abends:** Die Ohnmacht ist gebaut (`SurvivalService.Faint.cs`) und per `survival.faint_enabled` abgeschaltet, bis der User entscheidet. Die Kochstelle wartet jetzt `cook.time_s`.
 
 ## Ränge & Freischaltungen
 
@@ -109,11 +110,11 @@ Sättigung: −4 pro Spielstunde wach, −1.5 im Schlaf  → ~74 pro Tag
 | Schrotthaufen | 2–4 Altmetall | 5 s | – | einmalig |
 | Alte Kiste | 2–4 Kleinteile | 3 s | – | einmalig |
 | Beeren / Pilze | 2–4 / 1–3 | 3 / 2 s | – | 2 Tage |
-| Angelstelle | 1 Fisch | 25 s (Minispiel) | Angel | – |
+| Angelstelle | 1 Fisch | 25 s (Minispiel) | Angel | – (unerschöpflich über `interact.node_endless`) |
 
 Einmalige Nodes (Bretter, Schrott, Kisten) sind bewusst endlich. Sie füllen den Start, danach übernehmen Sägebock (2 Holz → 1 Brett), Werkbank (3 Altmetall → 1 Blech, 1 Altmetall → 1 Kleinteil) und Lieferungen.
 
-Stand: Neun der zehn Typen stehen in der Welt (die mit Werkzeug, umgestürzter Baum und Felsbrocken, an 14 Stellen); die Angelstelle fehlt. Arbeitswerkzeuge belegen keinen Platz: Wer eines besitzt, benutzt es an der passenden Stelle von selbst, der Host rechnet mit dem besten im Besitz (`ToolService.BestFor`; Bügelsäge am Baum × 1.35). Rezepte und Stationen: Kap. 05.
+Stand: Alle zehn Typen stehen in der Welt (die mit Werkzeug, umgestürzter Baum und Felsbrocken, an 14 gewürfelten Stellen; die Angelstelle an einem festen Standort am Weiher, `interact.node_fixed`, ohne Minispiel). Arbeitswerkzeuge belegen keinen Platz: Wer eines besitzt, benutzt es an der passenden Stelle von selbst, der Host rechnet mit dem besten im Besitz (`ToolService.BestFor`; Bügelsäge am Baum × 1.35). Rezepte und Stationen: Kap. 05.
 
 **Tragen:** Rucksack 40 / 70 / 100 Einheiten (Gewicht pro Material siehe `materials.json`). Auf der Treppe kostet Tragen 8 s pro Ebene (Leiter ×1.6). Der **Seilzug** hebt eine volle Ladung in 6 s nach oben und ist damit das erste grosse Komfort-Upgrade.
 
@@ -162,11 +163,11 @@ Pickup repariert (Median): solo Tag 6–12, coop Tag 8–10. Reparatur ≈ 85 SE
 
 Kosten pro Turmstufe (Referenz-Bauweg ab heruntergekommenem Turm): 92 SE / 229 SE + 8 CR / 141 SE + 274 CR / 346 SE + 314 CR / 170 SE + 1856 CR. Der Start ist bewusst schnell (Reparieren statt Neubau: Stufe 1 an Tag 1–2, Stufe 2 an Tag 2–5). Danach bremsen Glas und Feuerpeiler (Gutschriften) und der Rang.
 
-**Bekannte Sim-Grenzen:** Die Sim kennt die am 21.12.2026 gebauten Systeme nur teilweise oder anders (Hunger, Aufträge, Werkbank, Kochen, Bestellen, Morgenmeldung). Die vollständige Liste mit Vorschlägen steht in `docs/balancing/sim_vs_spiel.md`. Hunger wird von der Sim-Strategie immer gemanagt (0 Ohnmachten). Ohnmachten gibt es im Spiel noch gar nicht. Die Wege beim Sammeln sind pauschal. Ob Wände die Sicht blockieren, wird nicht simuliert. Im M2-Playtest wird das alles mit echten Telemetrie-Werten nachgezogen (Kap. 13).
+**Bekannte Sim-Grenzen:** Die Sim kennt die am 21.12.2026 gebauten Systeme nur teilweise oder anders (Hunger, Aufträge, Werkbank, Kochen, Bestellen, Morgenmeldung). Die vollständige Liste mit Vorschlägen steht in `docs/balancing/sim_vs_spiel.md`. Hunger wird von der Sim-Strategie immer gemanagt (0 Ohnmachten). Im Spiel ist die Ohnmacht gebaut, aber abgeschaltet. Die Wege beim Sammeln sind pauschal. Ob Wände die Sicht blockieren, wird nicht simuliert. Im M2-Playtest wird das alles mit echten Telemetrie-Werten nachgezogen (Kap. 13).
 
 ## Debug-Hilfen (Dev-Konsole F1)
 
-Stand: Die Tabelle ist das Zielbild. Im Code angemeldet sind `help`, `clear`, `quit`, `tuning [pfad]`, `set [schlüssel wert]`, `reload`, `data`, `build`, `solo`, `host`, `join [adresse]`, `leave`, `players`, `time [stunde]`, `timescale <faktor>`, `give <material> [menge]`, `inv`, `tool <id>`, `hunger <wert>`, `save`. Für Brände, Gefahrenstufe, Aufträge, Lager und Bestellungen gibt es Startargumente statt Befehlen (`--fire-at`, `--danger`, `--quest`, `--stock`, `--order`; Liste in `docs/workflows/test_und_release.md`).
+Stand: Die Tabelle ist das Zielbild. Im Code angemeldet sind `help`, `clear`, `quit`, `tuning [pfad]`, `set [schlüssel wert]`, `reload`, `data`, `build`, `solo`, `host`, `join [adresse]`, `leave`, `players`, `time [stunde]`, `timescale <faktor>`, `give <material> [menge]`, `inv`, `tool <id>`, `hunger <wert>`, `save`. Für Brände, Gefahrenstufe, Aufträge, Lager, Bestellungen und die Ohnmacht gibt es Startargumente statt Befehlen (`--fire-at`, `--danger`, `--quest`, `--stock`, `--order`, `--faint-s`; Liste in `docs/workflows/test_und_release.md`).
 
 | Befehl | Wirkung |
 |---|---|

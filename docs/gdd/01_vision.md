@@ -71,7 +71,7 @@
 | Ereignis | Auslöser | Folge (Werte in `tuning.penalties`) |
 |---|---|---|
 | **Waldbrand** | Brand erreicht Ende von Stufe 3 ungemeldet: `age >= Σ duration_s[0..3]` (Spielzeit; nachts × `night_growth_mult`) | Vertrauen −12; 3 zufällige Nicht-Kern-Bauteile „verkohlt“ (Funktion aus, Reparatur = 50 % der Kosten; höchstens 25 % des verbauten Werts); Aussenlager −25 % (Innenlager und feuerfeste Truhe sicher); betroffene Zone liefert 3 Tage nur 30 %. Höchstens **1 Waldbrand-Strafe pro Tag**, weitere Brände kosten je −4 Vertrauen. |
-| **Ohnmacht (Hunger)** | Sättigung 0 für 60 s (Coop: Mitspieler kann in dieser Zeit füttern) | 50 % der getragenen Materialien weg (Werkzeuge bleiben), Aufwachen im Turmbett (bzw. am Spawn), +3 Spielstunden, Sättigung 30, Vertrauen −2. Stand: nicht umgesetzt; bei Sättigung 0 gelten nur die milden Folgen aus Kap. 04 (Ausdauer, Tempo). Offener User-Entscheid, siehe Kap. 04. |
+| **Ohnmacht (Hunger)** | Sättigung 0 für 60 s (Coop: Mitspieler kann in dieser Zeit füttern) | 50 % der getragenen Materialien weg (Werkzeuge bleiben), Aufwachen im Turmbett (bzw. am Spawn), +3 Spielstunden, Sättigung 30, Vertrauen −2. Stand: gebaut (`SurvivalService.Faint.cs`), aber mit `survival.faint_enabled` false abgeschaltet; bei Sättigung 0 gelten darum nur die milden Folgen aus Kap. 04 (Ausdauer, Tempo). Aufwachen am Feldbett beim Turm; das Füttern durch Mitspieler fehlt. Offener User-Entscheid, siehe Kap. 04. |
 | **Fehlmeldung** | Funkmeldung ohne echten Brand im Sektor (± 10°) | Vertrauen −2. |
 
 **Leitplanken:** Kernteile unzerstörbar · Vertrauen ≥ 0 · **Rang sinkt nie** · keine Strafe stapelt sich am selben Tag über die Grenzen oben hinaus.

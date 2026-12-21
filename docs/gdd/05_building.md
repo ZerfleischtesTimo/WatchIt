@@ -98,7 +98,7 @@ Der Turm ist ein **Raster-Gerüst** mit festen Ebenen. Auf diesem Gerüst setzen
 |---|---|---|---|
 | Sägebock (`sawhorse`) | −6.5 / 5.5 | 6 Holz, E halten 2 s | ein Rezept: E halten 3 s |
 | Werkbank (`workbench`) | −7.5 / −1.5 (westlich des Turms) | 4 Bretter, 2 Kleinteile, E halten 2 s | E öffnet die Liste, Zifferntaste oder Mausrad wählt, stellt sofort her |
-| Kochstelle (`campfire`) | Lagerfeuer, −1.2 / 9.0 | steht immer, kostet nichts | «[E] Kochen» öffnet die Liste |
+| Kochstelle (`campfire`) | Lagerfeuer, −1.2 / 9.0 | steht immer, kostet nichts | «[E] Kochen» öffnet die Liste; ein Gericht braucht `cook.time_s` (3 s) |
 
 Rezepte (`materials.json → crafting`, Feld `tool` = Ergebnis ist ein Werkzeug):
 
@@ -122,9 +122,9 @@ Die Liste zeigt erst die Werkzeuge, dann das Material. Gesperrte Zeilen nennen d
 | `cook_fish_raw` | 1 roher Fisch | 1 gebratener Fisch | +28 |
 | `cook_mushroom_pan` | 3 Pilze | 1 Pilzpfanne | +20 |
 
-Kein Brennstoff, das Feuer muss nicht brennen; nach dem Kochen lodert es bei allen 8 s auf (`cook.flare_s`). Die Kochstelle steht nicht im Spielstand und nicht in `craft=`. Log `[Kochen]`. Pfannkuchen (1 Ration + 3 Beeren, `unlock: tape_04`) bleiben weg, bis es Freischaltungen gibt. `cook.time_s` (3 s) wirkt noch nicht.
+Kein Brennstoff, das Feuer muss nicht brennen; nach dem Kochen lodert es bei allen 8 s auf (`cook.flare_s`). Die Kochstelle steht nicht im Spielstand und nicht in `craft=`. Log `[Kochen]`. Pfannkuchen (1 Ration + 3 Beeren, `unlock: tape_04`) bleiben weg, bis es Freischaltungen gibt. **Kochzeit** (`CraftService.Cooking.cs`): Die Zutaten gehen beim Start weg, das Ergebnis kommt nach `cook.time_s` (3 s, Echtsekunden, ein Wert für alle Kochrezepte) in den Rucksack des Kochs. Solange gekocht wird oder etwas Fertiges wartet, nimmt die Kochstelle keine zweite Anfrage an; beim Anschauen zeigt sie Gericht und Restzeit. Der Koch muss nicht am Feuer bleiben. Ist er beim Abschluss nicht mehr im Spiel oder sein Rucksack voll, wartet das Gericht an der Kochstelle, und jeder Spieler kann es mit E nehmen. Beendet der Host das Spiel während der Kochzeit oder solange etwas wartet, ist das Gericht weg (nicht im Spielstand). Roher Fisch kommt von der Angelstelle am Weiher (Kap. 04).
 
-> **Offen (User):** (1) Kochen am Lagerfeuer als Dauerlösung, oder nur bis der Holzofen (Möbel `stove_wood`, laut GDD die Kochstelle) gebaut werden kann? (2) Soll Kochen und Herstellen Zeit kosten (`time_s` steht in den Daten, die Listen stellen sofort her)? (3) Soll das Feuer zum Kochen brennen müssen oder Holz verbrauchen? (4) Die Kosten der Werkbank (4 Bretter, 2 Kleinteile) und der Werkzeug-Rezepte sind gesetzt, nicht balanciert. (5) Feste Lage der Stationen bleibt, bis das Bausystem Möbel setzen kann: einverstanden?
+> **Offen (User):** (1) Kochen am Lagerfeuer als Dauerlösung, oder nur bis der Holzofen (Möbel `stove_wood`, laut GDD die Kochstelle) gebaut werden kann? (2) Soll Kochen und Herstellen Zeit kosten (`time_s` steht in den Daten, die Listen stellen sofort her)? Nachtrag 21.12.2026 abends: Kochen kostet jetzt `cook.time_s`; offen bleiben die Werkbank-Rezepte, ein Wert für alle Gerichte oder je Rezept, und ob der Koch am Feuer bleiben muss (heute nein). (3) Soll das Feuer zum Kochen brennen müssen oder Holz verbrauchen? (4) Die Kosten der Werkbank (4 Bretter, 2 Kleinteile) und der Werkzeug-Rezepte sind gesetzt, nicht balanciert. (5) Feste Lage der Stationen bleibt, bis das Bausystem Möbel setzen kann: einverstanden?
 
 ## Möbel & Gemütlichkeit
 
@@ -149,7 +149,7 @@ Der Fortschritt ist im Logbuch (Taste J) als Checkliste mit Haken sichtbar. Auss
 
 ## Ausrüstungs-Upgrades (Spieler)
 
-Stand (`Items/ToolService.cs`, Knoten `Tools`): Der Host führt den Besitz je Spieler. **Arbeitswerkzeuge** (Axt, Spitzhacke, Bügelsäge, Hammer, Pinsel, Farbroller, Angelrute) belegen keinen Platz und werden an der passenden Stelle von selbst benutzt; bei mehreren zählt das beste. Die **Hotbar** hat 5 Plätze (`equipment.json → hotbar_slots`): zuerst die Handgeräte (`hand: true`: Taschenlampe, Abes Fernglas, Fernglas 8x, Handfunk, Fotokamera), dann die Dinge im Rucksack nach Kennung. Das Gewählte liegt als Modell in der Hand (`SM_Tool_…`, `SM_Item_…`), andere Spieler sehen es. Start: Hammer, Pinsel, Taschenlampe. Weitere Werkzeuge über Werkbank, Lieferung, Konsole `tool <id>` oder `--tools=`. Funktion in der Hand hat bisher nur Nahrung (essen, Kap. 04); Fernglas in Arbeit. Steuerung: Kap. 08.
+Stand (`Items/ToolService.cs`, Knoten `Tools`): Der Host führt den Besitz je Spieler. **Arbeitswerkzeuge** (Axt, Spitzhacke, Bügelsäge, Hammer, Pinsel, Farbroller, Angelrute) belegen keinen Platz und werden an der passenden Stelle von selbst benutzt; bei mehreren zählt das beste. Die **Hotbar** hat 5 Plätze (`equipment.json → hotbar_slots`): zuerst die Handgeräte (`hand: true`: Taschenlampe, Abes Fernglas, Fernglas 8x, Handfunk, Fotokamera), dann die Dinge im Rucksack nach Kennung. Das Gewählte liegt als Modell in der Hand (`SM_Tool_…`, `SM_Item_…`), andere Spieler sehen es. Start: Hammer, Pinsel, Taschenlampe. Weitere Werkzeuge über Werkbank, Lieferung, Konsole `tool <id>` oder `--tools=`. Funktion in der Hand haben bisher Nahrung (essen, Kap. 04) und die Ferngläser (Rechtsklick halten, Kap. 03 und 08). Steuerung: Kap. 08.
 
 > **Offen (User):** Hotbar mit 5 Plätzen (Code, User-Feedback vom 21.12.2026) oder 6 (dieses Kapitel, Kap. 08 und Wireframe in Kap. 10)? Reicht ein Platz nicht, fällt der Rest des Rucksacks aus der Hotbar (Reihenfolge nach Kennung, nicht wählbar).
 

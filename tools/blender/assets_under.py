@@ -9,7 +9,7 @@ import math, random
 import bmesh
 from mathutils import Matrix, Vector
 from stylekit import MeshBuilder
-from assets_style import _island, _fir_tier
+from assets_style import _island, _fir_tier, leaf_wedge, leaf_pad
 from assets_nature import _stick, _polys
 
 UP = Vector((0, 0, 1))
@@ -209,54 +209,53 @@ def moss_rock(name="SM_Env_MossRock", seed=14):
     return mb.build_object(name)
 
 # --- Beerenstrauch (Dekor) -------------------------------------------------------------------
-def _leaf_mass(mb, rng, loc, r, scale, mats, jitter=0.2, cut=0.45, lim=0.3, squash=(1.0, 1.0, 1.0)):
-    """Facettierte Laubmasse (Ikosaeder, 20 Dreiecke) wie assets_style.leaf_ball, Unterseite auf Bodenhoehe gekappt.
-    mats = (Flanke/Unterseite, Oberseite). Rueckgabe: [(Flaechenmitte, Normale)] fuer die Beeren."""
-    tb = bmesh.new(); bmesh.ops.create_icosphere(tb, subdivisions=1, radius=1.0)
-    rot = Matrix.Rotation(rng.uniform(0, math.tau), 3, "Z") @ Matrix.Rotation(rng.uniform(0, math.pi), 3, "X") @ \
-          Matrix.Rotation(rng.uniform(0, math.tau), 3, "Z")
-    zc = -cut * r * scale[2]
-    for v in tb.verts:
-        q = Vector((v.co.x * squash[0], v.co.y * squash[1], v.co.z * squash[2]))
-        p = (rot @ q) * (r * (1 + rng.uniform(-jitter, jitter)))
-        p = Vector((p.x * scale[0], p.y * scale[1], p.z * scale[2]))
-        if p.z < zc: p.z = zc; p.x *= 0.8; p.y *= 0.8
-        v.co = p + Vector(loc)
-    bmesh.ops.recalc_face_normals(tb, faces=tb.faces); tb.normal_update(); out = []
-    for f in tb.faces:
-        f.smooth = False; f.material_index = mb._mat_index(mats[1] if f.normal.z > lim else mats[0])
-        out.append((f.calc_center_median(), f.normal.copy()))
-    tb.to_mesh(mb._tmp_me); tb.free(); mb.bm.from_mesh(mb._tmp_me)
-    return out
+# Laubbueschel (kleine Schollen mit First): (x, y, z, Radius, Bauch bis zum Boden ja/nein). Eng gestellt: sie ueberlappen sich.
+BERRY_PADS = ((0.00, 0.02, 0.30, 0.23, False), (-0.17, -0.07, 0.15, 0.20, True), (0.17, -0.03, 0.14, 0.20, True), (0.01, 0.13, 0.17, 0.18, True))
+# Herausragende Blattbueschel: (Scholle, Richtung Grad, Steigung Grad, Ueberstand ueber den Schollenrand, Breite)
+BERRY_LEAVES = ((0, 75, 58, 0.14, 0.15), (0, 205, 44, 0.12, 0.16), (0, 325, 46, 0.12, 0.15), (1, 185, 28, 0.12, 0.16),
+                (2, 5, 28, 0.12, 0.16), (3, 100, 34, 0.11, 0.15))
+# Beerentrauben: (Scholle, Richtung Grad, zweite kleine Beere daneben ja/nein): haengen aussen an der Flanke der Scholle
+BERRY_BUNCHES = ((0, 268, True), (1, 228, True), (2, 55, False))
+BERRY_SIZE = (0.92, 0.66, 0.52)   # Breite, Tiefe, Hoehe wie das Modell bis 21.12.2026 (Streuung und Skalen stehen in tuning.json)
 
-# Laubmassen: (x, y, Radius, Skala)
-BERRY_MASSES = (((0.03, 0.05), 0.31, (1.0, 0.95, 1.22)), ((-0.25, -0.09), 0.22, (1.0, 1.0, 1.15)), ((0.27, -0.07), 0.20, (1.0, 1.05, 1.10)))
+def _bipyramid(mb, top, r, h, mat, yaw=0.0, wide=0.3):
+    """Haengende Traube als dreikantige Doppelpyramide (6 Dreiecke): Aufhaengung `top`, Laenge h nach unten, breiteste
+    Stelle bei `wide` der Laenge."""
+    top = Vector(top); mid = top - UP * (h * wide)
+    ring = [mid + Vector((math.cos(yaw + k * math.tau / 3) * r, math.sin(yaw + k * math.tau / 3) * r, 0)) for k in range(3)]
+    _polys(mb, [top - UP * h, top] + ring, [(0, 2 + (k + 1) % 3, 2 + k) for k in range(3)] + [(1, 2 + k, 2 + (k + 1) % 3) for k in range(3)], mat)
 
-def berry_bush(name="SM_Env_BerryBush", seed=9, berries=7):
-    """Beerenstrauch als Dekor (nicht die Sammelstelle SM_Res_BerryBush): drei kantige Laubmassen, Flanken Laubgruen,
-    Oberseiten hell, dazu 7 blaue Beeren (flache Dreikant-Pyramiden, Fuss im Laub) auf den sichtbaren Flaechen.
-    Ca. 0.6 m hoch, 0.9 m breit; 88 Dreiecke, 3 Materialien."""
-    rng = random.Random(seed); mb = MeshBuilder(); cut = 0.45; cand = []
-    for pi, ((x, y), r, sc) in enumerate(BERRY_MASSES):
-        for c, nrm in _leaf_mass(mb, rng, (x, y, cut * r * sc[2] - 0.004), r, sc, ("PAL_Leaf", "PAL_LeafBirch"), jitter=0.13, cut=cut):
-            cand.append((pi, c, nrm))
-    def inside_other(pi, p):
-        for qi, ((x, y), r, sc) in enumerate(BERRY_MASSES):
-            if qi == pi: continue
-            d = Vector(((p.x - x) / (r * sc[0]), (p.y - y) / (r * sc[1]), (p.z - cut * r * sc[2]) / (r * sc[2])))
-            if d.length < 1.0: return True
-        return False
-    ok = [(c, nrm) for pi, c, nrm in cand if -0.3 < nrm.z < 0.92 and c.z > 0.10 and not inside_other(pi, c + nrm * 0.04)]
-    ok.sort(key=lambda t: t[1].y)                                                  # Front (-Y) zuerst, dann rundum
-    placed = []
-    for c, nrm in ok[::2] + ok[1::2]:
-        if len(placed) >= berries: break
-        if any((c - q).length < 0.13 for q in placed): continue
-        placed.append(c); r = rng.uniform(0.04, 0.05)                               # flache Dreikant-Pyramide: Tupfer mit Kante
-        u = nrm.orthogonal().normalized(); w = nrm.cross(u); a0 = rng.uniform(0, math.tau)
-        t = [c + nrm * 0.036] + [c - nrm * 0.012 + (u * math.cos(a0 + k * math.tau / 3) + w * math.sin(a0 + k * math.tau / 3)) * r for k in range(3)]
-        _polys(mb, t, [(0, 1, 2), (0, 2, 3), (0, 3, 1), (1, 3, 2)], "PAL_BerryBlue")
-    return mb.build_object(name)
+def berry_bush(name="SM_Env_BerryBush", seed=9):
+    """Beerenstrauch als Dekor (nicht die Sammelstelle SM_Res_BerryBush): niedriger, lockerer Strauch. Kern aus vier kleinen,
+    gezackten, sich ueberlappenden Laubbuescheln (leaf_pad mit First) in zwei Hoehen, die unteren stehen mit dem Bauch im
+    Boden; daraus ragen sechs kantige Blattbueschel (leaf_wedge) in verschiedene Richtungen und Hoehen und machen den Umriss
+    unregelmaessig. Oberseiten hell, Flanken und Unterseiten Laubgruen. Drei blaue Beerentrauben auf drei Seiten: haengende
+    Dreikant-Doppelpyramide, oben in der Flanke eines Bueschels verankert, bei zweien eine kleine zweite Beere daneben.
+    Ca. 0.5 m hoch, 0.9 m breit; 90 Dreiecke, 3 Materialien."""
+    rng = random.Random(seed); mb = MeshBuilder(); G, Lt, Bl = "PAL_Leaf", "PAL_LeafBirch", "PAL_BerryBlue"
+    for x, y, z, r, grounded in BERRY_PADS:
+        leaf_pad(mb, rng, (x, y, z), r, n=4, plateau=True, up=0.34, down=(z + 0.006) / r if grounded else 0.7, droop=0.20,
+                 tilt=(math.atan2(y, x), 0.25 * min(math.hypot(x, y) / 0.25, 1.0)), squash=(1.15, 0.92), mats=(G, G, Lt), lim=0.72,
+                 ratio=(1.0, 0.78), top_r=0.5, accent=0.2)
+    for i, (pi, deg, pitch, L, w) in enumerate(BERRY_LEAVES):
+        x, y, z, r, _ = BERRY_PADS[pi]; a = math.radians(deg); el = math.radians(pitch)
+        d = Vector((math.cos(a) * math.cos(el), math.sin(a) * math.cos(el), math.sin(el)))
+        base = Vector((x, y, z)) + Vector((d.x, d.y, 0)) * (r * 0.3)
+        leaf_wedge(mb, base, base + d * (r * 0.7 + L), w, Lt if i % 3 else G, G, lift=0.3, at=0.68, skew=rng.uniform(-0.25, 0.25))
+    for pi, deg, twin in BERRY_BUNCHES:
+        x, y, z, r, _ = BERRY_PADS[pi]; a = math.radians(deg); yw = rng.uniform(0, 2.0)
+        c = Vector((x + math.cos(a) * r * 0.80, y + math.sin(a) * r * 0.72, z + 0.03))
+        _bipyramid(mb, c, 0.058, 0.15, Bl, yaw=yw)
+        if twin:                                                               # kleine zweite Beere: Dreikant, Spitze nach unten
+            q = c + Vector((-math.sin(a), math.cos(a), 0)) * 0.075 + UP * 0.012
+            _polys(mb, [q - UP * 0.095] + [q + Vector((math.cos(yw + k * math.tau / 3) * 0.042, math.sin(yw + k * math.tau / 3) * 0.042, 0)) for k in range(3)],
+                   [(0, 2, 1), (0, 3, 2), (0, 1, 3), (1, 2, 3)], Bl)
+    ob = mb.build_object(name); vs = ob.data.vertices                          # Umriss auf das alte Mass bringen (Pivot bleibt)
+    ext = [max(abs(v.co[k]) for v in vs) for k in (0, 1)]; top = max(v.co.z for v in vs)
+    for v in vs:
+        v.co.x *= BERRY_SIZE[0] / 2 / ext[0]; v.co.y *= BERRY_SIZE[1] / 2 / ext[1]
+        if v.co.z > 0: v.co.z *= BERRY_SIZE[2] / top
+    return ob
 
 def make_all():
     """Alle Unterwuchs-Modelle in fester Reihenfolge (Name -> Objekt)."""

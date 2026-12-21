@@ -6,10 +6,10 @@ Turntables: nicht gerendert (--no-turntable).
 
 | Modell | Anz. | Tris / Budget | Masse (m) | T1 | T2 | T3 | T4 | T5 | T6 | T7 | S1 | S2 | Hinweise |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| SM_Env_BerryBush | 1 | 88 / 90 | 0.91×0.64×0.52 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
+| SM_Env_BerryBush | 1 | 90 / 90 | 0.92×0.56×0.53 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
 | SM_Env_BirchA | 1 | 224 / 400 | 3.18×2.52×6.81 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_BranchPile | 1 | 86 / 90 | 1.89×1.55×0.33 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
-| SM_Env_BushA | 1 | 280 / 300 | 1.46×1.05×0.65 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| SM_Env_BushA | 1 | 292 / 300 | 1.48×0.98×0.65 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_FernA | 1 | 120 / 120 | 1.33×1.49×0.4 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
 | SM_Env_FernB | 1 | 120 / 120 | 1.13×1.21×0.83 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
 | SM_Env_FirA | 1 | 328 / 600 | 3.47×3.49×11.15 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
@@ -28,7 +28,7 @@ Turntables: nicht gerendert (--no-turntable).
 | SM_Env_LogA | 1 | 274 / 280 | 3.14×0.6×0.61 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_MossRock | 1 | 78 / 80 | 1.45×0.92×0.73 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1); Pivot-Art «sunk»: Pivot ist die Bodenlinie; der Findling reicht 0.15 m darunter (Hanglage) |
 | SM_Env_MushroomsA | 1 | 56 / 60 | 0.34×0.34×0.18 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
-| SM_Env_OakA | 1 | 408 / 449 | 9.39×8.27×8.78 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
+| SM_Env_OakA | 1 | 448 / 449 | 9.29×8.35×8.6 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
 | SM_Env_PineA | 1 | 336 / 399 | 7.54×6.37×12.0 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_PondStones | 1 | 114 / 120 | 2.03×0.76×0.48 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1); Pivot-Art «water»: Pivot ist der Wasserspiegel; Halme, Pfaehle und Steine reichen bis 0.4 m darunter (Uferboeschung) |
 | SM_Env_ReedsA | 1 | 88 / 90 | 0.97×0.98×2.19 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Pivot-Art «water»: Pivot ist der Wasserspiegel; Halme, Pfaehle und Steine reichen bis 0.4 m darunter (Uferboeschung) |

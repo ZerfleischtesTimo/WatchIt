@@ -17,9 +17,10 @@ godot/
     Net/      INetworkTransport.cs  EnetTransport.cs  NetSession.cs (Autoload)
     Net/Lobby/ ILobbyBackend.cs  LobbyService.cs (Autoload)  SteamLobbyBackend.cs  LanLobbyBackend.cs
     Steam/    SteamService.cs (Autoload)
-    World/    GameWorld.cs  TowerCollision.cs  ForestCollision.cs (Stamm-Pool um den lokalen Spieler, Felsen fest)  ResourceNodes.cs + ResourceNode.cs (Sammelstellen, feste Lage, Zustand vom Host)  TerrainSampler.cs (Höhe aus der Höhenkarte)  SleepService.cs + Bed.cs (Schlafen, Zeitraffer wenn alle schlafen)  DayLight.cs (Sonne/Himmel/Dunst nach data/daylight.json, baut Kabinenlampe und Glühwürmchen)  Backdrop.cs (ferne Bergketten)  Scatter.cs (Fern-Tannen, Bodenbewuchs und Einzelbäume als MultiMesh; Schichten mit `collide` melden ihre Stämme bei ForestCollision an)  VegetationTint.cs (Farbfaktor je Instanz für die gebackenen Wald-MultiMeshes)  ModelLib.cs (Modell aus assets/models, sonst Platzhalter-Quader)  Camp.cs (Lagerplatz: Feuerstelle, Sitzstämme)
+    World/    GameWorld.cs  TowerCollision.cs  ForestCollision.cs (Stamm-Pool um den lokalen Spieler, Felsen fest)  ResourceNodes.cs + ResourceNode.cs (Sammelstellen, feste Lage, Zustand vom Host)  TerrainSampler.cs (Höhe aus der Höhenkarte)  SleepService.cs + Bed.cs (Schlafen, Zeitraffer wenn alle schlafen)  DayLight.cs (Sonne/Himmel/Dunst nach data/daylight.json, baut Kabinenlampe und Glühwürmchen)  Backdrop.cs (ferne Bergketten)  Scatter.cs (Fern-Tannen, Bodenbewuchs und Einzelbäume als MultiMesh; Schichten mit `collide` melden ihre Stämme bei ForestCollision an)  VegetationTint.cs (Farbfaktor je Instanz für die gebackenen Wald-MultiMeshes)  ModelLib.cs (Modell aus assets/models, sonst Platzhalter-Quader)  Camp.cs (Lagerplatz: Feuerstelle, Sitzstämme)  Pond.cs (Weiher: Wasserfläche, Uferbewuchs, freigeräumter Kreis)  Wind.cs (statisch: Wind-Material für Modelle aus `wind.models`)
     Player/   PlayerController.cs  Interactor.cs (Blickstrahl, Halten)  IInteractable.cs  IToolUser.cs (Stelle braucht ein Arbeitswerkzeug)
-              SurvivalService.cs (Hunger je Spieler, Essen aus der Hand)
+              SurvivalService.cs (Hunger je Spieler, Essen aus der Hand)  SurvivalService.Faint.cs (Ohnmacht, per Daten abgeschaltet)
+              PlayerController.Binoculars.cs (Fernglas)
     Fires/    FireSystem.cs (Host simuliert, alle zeigen Rauch)  FireSystem.Danger.cs (Gefahrenstufe des Tages: festlegen, verteilen, ansagen)
               FireRules.cs (Formeln)  FireRules.Danger.cs (DangerTable, Wetterfolge, Stufe, Rate je Stufe)
               EconomyService.cs (Vertrauen, Gutschriften, Rang)  Radio.cs (Feldfunkgerät: Brand melden, sonst Morgenmeldung)
@@ -28,11 +29,11 @@ godot/
               Stockpile.cs + StorageCrate.cs (gemeinsames Lager am Turm)
               OrderService.cs + NoticeBoard.cs + DropCrate.cs (Bestellen am Anschlagbrett, Lieferung als Abwurfkiste)
     Build/    TowerRepair.cs + RepairSpot.cs + TowerRules.cs (feste Reparaturstellen, Turmstufe)
-              CraftService.cs + CraftStation.cs (Sägebock, Werkbank, Kochstelle am Lagerfeuer)
+              CraftService.cs + CraftStation.cs (Sägebock, Werkbank, Kochstelle am Lagerfeuer)  CraftService.Cooking.cs (Kochzeit, Zustand der Kochstelle)
     Save/     SaveService.cs  SaveData.cs  QuestSave.cs  OrdersSave.cs
     Audio/    AudioService.cs
-    UI/       MainMenu.cs  PauseMenu.cs  DebugHud.cs (vorläufiges HUD, Teile: .Craft .Danger .Duty .Orders .Quests .Survival)
-    Debug/    DevConsole.cs (Autoload)  SelfTest.cs (Autoload, Teile: .Cook .Craft .Danger .Duty .Orders .Quests .Survival .Tools)
+    UI/       MainMenu.cs  PauseMenu.cs  DebugHud.cs (vorläufiges HUD, Teile: .Binoculars .Craft .Danger .Duty .Faint .Orders .Quests .Survival)
+    Debug/    DevConsole.cs (Autoload)  SelfTest.cs (Autoload, Teile: .Binoculars .Cook .Craft .Danger .Duty .Orders .Quests .Survival .Tools)
     geplant:  Story/  Lategame/  (Inhalt siehe Kap. 03-07)
   scenes/     ui/MainMenu.tscn  game/Game.tscn  player/Player.tscn  world/KettleRidge.tscn  tower/  fx/
   tools/      bake_world.gd  dev_capture.gd  (Dev, GDScript)
@@ -51,7 +52,7 @@ docs/         gdd/  workflows/ (Abläufe)  plan_kernloop.md  marketing/shorts_pl
 godot/
   project.godot                      Godot 4.8, Forward+, Main Scene = scenes/ui/MainMenu.tscn
   scenes/ui/MainMenu.tscn            Welt + ausgebauter Turm + Menü-UI (Kamerafahrten, Lobby-Liste)
-  scenes/game/Game.tscn              Spielszene: World, VegetationTint, DayLight, ForestCollision, Inventory, Tools, ResourceNodes, Sleep,
+  scenes/game/Game.tscn              Spielszene: World, VegetationTint, Pond, DayLight, ForestCollision, Inventory, Tools, ResourceNodes, Sleep,
                                      Camp, Economy, Fires, Repair, Storage, Craft, Audio, Duty, Survival, Orders, Quests, Save,
                                      Players, Spawner (MultiplayerSpawner), Hud, PauseMenu
   scenes/player/Player.tscn          CharacterBody3D, Kamera, MultiplayerSynchronizer
@@ -59,9 +60,11 @@ godot/
   scenes/tower/Tower_Ruin.tscn       Turm heruntergekommen (Start), Kollision per TowerCollision.cs
   scenes/tower/Tower_Restored.tscn   Turm ausgebaut (Zielbild)
   scenes/fx/Smoke_Stage0..3_*.tscn   Rauch je Brandstufe;  SmokeTest.tscn = Prüfszene
-  assets/models/*.glb                aus tools/blender/export_godot_assets.py, export_nature.py, export_camp.py
+  assets/models/*.glb                aus tools/blender/export_godot_assets.py, export_nature.py, export_camp.py,
+                                     export_tools.py, export_work.py, export_pond.py, export_under.py
   assets/map/                        Quelldaten + gebackene Ressourcen (Terrain, Weg, Wald, Kollision)
-  assets/shaders/                    terrain, terrain_far, road, smoke_plume, sky_stylized, backdrop
+  assets/shaders/                    terrain, terrain_far, road, smoke_plume, sky_stylized, backdrop, fire_flame,
+                                     pond_water, vegetation_wind
   assets/env/                        evening.tres (Licht/Dunst/Himmel), Materialien, theme_main.tres
   tools/bake_world.gd                Bake-Werkzeug (Dev, GDScript)
   tools/dev_capture.gd               Autoload: Screenshot-Aufnahme per Kommandozeile (Dev)
@@ -70,13 +73,17 @@ Dev-Werkzeuge sind bewusst GDScript (laufen auch mit der Standard-Edition und he
 
 **Ambiente:** `DayLight` (Knoten in `Game.tscn`) führt aus `data/daylight.json` Sonne, Tiefen-Nebel, den Himmel-Shader (`assets/shaders/sky_stylized.gdshader`: Verlauf, Wolken, Gestirn, Sterne) und die fernen Bergketten (`World/Backdrop`, erzeugt die Ringe beim Start, Shader `backdrop.gdshader`) nach. Es baut ausserdem die Kabinenlampe (Petrollampe, `daylight.lamp`) und die Glühwürmchen (`daylight.fireflies`) und schaltet beide nach der Uhrzeit. Für unbeleuchtete Effekte (Rauch) setzt es die globalen Shader-Werte `day_tint`, `day_haze` und `day_sun_dir` (`project.godot → shader_globals`). `DayLight` arbeitet auf einer Kopie des Environments. Im Menü gelten die festen Werte aus `evening.tres` und die Stützstelle `backdrop.default_hour`.
 
-**Streuung:** `World/Scatter` (Knoten in `KettleRidge.tscn`) baut beim Start MultiMesh-Felder aus den Schichten in `tuning.json → scatter.layers`. Heute 13 Schichten in dieser Reihenfolge: `fir_far`, `fern`, `flowers`, `mushrooms`, `stump`, `log`, `birch`, `snag`, `forest_grass`, `pebbles`, `meadow_grass`, `pine`, `oak`. Bodenart aus der Splat-Karte, fester Startwert (auf jedem Rechner gleich). Fehlt ein Modell, entfällt die Schicht. `scatter.clearings` hält Kreise um Lagerfeuer, Feldbett, Funkgerät, Lager, Sägebock, Anschlagbrett, Abwurfstelle und Werkbank frei.
+**Streuung:** `World/Scatter` (Knoten in `KettleRidge.tscn`) baut beim Start MultiMesh-Felder aus den Schichten in `tuning.json → scatter.layers`. Heute 20 Schichten in dieser Reihenfolge: `fir_far`, `fern`, `flowers`, `mushrooms`, `stump`, `log`, `birch`, `snag`, `forest_grass`, `pebbles`, `meadow_grass`, `pine`, `oak`, dann der Unterwuchs `fir_young`, `fir_young_edge`, `wildflowers`, `forest_flowers`, `branch_pile`, `moss_rock`, `berry_bush` (Jungtannen, Blumen, Reisig, bemooste Findlinge, Beerensträucher als Dekor; alle ohne Kollision). Bodenart aus der Splat-Karte, fester Startwert (auf jedem Rechner gleich). Fehlt ein Modell, entfällt die Schicht. `scatter.clearings` hält Kreise um Lagerfeuer, Feldbett, Funkgerät, Lager, Sägebock, Anschlagbrett, Abwurfstelle und Werkbank frei; im Kreis `pond.clear_radius_m` um den Weiher streut nichts (`Pond.InClear`).
 
 - **Startwert je Schicht** = `scatter.seed + Index × 7919`. Eine neue Schicht gehört darum **ans Ende** der Liste: Jede Schicht davor behält ihren Index und damit ihre Lage; eine eingeschobene Schicht würde alle folgenden neu würfeln (auch die Test-Kiefer im Schritt `forest`).
 - **Kollision:** Schichten mit `collide: [Radius, Höhe]` (`stump`, `birch`, `snag`, `pine`, `oak`) melden jeden Stamm über `ForestCollision.AddTrunk` an. Er wird wie die Tannen nur in der Nähe des lokalen Spielers fest (Zylinder aus dem Pool) und hält `scatter.node_clear_m` Abstand zu Sammelstellen. `log` (liegende Stämme) und der Kleinbewuchs haben keine Kollision.
 - Dev-Schalter `--list-scatter=<schicht>` gibt die Lage jeder Instanz einer Schicht mit `collide` aus (so wurde die Test-Kiefer gefunden).
 
 **Wald-Färbung:** `World/VegetationTint` (Knoten in `Game.tscn`) gibt den gebackenen Wald-MultiMeshes je Instanz einen Farbfaktor (`tuning.json → tint`): grosse kühle und warme Flecken aus Rauschen (`tint.patch_m`, `tint.seed`) plus Streuung je Baum (`tint.per_tree`). Rein aus der Lage gerechnet, auf allen Peers gleich. Über `tint.models` nimmt der Wald beim Start das aktuelle Mesh aus der `.glb`, ohne Neubacken.
+
+**Weiher:** `World/Pond` (Knoten `Pond` in `Game.tscn`, Werte `tuning.json → pond`) legt eine flache Wasserfläche (`pond.size_m`, Shader `pond_water.gdshader`) auf festem Pegel in die Mulde der Strassenkehre bei `pond.center_xz`; Pegel = Geländehöhe bei `pond.deepest_xz` + `pond.depth_m`, das Gelände schneidet das Ufer. Im Kreis `pond.clear_radius_m` entfallen die Tannen (Bild in `VegetationTint`, Kollision in `ForestCollision`) und die Streuung. Schilf, Seerosen und Ufersteine stehen mit festen Standorten in `pond.props`. Reine Darstellung: keine Kollision, kein Schwimmen, nur im Spiel (nicht im Menü). Die Angelstelle am Ufer ist eine Sammelstelle mit festem Standort (`interact.node_fixed.fishing_spot`, gesetzt von `ResourceNodes` nach den gewürfelten Stellen, damit deren Nummern gleich bleiben).
+
+**Wind:** `World/Wind` (statische Klasse, kein Knoten; Werte `tuning.json → wind`) ersetzt bei Modellen aus `wind.models` (Modellname → Auslenkung der Spitze in Metern) das Palettenmaterial durch den Shader `vegetation_wind.gdshader` mit gleicher Farbe. Aufrufer: `VegetationTint` (gebackener Wald), `Scatter` (Streu-Schichten), `Pond` (Schilf). Reine Darstellung, ohne Netz-Abgleich; headless und mit `wind.enabled` false bleibt das Mesh unverändert.
 
 **Platzhalter und Modelle:** `ModelLib.Visual(model, …)` liefert das Modell aus `assets/models/<Name>.glb`, sonst einen farbigen Quader. So laufen Sammelstellen, Feldbett und Feldfunkgerät; die Modellnamen stehen in `tuning.json` (`interact.node_placeholder`, `sleep.start_cot_model`, `report.field_radio_model`).
 
@@ -101,16 +108,16 @@ Dev-Werkzeuge sind bewusst GDScript (laufen auch mit der Standard-Edition und he
 | `TowerRepair` | erste Fassung | Knoten `Repair`. Reparaturstellen aus `tuning.repair.spots`, bezahlt über `Stockpile.TakeCombined` (Rucksack, dann Lager im Umkreis), tauscht Bauteile am Turm und baut die Kollision neu. |
 | `ToolService` | erste Fassung | Knoten `Tools`. Host führt den Besitz je Spieler (`Grant`, Startwerkzeuge `start: true`). Arbeitswerkzeuge belegen keinen Platz, der Host rechnet mit dem besten im Besitz (`BestFor`). Hotbar (5 Plätze) aus Handgeräten und Rucksack; was jemand in der Hand hat, veröffentlicht der Spieler selbst (`PlayerController.NetTool`). |
 | `Stockpile` | erste Fassung | Knoten `Storage`. Gemeinsamer Lagerbestand (Plätze × Stapel aus `furniture.json`), `TakeCombined` = erst Rucksack, dann Lager. |
-| `CraftService` | erste Fassung | Knoten `Craft`. Feste Stationen: Sägebock (`tuning.craft`), Werkbank (`craft.stations`), Kochstelle am Lagerfeuer (`tuning.cook`, steht immer). Rezepte aus `materials.crafting`, Kochrezepte abgeleitet aus `materials.food` (`CookRecipes`). Stationen mit mehreren Rezepten öffnen eine Liste (`DebugHud.Craft.cs`). Event `Crafted` für Aufträge. |
+| `CraftService` | erste Fassung | Knoten `Craft`. Feste Stationen: Sägebock (`tuning.craft`), Werkbank (`craft.stations`), Kochstelle am Lagerfeuer (`tuning.cook`, steht immer). Rezepte aus `materials.crafting`, Kochrezepte abgeleitet aus `materials.food` (`CookRecipes`). Stationen mit mehreren Rezepten öffnen eine Liste (`DebugHud.Craft.cs`). Event `Crafted` für Aufträge. Kochzeit in `CraftService.Cooking.cs`: Zutaten gehen beim Start weg, das Ergebnis kommt nach `cook.time_s` (Echtsekunden) zum Koch; solange nimmt die Kochstelle nichts Zweites an. Passt es nicht in den Rucksack oder ist der Koch weg, wartet es an der Kochstelle (RPC `ApplyCooking` an alle und an Nachzügler). Die Zeiten der Werkbank-Rezepte wirken nicht. |
 | `DutyService` | erste Fassung | Knoten `Duty`. Tageszähler, Tagesdienst beim Tageswechsel, Morgenmeldung, Ansagen, Tagesbilanz per RPC. |
-| `SurvivalService` | erste Fassung | Knoten `Survival`. Sättigung je Spieler beim Host, Verbrauch in Spielstunden (wach, Schlaf mit Deckel), Stufen mit Faktoren auf Ausdauer und Tempo, Essen als Anfrage (`EatRequest`). Jeder Spieler bekommt nur den eigenen Stand. Keine Ohnmacht. |
+| `SurvivalService` | erste Fassung | Knoten `Survival`. Sättigung je Spieler beim Host, Verbrauch in Spielstunden (wach, Schlaf mit Deckel), Stufen mit Faktoren auf Ausdauer und Tempo, Essen als Anfrage (`EatRequest`). Jeder Spieler bekommt nur den eigenen Stand. Ohnmacht in `SurvivalService.Faint.cs` gebaut (Zähler je Spieler beim Host, Strafe aus `penalties.faint`, Aufwachen am Feldbett per RPC `FaintLocal`), aber mit `survival.faint_enabled` false abgeschaltet; im Debug-Build schaltet `--faint-s=<sekunden>` sie ein und setzt die Frist. |
 | `OrderService` | erste Fassung | Knoten `Orders`. Katalog aus `equipment.json`, Bestellung gegen Gutschriften, Lieferung beim Tageswechsel in die Abwurfkiste, vollständiger Stand an alle und an Nachzügler. |
 | `QuestService` | erste Fassung | Knoten `Quests`. Feste Reihe aus `quests.json`, ein aktiver Auftrag für die Gruppe. Hört auf die Ereignisse der anderen Dienste (gesammelt, eingelagert, Station, Rezept, Reparatur, Meldung, Morgenmeldung, Schlaf, Werkzeug, Turmstufe), Belohnung über `EconomyService`. |
 | `FireSystem` (Teil `Danger`) | erste Fassung | Knoten `Fires`. Gefahrenstufe des Tages beim Tageswechsel aus Tag und `fire.danger_seed`, RPC `DangerState` an alle und an Nachzügler. Nicht im Spielstand. |
 | `AudioService` | erste Fassung | Knoten `Audio`. Busse und Quellen per Code, Klänge aus `tools/audio/gen_audio.py`. Unter dem Dummy-Treiber (Tests, Aufnahmen) spielt nichts. |
 | `Telemetry` | geplant | Zählt Spielwerte für den Playtest-Abgleich mit der Sim. |
 
-**Dienste als Szenenknoten** (in `Game.tscn`, leben nur während einer Sitzung), in der Reihenfolge der Szene: `VegetationTint`, `DayLight`, `ForestCollision`, `Inventory` (`InventoryService`), `Tools` (`ToolService`), `ResourceNodes`, `Sleep` (`SleepService`), `Camp`, `Economy` (`EconomyService`), `Fires` (`FireSystem`), `Repair` (`TowerRepair`), `Storage` (`Stockpile`), `Craft` (`CraftService`), `Audio` (`AudioService`), `Duty` (`DutyService`), `Survival` (`SurvivalService`), `Orders` (`OrderService`), `Quests` (`QuestService`), `Save` (`SaveService`). Die Knotennamen sind Teil der RPC-Pfade. Zugriff über Knotenpfade bzw. `Current`.
+**Dienste als Szenenknoten** (in `Game.tscn`, leben nur während einer Sitzung), in der Reihenfolge der Szene: `VegetationTint`, `Pond`, `DayLight`, `ForestCollision`, `Inventory` (`InventoryService`), `Tools` (`ToolService`), `ResourceNodes`, `Sleep` (`SleepService`), `Camp`, `Economy` (`EconomyService`), `Fires` (`FireSystem`), `Repair` (`TowerRepair`), `Storage` (`Stockpile`), `Craft` (`CraftService`), `Audio` (`AudioService`), `Duty` (`DutyService`), `Survival` (`SurvivalService`), `Orders` (`OrderService`), `Quests` (`QuestService`), `Save` (`SaveService`). Die Knotennamen sind Teil der RPC-Pfade. Zugriff über Knotenpfade bzw. `Current`.
 
 ## NETSTATE (Testausgabe)
 
@@ -160,7 +167,7 @@ public sealed class FireState { public uint Id; public string Ring; public strin
 
 ## Systeme & Ablauf pro Tick (Host)
 
-Stand: Umgesetzt sind `TimeService`, `FireSystem` (Entstehen, Wachsen, Patrouillenfund, Waldbrand; die Abdeckung rechnet `FireRules.PatrolCoverage` ohne Bonus, die Folge des Waldbrands ist vorerst nur der Vertrauensverlust über `EconomyService`), die Gefahrenstufe (`FireSystem.UpdateDanger` beim Tageswechsel; ein eigenes `WeatherSystem` gibt es nicht, das Tageswetter ist nur ein Zwischenwert in `FireRules.WeatherOf`), `SurvivalService._Process` (Verbrauch in Spielstunden), die Lieferung beim Tageswechsel (`OrderService`, ohne Helikopter) und die Aufträge (`QuestService`, Event-getrieben). `DutyService` schreibt beim Tageswechsel den Tagesdienst gut. `PatrolSystem` als eigenes System, `DetectionModel`, Rang-Freischaltungen und `EndingSystem` sind geplant.
+Stand: Umgesetzt sind `TimeService`, `FireSystem` (Entstehen, Wachsen, Patrouillenfund, Waldbrand; die Abdeckung rechnet `FireRules.PatrolCoverage` ohne Bonus, die Folge des Waldbrands ist vorerst nur der Vertrauensverlust über `EconomyService`), die Gefahrenstufe (`FireSystem.UpdateDanger` beim Tageswechsel; ein eigenes `WeatherSystem` gibt es nicht, das Tageswetter ist nur ein Zwischenwert in `FireRules.WeatherOf`), `SurvivalService._Process` (Verbrauch in Spielstunden, danach `TickFaint`, das ohne `survival.faint_enabled` nichts tut), `CraftService._Process` (`TickCooking`, Kochzeit in Echtsekunden), die Lieferung beim Tageswechsel (`OrderService`, ohne Helikopter) und die Aufträge (`QuestService`, Event-getrieben). `DutyService` schreibt beim Tageswechsel den Tagesdienst gut. `PatrolSystem` als eigenes System, `DetectionModel`, Rang-Freischaltungen und `EndingSystem` sind geplant.
 
 ```
 TimeService.Tick(dt) → PhaseChanged?
@@ -175,7 +182,7 @@ QuestSystem / RankSystem / EndingSystem (Event-getrieben)
 
 ## Savegame-Schema (`user://saves/<slot>/save.json`, `save_version` = 1)
 
-Stand: Erste Fassung umgesetzt (`src/Save/SaveService.cs`, `SaveData.cs`, `QuestSave.cs`, `OrdersSave.cs`). Gespeichert werden heute `world` (Tag, Uhrzeit), `progress` (Vertrauen, Gutschriften, bester Rang), `nodes` (geleerte Stellen mit Tag), `fires` (aktive Brände und Zähler), `tower.repaired`, `storage` (Lagerbestand, aufgestellte Stationen), `quests` (aktiver Auftrag, Fortschritt, erledigte, Zähler), `duty` (Zähler des laufenden Tages, Morgenmeldung), `orders` (Warteliste, ungeöffnete Kiste) und `players` je Spielername (Lage, Blickrichtung, Rucksack, Werkzeuge, Gewähltes, `satiety`). Ältere Stände ohne diese Felder laden mit Vorgaben. Nicht gespeichert: Gefahrenstufe und Wetter (folgen aus Tag und `fire.danger_seed`), die Kochstelle (steht immer), Schlafende und Zeitraffer. Der Rest des Schemas unten ist weiter Plan; die Feldnamen im Code weichen stellenweise ab (z. B. `orders` als Objekt mit `pending`, `drop_tools`, `drop_goods`).
+Stand: Erste Fassung umgesetzt (`src/Save/SaveService.cs`, `SaveData.cs`, `QuestSave.cs`, `OrdersSave.cs`). Gespeichert werden heute `world` (Tag, Uhrzeit), `progress` (Vertrauen, Gutschriften, bester Rang), `nodes` (geleerte Stellen mit Tag), `fires` (aktive Brände und Zähler), `tower.repaired`, `storage` (Lagerbestand, aufgestellte Stationen), `quests` (aktiver Auftrag, Fortschritt, erledigte, Zähler), `duty` (Zähler des laufenden Tages, Morgenmeldung), `orders` (Warteliste, ungeöffnete Kiste) und `players` je Spielername (Lage, Blickrichtung, Rucksack, Werkzeuge, Gewähltes, `satiety`). Ältere Stände ohne diese Felder laden mit Vorgaben. Nicht gespeichert: Gefahrenstufe und Wetter (folgen aus Tag und `fire.danger_seed`), die Kochstelle (steht immer; auch ein laufendes oder wartendes Gericht geht beim Beenden verloren), der Zähler der Ohnmacht, Schlafende und Zeitraffer. Der Rest des Schemas unten ist weiter Plan; die Feldnamen im Code weichen stellenweise ab (z. B. `orders` als Objekt mit `pending`, `drop_tools`, `drop_goods`).
 
 ```
 {
@@ -216,13 +223,12 @@ Stand: Erste Fassung umgesetzt (`src/Save/SaveService.cs`, `SaveData.cs`, `Quest
 
 ## Tests & CI
 
-**Ist-Stand:** `tools/test/run_tests.sh [--skip-net] [--only=<schritt>,…] [--list]` (alles headless, in Tests immer `--no-steam`; muss mit «ALLE TESTS OK» enden). 32 Schritte, je Schritt beschrieben in `docs/workflows/test_und_release.md`:
+**Ist-Stand:** `tools/test/run_tests.sh [--skip-net] [--only=<schritt>,…] [--list]` (alles headless, in Tests immer `--no-steam`; muss mit «ALLE TESTS OK» enden). 36 Schritte, je Schritt beschrieben in `docs/workflows/test_und_release.md`:
 
 - Ohne Engine: `lint`, `build`.
-- `selftest` (`SelfTest.cs` und Teile): Abschnitte Daten, Tuning, Rucksack, Brände, Streuung, Lager, Reparatur, Lager und Werkplatz, Ton, Speichern, Dienst, Hunger, Gefahrenstufe, Aufträge, Werkzeuge, Bestellen, Werkbank, Kochen, Einstellungen, Konsole, Szenen.
-- Solo mit Bot: `tower`, `forest`, `gather`, `sleep`, `fire`, `report`, `repair`, `store`, `save`, `duty`, `food`, `orders`, `craft`, `cook`, `tools`, `quests`, `danger`.
+- `selftest` (`SelfTest.cs` und Teile): Abschnitte Daten, Tuning, Rucksack, Brände, Streuung, Lager, Reparatur, Lager und Werkplatz, Ton, Speichern, Dienst, Hunger (mit Ohnmacht), Gefahrenstufe, Aufträge, Werkzeuge, Fernglas, Bestellen, Werkbank, Kochen, Einstellungen, Konsole, Szenen.
+- Solo mit Bot: `tower`, `forest`, `gather`, `sleep`, `fire`, `report`, `repair`, `store`, `save`, `duty`, `food`, `faint`, `orders`, `craft`, `cook`, `tools`, `binoculars`, `quests`, `danger`. `faint` schaltet die Ohnmacht mit `--faint-s=3` ein und prüft im zweiten Lauf, dass sie ohne den Schalter ausbleibt; `tools` prüft auch die Angelstelle (ohne Rute nichts, mit Rute 1 Fisch).
 - Zwei Instanzen (entfallen mit `--skip-net`): `lobby`, `direct`, `net-gather`, `net-sleep`, `net-report`, `net-repair`, `net-store`, `net-food`, `net-order`, `net-craft`, `net-cook`, `net-state`.
-- In Arbeit: `binoculars` (Fernglas), noch nicht in `--list`.
 
 **CI:** Vorlage `tools/ci/github_ci.yml` (Lint, Strings aktuell, Sim, C#-Build bei jedem Push). Noch **nicht aktiv**: Sie muss nach `.github/workflows/ci.yml`, was das Git-Token dieser Maschine nicht darf (Scope `workflow` fehlt). Engine-Tests und Export in CI folgen.
 

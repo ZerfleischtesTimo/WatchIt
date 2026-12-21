@@ -7,7 +7,7 @@ import math, random
 import bmesh
 from mathutils import Matrix, Vector
 from stylekit import MeshBuilder
-from assets_style import _island, _fir_trunk, _axis, leaf_ball, _pad
+from assets_style import _island, _fir_trunk, _axis, leaf_ball, leaf_pad, _pad
 
 UP = Vector((0, 0, 1))
 
@@ -313,39 +313,73 @@ def pine(name="SM_Env_PineA", seed=101):
         _stick(mb, at(z), Vector(crown[ci][0]), 0.085, 0.04, "PAL_Bark", segs=5)
     return mb.build_object(name)
 
+def _limb(mb, pts, radii, segs=4, mat="PAL_Bark", roll=0.0):
+    """Knorriger Ast als eine Insel: ein Ring (segs Ecken) je Punkt, Knicke entstehen aus den Punkten. Ist der letzte Radius 0,
+    endet der Ast in einer Spitze, sonst stumpf mit Deckel (gehoert ins Innere einer Laubscholle)."""
+    pts = [Vector(p) for p in pts]; n = len(pts); blunt = radii[-1] > 0; nr = n if blunt else n - 1; verts = []
+    for i in range(nr):
+        d = (pts[min(i + 1, n - 1)] - pts[min(i, n - 2)]).normalized()
+        if 0 < i < n - 1: d = (d + (pts[i] - pts[i - 1]).normalized()).normalized()
+        u = d.cross(UP); u = u.normalized() if u.length > 1e-4 else X_.copy(); v = u.cross(d)
+        for k in range(segs):
+            a = roll + k * math.tau / segs
+            verts.append(pts[i] + (u * math.cos(a) + v * math.sin(a)) * radii[i])
+    faces = [(tuple(range(segs))[::-1], mat)]
+    for i in range(nr - 1):
+        for k in range(segs):
+            a, b = i * segs + k, i * segs + (k + 1) % segs
+            faces.append(((a, b, b + segs), mat)); faces.append(((a, b + segs, a + segs), mat))
+    if blunt: faces.append((tuple(range((nr - 1) * segs, nr * segs)), mat))
+    else:
+        verts.append(pts[-1]); tip = len(verts) - 1
+        for k in range(segs):
+            faces.append((((nr - 1) * segs + k, (nr - 1) * segs + (k + 1) % segs, tip), mat))
+    _island(mb, verts, faces)
+
+# Hauptaeste der Eiche: (Ansatz im Stamm, Knick, Ende in einer Scholle), Radien dazu. Der letzte ist der Leittrieb.
+OAK_LIMBS = ((((0.05, 0.00, 1.95), (1.55, -0.35, 3.45), (3.00, 0.40, 4.85)), (0.25, 0.18, 0.10)),
+             (((-0.05, 0.03, 2.15), (-1.35, 0.75, 3.30), (-2.90, 0.95, 4.95)), (0.24, 0.17, 0.10)),
+             (((0.00, -0.05, 1.85), (0.55, -1.40, 3.40), (0.25, -2.80, 4.85)), (0.23, 0.17, 0.10)),
+             (((0.00, 0.05, 2.30), (-0.55, 1.50, 3.85), (-0.85, 2.90, 5.15)), (0.22, 0.16, 0.09)),
+             (((0.00, 0.00, 2.20), (0.38, 0.20, 4.30), (0.05, 0.45, 6.50)), (0.29, 0.21, 0.11)))
+# Nebenaeste: (Ansatz auf einem Hauptast, Ende in einer Scholle)
+OAK_TWIGS = (((1.55, -0.35, 3.45), (2.30, -1.95, 5.20)), ((-1.35, 0.75, 3.30), (-2.05, -1.95, 5.40)),
+             ((0.38, 0.20, 4.30), (2.05, 2.15, 5.70)), ((-0.55, 1.50, 3.85), (0.85, 3.35, 4.75)))
+# Grosse Laubschollen: (x, y, z, Radius, Lage 0 = Rand unten, 1 = Mitte, 2 = Kuppe)
+OAK_PADS = ((2.95, 0.40, 5.00, 1.95, 0), (-2.80, 1.00, 5.10, 1.85, 0), (0.30, -2.75, 5.00, 1.85, 0), (-0.85, 2.80, 5.30, 1.75, 0),
+            (-2.10, -2.00, 5.50, 1.75, 0), (2.10, 2.20, 5.80, 1.75, 0), (2.30, -2.00, 5.30, 1.55, 0),
+            (0.90, -0.60, 6.60, 2.10, 1), (-1.10, 0.50, 6.80, 2.10, 1), (0.40, 1.50, 7.00, 1.70, 1), (0.00, 0.30, 7.90, 1.90, 2))
+# Kleine Schollen (First statt Kuppe) am Rand und auf der Krone: (x, y, z, Radius, Lage)
+OAK_TUFTS = ((3.85, -0.90, 4.65, 1.00, 0), (-3.60, -0.50, 4.60, 1.00, 0), (-0.60, -3.40, 4.55, 0.95, 0), (0.85, 3.15, 4.85, 1.00, 0),
+             (-2.50, 2.60, 4.85, 1.00, 0), (1.60, -1.90, 7.05, 1.10, 2), (-1.80, -0.90, 7.30, 1.15, 2), (-2.40, 1.90, 6.40, 1.10, 1))
+
 def oak(name="SM_Env_OakA", seed=111):
-    """Breiter Laubbaum ca. 9 m (Eiche): kurzer, dicker Stamm aus einem Stueck (Wurzelanlauf, bis 3 m senkrecht auf dem
-    Pivot, laeuft als Leittrieb in die Krone aus) mit Wurzelkeilen, vier starke Aeste, ausladende Krone aus ungleich
-    grossen, facettierten Laubballen in drei Lagen. Jeder Ballen unten dunkel und oben hell, die Kuppe am hellsten."""
+    """Breiter Laubbaum ca. 9 m (Eiche): kurzer, kraeftiger Stamm (Wurzelanlauf und Wurzelkeile wie bisher, Fuss auf dem
+    Pivot), der sich ab etwa 2 m in vier knorrige, geknickte Hauptaeste und einen schiefen Leittrieb teilt, dazu vier
+    Nebenaeste. Breite, flach gewoelbte Krone aus ueberlappenden, kantigen Laubschollen (leaf_pad) in drei Lagen: Rand,
+    Mitte, Kuppe. Die Schollen sitzen auf den Astenden, neigen sich nach aussen, sind unten dunkel und oben hell, die Kuppe
+    am hellsten. Zwischen den Schollen bleiben die Aeste sichtbar."""
     rng = random.Random(seed); mb = MeshBuilder()
-    axis = [(0, 0, -0.02), (0, 0, 3.0), (0.10, 0.05, 6.4)]; fork = Vector((0, 0, 2.9))
-    _fir_trunk(mb, rng, axis, [(-0.02, 0.56), (0.65, 0.42), (3.0, 0.34), (6.4, 0.0)], segs=7)
+    axis = [(0, 0, -0.02), (0, 0, 2.4), (0.05, 0.03, 3.4)]
+    _fir_trunk(mb, rng, axis, [(-0.02, 0.56), (0.65, 0.42), (2.4, 0.36), (3.4, 0.0)], segs=7)
     for i in range(5):                                                    # Wurzelkeile, Unterseite auf z=0
         a = i / 5 * math.tau + rng.uniform(-0.3, 0.3); w = rng.uniform(0.30, 0.38); reach = rng.uniform(0.85, 1.05)
         p = lambda ang, r, z: (math.cos(ang) * r, math.sin(ang) * r, z)
         _polys(mb, [p(a, 0.34, rng.uniform(0.55, 0.75)), p(a - w, 0.44, 0), p(a + w, 0.44, 0), p(a + rng.uniform(-0.1, 0.1), reach, 0)],
                [(0, 1, 2), (0, 3, 1), (0, 2, 3), (1, 3, 2)], "PAL_Bark")
-    low = ("PAL_PinNeedle", "PAL_PinNeedleLite", "PAL_Leaf"); mid = ("PAL_PinNeedleLite", "PAL_Leaf", "PAL_Moss")
-    top = ("PAL_Leaf", "PAL_Leaf", "PAL_Moss")
-    crown = [((0.00, 0.00, 6.50), 2.40, (1.15, 1.10, 0.80), mid),        # 0 Mitte
-             ((2.70, 0.50, 5.10), 1.90, (1.15, 1.00, 0.70), low),        # 1
-             ((-2.60, 1.00, 4.95), 2.00, (1.10, 1.00, 0.70), low),       # 2
-             ((0.60, -2.50, 5.00), 1.80, (1.00, 1.05, 0.72), low),       # 3
-             ((-1.00, 2.60, 5.30), 1.80, (1.05, 1.00, 0.72), low),       # 4
-             ((-2.00, -1.90, 5.60), 1.45, (1.00, 1.00, 0.78), mid),      # 5
-             ((2.00, 2.10, 5.80), 1.35, (1.00, 1.00, 0.78), mid),        # 6
-             ((1.30, -0.60, 7.65), 1.50, (1.10, 1.00, 0.75), top),       # 7 Kuppe
-             ((-1.20, 0.60, 7.55), 1.35, (1.10, 1.00, 0.78), top),       # 8 Kuppe
-             ((3.75, -0.90, 4.50), 1.05, (1.10, 1.00, 0.75), low),       # 9 aeusserer Rand
-             ((-3.65, -0.60, 4.40), 1.10, (1.10, 1.00, 0.75), low),      # 10 aeusserer Rand
-             ((0.20, 1.30, 8.00), 0.95, (1.05, 1.00, 0.80), top),        # 11 kleine Kuppe
-             ((-0.50, -3.50, 4.45), 0.85, (1.10, 1.00, 0.80), low)]      # 12 haengender Ballen vorn
-    for c, r, sc, mats in crown:
-        leaf_ball(mb, rng, c, r, scale=sc, mats=mats, jitter=0.22, cut=0.5)
-    for ci in (1, 2, 3, 4):                                                            # Hauptaeste enden im Inneren ihres Ballens
-        _stick(mb, fork, Vector(crown[ci][0]), 0.22, 0.10, "PAL_Bark", segs=5)
-    for src, ci in ((1, 9), (2, 10), (3, 12)):                                         # Nebenaeste von Ballen zu Ballen
-        _stick(mb, Vector(crown[src][0]), Vector(crown[ci][0]), 0.09, 0.05, "PAL_Bark", segs=3)
+    for pts, radii in OAK_LIMBS:
+        _limb(mb, pts, radii, segs=4, roll=rng.uniform(0, 1.5))
+    for p0, p1 in OAK_TWIGS:
+        _stick(mb, p0, p1, 0.10, 0.05, "PAL_Bark", segs=3, roll=rng.uniform(0, 2.0))
+    shade = (("PAL_PinNeedle", "PAL_PinNeedleLite", "PAL_Leaf"), ("PAL_PinNeedle", "PAL_Leaf", "PAL_Moss"), ("PAL_PinNeedleLite", "PAL_Leaf", "PAL_Moss"))
+    for x, y, z, r, layer in OAK_PADS:
+        out = math.hypot(x, y)
+        leaf_pad(mb, rng, (x, y, z), r, n=6, plateau=True, up=rng.uniform(0.30, 0.38), down=rng.uniform(0.32, 0.40), droop=rng.uniform(0.14, 0.24),
+                 tilt=(math.atan2(y, x), 0.05 + 0.17 * min(out / 3.2, 1.0)), squash=(rng.uniform(0.95, 1.15), rng.uniform(0.85, 1.05)),
+                 mats=shade[layer], lim=0.80, top_r=rng.uniform(0.55, 0.68), accent=0.25)
+    for x, y, z, r, layer in OAK_TUFTS:
+        leaf_pad(mb, rng, (x, y, z), r, n=4, plateau=True, up=rng.uniform(0.36, 0.46), down=0.40, droop=0.18,
+                 tilt=(math.atan2(y, x), 0.20), mats=shade[layer], lim=0.80, ratio=(1.0, 0.8), top_r=0.5, accent=0.25)
     return mb.build_object(name)
 
 def make_all():

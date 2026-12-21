@@ -92,7 +92,7 @@ P(entdeckt in dt) = 1 − e^(−R·dt)
 ### Markieren
 Fernglas → Rauch ins Fadenkreuz → **Markieren** (Taste) → Markierung (Stecknadel im HUD-Kompass mit grober Richtung ± 15°). Die Markierung wird an alle Spieler synchronisiert.
 
-**Stand:** Markieren geht vorerst ohne Fernglas mit F oder der mittleren Maustaste (das Fernglas ist in Arbeit; ob danach nur noch mit Fernglas oder mit Fernglas weiter markiert werden kann, ist Teil dieser Arbeit und steht in `NEXT_TODO.md`, Design-Frage 4). Der Host nimmt den Rauch, der am nächsten an der Blickrichtung liegt, höchstens ±8° daneben (`fire.mark_cone_deg`), und nur, wenn die Stufe im Ring laut `fires.json` überhaupt sichtbar ist (Wert > 0). Sichtlinie, Wetter und Licht zählen noch nicht. Statt der Stecknadel im Kompass zeigt das HUD oben rechts je markiertem Rauch Sektor und Peilung vom Turm in ganzen Grad.
+**Stand:** Markieren geht mit F oder der mittleren Maustaste, mit blossem Auge oder durchs Fernglas (`FireRules.Binoculars.cs`): Durchs Glas reicht es weiter (Abes Fernglas × 1.5, Fernglas 8x × 2.0) bei engerem Kegel (±4°); der Host glaubt das nur, wenn der Spieler das Glas besitzt. Ob Markieren später nur noch mit Fernglas gehen soll, steht in `NEXT_TODO.md`, Design-Frage 4. Der Host nimmt den Rauch, der am nächsten an der Blickrichtung liegt, höchstens ±8° daneben (`fire.mark_cone_deg`), und nur, wenn die Stufe im Ring laut `fires.json` überhaupt sichtbar ist (Wert > 0). Sichtlinie, Wetter und Licht zählen noch nicht. Statt der Stecknadel im Kompass zeigt das HUD oben rechts je markiertem Rauch Sektor und Peilung vom Turm in ganzen Grad.
 
 ## Melden (Kernritual)
 

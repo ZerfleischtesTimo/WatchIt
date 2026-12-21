@@ -61,6 +61,10 @@ public partial class ResourceNodes : Node3D
     public static IEnumerable<ResourceNodeDef> FixedTypes(GameDb db, Tuning t) =>
         db.World.ResourceNodes.Where(d => Inventory.IsKnown(db, d.Material) && t.Has($"interact.node_fixed.{d.Id}") && t.Has($"interact.node_placeholder.{d.Id}.model"));
 
+    /// <summary>Steht der Typ in <c>interact.node_endless</c>? Solche Stellen erschoepfen sich nie.</summary>
+    public static bool IsEndless(Tuning t, string type) =>
+        Enumerable.Range(0, t.Count("interact.node_endless")).Any(i => t.S($"interact.node_endless.{i}") == type);
+
     /// <summary>Taugt das Werkzeug fuer diese Stelle? Stellen ohne Werkzeug gehen immer.</summary>
     public static bool ToolFits(GameDb db, ResourceNodeDef def, string tool) =>
         def.Tool is null || ToolService.GatherMult(db, tool, def.Material) > 0f;
@@ -196,6 +200,9 @@ public partial class ResourceNodes : Node3D
         }
         GD.Print($"[Sammeln] Peer {peer} +{given} {node.Def.Material} Stelle {index}");
         Gathered?.Invoke(node.Def.Material, given);
+        // Unerschoepfliche Stellen (interact.node_endless, z. B. die Angelstelle) bleiben stehen und geben jedes Mal wieder.
+        // respawn_days 0 allein heisst dagegen: einmalig (Bretterstapel, Schrott, Kiste).
+        if (IsEndless(GameData.Tuning, node.Def.Id)) return;
         node.DepletedDay = TimeService.Instance.Day;
         SetState(index, true);
     }

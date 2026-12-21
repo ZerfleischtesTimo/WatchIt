@@ -1,6 +1,6 @@
 # Ambiente und Bilder aus der Engine
 
-Zwei Themen, die zusammengehören: wie Licht, Himmel, Dunst und Bergketten gesteuert werden, und wie man das Ergebnis anschaut, ohne dass ein Fenster aufgeht.
+Zwei Themen, die zusammengehören: wie Licht, Himmel, Dunst, Bergketten, Weiher, Wind und Unterwuchs gesteuert werden, und wie man das Ergebnis anschaut, ohne dass ein Fenster aufgeht.
 
 ## Art-Richtung «cozy» (Kurzfassung aus GDD 11 und `CLAUDE.md`)
 
@@ -63,7 +63,7 @@ Aktuelle Stützstellen: 0.0, 5.0, 5.9, 6.5, 8.5, 13.0, 17.0, 19.0, 20.4, 21.0, 2
 
 `fog_density` ist hier eine **Deckkraft 0..1** (Tiefen-Nebel mit Obergrenze), keine Exponential-Dichte. Der Lint lehnt Werte über 1 ab.
 
-In Arbeit beim Schreiben dieser Anleitung (21.12.2026, noch nicht committet): Abschnitt `fireflies` (Glühwürmchen über der Lichtung, `DayLight.BuildFireflies`).
+Dazu der Abschnitt `fireflies` (Glühwürmchen über der Lichtung, `DayLight.BuildFireflies`).
 
 ### `DayLight.cs`
 
@@ -90,6 +90,9 @@ In Arbeit beim Schreiben dieser Anleitung (21.12.2026, noch nicht committet): Ab
 | `godot/assets/shaders/terrain_far.gdshader` | Fernwald / Bergzug: Höhenfarbe, Detail aus dem Dunst |
 | `godot/assets/shaders/road.gdshader` | Forstweg |
 | `godot/assets/shaders/smoke_plume.gdshader` | Rauchsäule (4 Stufen) |
+| `godot/assets/shaders/fire_flame.gdshader` | Flammenzungen am Lagerfeuer (`Camp.cs`) |
+| `godot/assets/shaders/pond_water.gdshader` | Wasserfläche des Weihers (`Pond.cs`, Werte aus `tuning.pond`) |
+| `godot/assets/shaders/vegetation_wind.gdshader` | Wind in der Vegetation (`Wind.cs`, Werte aus `tuning.wind`) |
 | `godot/assets/env/*.tres` | `evening.tres`, Materialien (`mat_terrain`, `mat_terrain_far`, `mat_road`, `mat_cable`), `noise_tile.tres`, `theme_main.tres` |
 
 ### `evening.tres` (Menü und Grundlage)
@@ -109,6 +112,76 @@ Hier stehen die Werte, die **nicht** über die Uhrzeit laufen: Tonemapping (AgX,
   ```
 
   Erwartete, harmlose Unterschiede: andere `id=`- und `unique_id=`-Werte, andere Reihenfolge der `ext_resource`-Zeilen, `shader_parameter/c_needles` und `c_moss` fallen aus `mat_terrain.tres` weg (der Shader kennt sie nicht mehr). Alles andere ist ein Fehler im Bake-Werkzeug. **Der Vergleichslauf ist noch nie gelaufen** (Stand 21.12.2026); `--scene` braucht ein gebautes C#-Projekt, weil es `Backdrop.cs` und `Scatter.cs` an die Knoten hängt, und bricht sonst ab, ohne zu schreiben.
+
+## Weiher, Wind und Unterwuchs (`data/tuning.json`)
+
+Diese drei laufen nicht über `daylight.json`, sondern über `tuning.json`. Alle sind reine Darstellung (kein Netz-Abgleich, keine Kollision). Nach einer Änderung: Lint, `tools/test/run_tests.sh`, Vorher- und Nachher-Bild. Neue Pfade, die der Code liest, gehören in `SelfTest.cs` (`TestTuning`); die Sim liest keinen dieser Abschnitte.
+
+### Weiher (`tuning.pond`, `World/Pond.cs`, Knoten `Pond` in `Game.tscn`)
+
+| Pfad | Wirkung |
+|---|---|
+| `pond.center_xz`, `pond.size_m` | Mitte und Grösse des Wasser-Rechtecks (heute −38.5 / 47.5, 22 × 14 m). Sichtbar ist nur, was tiefer als der Pegel liegt: das Gelände schneidet das Ufer |
+| `pond.deepest_xz`, `pond.depth_m` | Pegel = Geländehöhe an diesem Punkt + Tiefe (heute 1.1 m). Mehr Tiefe = grössere Wasserfläche |
+| `pond.clear_radius_m` | Kreis um die Mitte ohne Tannen (Bild und Kollision) und ohne Streuung (heute 8.5 m) |
+| `pond.color_shallow`, `color_deep`, `deep_m` | Farbe am Ufer und in der Tiefe; ab `deep_m` Wassertiefe gilt die tiefe Farbe |
+| `pond.color_foam`, `foam_m` | Heller Ufersaum und seine Breite als Wassertiefe |
+| `pond.ripple_m`, `ripple_speed`, `ripple_strength` | Grösse, Tempo und Stärke der Glanzflecken |
+| `pond.props[]` | Ufermodelle mit Standorten `[x, z, Drehung in Grad, Skala]`, Höhe = Pegel. Wie die heutigen Standorte gerechnet sind: `neues_modell.md`, c2 |
+
+- Die Angelstelle steht nicht hier, sondern in `interact.node_fixed.fishing_spot` (`[x, z, Drehung]`); liegt sie im Kreis des Weihers, sitzt sie mindestens auf dem Pegel. Wer Weiher oder Steg verschiebt, passt den Startpunkt im Testschritt `tools` an (`--tp=-33.7,23.0,52.5,50`).
+- Der Weiher steht nur in der Spielszene, nicht im Menü und nicht in der reinen Welt-Szene.
+- Bild: `art/engine/Weiher_2026-12-21.png`. Standort für eine neue Aufnahme z. B. der Startpunkt des Testschritts (`--tp=-33.7,23.0,52.5,50`, am Steg).
+- Nicht gebaut: Kollision, Schwimmen, Wasserton.
+
+### Wind (`tuning.wind`, `World/Wind.cs`)
+
+| Pfad | Wirkung |
+|---|---|
+| `wind.enabled` | Hauptschalter. Bei false bleibt jedes Mesh beim Palettenmaterial |
+| `wind.models.<Modellname>` | Auslenkung der Spitze in Metern (heute Tannen 0.26–0.3, Kiefer und Birke 0.3, Eiche 0.14, Schilf 0.1–0.16, Jungtannen 0.06–0.1, Gras, Farne, Blumen, Busch 0.03–0.07). Wächst quadratisch mit der Höhe, der Fuss steht. Ein Modell, das fehlt, steht still (Felsen, Stümpfe, Pilze, Reisig, Findlinge) |
+| `wind.dir_deg` | Richtung, in die der Wind weht (0 = +X/Ost, 90 = +Z/Süd) |
+| `wind.speed` | Tempo des Wiegens (rad/s) |
+| `wind.gust_len_m`, `wind.gust_speed` | Wellenlänge und Tempo der Böen, die in Windrichtung über den Wald wandern |
+| `wind.flutter` | Anteil des schnellen Zitterns |
+
+- Ein neues Modell bekommt Wind, sobald sein Name in `wind.models` steht und es über `VegetationTint` (gebackener Wald, `tint.models`), `Scatter` (Streu-Schicht) oder `Pond` (`pond.props`) in die Welt kommt. Andere Wege rufen `Wind.For` bzw. `Wind.Apply` nicht auf.
+- Headless (alle Tests) gibt es keinen Wind: `Wind.For` lässt das Mesh, wie es ist. Sichtbar ist er nur über `capture.sh`.
+- Prüfen ohne Video: zwei Aufnahmen vom selben Standort mit verschiedenem `--frames` (z. B. 40 und 70) und mit `tools/test/compare.py` nebeneinander. So wurde der heutige Stand geprüft (4–6 % der Pixel ändern sich); in Bewegung gesehen hat ihn noch niemand, Stärke und Tempo sind geschätzt. `capture_series.sh` taugt dafür nicht (jedes Bild ist ein neuer Start).
+- Offen: kein Schalter im Menü, Leistung nicht gemessen, keine Kopplung an Wetter oder an den Windton.
+
+### Unterwuchs und Streuung (`tuning.scatter`, `World/Scatter.cs`)
+
+Jede Schicht in `scatter.layers` ist ein MultiMesh-Feld. Felder einer Schicht:
+
+| Feld | Wirkung |
+|---|---|
+| `id`, `models[]` | Kennung und Modelle (zufällig gemischt). Fehlt ein Modell, entfällt die Schicht |
+| `count` | Anzahl Instanzen |
+| `ground` | Bodenart aus der Splat-Karte: `forest`, `meadow`, `edge`, `far`, `any` |
+| `inner_m`, `outer_m`, `inward_bias` | Ring um den Turm, in dem gestreut wird, und wie stark die Dichte nach innen zieht |
+| `min_scale`, `max_scale` | Grösse je Instanz |
+| `trunk_clear_m` | Mindestabstand zu Stämmen (Tannen und bereits gestreute feste Stämme) |
+| `visibility_m`, `chunk_m`, `cast_shadow` | Sichtweite (0 = unbegrenzt), Kachelgrösse, Schattenwurf: die Stellschrauben für die Leistung |
+| `tint` (optional) | Farbfaktor RGB für die ganze Schicht |
+| `collide` (optional) | `[Radius, Höhe]`: Stamm wird fest (`ForestCollision.AddTrunk`) |
+
+Die sieben Unterwuchs-Schichten vom Abend des 21.12.2026 (Modelle aus `tools/blender/assets_under.py`):
+
+| Schicht | Modelle | Anzahl | Boden |
+|---|---|---|---|
+| `fir_young` | `SM_Env_FirYoungA/B` | 2600 | Wald |
+| `fir_young_edge` | `SM_Env_FirYoungA/B` | 260 | Waldrand |
+| `wildflowers` | `SM_Env_FlowersA/B` | 1400 | Waldrand |
+| `forest_flowers` | `SM_Env_FlowersB` | 900 | Wald |
+| `branch_pile` | `SM_Env_BranchPile` | 700 | Wald |
+| `moss_rock` | `SM_Env_MossRock` | 320 | Wald |
+| `berry_bush` | `SM_Env_BerryBush` | 900 | Wald (nur Dekor; die Sammelstelle heisst gleich, ist aber `SM_Res_BerryBush` in `interact.node_placeholder`) |
+
+- **Neue Schicht immer ans Ende** der Liste (Startwert = `scatter.seed` + Index × 7919; eine eingeschobene Schicht würfelt alle folgenden neu und bricht den Schritt `forest`). Einzelheiten: `neues_gameplay_system.md`, c.
+- Freigehalten werden `scatter.clearings` (Kreise am Turm), `scatter.tower_clear_m`, der Weg (`scatter.road_max`), Fels (`scatter.rock_max`), `scatter.node_clear_m` um Sammelstellen (nur Schichten mit `collide`) und der Kreis des Weihers (`pond.clear_radius_m`).
+- Nach jeder Änderung an `count` oder am Ring ein Bild machen (ob die übrigen Instanzen der Schicht dabei ihre Lage behalten, ist nicht geprüft). Bild des heutigen Stands: `art/engine/Unterwuchs_2026-12-21.png`.
+- Bekannte Schwächen: Beerenstrauch aus der Nähe klumpig, Reisig flach, Findlinge und Jungtannen ohne Kollision.
 
 ## Stützstellen ändern und kontrollieren
 

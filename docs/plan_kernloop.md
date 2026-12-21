@@ -1,6 +1,6 @@
 # Kern-Loop: Ist, Lücken, Pakete
 
-Stand 21.12.2026, Abend. Die Durchsicht von GDD, Daten und Code stammt vom Morgen desselben Tages; seither sind die Pakete 1 bis 5 gebaut, 6 und 7 zum Teil. Zeit: 1 Spielstunde = 1 Echtminute, Start 06:00.
+Stand 21.12.2026, Abend. Die Durchsicht von GDD, Daten und Code stammt vom Morgen desselben Tages; seither sind die Pakete 1 bis 5 gebaut, 6 und 7 zum Teil. Nachgeführt am späten Abend (Fernglas, Weiher mit Angelstelle, Kochzeit, Ohnmacht gebaut und abgeschaltet). Zeit: 1 Spielstunde = 1 Echtminute, Start 06:00.
 
 ## Stand der Pakete (Kurzform)
 
@@ -11,8 +11,8 @@ Stand 21.12.2026, Abend. Die Durchsicht von GDD, Daten und Code stammt vom Morge
 | 3 Tagesrahmen und Tagesabschluss | **erledigt** | Tafel und Uhr nie im Bild geprüft; Funk, Glocke, Stempel fehlen |
 | 4 Bestellen und Lieferung | **erledigt**, anders als geplant (Anschlagbrett statt Funk, Lieferung jeden Morgen) | Basislieferung, Willkommenskiste, Helikopter |
 | 5 Aufträge und Turmstufen 1–2 | **teilweise**: Aufträge und Stufe 1 ja, Stufe 2 nein | Reparaturstellen für Stufe 2 (Träger, Tür, Fenster, Bett), Funkaufträge der Zentrale |
-| 6 Wachen schärfen | **teilweise**: Gefahrenstufe ja, Fernglas in Arbeit | Patrouillen-Bonus, Sichtlinie, Entdeckungs-Formel |
-| 7 Hunger und Essen | **teilweise**: Sättigung, Essen, Kochen ja | Ohnmacht, Kochzeit, Angelstelle |
+| 6 Wachen schärfen | **teilweise**: Gefahrenstufe und Fernglas ja | Patrouillen-Bonus, Sichtlinie, Entdeckungs-Formel |
+| 7 Hunger und Essen | **gebaut**: Sättigung, Essen, Kochen mit Kochzeit, Angelstelle am Weiher; Ohnmacht gebaut, aber abgeschaltet | Ohnmacht einschalten (User-Entscheid), Füttern, Pfannkuchen, Verderb; Angelstelle gibt nur einen Fisch je Spielstand |
 
 Einzelheiten unter «Pakete». Was die Sim davon nicht oder anders rechnet: `docs/balancing/sim_vs_spiel.md`.
 
@@ -24,7 +24,7 @@ Einzelheiten unter «Pakete». Was die Sim davon nicht oder anders rechnet: `doc
 | Morgen | Aufträge führen: 8 Holz sammeln, 6 einlagern, Sägebock aufstellen, 4 Bretter sägen, Treppenlauf 2 reparieren. 08–10 Uhr Morgenmeldung am Funkgerät (+1 V). |
 | 13:30 / 14:00 | Ansagen «Patrouille dreht ab» / «Der Wald gehört euch». |
 | 15:00 (Tag 1) | Tutorial-Brand, Ansage «Irgendwo steigt Rauch auf». F markiert, am Feldfunkgerät 25 s halten. |
-| Tagsüber | Gutschriften am Anschlagbrett ausgeben (Lieferung am nächsten Morgen), Werkbank aufstellen, Axt herstellen, Beeren essen, Pilze am Lagerfeuer kochen. |
+| Tagsüber | Gutschriften am Anschlagbrett ausgeben (Lieferung am nächsten Morgen), Werkbank aufstellen, Axt herstellen, Beeren essen, Pilze am Lagerfeuer kochen (3 s je Gericht), mit Angelrute am Weiher einen Fisch fangen und braten. |
 | ab 20:00 | Feldbett, Zeitraffer × 6. |
 | 06:00 | Tagesdienst (+2 V, +10 CR ohne Waldbrand), Tafel mit der Tagesbilanz, Abwurfkiste, neue Gefahrenstufe, Spielstand. |
 
@@ -68,9 +68,9 @@ Muster für alle: Dienst als Knoten in `Game.tscn`, Anfrage per `AnyPeer`-RPC, H
 5. **Aufträge und Turmstufen 1–2.** `QuestService` (`repair`, `report_fire`, `tower_stage`), Funkstation in der Kabine, restliche Reparaturstellen. Aufträge brauchen `label_en`.
    - **Stand: teilweise.** `QuestService` mit elf Aufträgen aus `data/quests.json` (Zielarten `gathered`, `stored`, `station_built`, `crafted`, `repaired`, `reported`, `checkin`, `slept`, `owns_tool`, `tower_stage`; zusammen 4 V / 20 CR), HUD-Zeile, Spielstand, NETSTATE `quest=`, Test `quests`. Reparaturstelle `radio_station` in der Kabine, Turmstufe 1 erreichbar (`tower=1:7/11`). **Offen:** Turmstufe 2 (es fehlen Stellen für Kabinenträger, Tür, vernagelte oder verglaste Fenster und das Bett im Turm), die Funkaufträge der Zentrale aus `progression.json`, ein Ziel nach Auftrag 11.
 6. **Wachen schärfen.** Gefahrenstufe aus `risk_by_day_band` statt fest 3, Patrouillen-Bonus nach Rang und Turmstufe, Markieren mit Sichtlinie, Fernglas.
-   - **Stand: teilweise.** Gefahrenstufe des Tages erledigt (`FireRules.Danger.cs`, `FireSystem.Danger.cs`, Uhrzeile, Ansage, NETSTATE `danger=`, `--danger=`, Test `danger`); die Obergrenze zählt nur ungemeldete Brände. **In Arbeit:** Fernglas (Zoom, Markieren nur oder weiter mit Fernglas, Test `binoculars`). **Offen:** Patrouillen-Bonus (`FireRules.PatrolCoverage` hat den Parameter, `FireSystem` übergibt ihn nicht), Sichtlinie, Entdeckungs-Formel, Startwert der Wetterfolge je Spielstand.
+   - **Stand: teilweise.** Gefahrenstufe des Tages erledigt (`FireRules.Danger.cs`, `FireSystem.Danger.cs`, Uhrzeile, Ansage, NETSTATE `danger=`, `--danger=`, Test `danger`); die Obergrenze zählt nur ungemeldete Brände. Fernglas erledigt (`FireRules.Binoculars.cs`, `PlayerController.Binoculars.cs`: Zoom, Maske, weiter markieren; NETSTATE `aim=`, Test `binoculars`). **Offen:** Patrouillen-Bonus (`FireRules.PatrolCoverage` hat den Parameter, `FireSystem` übergibt ihn nicht), Sichtlinie, Entdeckungs-Formel, Startwert der Wetterfolge je Spielstand.
 7. **Hunger und Essen.** Sättigung beim Host, Essen aus dem Rucksack, Ohnmacht.
-   - **Stand: teilweise.** `SurvivalService`: Sättigung je Spieler beim Host, drei Hungerstufen mit Faktoren auf Ausdauer und Tempo, Essen aus der Hotbar per Linksklick, Schlafdeckel 10, HUD, Spielstand, NETSTATE `food=`. Kochen am Lagerfeuer (Kochstelle im `CraftService`, zwei Rezepte). Tests `food`, `cook`, `net-food`, `net-cook`. **Offen:** Ohnmacht bei 0 (User-Entscheid), Kochzeit, Pfannkuchen (Freischaltung), Angelstelle, Verderb, Modelle für Nahrung in der Hand.
+   - **Stand: gebaut, Ohnmacht abgeschaltet.** `SurvivalService`: Sättigung je Spieler beim Host, drei Hungerstufen mit Faktoren auf Ausdauer und Tempo, Essen aus der Hotbar per Linksklick, Schlafdeckel 10, HUD, Spielstand, NETSTATE `food=`. Kochen am Lagerfeuer (Kochstelle im `CraftService`, zwei Rezepte) mit Kochzeit `cook.time_s` (3 s, `CraftService.Cooking.cs`). Angelstelle am Weiher (`interact.node_fixed.fishing_spot`, 1 Fisch in 25 s, nur mit Angelrute). Ohnmacht in `SurvivalService.Faint.cs` nach `penalties.faint`, per `survival.faint_enabled` false aus. Tests `food`, `faint`, `cook`, `tools` (Angelstelle), `net-food`, `net-cook`. **Offen:** Ohnmacht einschalten (User-Entscheid), Füttern durch Mitspieler, Pfannkuchen (Freischaltung), Verderb, Modelle für Nahrung in der Hand; die Angelstelle bleibt nach einem Fang leer (`respawn_days` 0).
 
 Später: Fehlmeldungen, Waldbrand-Folgen, freies Bausystem mit Raster, Anmalen, Möbel, Helikopter, Wetter, Pickup, Kassetten. (Die Werkbank ist vorgezogen und steht.)
 
@@ -85,7 +85,7 @@ Die Pakete sind nach den Empfehlungen gebaut. Eine Antwort des Users ist zu kein
 5. Lieferung an Tag 1? Empfehlung: Willkommenskiste beim Turm, reguläre Abwürfe ab Tag 3. *Code: keine Willkommenskiste, keine regulären Abwürfe; nur Bestelltes, am nächsten Morgen.*
 6. Tagesbilanz: 6 s sichtbar, wegklickbar. *Code: Tafel beim Aufwachen.*
 7. Hammer als Pflicht für Reparaturen? Empfehlung: ja, als Start-Werkzeug. *Code: so gebaut.*
-8. Hunger früh oder später? Empfehlung: später. *Code: schon gebaut (ohne Ohnmacht).*
+8. Hunger früh oder später? Empfehlung: später. *Code: schon gebaut (Ohnmacht gebaut, aber abgeschaltet).*
 
 Neu dazugekommen (als Kasten «Offen (User)» in den GDD-Kapiteln 02, 03, 04, 05, 08, 10): Lieferrhythmus und Basislieferung, Morgenmeldung in der Sim, Startwert der Wetterfolge, Sturm-Faktor und Patrouillen-Bonus, Ohnmacht, rohe Pilze, Verderb, Werkzeuge herstellen statt kaufen, Belohnung der Aufträge, Kochen am Lagerfeuer oder Holzofen, Kochzeit, Hotbar mit 5 oder 6 Plätzen, Tastenbelegung Q und Linksklick, dauernd sichtbares HUD.
 
@@ -103,8 +103,9 @@ Neu dazugekommen (als Kasten «Offen (User)» in den GDD-Kapiteln 02, 03, 04, 05
 - Lieferung: Die Sim liefert an Tag 1 und danach alle 2 Tage 3 Rationen pro Spieler und startet mit 4 Rationen pro Spieler. Im Spiel gibt es keine Basislieferung und keinen Startvorrat. `time.delivery_hour`, `time.delivery_interval_days` und `deliveries.*` liest nur die Sim.
 - Aufträge: zwei Quellen. `data/quests.json` (im Spiel, 4 V / 20 CR) und `progression.json → quests` (nicht im Spiel, 69 V / 375 CR). Die Sim rechnet mit festen Zahlen nach der zweiten (`quests_trust` in `sim.py`).
 - Werkzeuge: `equipment.json` führt Preise für Axt, Spitzhacke, Bügelsäge (Rang 1), Angel und Farbroller; im Spiel sind sie nicht bestellbar, sondern Rezepte der Werkbank ohne Rang. Die Sim kauft Axt und Bügelsäge für Gutschriften.
-- Hunger: `survival.zero_to_faint_s`, `survival.revive_window_s` und `penalties.faint` stehen in den Daten, das Spiel liest sie nicht (keine Ohnmacht). `spoil_days` der Nahrung liest niemand.
-- Kochen: `cook.time_s` und die `time_s` der Werkbank-Rezepte wirken nicht. Das Rezept `cook_fish_raw` ist im Spiel ohne Angelstelle nicht erreichbar (roher Fisch nur über `--give`).
+- Hunger: `survival.zero_to_faint_s` und `penalties.faint` liest das Spiel seit dem Abend des 21.12.2026 (`SurvivalService.Faint.cs`), sie wirken aber nur mit `survival.faint_enabled` true oder `--faint-s`; die Sim rechnet die Ohnmacht anders (sofort, ohne Zeitsprung, `sim_vs_spiel.md` H3). `survival.revive_window_s`, `penalties.faint.wake_location` und `spoil_days` der Nahrung liest niemand.
+- Kochen: `cook.time_s` wirkt seit dem Abend des 21.12.2026; die `time_s` der Werkbank-Rezepte wirken weiter nicht.
+- Angelstelle: `world.json` gibt ihr `respawn_days` 0 (die Tabelle in GDD Kap. 04 nennt keinen Respawn) und `density_near` 3 / `density_mid` 6. Im Spiel steht eine Stelle am Weiher, und der Code behandelt `respawn_days` 0 wie bei den einmaligen Stellen: nach einem Fang bleibt sie leer. Das Minispiel aus dem GDD fehlt. **Nachtrag 21.12.2026 nachts: behoben, die Angelstelle ist jetzt unerschöpflich (`interact.node_endless`); `respawn_days` 0 allein bleibt «einmalig» (Bretterstapel, Schrott, Kiste).**
 - Hotbar: `equipment.json → hotbar_slots` = 5, GDD Kap. 05 und 08 nennen 6.
 - Pilze: eigener Nährwert +5 in `materials.json`, wegen `cook_to` roh nicht essbar.
 - Kommentar in `tools/test/run_tests.sh`, Schritt `craft`: nennt für die Werkbank noch 10 Bretter, 4 Altmetall, 4 Kleinteile; die Daten und der Test selbst rechnen mit 4 Bretter, 2 Kleinteile.

@@ -8,7 +8,7 @@ Stand: 21.12.2026. Diese Anleitungen beschreiben, **wie** im Repo gearbeitet wir
 |---|---|
 | Neues Spielsystem (Dienst, Regeln, Netz, HUD, Tests) | [`neues_gameplay_system.md`](neues_gameplay_system.md) |
 | Neues oder geändertes 3D-Modell bis ins Spiel | [`neues_modell.md`](neues_modell.md) |
-| Licht, Himmel, Dunst, Bergketten, Bilder aus der Engine | [`ambiente_und_bilder.md`](ambiente_und_bilder.md) |
+| Licht, Himmel, Dunst, Bergketten, Weiher, Wind, Unterwuchs, Bilder aus der Engine | [`ambiente_und_bilder.md`](ambiente_und_bilder.md) |
 | Testen, einzelne Schritte wiederholen, Build exportieren, Stolpersteine | [`test_und_release.md`](test_und_release.md) |
 
 ## Harte Regeln (Kurzform)
