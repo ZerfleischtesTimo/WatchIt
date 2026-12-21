@@ -1,13 +1,35 @@
 # 11 · Art & Audio
 
-## Art-Stil
+## Art-Stil & Ambiente
 
-**Referenz:** Gefühl wie RV There Yet?: simpel, farbig, warm, leicht comichaft. Wir kopieren keine Assets oder Formen. Konkret für Smoke Spotters:
-- **Formen:** Gerundete, leicht überzeichnete Grundkörper (gefaste Kanten 2–4 cm, keine messerscharfen Kanten). Bäume als **gestufte, facettierte Kegel** (3–4 Etagen), Felsen als facettierte Klumpen. Werkzeuge und Möbel etwas grösser und klobiger als real (Lesbarkeit aus First-Person).
-- **Material:** Nur Palettenfarben (`PAL_*`), keine Texturen für Grundfarben. Variation durch Vertex-Farbe (±6 % Helligkeit) und Shader-Parameter (Verwitterung, verkohlt, nass).
-- **Licht:** Starke Tageszeit-Stimmung (goldene Stunde 17–20 Uhr ist der „Money Shot“ für Clips), weiches Ambient-Occlusion (SSAO), Nebel mit Höhenabfall für die Tiefe (Ringe Fern werden blau-dunstig). Rauch hebt sich in hellem Grau ab.
-- **Lesbarkeit:** Rauch ist das wichtigste Objekt im Spiel. Kein anderes Element darf so aussehen (keine grauen Wolkenbänder in Horizonthöhe, keine weissen Vogelschwärme in Fernhöhe).
-- **Postprocessing:** Tonemapping AgX (Godot 4.8), leichte Sättigung +5 %, sanfter Bloom nur für Glut/Laternen.
+**Leitbild (vom User vorgegeben):** gemütlich, warm, atmosphärisch. **Ambiente ist die wichtigste Zutat.** Die Formen bleiben simpel und leicht verspielt (Richtung RV There Yet?), die Stimmung kommt aus Licht, Dunst und Silhouetten (Richtung klassischer Feuerturm-Illustrationen).
+
+### Turm-Architektur (Zielbild Turmstufe 4)
+Schlanker, nach oben verjüngter Holzturm mit X-Streben pro Etage. Darauf eine quadratische Kabine mit **umlaufendem Fensterband**, ein **Zeltdach mit weitem Dachvorsprung**, ein kleiner Kamin und eine Spitze (Blitzableiter/Finial). Darunter ein **umlaufender Balkon** auf Kopfbändern mit **Staketengeländer**, dazu eine Funkantenne und eine Leitung zum Holzmast. Der Turm sieht aus jeder Entfernung als Silhouette sofort wie „Feuerturm“ aus. Das ist das Logo des Spiels.
+
+### Formen
+Gerundete, leicht überzeichnete Grundkörper (Fasen 1–4 cm). Tannen als **gestufte Kegel**. Felsen als facettierte Klumpen, Büsche als weiche Klumpen. Werkzeuge und Möbel sind etwas klobiger als in echt (Lesbarkeit in First-Person). Vergleich der Vegetations-Stile: `art/style_scene/variants/` (facettiert, weich, rundlich). **Entscheid offen beim User.**
+
+### Licht & Dunst (das Ambiente)
+| Tageszeit | Sonne | Himmel (Horizont → Zenit) | Dunst (Luftperspektive) | Stimmung |
+|---|---|---|---|---|
+| Morgen 06–09 | flach, kühl-gold | Pfirsich → Hellblau | dicht, Nebelbänke in Tälern (Fehl-Rauch!) | frisch, Vogelstimmen |
+| Mittag 10–14 | hoch, neutral-warm | Hellblau | gering | aktiv, Sammeln |
+| Nachmittag 14–17 | warm | Hellblau → Gelblich | mittel | Wache, Konzentration |
+| **Goldene Stunde 17–20** | tief, orange (Farbtemp. ~3000 K) | Apricot → Lavendel | warm, schichtet die Waldkämme hintereinander | **Money Shot**, Wohlgefühl |
+| Nacht | Mond kühl-blau, Laternen warm | Tiefblau mit Sternen | kühler Dunst | Ruhe, Glut von Bränden sichtbar |
+
+- **Luftperspektive** ist Pflicht: Jeder Waldkamm wird mit der Entfernung heller und wärmer (Godot: Depth-Fog + Height-Fog, Farbe aus Tageszeit-Kurve). Das ergibt die geschichteten Silhouetten, die das Spiel ausmachen.
+- Tannen im Vordergrund werden im Gegenlicht fast zu Silhouetten. Das ist bewusst so gewählt und rahmt den Blick.
+- Warmes Innenlicht in der Kabine (Laternen, Ofen-Glühen) ab der Dämmerung, von aussen durch das Fensterband sichtbar. Das ist das „Zuhause“-Gefühl.
+- Wetter verändert die Stimmung stark (Regen auf dem Dach, Gewitter-Wetterleuchten am Horizont, Morgennebel).
+- Postprocessing: AgX, sanfter Bloom (Glut, Laternen, Sonne), leichte Vignette, Farbkurve pro Tageszeit (`data/palette.json` erhält in M2 `time_of_day`-Kurven).
+
+### Eigenständigkeit
+Wir lassen uns von der klassischen Feuerturm-Bildsprache inspirieren, die viele Illustrationen und Spiele teilen. Wir übernehmen aber **keine bestehende Key-Art, Komposition oder Markenpalette**. Eigene Palette: Scheunenrot und Creme am Turm, Tannengrün, Apricot-Himmel, Lavendel. Das ist wichtig für die Rechte und für die Wiedererkennung auf Social Media.
+
+### Lesbarkeit
+Rauch ist das wichtigste Objekt. Kein anderes Element darf so aussehen (keine grauen Wolkenbänder in Horizonthöhe, keine weissen Vogelschwärme in Fernhöhe). Ausnahme: Morgennebel und Staub als absichtlicher Fehl-Rauch (Kap. 03).
 
 ## Pipeline (Standard, übernommen)
 
@@ -33,12 +55,12 @@
 
 ## Asset-Liste (★ = für Playtest M2 nötig, ○ = später)
 
-**Umgebung:** ★ Kiefer (3 Varianten) · ★ Tanne (2) · ○ Laubbaum (2) · ★ Felsen (4) · ★ Asthaufen · ★ umgestürzter Baum · ★ Lose Steine · ★ Felsbrocken · ★ Beerenstrauch · ○ Pilze · ★ Gras-Büschel (MultiMesh) · ○ Blumen · ★ verbrannter Baum · ○ Riesenbaum (Hain) · ○ Leuchtpilz.
-**Turm (Kernteile):** ★ Turmbein (4 Stützen, fest) · ★ Stützstrebe (intakt/kaputt) · ★ Treppenlauf (intakt/kaputt) · ★ Plattformträger · ★ Kabinenpfosten · ★ Dachstuhl · ★ Antennenmast · ★ Schutt-Set (5).
+**Umgebung:** ★ Tanne (3 Varianten, dicht) · ★ Kiefer (2) · ★ Busch/Unterholz (3) · ★ Farn · ★ Baum-Impostor-Karten · ★ Strommast + Leitung · ★ Kuppen-Felsnasen · ○ Laubbaum (2) · ★ Felsen (4) · ★ Asthaufen · ★ umgestürzter Baum · ★ Lose Steine · ★ Felsbrocken · ★ Beerenstrauch · ○ Pilze · ★ Gras-Büschel (MultiMesh) · ○ Blumen · ★ verbrannter Baum · ○ Riesenbaum (Hain) · ○ Leuchtpilz.
+**Turm (Kernteile):** ★ Turmgerüst (intakt/heruntergekommen) · ★ Stützstrebe (intakt/kaputt) · ★ Treppenlauf (intakt/heruntergekommen, 2 Varianten) · ★ Zeltdach (intakt/mit Löchern) · ★ Fensterband-Wand (intakt/beschädigt) · ★ Sprossenfenster (intakt/zerbrochen) · ★ Vernagelte Bretter · ★ Plattformträger · ★ Kabinenpfosten · ★ Dachstuhl · ★ Antennenmast · ★ Schutt-Set (5).
 **Bauteile:** ★ alle Varianten Wände/Böden/Geländer/Treppen aus `buildparts.json` mit Status M2 = Basisvariante pro Kategorie, ○ übrige Varianten.
 **Möbel:** ★ Feldbett · ★ Funkstation (kaputt/repariert) · ★ Kartentisch · ★ Feuerpeiler + Sockel · ★ Holzofen · ★ Lagerkiste · ★ Sägebock · ★ Werkbank · ★ Kassettenrekorder · ○ Rest gemäss `furniture.json`.
 **Requisiten:** ★ Lieferkiste (Oliv mit Stencil) · ★ Lastnetz · ★ Abes Fernglas · ★ Hammer · ★ Axt · ★ Pinsel · ★ Taschenlampe · ★ Kassette · ○ Spektiv · ○ Kamera (Wald) · ○ Solarpanel.
-**Fahrzeuge:** ★ Helikopter (simpel, Rotor animiert) · ○ Patrouillenflugzeug · ○ Löschflugzeug · ○ Lasterwrack.
+**Fahrzeuge:** ★ Helikopter (simpel, Rotor animiert) · ○ Abes Pickup (Zustände: kaputt unter Plane / repariert, Lack PAINT_A/B, M3) · ○ Patrouillenflugzeug · ○ Löschflugzeug · ○ Lasterwrack.
 **Figuren:** ★ Spielfigur-Platzhalter (Kapsel + Hut). Erst nach **2–3 Referenzbildern vom User** wird **eine** Figur (Subdivision-Cage) modelliert und abgenommen. ○ Nachbar (gross, zottelig, freundlich, eigene Formsprache, **kein** Abbild bekannter Kryptid-Figuren aus Film/Spiel) · ○ Reh, Vögel, Bär, Eichhörnchen.
 **Effekte:** ★ Rauch (4 Stufen, GPU-Partikel + Billboard-Impostor für Ring Fern) · ★ Glut · ○ Funkenflug · ○ Löschflugzeug-Wasser · ★ Hammer-Staub · ★ Farbspritzer.
 

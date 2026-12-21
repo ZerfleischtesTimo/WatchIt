@@ -2,7 +2,7 @@
 
 ## Pitch
 
-**Ein Turm, ein Wald, eine Saison.** Ihr stolpert über einen verfallenen Feuerturm auf dem Kettle Ridge. Im Schutt rauscht ein altes Funkgerät, und die Forstzentrale fragt: „Wollt ihr den Job?“ Ab jetzt sammelt ihr am Morgen Holz, Steine und Schrott, solange die Luftpatrouille den Wald im Blick hat. Am Nachmittag übernehmt ihr selbst: Ihr baut, hämmert und streicht in eurem Turm und behaltet dabei den Horizont im Auge. Steigt irgendwo Rauch auf, greift ihr zum Fernglas, peilt mit dem Feuerpeiler und funkt die Meldung durch. Als Lohn kommen Kisten per Helikopter, neue Bauteile und eines Tages die Ablösung. Unterwegs findet ihr Kassetten des alten Wächters Abe und erfahrt, was hier oben wirklich passiert ist.
+**Ein Turm, ein Wald, eine Saison.** Ihr stolpert über einen heruntergekommenen Feuerturm auf einer Kuppe mitten im dichten Tannenwald des Kettle Ridge. Er steht noch, aber die Fenster sind kaputt, das Dach ist löchrig und einige Stufen fehlen. Im Schutt rauscht ein altes Funkgerät, und die Forstzentrale fragt: „Wollt ihr den Job?“ Ab jetzt sammelt ihr am Morgen Holz, Steine und Schrott, solange die Luftpatrouille den Wald im Blick hat. Am Nachmittag übernehmt ihr selbst: Ihr baut, hämmert und streicht in eurem Turm und behaltet dabei den Horizont im Auge. Steigt irgendwo Rauch auf, greift ihr zum Fernglas, peilt mit dem Feuerpeiler und funkt die Meldung durch. Als Lohn kommen Kisten per Helikopter, neue Bauteile und eines Tages die Ablösung. Unterwegs findet ihr Kassetten des alten Wächters Abe und erfahrt, was hier oben wirklich passiert ist.
 
 **Genre:** Cozy Coop-Bau-/Überwachungsspiel · **Spieler:** 1–4 (Online-Coop, Solo vollwertig) · **Perspektive:** First-Person · **Dauer bis zum ersten Ende:** ca. 10 h · **Plattform:** PC (Steam), Steam Deck als Ziel
 
@@ -10,6 +10,7 @@
 
 | Referenz | Was wir übernehmen wollen | Was wir anders machen |
 |---|---|---|
+| Klassische Feuerturm-Illustrationen (vom User als Zielbild geliefert) | Turm-Silhouette (schlanker Holzturm, Kabine mit Fensterband, Zeltdach mit Vorsprung, Rundum-Balkon), Abendlicht, Dunst in Schichten, Tannen-Silhouetten | Eigene Farbpalette und Komposition. Wir kopieren keine bestehende Key-Art und keinen Markenlook. |
 | RV There Yet? | Einfacher, warmer, leicht comichafter Look; Coop-Chaos ohne Hardcore; Proximity-Gefühl | Statischer Ort statt Reise; Bau- und Einrichtungsfokus |
 | Feuerturm-Romantik (Lookout-Kultur) | Funkritual, Weite, Abendlicht, Einsamkeit als Gemütlichkeit | Kein Horror, kein Thriller; Mysterium ist warm und skurril |
 | Cozy-Builder (z. B. Hausbau-/Einrichtungsspiele) | Freies Platzieren, Anmalen, Varianten, „mein Turm“-Gefühl | Bauen hat Gameplay-Wirkung (Sicht, Lager, Schlaf) |
@@ -19,6 +20,7 @@
 
 ## Design-Säulen
 
+0. **Ambiente zuerst (cozy).** Licht, Dunst, Geräusche und Musik sind das Wichtigste am Spiel. Jede Tageszeit hat eine eigene Stimmung, Abendlicht über dem Tannenmeer ist der Moment, für den man spielt. Nichts ist hektisch, nichts ist gruselig.
 1. **Mein Turm.** Jede Wand, Tür, Treppe und Farbe ist eure Entscheidung. Kein Turm sieht wie der andere aus. Screenshots zu teilen soll Spass machen.
 2. **Der Blick zählt.** Bauen ist nie nur Deko: Fenster, Höhe, Balkon und Optik verändern, wie gut ihr Rauch seht.
 3. **Rhythmus statt Stress.** Morgens ist der Wald bewacht, am Nachmittag seid ihr dran. Ein klarer Tagesrhythmus, der Sammeln und Wachen trennt.
@@ -110,4 +112,4 @@ Nach **jedem** Ende: Weiterspielen im selben Spielstand möglich (`post_ending.c
 
 - Spieltag ≈ **16,5 min Echtzeit** (15 h wach × 60 s + 9 h Schlaf ÷ 6).
 - Typische Session 60–90 min ≈ 4–5 Tage. Speichern beim Schlafen (Autosave) und jederzeit im Pausenmenü (Host).
-- Erstes Ende (Ablösung) laut Sim: Median Tag 33 solo / Tag 30–32 coop ≈ 9–9,5 h reine Spielzeit + Overhead (Menüs, Kassetten, Erkundung) ≈ **10 h**.
+- Erstes Ende (Ablösung) laut Sim: Median Tag 34 solo / Tag 32 coop ≈ 8,8–9,5 h reine Spielzeit + Overhead (Menüs, Kassetten, Erkundung) ≈ **10 h**.

@@ -34,6 +34,8 @@
 | Ressourcen-Nodes (Abbau, Respawn) | Host | Reliable RPC, Node-ID + Menge | Event |
 | Lose Physik-Objekte (Kisten, Holzstapel) | Host | `MultiplayerSynchronizer`, nur bei Bewegung | 10 Hz |
 | Helikopter, Tiere, Nachbar | Host | Transform-Sync | 10 Hz (nur < 300 m vom Spieler) |
+| Pickup | Fahrer-Client simuliert (wie Spielerbewegung), Host prüft Plausibilität (Tempo/Teleport); ohne Fahrer Host | `MultiplayerSynchronizer` Transform + Räder, Interpolation 100 ms | 20 Hz |
+| Pickup-Zustand (Reparatur, Benzin, Ladung, Lack) | Host | Reliable bei Änderung | Event |
 | Lager-Inhalte | Host | Reliable bei Änderung | Event |
 | Fotos für Bilderrahmen | Host verteilt | Reliable, chunked (8 KB), JPEG 256×256 | Event |
 | Voice | Client | Steam Voice, unreliable | 20 Hz Pakete |

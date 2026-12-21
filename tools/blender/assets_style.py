@@ -101,28 +101,23 @@ def window_single(name="SM_Bld_WindowSingle"):
         mb.box(((ow - 2 * f - 0.025) / 2, 0.008, oh - 2 * f), loc=(sx * ((ow - 2 * f - 0.025) / 4 + 0.0125), 0, oh / 2), mat="PAL_Glass", bevel=0.0)
     return mb.build_object(name)
 
-def stair_flight(name="SM_Bld_StairFlight", broken=False, seed=5):
-    """Treppenlauf: Steigung 3.0 m auf 3.0 m Lauf, Breite 0.9 m, Lauf in +X. Pivot = unterer Antritt Mitte."""
-    rng = random.Random(seed); mb = MeshBuilder(); rise, run, w = 3.0, 3.0, 0.9; n = 11
-    ang = math.atan2(rise, run); L = math.hypot(rise, run)
+def stair_flight(name="SM_Bld_StairFlight", broken=False, seed=5, missing=(3, 6, 7), tilted=(8,)):
+    """Treppenlauf: Steigung 3.0 m auf 3.0 m Lauf, Breite 0.9 m, Lauf in +X. Pivot = unterer Antritt Mitte.
+    broken: einzelne Stufen fehlen/haengen schief, ein Handlauf fehlt (Wangen intakt -> 'heruntergekommen')."""
+    mb = MeshBuilder(); rise, run, w = 3.0, 3.0, 0.9; n = 11
     for sy in (-1, 1):
-        if broken and sy == 1:
-            mb.beam((0, sy * w / 2, 0.1), (run * 0.55, sy * w / 2, rise * 0.55 + 0.1), 0.05, 0.26, mat="PAL_WoodWeathered")
-        else:
-            mb.beam((0, sy * w / 2, 0.1), (run, sy * w / 2, rise + 0.1), 0.05, 0.26, mat="PAL_WoodWeathered")
+        mb.beam((0, sy * w / 2, 0.1), (run, sy * w / 2, rise + 0.1), 0.05, 0.26, mat="PAL_WoodWeathered")
     for i in range(n):
         x = (i + 0.5) * run / n; z = (i + 1) * rise / (n + 1)
-        if broken and i in (4, 5, 7, 8, 9, 10): continue
-        rot = None
-        if broken and i == 6:
-            rot = Matrix.Rotation(math.radians(-18), 3, "X")
-        mb.box((0.26, w - 0.06, 0.04), loc=(x, 0, z + 0.13), mat="PAL_WoodWeathered", bevel=0.01, rot=rot)
-    if not broken:
-        for sy in (-1, 1):
-            for k in range(3):
-                x = 0.15 + k * (run - 0.3) / 2; z = 0.1 + x * rise / run
-                mb.box((0.06, 0.06, 0.95), loc=(x, sy * (w / 2 + 0.06), z + 0.45), mat="PAL_WoodWeathered", bevel=0.012)
-            mb.beam((0.15, sy * (w / 2 + 0.06), 1.05), (run - 0.15, sy * (w / 2 + 0.06), 1.05 + (run - 0.3) * rise / run), 0.06, 0.06, mat="PAL_WoodWeathered")
+        if broken and i in missing: continue
+        rot = Matrix.Rotation(math.radians(-22), 3, "X") if broken and i in tilted else None
+        mb.box((0.26, w - 0.06, 0.04), loc=(x, 0, z + 0.13 - (0.08 if rot else 0)), mat="PAL_WoodWeathered", bevel=0.01, rot=rot)
+    for sy in (-1, 1):
+        if broken and sy == 1: continue
+        for k in range(3):
+            x = 0.15 + k * (run - 0.3) / 2; z = 0.1 + x * rise / run
+            mb.box((0.06, 0.06, 0.95), loc=(x, sy * (w / 2 + 0.06), z + 0.45), mat="PAL_WoodWeathered", bevel=0.012)
+        mb.beam((0.15, sy * (w / 2 + 0.06), 1.05), (run - 0.15, sy * (w / 2 + 0.06), 1.05 + (run - 0.3) * rise / run), 0.06, 0.06, mat="PAL_WoodWeathered")
     return mb.build_object(name)
 
 def deck_cell(name="SM_Bld_DeckCell", seed=2):
@@ -147,7 +142,7 @@ def tower_frame(name="SM_Bld_TowerFrame", restored=False, seed=11):
             mb.box((0.7, 0.7, 0.35), loc=(sx * hb, sy * hb, 0.175 - 0.05), mat="PAL_Rock", bevel=0.05, segments=2)
             mb.beam((sx * hb, sy * hb, 0.3), (sx * hw(LEG_TOP), sy * hw(LEG_TOP), LEG_TOP), post, post, mat="PAL_WoodWeathered", bevel=0.025)
     off = post / 2 + 0.03
-    broken = set() if restored else {("x+", 1), ("y-", 2), ("x-", 0)}
+    broken = set() if restored else {("y-", 2)}
     def side_pt(side, t, z, d):
         s = 1 if side[1] == "+" else -1; h = hw(z) + d
         return (s * h, t * hw(z), z) if side[0] == "x" else (t * hw(z), s * h, z)
@@ -169,18 +164,18 @@ def tower_frame(name="SM_Bld_TowerFrame", restored=False, seed=11):
             y = -1.0 + 0.2 + i * 0.4
             mb.box((0.9, 0.38, 0.045), loc=(xs * 1.95, y, z + 0.0225), mat="PAL_WoodWeathered", bevel=0.01)
     # Querhoelzer entlang Y auf den Beinkoepfen
-    tx = hw(LEG_TOP); ext = 3.5 if restored else 2.75
+    tx = hw(LEG_TOP); ext = 3.5
     for sx in (-1, 1):
         mb.beam((sx * tx, -ext, 8.67), (sx * tx, ext, 8.67), 0.26, 0.22, mat="PAL_WoodWeathered")
     # Traeger entlang X (liegen auf den Querhoelzern); Treppenloch bei y -1.25..0
-    ys = [-2.4, -1.6, 0.0, 0.8, 1.6, 2.4] + ([-3.4, 3.4] if restored else [])
-    xext = 3.5 if restored else 2.75
+    ys = [-3.4, -2.4, -1.6, 0.0, 0.8, 1.6, 2.4, 3.4]
+    xext = 3.5
     for y in ys:
-        if not restored and y in (-1.6, 0.8, 1.6):
-            mb.beam((-tx - 0.2, y, 8.89), (-tx + 0.9 + 0.3 * abs(y), y, 8.89 - 0.4), 0.14, 0.22, mat="PAL_WoodWeathered")
+        if not restored and y == 0.8:   # durchgesackter Traeger (beschaedigt): liegt nur noch einseitig auf
+            mb.beam((-xext, y, 8.89), (xext - 0.6, y, 8.89 - 0.18), 0.14, 0.22, mat="PAL_WoodWeathered")
         else:
             mb.beam((-xext, y, 8.89), (xext, y, 8.89), 0.14, 0.22, mat="PAL_WoodWeathered")
-    if restored:   # Kopfbaender unter der Auskragung
+    if True:   # Kopfbaender unter der Auskragung
         for sx in (-1, 1):
             for y in (-2.4, 2.4):
                 mb.beam((sx * hw(7.6) + sx * 0.14, y, 7.6), (sx * 3.3, y, 8.56), 0.12, 0.12, mat="PAL_WoodWeathered")
@@ -190,20 +185,24 @@ def tower_frame(name="SM_Bld_TowerFrame", restored=False, seed=11):
     # Kabinenpfosten (stehen auf den Traegern y=+-2.4 bzw. y=0)
     posts = [(-2.4, -2.4), (0, -2.4), (2.4, -2.4), (2.4, 0), (2.4, 2.4), (0, 2.4), (-2.4, 2.4), (-2.4, 0)]
     for i, (x, y) in enumerate(posts):
-        hgt = 2.445 if (restored or i in (0, 6, 7)) else 0.35 + 0.1 * (i % 3)
+        hgt = 2.445
         mb.box((0.14, 0.14, hgt), loc=(x, y, 9.0 + hgt / 2), mat="PAL_WoodWeathered", bevel=0.015)
-    if restored:   # Kopfschwelle rundum auf Pfosten (Auflager Dach)
+    if True:   # Kopfschwelle rundum auf Pfosten (Auflager Dach)
         for sy in (-1, 1):
             mb.box((5.0, 0.16, 0.14), loc=(0, sy * 2.4, 11.445 + 0.07), mat="PAL_WoodWeathered", bevel=0.015)
         for sx in (-1, 1):
             mb.box((0.16, 4.64, 0.14), loc=(sx * 2.4, 0, 11.445 + 0.07), mat="PAL_WoodWeathered", bevel=0.015)
     return mb.build_object(name)
 
-def wall_window_large(name="SM_Bld_WallWindowLarge"):
-    """Wand mit grosser Oeffnung (Fensterband): Bruestung 0.95 m, Oeffnung 0.9 x 1.2 m, Sturz. Pivot Kantenmitte unten."""
+def wall_window_large(name="SM_Bld_WallWindowLarge", damaged=False):
+    """Wand mit grosser Oeffnung (Fensterband): Bruestung 0.95 m, Oeffnung 0.9 x 1.2 m, Sturz. damaged: ein Brett fehlt,
+    eines haengt schief. Pivot Kantenmitte unten."""
     mb = MeshBuilder(); t = 0.05; ob, ot = 0.95, 2.15
     n = 3; gap = 0.015; bh = (ob - 0.06 - gap * (n - 1)) / n
     for i in range(n):
+        if damaged and i == 1: continue
+        if damaged and i == 0:
+            mb.box((0.7, t, bh), loc=(-0.12, -0.01, bh / 2 + 0.06), mat="PAINT_A", bevel=0.01, rot=Matrix.Rotation(math.radians(9), 3, "Y")); continue
         mb.box((0.998, t, bh), loc=(0, 0, i * (bh + gap) + bh / 2), mat="PAINT_A", bevel=0.01)
     mb.box((0.998, t, 2.4 - ot - 0.06), loc=(0, 0, ot + 0.06 + (2.4 - ot - 0.06) / 2), mat="PAINT_A", bevel=0.01)
     mb.box((0.998, t + 0.04, 0.06), loc=(0, 0, ob - 0.03), mat="PAINT_B", bevel=0.01)
@@ -213,32 +212,73 @@ def wall_window_large(name="SM_Bld_WallWindowLarge"):
     mb.box((1.0, 0.12, 0.035), loc=(0, -0.06, ob - 0.075), mat="PAINT_B", bevel=0.008)
     return mb.build_object(name)
 
-def window_cross(name="SM_Bld_WindowCross"):
-    """Sprossenfenster fuer window_large (0.906 x 1.2 m, 2x3 Felder). Pivot Oeffnungsmitte unten."""
-    mb = MeshBuilder(); w, h, f = 0.9, 1.2, 0.035
+def window_cross(name="SM_Bld_WindowCross", broken=False):
+    """Sprossenfenster fuer window_large (0.906 x 1.2 m, 2x3 Felder). broken: nur 2 von 6 Scheiben. Pivot Oeffnungsmitte unten."""
+    mb = MeshBuilder(); w, h, f, m = 0.9, 1.2, 0.035, 0.022
     for z in (f / 2, h - f / 2):
         mb.box((w, 0.035, f), loc=(0, 0, z), mat="PAINT_B", bevel=0.006)
     for x in (-w / 2 + f / 2, w / 2 - f / 2):
         mb.box((f, 0.035, h - 2 * f), loc=(x, 0, h / 2), mat="PAINT_B", bevel=0.006)
-    mb.box((0.022, 0.03, h - 2 * f), loc=(0, 0, h / 2), mat="PAINT_B", bevel=0.005)
-    for z in (h / 3, 2 * h / 3):
+    mb.box((m, 0.03, h - 2 * f), loc=(0, 0, h / 2), mat="PAINT_B", bevel=0.005)
+    pw = (w - 2 * f - m) / 2; ph = (h - 2 * f - 2 * m) / 3
+    for z in (f + ph + m / 2, f + 2 * ph + 1.5 * m):
         for sx in (-1, 1):
-            mb.box(((w - 2 * f - 0.022) / 2, 0.03, 0.02), loc=(sx * ((w - 2 * f - 0.022) / 4 + 0.011), 0, z), mat="PAINT_B", bevel=0.004)
-    mb.box((w - 2 * f, 0.006, h - 2 * f), loc=(0, 0.012, h / 2), mat="PAL_Glass", bevel=0.0)
+            mb.box((pw, 0.03, m), loc=(sx * (pw / 2 + m / 2), 0, z), mat="PAINT_B", bevel=0.004)
+    keep = {(0, 0), (1, 2)} if broken else None
+    for r in range(3):
+        for c, sx in enumerate((-1, 1)):
+            if keep is not None and (c, r) not in keep: continue
+            zc = f + ph / 2 + r * (ph + m)
+            mb.box((pw, 0.006, ph), loc=(sx * (pw / 2 + m / 2), 0.012, zc), mat="PAL_Glass", bevel=0.0)
     return mb.build_object(name)
 
-def roof_pyramid(name="SM_Bld_RoofPyramid"):
-    """Zeltdach klassisch, Grundriss Kabine 5x5, Traufe bis +-3.3 m (ueberdeckt den Balkon teilweise).
-    Dachflaeche PAINT_A, Stirnbrett PAINT_B, Kamin + Spitze. Pivot = Mitte auf Hoehe Kopfschwelle-Oberkante."""
-    import bmesh
-    mb = MeshBuilder(); e = 3.3; h = 1.55; th = 0.09
-    # Dachkoerper als geschlossene Pyramide mit Dicke (Unterseite flach) -> Prisma aus Box mit verjuengter Oberseite
-    mb.cone(e * math.sqrt(2), 0.12, h, loc=(0, 0, th), mat="PAINT_A", segs=4, flat=True, rot=Matrix.Rotation(math.radians(45), 3, "Z"))
-    mb.box((2 * e + 0.08, 2 * e + 0.08, th), loc=(0, 0, th / 2), mat="PAINT_B", bevel=0.02)
-    mb.box((0.36, 0.36, 0.9), loc=(1.1, 0.9, th + h * 0.42 + 0.3), mat="PAL_MetalDark", bevel=0.03)
-    mb.box((0.46, 0.46, 0.08), loc=(1.1, 0.9, th + h * 0.42 + 0.79), mat="PAL_MetalDark", bevel=0.02)
-    mb.cone(0.05, 0.02, 0.9, loc=(0, 0, th + h - 0.05), mat="PAL_MetalDark", segs=8)
-    mb.box((0.36, 0.05, 0.05), loc=(0, 0, th + h + 0.6), mat="PAL_MetalDark", bevel=0.01)
+def window_boards(name="SM_Bld_WindowBoardsLarge"):
+    """Vernagelte Bretter fuer window_large (3 schraege Bretter vor der Oeffnung). Pivot Oeffnungsmitte unten."""
+    mb = MeshBuilder()
+    for i, (z, a) in enumerate(((0.25, 8), (0.6, -6), (0.95, 5))):
+        mb.box((1.04, 0.03, 0.2), loc=(0, -0.05, z), mat="PAINT_A", bevel=0.008, rot=Matrix.Rotation(math.radians(a), 3, "Y"))
+    return mb.build_object(name)
+
+def roof_pyramid(name="SM_Bld_RoofPyramid", holes=()):
+    """Zeltdach aus Brett-Lagen (7 Lagen x 4 Seiten x 3 Segmente), Traufe +-3.3 m, Gratbalken, Stirnbrett, Kamin, Spitze.
+    holes: Liste (seite, lage, segment) fehlender Bretter (Dachloecher der Ruine). Pivot = Mitte auf Kopfschwellen-Oberkante."""
+    mb = MeshBuilder(); e, h, th, n = 3.3, 1.6, 0.05, 7
+    up = Vector((0, 0, 1)); base = 0.12
+    sides = [(Vector((0, -1, 0)), Vector((1, 0, 0))), (Vector((1, 0, 0)), Vector((0, 1, 0))),
+             (Vector((0, 1, 0)), Vector((-1, 0, 0))), (Vector((-1, 0, 0)), Vector((0, -1, 0)))]
+    slope = math.hypot(e, h); wd = slope / n + 0.06
+    for si, (nrm, ax) in enumerate(sides):
+        d = (-nrm * e + up * h).normalized(); zax = ax.cross(d)
+        rot = Matrix((ax, d, zax)).transposed()
+        for ci in range(n):
+            rm = e * (1 - (ci + 0.5) / n); zm = base + h * (ci + 0.5) / n
+            L = 2 * rm + 0.05
+            for k in range(3):
+                if (si, ci, k) in holes: continue
+                off = (k - 1) * L / 3
+                c = nrm * rm + ax * off + up * zm + zax * (th / 2) - d * 0.0
+                mb.box((L / 3 - 0.01, wd, th), loc=c, mat="PAINT_A", bevel=0.008, rot=rot)
+    for sx in (-1, 1):   # Gratbalken ueber den Stoessen
+        for sy in (-1, 1):
+            mb.beam((sx * e, sy * e, base + 0.06), (sx * 0.05, sy * 0.05, base + h + 0.02), 0.12, 0.1, mat="PAINT_B")
+    for nrm, ax in sides:   # Stirnbretter
+        mb.box((2 * e + 0.1, 0.04, 0.14), loc=nrm * (e + 0.02) + up * (base - 0.02), mat="PAINT_B", bevel=0.01,
+               rot=Matrix((ax, nrm.cross(-ax) * -1, up)).transposed() if False else (Matrix.Rotation(math.radians(90), 3, "Z") if abs(nrm.x) > 0.5 else None))
+    for sx in (-1, 1):   # Sparren (sichtbar von unten)
+        for sy in (-1, 1):
+            mb.beam((sx * 2.4, sy * 2.4, 0.06), (sx * 0.1, sy * 0.1, base + h - 0.1), 0.1, 0.12, mat="PAL_WoodWeathered")
+    mb.box((0.36, 0.36, 1.0), loc=(1.0, 0.8, base + h * 0.55 + 0.25), mat="PAL_MetalDark", bevel=0.03)
+    mb.box((0.46, 0.46, 0.08), loc=(1.0, 0.8, base + h * 0.55 + 0.79), mat="PAL_MetalDark", bevel=0.02)
+    mb.cone(0.05, 0.02, 0.9, loc=(0, 0, base + h - 0.05), mat="PAL_MetalDark", segs=8)
+    mb.box((0.36, 0.05, 0.05), loc=(0, 0, base + h + 0.6), mat="PAL_MetalDark", bevel=0.01)
+    return mb.build_object(name)
+
+def antenna_mast(name="SM_Bld_AntennaMast"):
+    """Funkantenne 4 m mit zwei Querstreben. Pivot Fuss-Mitte."""
+    mb = MeshBuilder()
+    mb.cone(0.04, 0.025, 4.0, loc=(0, 0, 0), mat="PAL_MetalGrey", segs=8)
+    for z, L in ((3.2, 0.9), (3.7, 0.6)):
+        mb.box((L, 0.03, 0.03), loc=(0, 0, z), mat="PAL_MetalGrey", bevel=0.005)
     return mb.build_object(name)
 
 def railing_wood(name="SM_Bld_RailingWood"):
@@ -281,4 +321,11 @@ def pickup(name="SM_Veh_Pickup"):
     mb.box((W + 0.1, 0.14, 0.16), loc=(0, 2.45, 0.68), mat="PAINT_B", bevel=0.05)
     for sx in (-1, 1):
         mb.cone(0.11, 0.11, 0.05, loc=(sx * 0.62, -2.42, 0.98), mat="PAL_RadioFace", segs=12, rot=Matrix.Rotation(math.radians(90), 3, "X"))
+    return mb.build_object(name)
+
+def bush(name="SM_Env_BushA", seed=4):
+    """Niedriger Busch/Unterholz aus 3 weichen Klumpen. Pivot Boden-Mitte."""
+    rng = random.Random(seed); mb = MeshBuilder()
+    for i, (x, y, r) in enumerate(((0, 0, 0.55), (0.45, 0.15, 0.4), (-0.4, 0.2, 0.38))):
+        mb.lump(r, scale=(1, 1, 0.75), loc=(x, y, r * 0.75 * 0.55), mat="PAL_PinNeedleLite" if i else "PAL_PinNeedle", subdiv=1, jitter=0.12, rng=rng, flat=True)
     return mb.build_object(name)

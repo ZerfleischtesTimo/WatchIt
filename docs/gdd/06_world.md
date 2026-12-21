@@ -2,11 +2,48 @@
 
 Werte: `data/world.json`.
 
-## Grundentscheid: handgebaute Karte + Seed-Variation
+## Grundentscheid: fixe, handgebaute Karte (kein Generator)
 
-Der Turm steht immer am gleichen Ort. Das Spiel lebt von „meinem Turm mit meinem Ausblick“. Eine prozedurale Landschaft würde Lesbarkeit (Peilungen, Landmarken) und Art-Qualität kosten. Deshalb gilt:
-- **Fest (handgebaut):** Terrain 6×6 km (Heightmap), Flüsse, See, Steinbruch, POIs, Wege, Landmarken für Peilungen (Kahler Gipfel N, Sendemast O, Staudamm SO usw.).
+| Kriterium | Fixe Karte | Prozedural generiert |
+|---|---|---|
+| Ambiente/Bildqualität (wichtigste Säule) | ✔ Jeder Blick vom Turm ist komponiert: Bergsilhouette, See im Osten, Abendsonne im Westen | ✗ Generische Landschaft, schwer „schön“ zu garantieren |
+| Peilen & Landmarken | ✔ Spieler lernen „Brand links vom Staudamm“ | ✗ Landmarken jedes Mal neu |
+| Wege für den Pickup | ✔ Handgelegte Forstwege und Serpentine | ✗ Wegfindung/Steigungen schwierig |
+| Story (Kassetten, Hain, See) | ✔ Feste Orte, gezielte Inszenierung | ✗ Muss generisch bleiben |
+| Wiederspielwert | ~ über Seed-Inhalte, Wetter, Brände, Neue Saison | ✔ |
+| Aufwand / Performance | ✔ Einmal bauen, gezielt optimieren (Impostors, Culling) | ✗ Generator + Validierung + Bugs |
+
+**Entscheid:** Fixe Karte „Kettle Ridge“. Ein Generator wird nicht gebraucht, denn der Spieler verbringt die ganze Saison am selben Ort, und das Panorama ist das Herz des Spiels. Für Abwechslung sorgen **Seed-variierte Inhalte** (unten) und das Wetter. Eine zweite handgebaute Karte (z. B. Küstenwald) ist als späterer DLC/Update-Kandidat notiert.
+
+- **Fest (handgebaut):** Terrain 6×6 km (Heightmap), Turmkuppe, Flüsse, See, Steinbruch, POIs, **Forstwege**, Landmarken für Peilungen (Kahler Gipfel N, Sendemast O, Staudamm SO usw.).
 - **Seed-variiert (deterministisch):** Positionen der Ressourcen-Nodes (aus Kandidatenpunkten), Brandherd-Kandidaten, Kassetten-Fundorte (aus `tapes.list[].where`), Wetterfolge, Tier-Spawns, Fehl-Rauch-Orte, Ereignisse.
+
+## Turmkuppe „Lookout Knob“ & Wald
+
+- Der Turm steht auf einer **felsigen Kuppe**, 32 m über dem Waldboden (`world.terrain.tower_hill`). Die Gipfel-Lichtung hat r ≈ 14 m mit Felsnasen, Gras und lichtem Jungwuchs. Darunter fällt die Kuppe mit max. 28° ab. So ragt die Kabine (9 m) deutlich über die Baumkronen. Das ist wichtig für die Sicht (Gameplay) und für die Silhouette (Ambiente).
+- **Dichter Wald:** ~400 Bäume/ha (60 % Tanne, 30 % Kiefer, 5 % tote Fichte, 5 % Birke), Mindestabstand 2.6 m. Lichtungen gibt es nur an POIs. Unterholz: Farn, Büsche, liegende Stämme, kleine Felsen. Abseits der Wege läuft man mit 90 % Tempo, weil man sich durchschlängeln muss.
+- **Felsen** als Gestaltungsmittel: Felsnasen auf der Kuppe, Blockfelder am Steinbruch, Findlinge am Weg. Sie sind auch Ressourcen-Nodes (Stein).
+- **Technik:** Bäume als MultiMesh pro 256-m-Chunk, LOD0 < 60 m, LOD1 < 400 m, ab da Impostor-Karten. Eine Ebene „Waldhimmel“ (Kronendach-Impostor) bis 3 km sorgt für das „Tannenmeer“ vom Turm aus.
+
+## Forstwege & Abes Pickup
+
+**Wegenetz** (`world.terrain.roads`, Breite 4 m, Spline): Serpentine (5 Kehren, 520 m) von der Lichtung zum Kuppenfuss. Von dort führen Äste zu Wiese/Landeplatz-Abwurf, Bach, Holzfällerlager, Lasterwrack → Steinbruch, Zeltplatz. Zum Alten Hain führt nur ein **Fusspfad**, das Mysterium bleibt zu Fuss.
+
+**Abes Pickup** steht unter einer Plane am Kuppenfuss (POI `pickup_wreck`). Er ist eine Reparatur-Quest ab Rang 1 (`equipment.vehicle`):
+1. Reifen flicken (8 Kleinteile, 2 Stoff)
+2. Batterie (2 Elektronik, 4 Altmetall)
+3. Motor-Teile (10 Altmetall, 10 Kleinteile, 2 Blech + Katalog „Motor-Ersatzteile“ 90 CR)
+4. Tanken (10 l Benzin)
+
+| Wert | Zahl (`tuning.vehicle`) |
+|---|---|
+| Tempo Weg / offroad | 13 m/s / 4.5 m/s (Steckenbleib-Chance 8 % pro 100 m offroad) |
+| Verbrauch / Tank | 0.8 l/km / 30 l |
+| Ladefläche | 200 Einheiten, bis 4 Lieferkisten |
+| Sitzplätze | 4 (2 Kabine, 2 Ladefläche = Coop-Clip-Moment) |
+| Schaden | keiner. Umgekippt → nach 10 s Respawn am Kuppenfuss |
+
+**Gameplay-Wirkung:** Sammelfahrten in den Ring Mittel gehen ×1.6 schneller (Sim: insgesamt ×1.27). Lieferkisten von der Wiese holt man in einem Rutsch. Man kann den Pickup anmalen (Lackier-Set) wie den Turm. **Risiko-Balance:** Der Pickup verführt zu weiten Touren. Wer um 13:30 noch am Zeltplatz ist, braucht 3–4 min zurück zum Turm. Mit dem Handfunkgerät hört man unterwegs, dass die Patrouille abdreht.
 
 ## Struktur
 
@@ -72,3 +109,5 @@ Die **Ranger-Station** ist eine kleine Blockhütte am Fuss des Berges (eigene Sz
 | Alter Hain | Riesenbäume, leuchtende Pilze, Pfannkuchen-Stein (Ablageort) |
 | Versteckter See | Abes Hütte (Ende 2) |
 | Landeplatz | 6 Hindernisse (Baumstümpfe, Felsen) zum Räumen |
+| Kuppenfuss | Wegkreuzung, Abes Pickup unter Plane, Wegweiser |
+| Strommast-Linie | Alte Telefon-/Stromleitung von der Kuppe ins Tal (Ruine: Leitung gerissen, Reparatur als Auftrag für die Antenne) |

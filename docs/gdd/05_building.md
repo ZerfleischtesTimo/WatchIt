@@ -2,6 +2,27 @@
 
 Werte: `data/buildparts.json`, `data/furniture.json`, `data/tower.json`, `tuning.build`, `palette.paint_sets`.
 
+## Startzustand: heruntergekommen, nicht zerstört
+
+Der Turm steht. Gerüst, Kabine, Dach und Treppen sind da, aber jahrelang vernachlässigt (`tower.json → ruin_start`):
+
+| Schaden | Anzahl | Reparatur (Bauteil) |
+|---|---|---|
+| Treppenläufe mit fehlenden/schiefen Stufen, fehlender Handlauf | 2 von 3 | `core_stair_flight` (50 % der Kosten) |
+| Fehlende X-Strebe | 1 von 12 | `core_leg_brace` |
+| Durchgesackter Kabinenträger | 1 von 6 | `core_platform_beam` (50 %) |
+| Löcher im Dach | 6 | `roof_patch` |
+| Kaputte Fenster (Glas gebrochen) | 13 von 16 | Glas (`window_cross`) **oder** billig vernageln (`window_boards_large`, blockiert Sicht 0.9) |
+| Wände mit losen/fehlenden Brettern | 3 | `wall_window_large` (50 %) |
+| Tür fehlt (Rahmen steht) | 1 | `door_plank` |
+| Morsche Dielen | 6 von 21 | `floor_planks` |
+| Fehlende Balkonzellen / Geländer | 10 von 24 / 16 von 28 | `util_balcony_cell` / `railing_wood` |
+| Antenne umgekippt | 1 | `core_antenna_mast` (50 %) |
+
+Die alte Farbe (Margits Scheunenrot mit Creme) ist verblasst (Verwitterung 0.8). Die erste Entscheidung „neu streichen oder Abes Farben auffrischen?“ ist ein kleiner Story-Moment. Reparieren nutzt dasselbe Werkzeug wie Bauen (Hammer, `Rechtsklick` auf beschädigtes Teil, zeigt Kosten). Danach geht es mit dem **Ausbau** weiter: Podest-Räume auf L1/L2, Balkon erweitern, Dachausguck, Varianten tauschen.
+
+**Vernageln vs. Verglasen** ist eine typische frühe Abwägung: Bretter sind billig und machen die Kabine wetterfest (Turmstufe 2), blockieren aber die Sicht. Glas kostet Gutschriften, verbessert aber das Entdecken.
+
 ## Grundprinzip
 
 Der Turm ist ein **Raster-Gerüst** mit festen Ebenen. Auf diesem Gerüst setzen die Spieler **Teile mit Varianten**. Struktur-Teile rasten ins Raster ein (Ordnung, sauberer Netz-Sync), Möbel werden frei platziert (Ausdruck). Alles lässt sich mit zwei Farbslots anmalen.
@@ -76,10 +97,10 @@ Der Turm ist ein **Raster-Gerüst** mit festen Ebenen. Auf diesem Gerüst setzen
 | Stufe | Name | Kernanforderungen (vollständig `tower.json`) | Wirkung |
 |---|---|---|---|
 | 0 | Ruine | – | Sicht ×0.6 |
-| 1 | Begehbar | Treppenläufe + Stützstreben komplett, 12 Bodenzellen Kabine, Funkstation repariert | Sicht ×0.8, Auftrag „Landeplatz räumen“ |
-| 2 | Unterschlupf | Plattformträger + Kabinenpfosten + Dachstuhl, ein Kabinendach, 18 Wandkanten, 1 Tür, 1 Bett | Schlafen im Turm, 6 Innenlagerplätze, Sicht ×0.95 |
-| 3 | Wachstation | Antennenmast, Feuerpeiler repariert, Kartentisch, 6 verglaste Öffnungen, Rang ≥ 1 | Peilgenauigkeit 1.0, Ring Fern meldbar, 10 Innenlager, Sicht ×1.05 |
-| 4 | Ausgebaut | 12 Balkonzellen, 12 Geländer, Seilzug, Sichtblock ∅ ≤ 0.3, Gemütlichkeit ≥ 40 | Patrouille +0.5 h, 16 Innenlager, Sicht ×1.15 |
+| 1 | Begehbar | Treppenläufe + Stützstreben repariert, höchstens 3 morsche Dielen, Funkstation repariert | Sicht ×0.8, Auftrag „Landeplatz räumen“ |
+| 2 | Unterschlupf | Träger repariert, keine Dachlöcher, keine kaputten Wände, Tür, alle 16 Öffnungen wetterfest (Glas oder Bretter), 1 Bett | Schlafen im Turm, 6 Innenlagerplätze, Sicht ×0.95 |
+| 3 | Wachstation | Antenne aufgerichtet, Feuerpeiler repariert, Kartentisch, 10 verglaste Öffnungen, Rang ≥ 1 | Peilgenauigkeit 1.0, Ring Fern meldbar, 10 Innenlager, Sicht ×1.05 |
+| 4 | Ausgebaut | Balkon + Geländer komplett, Seilzug, Sichtblock ∅ ≤ 0.3 (Bretter wieder durch Glas ersetzt), Gemütlichkeit ≥ 40 | Patrouille +0.5 h, 16 Innenlager, Sicht ×1.15 |
 | 5 | Hauptwache | Dachausguck, 2 Solar, 1 Batterie, 4 Kameras, Gemütlichkeit ≥ 80 | 24 Innenlager, Sicht ×1.25 |
 
 Der Fortschritt ist im Logbuch (Taste J) als Checkliste mit Haken sichtbar. Ausserdem zeigt die Ruine Geister-Umrisse für fehlende Kernteile.

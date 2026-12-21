@@ -47,6 +47,8 @@ Sättigung: −4 pro Spielstunde wach, −1.5 im Schlaf  → ~74 pro Tag
 | Verbrauch | Rationen (4) 30 · Farbe (10) 18 · Glas (4) 40 · Stoff (6) 24 · Kleinteile (12) 30 · Blech (5) 45 · Elektronik (3) 60 |
 | Kosmetik | Musterbuch 50 · Farbmuster je 40 · Hängematte 45 |
 
+**Pickup:** Benzin (Kanister 20 l = 20 CR, 0.8 l/km) ist eine kleine laufende Geldsenke. Das Lackier-Set (35 CR) ist Kosmetik.
+
 **Geld-Senken:** Kosmetik (Farben, Muster), Komfort-Möbel, Reparaturen nach Waldbrand, Extra-Abwürfe, Lategame-Technik (Stufe 5 ≈ 1 900 CR). Damit hat Geld bis weit nach dem ersten Ende einen Zweck.
 
 ## Strafen (Details siehe Kap. 01)
@@ -83,20 +85,22 @@ Einmalige Nodes (Bretter, Schrott, Kisten) sind bewusst endlich. Sie füllen den
 
 | Strategie | Stufe 1 | Stufe 2 | Stufe 3 | Stufe 4 | Rang 3 | Ende 1 (Tag / Echtzeit) | Waldbrände/Saison |
 |---|---|---|---|---|---|---|---|
-| Solo vorsichtig (sammelt bis 14:00) | Tag 3 | 9 | 11 | 17 | 33 (72 %) | 33 / 9.2 h | 4.1 |
-| Solo gierig (bis 17:00) | 2 | 6 | 10 | 18 | 34 (46 %) | 34 / 9.4 h | 4.9 |
-| Solo unaufmerksam (baut nur, scannt kaum) | 3 | 9 | 11 | 19 | 37 (33 %) | 37 / 10.3 h | 6.2 |
-| Coop 2 | 2 | 4 | 7 | 13 | 30 (94 %) | 30 / 8.4 h | 3.3 |
-| Coop 4 | 1 | 2 | 6 | 10 | 32 (94 %) | 32 / 8.8 h | 2.4 |
+| Solo vorsichtig (sammelt bis 14:00) | Tag 2 | 5 | 16 | 24 | 34 (65 %) | 34 / 9.5 h | 4.2 |
+| Solo gierig (bis 17:00) | 2 | 4 | 18 | 26 | 36 (42 %) | 36 / 10.2 h | 4.9 |
+| Solo unaufmerksam (baut nur, scannt kaum) | 2 | 5 | 18 | 26 | 37 (20 %) | 37 / 10.4 h | 6.3 |
+| Coop 2 | 1 | 2 | 13 | 19 | 32 (90 %) | 32 / 8.8 h | 3.4 |
+| Coop 4 | 1 | 2 | 10 | 14 | 32 (95 %) | 32 / 9.1 h | 2.6 |
+
+Pickup repariert (Median): solo Tag 6–12, coop Tag 8–10. Reparatur ≈ 85 SE + 148 CR, danach Sammeln ×1.27 (Fahrten in den Ring Mittel), Benzin ≈ 3 CR/Tag.
 
 **Zielprüfung (alle OK):**
-- Turm begehbar am 1. Abend bis Tag 3 (erste Session endet mit Fortschritt).
+- Turm ist an Tag 1–2 begehbar, Unterschlupf ab Tag 2–5 (die erste Session endet mit spürbarem Fortschritt).
 - Ende 1 nach ca. 9–10 h Echtzeit. Mit Overhead (Kassetten, Erkundung, Einrichten) entspricht das dem 10-h-Ziel.
 - Waldbrände solo 2–6 pro Saison: Das tut weh, passiert aber selten. Gieriges Sammeln und unaufmerksames Wachen erhöhen sie messbar.
 - Solo erreicht Turmstufe 5 (Kameras) in Saison 1 nicht. Das Lategame braucht neue Systeme bzw. Coop.
 - Coop ist nicht trivial (> 1.5 Waldbrände/Saison bei 4 Spielern), baut aber deutlich schneller. Der Rang begrenzt das Story-Tempo.
 
-Kosten pro Turmstufe (Referenz-Bauweg): 180 / 442 / 161 SE + 224 CR / 402 SE + 314 CR / 170 SE + 1856 CR.
+Kosten pro Turmstufe (Referenz-Bauweg ab heruntergekommenem Turm): 92 / 229 SE / 166 SE + 274 CR / 346 SE + 314 CR / 170 SE + 1856 CR. Der Start ist bewusst schnell (Reparieren statt Neubau: Stufe 1 an Tag 1–2, Stufe 2 an Tag 2–5). Danach bremsen Glas und Feuerpeiler (Gutschriften) und der Rang.
 
 **Bekannte Sim-Grenzen:** Hunger wird von der Sim-Strategie immer gemanagt (0 Ohnmachten). Ohnmachten entstehen im Spiel nur durch Vernachlässigung. Die Wege beim Sammeln sind pauschal. Ob Wände die Sicht blockieren, wird nicht simuliert. Im M2-Playtest wird das alles mit echten Telemetrie-Werten nachgezogen (Kap. 13).
 

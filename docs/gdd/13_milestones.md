@@ -19,7 +19,7 @@ Grundregel: Nach jeder Änderung wird committet, gepusht und ein Build exportier
 **DoD:** Ein kompletter Tag ist spielbar (sammeln → bauen → Brand melden → schlafen), solo und zu zweit.
 
 ## M2 · Erster Playtest ★
-- Stil-Szene abgenommen → ★-Assets aus Kap. 11 (Basisvariante je Kategorie), Rauch-VFX, Licht/Tageszeit.
+- Stil-Szene abgenommen → Kuppe + dichter Wald (Impostors) + Serpentine, ★-Assets aus Kap. 11 (Basisvariante je Kategorie), Rauch-VFX, Licht/Tageszeit.
 - Turmstufen 0–3 komplett (Kernteile, Feuerpeiler-Minispiel, Kartentisch, Funkstation-Reparatur).
 - Anmalen (Pinsel, 2 Slots, Grundpalette), 12 Möbel, Gemütlichkeit.
 - Helikopter-Lieferung, Funkkatalog (Grundsortiment), Morgenmeldung, Tutorial-Brand, Aufträge bis Stufe 3.
@@ -46,7 +46,7 @@ Grundregel: Nach jeder Änderung wird committet, gepusht und ein Build exportier
 Abweichungen > 30 % zur Sim → `tuning.json` anpassen, Sim neu kalibrieren (Sammelrate, Aufmerksamkeit).
 
 ## M3 · Inhalt
-Alle Varianten aus `buildparts.json` und `furniture.json`, Turmstufe 4, Schablonen, Farbsets, Fotokamera + Bilderrahmen, alle 12 Kassetten (finale Sprecher), Ende 1 + Ende 2, Ereignisse (Bär, Wanderer, Gewitter), Fehl-Rauch, Wetterstation, Figur-Anpassung (nach Referenzbildern), Tiere, Audio-Pass 1, Lokalisierung EN/DE komplett.
+Abes Pickup (Reparatur, Fahren, Ladefläche, Wege), alle Varianten aus `buildparts.json` und `furniture.json`, Turmstufe 4, Schablonen, Farbsets, Fotokamera + Bilderrahmen, alle 12 Kassetten (finale Sprecher), Ende 1 + Ende 2, Ereignisse (Bär, Wanderer, Gewitter), Fehl-Rauch, Wetterstation, Figur-Anpassung (nach Referenzbildern), Tiere, Audio-Pass 1, Lokalisierung EN/DE komplett.
 **DoD:** Ende 1 ist in einem kompletten Durchlauf von 9–11 h erreichbar (2 interne Durchläufe).
 
 ## M4 · Lategame

@@ -66,7 +66,7 @@ Belohnung: +1 Vertrauen (`economy.checkin_trust`). Wer verpasst, verliert nichts
 
 | Von → Nach | Auslöser | Inszenierung |
 |---|---|---|
-| Lobby → Saison | alle „Bereit“ | Kamerafahrt aus dem Lobby-Raum (Ranger-Blockhütte) durch die Tür, Fade über Waldweg, Spieler stehen am Fuss des Turms (Tag 1) bzw. im Turm (Fortsetzen) |
+| Lobby → Saison | alle „Bereit“ | Kamerafahrt aus dem Lobby-Raum (Ranger-Blockhütte) durch die Tür und über die Serpentine hinauf. Die Spieler stehen am Rand der Lichtung, der Turm ragt über die Tannen (Tag 1). Beim Fortsetzen stehen sie im Turm. |
 | Tag → Nacht | 21:00 | Grillen-Ambience, Laternen wichtig, Sterne |
 | Nacht → Tag | Schlaf/06:00 | Kurze Zeitraffer-Blende (Sonnenaufgang), Logbuch-Seite „Tag N“ blättert um (Tagesbilanz: Meldungen, Material, Vertrauen) |
 | Ende 1 | Bedingung erfüllt | Funkspruch am Morgen, Liefertermin wird zum Ablöse-Termin |

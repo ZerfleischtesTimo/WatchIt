@@ -58,6 +58,18 @@ Spieler-Controller: `CharacterBody3D`, Kapsel r 0.35 m, h 1.8 m, Schritthöhe 0.
 
 Rebinding für alle Aktionen (Tastatur + Gamepad getrennt). Die Prompts wechseln automatisch nach dem letzten Eingabegerät (Kenney Input Prompts, CC0).
 
+## Fahren (Pickup)
+
+| Aktion | Tastatur | Gamepad |
+|---|---|---|
+| Einsteigen / Platz wechseln | E (Fahrer, Beifahrer, Ladefläche) | X |
+| Gas / Bremse-Rückwärts | W / S | RT / LT |
+| Lenken | A / D | Linker Stick |
+| Handbremse | Leertaste | A |
+| Hupe (Coop-Spass) | H | L3 |
+| Aussteigen | E halten | X halten |
+Kamera: First-Person im Fahrerhaus (Blick frei drehbar ±110°), optional Third-Person (C). `VehicleBody3D` mit Arcade-Tuning: niedriger Schwerpunkt, Auto-Aufrichten nach 10 s.
+
 ## Interaktionssystem
 
 - **Raycast** aus der Kamera, 2.5 m Reichweite (Baumodus: 6 m), Kollisionsmaske `interactable`.
