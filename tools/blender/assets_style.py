@@ -257,7 +257,7 @@ def roof_pyramid(name="SM_Bld_RoofPyramid", holes=()):
                 if (si, ci, k) in holes: continue
                 off = (k - 1) * L / 3
                 c = nrm * rm + ax * off + up * zm + zax * (th / 2) - d * 0.0
-                mb.box((L / 3 - 0.01, wd, th), loc=c, mat="PAINT_A", bevel=0.008, rot=rot)
+                mb.box((L / 3 - 0.01, wd, th), loc=c, mat="PAINT_A", bevel=0.0, rot=rot)
     for sx in (-1, 1):   # Gratbalken ueber den Stoessen
         for sy in (-1, 1):
             mb.beam((sx * e, sy * e, base + 0.06), (sx * 0.05, sy * 0.05, base + h + 0.02), 0.12, 0.1, mat="PAINT_B")

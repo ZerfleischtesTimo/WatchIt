@@ -26,6 +26,7 @@ BUILDPARTS_ROOF_CELL_FLAT,Awning (cell),Vordach (Zelle)
 BUILDPARTS_ROOF_CORRUGATED,Corrugated roof,Wellblechdach
 BUILDPARTS_ROOF_DECK,Flat roof with deck,Flachdach mit Ausguck
 BUILDPARTS_ROOF_GABLE,Gable roof,Satteldach
+BUILDPARTS_ROOF_PATCH,Roof patch,Dachflicken
 BUILDPARTS_ROOF_PYRAMID,Hip roof (classic),Zeltdach (klassisch)
 BUILDPARTS_STAIR,Stairs,Treppen
 BUILDPARTS_STAIR_LADDER,Ladder,Leiter
@@ -51,6 +52,8 @@ BUILDPARTS_WALL_SHINGLES,Shingle wall,Schindelwand
 BUILDPARTS_WALL_WINDOW_LARGE,"Wall, large opening",Wand mit grosser Öffnung
 BUILDPARTS_WALL_WINDOW_SMALL,"Wall, small opening",Wand mit kleiner Öffnung
 BUILDPARTS_WINDOW,Windows,Fenster
+BUILDPARTS_WINDOW_BOARDS_LARGE,Boarded up (large),Vernagelte Bretter (gross)
+BUILDPARTS_WINDOW_BOARDS_SMALL,Boarded up (small),Vernagelte Bretter (klein)
 BUILDPARTS_WINDOW_CROSS,Cross window,Sprossenfenster
 BUILDPARTS_WINDOW_ROUND,Porthole,Bullauge
 BUILDPARTS_WINDOW_SHUTTERS,Shutters,Fensterladen
@@ -59,6 +62,7 @@ BUILDPARTS_WINDOW_SLIDE,Sliding window,Schiebefenster
 EQUIPMENT_ALARM_CLOCK,Radio alarm clock,Funkwecker
 EQUIPMENT_AXE,Axe,Axt
 EQUIPMENT_BACKPACK_LARGE,Large backpack,Grosser Rucksack
+EQUIPMENT_BATTERY,Batterie,Batterie
 EQUIPMENT_BATTERY_BANK,Battery bank,Batteriebank
 EQUIPMENT_BINOCULARS_8X,8x binoculars with reticle,Fernglas 8x mit Strichplatte
 EQUIPMENT_BINOCULARS_OLD,Abe's old binoculars,Abes altes Fernglas
@@ -69,8 +73,12 @@ EQUIPMENT_CAMERA_PHOTO,Photo camera,Fotokamera
 EQUIPMENT_CLOTH_BALE,Cloth bale (6),Stoffballen (6)
 EQUIPMENT_DRONE,Scout drone,Erkundungsdrohne
 EQUIPMENT_ELECTRONICS_KIT,Electronics kit (3),Elektronik-Kit (3)
+EQUIPMENT_ENGINE,Motor-Teile,Motor-Teile
+EQUIPMENT_ENGINE_PARTS,Engine parts,Motor-Ersatzteile
 EQUIPMENT_FIREFINDER_KIT,Fire finder parts,Ersatzteile Feuerpeiler
 EQUIPMENT_FLASHLIGHT,Flashlight,Taschenlampe
+EQUIPMENT_FUEL,Tank fuellen,Tank fuellen
+EQUIPMENT_FUEL_CAN,Fuel can (20 l),Benzinkanister (20 l)
 EQUIPMENT_GLASS_CRATE,Glass crate (4),Glaskiste (4)
 EQUIPMENT_HAMMER,Hammer,Hammer (Bauen/Reparieren)
 EQUIPMENT_HAMMOCK_KIT,Hammock kit,Hängematten-Set
@@ -85,6 +93,8 @@ EQUIPMENT_PALETTE_PACK_2,Swatches 'Retro Park Service',Farbmuster 'Retro-Parkdie
 EQUIPMENT_PARTS_BOX,Parts box (12),Kleinteilbox (12)
 EQUIPMENT_PATTERN_BOOK_1,Pattern book 'Backcountry',Musterbuch 'Hinterland'
 EQUIPMENT_PICKAXE,Pickaxe,Spitzhacke
+EQUIPMENT_PICKUP,Abe's pickup,Abes Pickup
+EQUIPMENT_PICKUP_PAINT_JOB,Pickup paint kit,Lackier-Set Pickup
 EQUIPMENT_RATION_PACK,Ration pack (4),Rationspaket (4)
 EQUIPMENT_ROD,Fishing rod,Angelrute
 EQUIPMENT_SAW_BOW,Bow saw,Bügelsäge
@@ -93,6 +103,7 @@ EQUIPMENT_SMOKE_SENSOR,Smoke sensor mast,Rauchsensor-Mast
 EQUIPMENT_SOLAR_PANEL,Solar panel,Solarpanel
 EQUIPMENT_SPOTTING_SCOPE,Spotting scope 20x,Spektiv 20x (stationär)
 EQUIPMENT_STENCIL_SET,Stencil set,Schablonenset
+EQUIPMENT_TIRES,4 Reifen flicken,4 Reifen flicken
 EQUIPMENT_WEATHER_STATION,Weather station,Wetterstation
 FIRES_CAMPFIRE,Campfire,Lagerfeuer
 FIRES_LIGHTNING,Lightning,Blitzschlag
@@ -139,6 +150,7 @@ FURNITURE_WEATHER_STATION,Weather station,Wetterstation
 FURNITURE_WORKBENCH,Workbench,Werkbank
 MAT_CLOTH,Cloth,Stoff
 MAT_ELECTRONICS,Electronics,Elektronik
+MAT_FUEL,Fuel (litres),Benzin (Liter)
 MAT_GLASS,Glass pane,Glasscheibe
 MAT_METAL_SHEET,Sheet metal,Blech
 MAT_PAINT,Paint,Farbe
@@ -182,8 +194,15 @@ PROGRESSION_TAPE_10,Ein Paket ohne Absender,Ein Paket ohne Absender
 PROGRESSION_TAPE_11,Die Hand zittert,Die Hand zittert
 PROGRESSION_TAPE_12,"Peilung 012, zwei Meilen","Peilung 012, zwei Meilen"
 TOWER_,Dachausguck,Dachausguck
+TOWER_BROKEN_WINDOWS,Kaputte Fenster (Glas gebrochen),Kaputte Fenster (Glas gebrochen)
+TOWER_DAMAGED_WALLS,Wände mit losen/fehlenden Brettern,Wände mit losen/fehlenden Brettern
 TOWER_HEADQUARTERS,Headquarters,Hauptwache
+TOWER_MISSING_BALCONY,Fehlende Balkonzellen,Fehlende Balkonzellen
+TOWER_MISSING_DOOR,Tür fehlt (Rahmen steht),Tür fehlt (Rahmen steht)
+TOWER_MISSING_RAILING,Fehlendes Geländer,Fehlendes Geländer
 TOWER_OUTFITTED,Outfitted,Ausgebaut
+TOWER_ROOF_HOLES,Löcher im Dach,Löcher im Dach
+TOWER_ROTTEN_FLOOR,Morsche Dielen,Morsche Dielen
 TOWER_RUIN,Ruin,Ruine
 TOWER_SHELTER,Shelter,Unterschlupf
 TOWER_WALKABLE,Walkable,Begehbar
@@ -199,9 +218,11 @@ WORLD_FAR,Far,Fern
 WORLD_FAR_MEADOW,Grosse Wiese (Ausweich-Abwurf),Grosse Wiese (Ausweich-Abwurf)
 WORLD_FISHING_SPOT,Angelstelle,Angelstelle
 WORLD_HIDDEN_LAKE,"Versteckter See (Abes Hütte, Ende 2)","Versteckter See (Abes Hütte, Ende 2)"
+WORLD_HILL_FOOT,"Fuss der Kuppe (Wegkreuzung, Abes Pickup)","Fuss der Kuppe (Wegkreuzung, Abes Pickup)"
 WORLD_JUNK_CRATE,Alte Kiste (einmalig),Alte Kiste (einmalig)
 WORLD_LANDING_ZONE,Landeplatz (muss geräumt werden),Landeplatz (muss geräumt werden)
 WORLD_LOGGING_CAMP,Verlassenes Holzfällerlager,Verlassenes Holzfällerlager
+WORLD_LOOKOUT_KNOB,Lookout Knob (Turmkuppe),Lookout Knob (Turmkuppe)
 WORLD_LOOSE_STONES,Lose Steine,Lose Steine
 WORLD_LUMBER_STACK,Bretterstapel (einmalig),Bretterstapel (einmalig)
 WORLD_MID,Mid,Mittel
@@ -212,7 +233,11 @@ WORLD_NEAR,Near,Nah
 WORLD_NW,Nordwest,Nordwest
 WORLD_OLD_CABIN,Abes Werkschuppen (Ruine),Abes Werkschuppen (Ruine)
 WORLD_OLD_GROVE,Der Alte Hain (Geheimende),Der Alte Hain (Geheimende)
+WORLD_PICKUP_WRECK,"Abes Pickup (kaputt, unter Plane)","Abes Pickup (kaputt, unter Plane)"
 WORLD_QUARRY,Alter Steinbruch,Alter Steinbruch
+WORLD_R_NORTH_TRAIL,Fusspfad (nicht befahrbar),Fusspfad (nicht befahrbar)
+WORLD_R_SOUTH,Wiesenweg,Wiesenweg
+WORLD_R_SWITCHBACK,Serpentine zur Kuppe (5 Kehren),Serpentine zur Kuppe (5 Kehren)
 WORLD_S,Süd,Süd
 WORLD_SCRAP_PILE,Schrotthaufen (einmalig),Schrotthaufen (einmalig)
 WORLD_SE,Südost,Südost

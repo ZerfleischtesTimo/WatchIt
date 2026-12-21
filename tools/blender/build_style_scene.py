@@ -199,6 +199,7 @@ def add_fog_to_materials():
         nt = m.node_tree; out = nt.nodes.get("Material Output"); bsdf = nt.nodes.get("Principled BSDF")
         if not out or not bsdf: continue
         cam = nt.nodes.new("ShaderNodeCameraData"); mul = nt.nodes.new("ShaderNodeMath"); mul.operation = "MULTIPLY"; mul.inputs[1].default_value = -1.0 / FOG_K
+        mul.name = "FOG_MUL"
         ex = nt.nodes.new("ShaderNodeMath"); ex.operation = "EXPONENT"; inv = nt.nodes.new("ShaderNodeMath"); inv.operation = "SUBTRACT"; inv.inputs[0].default_value = 1.0
         em = nt.nodes.new("ShaderNodeEmission"); em.inputs["Color"].default_value = (*col, 1); em.inputs["Strength"].default_value = 1.0
         mix = nt.nodes.new("ShaderNodeMixShader")
@@ -206,17 +207,21 @@ def add_fog_to_materials():
         nt.links.new(inv.outputs[0], mix.inputs[0]); nt.links.new(bsdf.outputs[0], mix.inputs[1]); nt.links.new(em.outputs[0], mix.inputs[2])
         nt.links.new(mix.outputs[0], out.inputs["Surface"]); m["fogged"] = True
 
+def set_fog(k):
+    for m in bpy.data.materials:
+        if m.use_nodes and m.node_tree.nodes.get("FOG_MUL"): m.node_tree.nodes["FOG_MUL"].inputs[1].default_value = -1.0 / k
+
 def world_and_sun():
     sc = bpy.context.scene
     world = bpy.data.worlds.get("World") or bpy.data.worlds.new("World"); sc.world = world; world.use_nodes = True
     nt = world.node_tree; bg = nt.nodes.get("Background")
     tc = nt.nodes.new("ShaderNodeTexCoord"); sep = nt.nodes.new("ShaderNodeSeparateXYZ"); g = nt.nodes.new("ShaderNodeValToRGB")
     nt.links.new(tc.outputs["Generated"], sep.inputs[0]); nt.links.new(sep.outputs["Z"], g.inputs["Fac"])
-    g.color_ramp.elements[0].position = 0.0; g.color_ramp.elements[0].color = (*sk.hex_to_lin("#F5C79B"), 1)
-    g.color_ramp.elements[1].position = 0.5; g.color_ramp.elements[1].color = (*sk.hex_to_lin("#B4BFD3"), 1)
-    e = g.color_ramp.elements.new(0.15); e.color = (*sk.hex_to_lin("#F3D9BC"), 1)
-    nt.links.new(g.outputs["Color"], bg.inputs["Color"]); bg.inputs["Strength"].default_value = 0.85
-    sun = bpy.data.lights.new("Sun", "SUN"); sun.energy = 4.2; sun.color = (1.0, 0.66, 0.40); sun.angle = math.radians(3)
+    g.color_ramp.elements[0].position = 0.0; g.color_ramp.elements[0].color = (*sk.hex_to_lin("#F4B27C"), 1)
+    g.color_ramp.elements[1].position = 0.5; g.color_ramp.elements[1].color = (*sk.hex_to_lin("#A3B3D2"), 1)
+    e = g.color_ramp.elements.new(0.15); e.color = (*sk.hex_to_lin("#F2C9A2"), 1)
+    nt.links.new(g.outputs["Color"], bg.inputs["Color"]); bg.inputs["Strength"].default_value = 0.95
+    sun = bpy.data.lights.new("Sun", "SUN"); sun.energy = 5.0; sun.color = (1.0, 0.66, 0.40); sun.angle = math.radians(3)
     so = bpy.data.objects.new("Sun", sun); sc.collection.objects.link(so)
     so.rotation_euler = Euler((math.radians(74), 0, math.radians(235)))
 
@@ -242,9 +247,9 @@ def build(state, a):
 
 SHOTS = {
     # (x, y, Hoehe ueber Boden), Blickziel, FOV
-    "gamecam":       ("ruin",     ((-10.5, -19.5, 1.62), (0.0, 0.0, SUMMIT + 6.5), 75)),
-    "hero_ruin":     ("ruin",     ((34.0, -95.0, 30.0), (0.0, 0.0, SUMMIT + 6.0), 30)),
-    "hero_restored": ("restored", ((34.0, -95.0, 30.0), (0.0, 0.0, SUMMIT + 6.0), 30)),
+    "gamecam":       ("ruin",     ((-10.5, -19.5, 1.62), (0.0, 0.0, SUMMIT + 6.5), 75), 420.0),
+    "hero_ruin":     ("ruin",     ((34.0, -95.0, 30.0), (0.0, 0.0, SUMMIT + 7.0), 22), 900.0),
+    "hero_restored": ("restored", ((34.0, -95.0, 30.0), (0.0, 0.0, SUMMIT + 7.0), 22), 900.0),
 }
 
 def main():
@@ -256,10 +261,11 @@ def main():
     a = make_assets(export=not args.no_export); world_and_sun()
     w, h = map(int, args.res.split("x")); cur = None
     for shot in args.shots.split(","):
-        state, ((cx, cy, ch), look, fov) = SHOTS[shot]
+        state, ((cx, cy, ch), look, fov), fogk = SHOTS[shot]
         if state != cur:
             n = build(state, a); cur = state; print(f"[scene] {state}: {n} Baeume")
             bpy.ops.wm.save_as_mainfile(filepath=str(OUT / f"style_scene_{state}.blend"))
+        set_fog(fogk)
         render(args.samples, (w, h), (cx, cy, height(cx, cy) + ch), look, fov, OUT / f"{shot}.png")
 
 if __name__ == "__main__":
