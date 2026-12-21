@@ -207,26 +207,26 @@ TOWER_RUIN,Ruin,Ruine
 TOWER_SHELTER,Shelter,Unterschlupf
 TOWER_WALKABLE,Walkable,Begehbar
 TOWER_WATCH_STATION,Watch station,Wachstation
-WORLD_BERRY_BUSH,Beerenstrauch,Beerenstrauch
-WORLD_BOULDER,Felsbrocken,Felsbrocken
-WORLD_BRANCH_PILE,Asthaufen,Asthaufen
+WORLD_BERRY_BUSH,Berry bush,Beerenstrauch
+WORLD_BOULDER,Boulder,Felsbrocken
+WORLD_BRANCH_PILE,Branch pile,Asthaufen
 WORLD_CAMPGROUND,Zeltplatz (Brandquelle),Zeltplatz (Brandquelle)
 WORLD_CREEK,Bachlauf (Fische),Bachlauf (Fische)
 WORLD_E,Ost,Ost
-WORLD_FALLEN_TREE,Umgestürzter Baum,Umgestürzter Baum
+WORLD_FALLEN_TREE,Fallen tree,Umgestürzter Baum
 WORLD_FAR,Far,Fern
 WORLD_FAR_MEADOW,Grosse Wiese (Ausweich-Abwurf),Grosse Wiese (Ausweich-Abwurf)
-WORLD_FISHING_SPOT,Angelstelle,Angelstelle
+WORLD_FISHING_SPOT,Fishing spot,Angelstelle
 WORLD_HIDDEN_LAKE,"Versteckter See (Abes Hütte, Ende 2)","Versteckter See (Abes Hütte, Ende 2)"
 WORLD_HILL_FOOT,"Fuss der Kuppe (Wegkreuzung, Abes Pickup)","Fuss der Kuppe (Wegkreuzung, Abes Pickup)"
-WORLD_JUNK_CRATE,Alte Kiste (einmalig),Alte Kiste (einmalig)
+WORLD_JUNK_CRATE,Old crate,Alte Kiste
 WORLD_LANDING_ZONE,Landeplatz (muss geräumt werden),Landeplatz (muss geräumt werden)
 WORLD_LOGGING_CAMP,Verlassenes Holzfällerlager,Verlassenes Holzfällerlager
 WORLD_LOOKOUT_KNOB,Lookout Knob (Turmkuppe),Lookout Knob (Turmkuppe)
-WORLD_LOOSE_STONES,Lose Steine,Lose Steine
-WORLD_LUMBER_STACK,Bretterstapel (einmalig),Bretterstapel (einmalig)
+WORLD_LOOSE_STONES,Loose stones,Lose Steine
+WORLD_LUMBER_STACK,Stack of planks,Bretterstapel
 WORLD_MID,Mid,Mittel
-WORLD_MUSHROOM_SPOT,Pilzstelle,Pilzstelle
+WORLD_MUSHROOM_SPOT,Mushroom patch,Pilzstelle
 WORLD_N,Nord,Nord
 WORLD_NE,Nordost,Nordost
 WORLD_NEAR,Near,Nah
@@ -239,7 +239,7 @@ WORLD_R_NORTH_TRAIL,Fusspfad (nicht befahrbar),Fusspfad (nicht befahrbar)
 WORLD_R_SOUTH,Wiesenweg,Wiesenweg
 WORLD_R_SWITCHBACK,Serpentine zur Kuppe (5 Kehren),Serpentine zur Kuppe (5 Kehren)
 WORLD_S,Süd,Süd
-WORLD_SCRAP_PILE,Schrotthaufen (einmalig),Schrotthaufen (einmalig)
+WORLD_SCRAP_PILE,Scrap pile,Schrotthaufen
 WORLD_SE,Südost,Südost
 WORLD_SW,Südwest,Südwest
 WORLD_TOWER,Feuerturm,Feuerturm
@@ -289,3 +289,8 @@ PHASE_MIDDAY,Midday,Mittag
 PHASE_AFTERNOON,Afternoon,Nachmittag
 PHASE_EVENING,Evening,Abend
 PHASE_NIGHT,Night,Nacht
+HUD_PROMPT,[{0}] {1},[{0}] {1}
+HUD_BACKPACK,Backpack {0}/{1},Rucksack {0}/{1}
+HUD_GAINED,+{0} {1},+{0} {1}
+HUD_INV_FULL,Your backpack is full,Der Rucksack ist voll
+HUD_TOO_FAR,Too far away,Zu weit weg

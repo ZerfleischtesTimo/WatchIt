@@ -16,8 +16,9 @@ godot/
     Net/      INetworkTransport.cs  EnetTransport.cs  NetSession.cs (Autoload)
     Net/Lobby/ ILobbyBackend.cs  LobbyService.cs (Autoload)  SteamLobbyBackend.cs  LanLobbyBackend.cs
     Steam/    SteamService.cs (Autoload)
-    World/    GameWorld.cs  TowerCollision.cs  ForestCollision.cs (Stamm-Pool um den lokalen Spieler, Felsen fest)  DayLight.cs (Sonne/Himmel/Dunst nach data/daylight.json)
-    Player/   PlayerController.cs
+    World/    GameWorld.cs  TowerCollision.cs  ForestCollision.cs (Stamm-Pool um den lokalen Spieler, Felsen fest)  ResourceNodes.cs + ResourceNode.cs (Sammelstellen, feste Lage, Zustand vom Host)  TerrainSampler.cs (Höhe aus der Höhenkarte)  DayLight.cs (Sonne/Himmel/Dunst nach data/daylight.json)
+    Player/   PlayerController.cs  Interactor.cs (Blickstrahl, Halten)  IInteractable.cs
+    Items/    Inventory.cs (reine Logik)  InventoryService.cs (Host-autoritativ, RPC an den Besitzer)
     UI/       MainMenu.cs  PauseMenu.cs  DebugHud.cs
     Debug/    DevConsole.cs (Autoload)  SelfTest.cs (Autoload)
     geplant:  Fire/  Build/  Economy/  Story/  Lategame/  Save/  (Inhalt siehe Kap. 03-07)
@@ -143,7 +144,7 @@ QuestSystem / RankSystem / EndingSystem (Event-getrieben)
 1. Daten-Lint (`lint_data.py`)
 2. C#-Build (`dotnet build`)
 3. Selbsttest in der Engine (`SelfTest.cs`): Daten-Records und Referenzen, alle vom Code gelesenen Tuning-Pfade, Einstellungen, Konsole, Szenen ladbar
-4. Turm-Kollision: Bot läuft die intakte Treppe hoch und runter, kaputter Lauf sperrt, Kabinenboden trägt; Wald-Kollision: Bot läuft gegen eine Tanne und bleibt am Stamm stehen
+4. Turm-Kollision: Bot läuft die intakte Treppe hoch und runter, kaputter Lauf sperrt, Kabinenboden trägt; Wald-Kollision: Bot läuft gegen eine Tanne und bleibt am Stamm stehen; Sammeln: Bot geht zur nächsten Sammelstelle, schaut hin und sammelt (solo, und zu zweit mit Abgleich Client-Rucksack gegen die Gutschriften des Hosts)
 5. Lobbytest: Instanz A öffnet eine LAN-Lobby, Instanz B findet sie und tritt bei; beide melden Spieler und Positionen (`check_netstate.py`)
 6. Direktverbindung `--host` / `--join` und Ablehnung eines fremden Builds
 

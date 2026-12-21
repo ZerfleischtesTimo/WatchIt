@@ -21,7 +21,7 @@
 - Vor jedem Commit am Spiel: `tools/test/run_tests.sh` (Lint, C#-Build, Selbsttest, Turm-Kollision, Lobby- und Netztest). Muss «ALLE TESTS OK» melden.
 - Neue Tuning-Pfade, die der Code liest, in `src/Debug/SelfTest.cs` eintragen. Neue Datenfelder auch in `src/Core/Defs.cs` (unbekannte Felder sind ein Ladefehler).
 - **Godot nie mit Fenster starten, solange der User es nicht ausdrücklich freigibt.** Nur `--headless` (Tests, Import, Export). `tools/test/capture.sh` öffnet trotz «ohne Fokus / ausserhalb des Bildschirms» ein Fenster, das beim User in den Vordergrund kam; es ist darum gesperrt und läuft nur mit `CAPTURE_ALLOW=1` nach Freigabe. In Tests immer `--no-steam`.
-- UI-Texte als Schlüssel in `locale/strings_manual.csv`, danach `python tools/data/gen_strings.py`.
+- UI-Texte als Schlüssel in `locale/strings_manual.csv`, danach `python tools/data/gen_strings.py` und Godot headless mit `--import` (sonst fehlen die Übersetzungen im Selbsttest).
 
 ## Builds
 - Nach jeder Änderung am Spiel: `tools/build/export_build.sh` → `builds/<JJJJ-MM-TT>_<HHMM>_v<version>_<hash>/` + `builds/latest/`. Alte Builds bleiben. `builds/` ist in `.gitignore`.

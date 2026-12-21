@@ -90,6 +90,9 @@ public partial class GameWorld : Node3D
         GD.Print($"NETSTATE role={NetSession.Instance.Role} me={Multiplayer.GetUniqueId()} " +
                  $"build={BuildInfo.Build} players={players.Count} {string.Join(" ", parts)} " +
                  $"trunks={GetNode<ForestCollision>("ForestCollision").ActiveTrunks} " +
+                 $"inv={Items.InventoryService.Describe(GetNode<Items.InventoryService>("Inventory").Local)} " +
+                 $"hostinv={(NetSession.Instance.IsHost ? GetNode<Items.InventoryService>("Inventory").DescribeAll() : "?")} " +
+                 $"nodes={GetNode<ResourceNodes>("ResourceNodes").Describe()} " +
                  $"time={(TimeService.Instance.Running ? "running" : "stopped")}/{TimeService.Instance.Day}/{TimeService.Instance.ClockText}/{TimeService.Instance.Phase}");
         GetTree().Quit();
     }

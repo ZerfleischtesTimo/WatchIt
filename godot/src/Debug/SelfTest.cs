@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using SmokeSpotters.Core;
+using SmokeSpotters.Items;
 using SmokeSpotters.Net;
+using SmokeSpotters.World;
 
 namespace SmokeSpotters.Debug;
 
@@ -25,6 +27,7 @@ public partial class SelfTest : Node
     {
         Section("Daten", TestData);
         Section("Tuning", TestTuning);
+        Section("Rucksack", TestInventory);
         Section("Einstellungen", TestSettings);
         Section("Konsole", TestConsole);
         Section("Szenen", TestScenes);
@@ -95,6 +98,8 @@ public partial class SelfTest : Node
         {
             "world_collision.tree_radius_m", "world_collision.tree_refresh_move_m", "world_collision.tree_cell_m",
             "world_collision.tree_trunk_radius_m", "world_collision.tree_trunk_height_m", "world_collision.tree_max_shapes",
+            "interact.range_m", "interact.host_range_slack_m", "interact.notice_s", "interact.node_area_radius_m",
+            "interact.node_tower_clear_m", "interact.node_min_spacing_m", "interact.node_trunk_clear_m", "carry.base_capacity",
             "player.walk_speed_mps", "player.sprint_speed_mps", "player.jump_height_m", "player.eye_height_m",
             "player.capsule_radius_m", "player.capsule_height_m", "player.floor_max_angle_deg", "player.fov_deg",
             "player.fov_min_deg", "player.fov_max_deg", "player.mouse_sens_deg_per_px", "player.mouse_sens_min",
@@ -132,6 +137,40 @@ public partial class SelfTest : Node
         var day = GameData.Db.Daylight;
         Check(day.Keys.Count >= 4, "Tageslicht hat Stuetzstellen");
         Check(day.Keys.All(k => k.SunColor.Length == 3 && k.SkyTop.Length == 3 && k.SkyHorizon.Length == 3 && k.FogColor.Length == 3), "Tageslicht-Farben sind RGB");
+    }
+
+    private void TestInventory()
+    {
+        var db = GameData.Db;
+        var t = GameData.Tuning;
+        Check(t.I("interact.node_seed") > 0 && t.I("interact.node_place_attempts") > 0, "Sammelstellen haben Startwert und Versuche");
+        var placed = ResourceNodes.PlacedTypes(db).ToList();
+        Check(placed.Count >= 3, $"Mindestens 3 Sammelstellen-Typen ohne Werkzeug ({placed.Count})");
+        foreach (var def in placed)
+        {
+            Check(t.Has($"interact.node_placeholder.{def.Id}.size") && t.FArr($"interact.node_placeholder.{def.Id}.size").Length == 3 &&
+                  t.FArr($"interact.node_placeholder.{def.Id}.color").Length == 3, $"Sammelstelle {def.Id} hat einen Platzhalter");
+            var key = $"WORLD_{def.Id}".ToUpperInvariant();
+            Check(Tr(key) != key, $"Sammelstelle {def.Id} hat einen uebersetzten Namen");
+            Check(def.Yield.Length == 2 && def.Yield[0] >= 1 && def.Yield[0] <= def.Yield[1], $"Sammelstelle {def.Id}: Ertrag ist ein Bereich");
+            Check(Tr(Inventory.Info(db, def.Material).NameKey) != Inventory.Info(db, def.Material).NameKey, $"Material {def.Material} hat einen uebersetzten Namen");
+        }
+        foreach (var key in new[] { "HUD_PROMPT", "HUD_BACKPACK", "HUD_GAINED", "HUD_INV_FULL", "HUD_TOO_FAR" })
+            Check(Tr(key) != key, $"Text {key} vorhanden");
+
+        var inv = new Inventory();
+        var wood = db.MaterialById["wood"];
+        var stone = db.MaterialById["stone"];
+        var capacity = 10f;
+        Check(inv.Add(db, "wood", 4, capacity) == 4 && inv.Count("wood") == 4, "Rucksack nimmt Material an");
+        Check(Mathf.IsEqualApprox(inv.Weight(db), 4 * wood.Weight), "Rucksack rechnet das Gewicht");
+        var room = (int)((capacity - inv.Weight(db)) / stone.Weight);
+        Check(inv.Add(db, "stone", 99, capacity) == room, $"Rucksack nimmt nur an, was das Traggewicht zulaesst ({room})");
+        Check(inv.Weight(db) <= capacity, "Rucksack bleibt unter dem Traggewicht");
+        Check(new Inventory().Add(db, "wood", wood.Stack + 5, float.MaxValue) == wood.Stack, "Stapelgroesse begrenzt");
+        Check(!inv.Remove("wood", 5) && inv.Remove("wood", 4) && inv.Count("wood") == 0, "Entnehmen nur mit genug Bestand");
+        Check(inv.Add(db, "berries", 2, capacity + 2) == 2, "Nahrung passt auch in den Rucksack");
+        Check(!Inventory.IsKnown(db, "gibtsnicht"), "Unbekannter Gegenstand wird erkannt");
     }
 
     private void TestSettings()

@@ -127,6 +127,19 @@ public partial class ForestCollision : Node3D
         for (var i = used; i < _pool.Count; i++) _pool[i].Disabled = true;
     }
 
+    /// <summary>Steht im Umkreis (waagrecht) ein Stamm? Fuer das Setzen von Sammelstellen.</summary>
+    public bool TrunkNear(Vector3 p, float radius)
+    {
+        var (cx, cz) = Cell(p);
+        var reach = Mathf.CeilToInt(radius / _cell);
+        for (var x = cx - reach; x <= cx + reach; x++)
+        for (var z = cz - reach; z <= cz + reach; z++)
+            if (_grid.TryGetValue((x, z), out var list) &&
+                list.Any(t => new Vector2(t.Position.X - p.X, t.Position.Z - p.Z).Length() < radius))
+                return true;
+        return false;
+    }
+
     private (int, int) Cell(Vector3 p) => (Mathf.FloorToInt(p.X / _cell), Mathf.FloorToInt(p.Z / _cell));
 
     /// <summary>Welt-Transformationen aller Instanzen aus dem Rohpuffer des MultiMesh.</summary>

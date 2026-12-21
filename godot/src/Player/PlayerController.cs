@@ -21,6 +21,9 @@ public partial class PlayerController : CharacterBody3D
     public string DisplayName { get; set; } = "";
     public bool IsLocal => PeerId == Multiplayer.GetUniqueId();
     public float Stamina { get; private set; }
+    public Camera3D Camera => _camera;
+    /// <summary>Augenpunkt, auch fuer fremde Spieler (Host prueft damit Reichweiten).</summary>
+    public Vector3 EyePosition => _head.GlobalPosition;
 
     private Node3D _head = null!;
     private Camera3D _camera = null!;
@@ -68,6 +71,7 @@ public partial class PlayerController : CharacterBody3D
             _nameplate.Visible = false;
             CollisionLayer = PlayerLayer;
             CollisionMask = WorldLayer;
+            AddChild(new Interactor { Name = "Interactor" });
             if (DisplayServer.GetName() != "headless" && !CmdArgs.Has("bot"))
                 Input.MouseMode = Input.MouseModeEnum.Captured;
         }
@@ -210,8 +214,22 @@ public partial class PlayerController : CharacterBody3D
     {
         var walkS = CmdArgs.GetFloat("bot-walk-s", 4f);
         _botTime += dt;
+        if (CmdArgs.Has("bot-gather")) return BotGather();
         if (_botTime > walkS) return Vector2.Zero;
         RotateY(Mathf.DegToRad(CmdArgs.GetFloat("bot-turn", 20f)) * dt);
         return new Vector2(0, -1);
+    }
+
+    /// <summary>Testlauf <c>--bot-gather</c>: zur naechsten Sammelstelle gehen, hinschauen und (ueber den Interactor) sammeln.</summary>
+    private Vector2 BotGather()
+    {
+        var node = GetNodeOrNull<World.ResourceNodes>("../../ResourceNodes")?.Nearest(GlobalPosition);
+        if (node is null) return Vector2.Zero;
+        var aim = node.GlobalPosition;
+        var flat = new Vector3(aim.X - GlobalPosition.X, 0, aim.Z - GlobalPosition.Z);
+        Rotation = new Vector3(0, Mathf.Atan2(-flat.X, -flat.Z), 0);
+        var eye = _head.GlobalPosition;
+        _head.Rotation = new Vector3(Mathf.Atan2(aim.Y - eye.Y, flat.Length()), 0, 0);
+        return flat.Length() > GameData.Tuning.F("interact.range_m") * 0.5f ? new Vector2(0, -1) : Vector2.Zero;
     }
 }

@@ -8,7 +8,7 @@
    - Godot 4.8 .NET: `Desktop\Godot App\Godot_v4.8-stable_mono_win64\` (self-contained per `._sc_`, Export-Vorlagen in `editor_data\export_templates\4.8.stable.mono`)
    - .NET 10 SDK, Python 3.13, Git Bash. `git remote origin` zeigt auf GitHub, lokaler Branch heisst `main`.
    - Die Skripte finden Godot über `tools/test/godot_env.sh` (sonst `GODOT=<pfad>` setzen).
-3. Nach jeder Änderung: `tools/test/run_tests.sh` → committen → pushen → `tools/build/export_build.sh`.
+3. Nach jeder Änderung: `tools/test/run_tests.sh` (nach neuen Texten zuerst `python tools/data/gen_strings.py` und Godot headless mit `--import`, sonst fehlen die Übersetzungen) → committen → pushen → `tools/build/export_build.sh`.
 4. **Godot nie mit Fenster starten, ohne dass der User es freigibt.** Tests, Import und Export laufen headless. `tools/test/capture.sh` öffnet ein Fenster (kam beim User in den Vordergrund) und ist ohne `CAPTURE_ALLOW=1` gesperrt.
 5. Linux-Workspace (frühere Sessions): `pip install bpy numpy pillow scipy`, Godot 4.8 Linux, `xvfb-run` für Screenshots. Bake immer mit Fenster/Xvfb, nicht `--headless`.
 
@@ -47,7 +47,8 @@
 - Menü: Spielen (Solo, Lobbys) neben der Kartentafel, echte Einstellungen, Pausenmenü (Esc), Titel „Watch It“, Lokalisierung DE/EN (`godot/locale/strings.csv`).
 - **Zeit & Tag (M1):** `TimeService` (Host zählt, Clients per Sync), Phasen, Tageswechsel um 06:00, Zeitraffer. `DayLight` fährt Sonne, Himmel und Dunst nach `data/daylight.json` (11 Stützstellen, 19:00 = abgenommener Abend-Look). Uhr im HUD. Übersicht: `art/engine/Game_DayCycle.png`.
 - Dev: Konsole F1 (`help`, `tuning`, `set`, `solo`, `host`, `join`, `leave`, `players`, `reload`, `data`, `build`, `time`, `timescale`), Debug-HUD. Startargument `--hour=13`.
-- Tests: `tools/test/run_tests.sh` (Lint, Build, Selbsttest mit 167 Prüfungen, Turm- und Wald-Kollision, Lobbytest, Netztest, Build-Ablehnung), `capture.sh`, CI-Vorlage (`tools/ci/github_ci.yml`).
+- **Interaktion & Inventar (M1, erster Teil):** `Interactor` (Blickstrahl 2.5 m, E halten, Haltebalken), `IInteractable`, `InventoryService` + `Inventory` (Host-autoritativ, Traggewicht 40, Stapelgrössen aus `materials.json`), 78 Sammelstellen in 7 Typen ohne Werkzeug (`ResourceNodes`, feste Lage aus Startwert + Höhenkarte, Platzhalter-Quader). Sammeln = Anfrage an den Host (Distanz, Zustand, Rucksack), Leeren/Nachwachsen wird verteilt, Nachzügler bekommen die Liste. HUD: Hinweis «[E] Asthaufen», Rucksack unten links, Meldungen («+3 Holz», «Der Rucksack ist voll»). Konsole: `give <material> [menge]`, `inv`. Werte in `tuning.json` → `interact`.
+- Tests: `tools/test/run_tests.sh` (Lint, Build, Selbsttest mit 218 Prüfungen, Turm- und Wald-Kollision, Sammeln solo und im Netz, Lobbytest, Netztest, Build-Ablehnung), `capture.sh`, CI-Vorlage (`tools/ci/github_ci.yml`).
 - Build: `tools/build/export_build.sh` packt Daten + Hash ein, Build in `builds/latest/` geprüft (Host + Client über Lobby).
 - Screenshots: `art/engine/MainMenu.png`, `MainMenu_Play.png`, `MainMenu_Settings.png`, `Game_FirstPerson.png`.
 
@@ -65,6 +66,8 @@
 - **Steam live ungetestet** (siehe oben). Overlay-Einladungen, private Lobbys, Freunde-Liste fehlen. Ein Peer, der nie `Hello` schickt, wird noch nicht nach Zeitlimit getrennt.
 - LAN-Suche: Zwei suchende Instanzen auf demselben Rechner teilen sich den Discovery-Port nicht (die zweite sieht keine Liste). Über mehrere Rechner unkritisch. Beim ersten Start kann die Windows-Firewall nachfragen.
 - Wald-Kollision nur per Bot geprüft (eine Tanne), nicht von Hand: Stammradius 0.25 m × Instanz-Skalierung ist geschätzt, Fels-Hüllen sind konvex (Mulden zu). Büsche bleiben absichtlich durchlässig. Kollision gilt nur für den lokalen Spieler; spätere Host-Objekte (Tiere, Pickup) brauchen eine eigene Quelle.
+- Sammeln nur per Bot geprüft, nie von Hand gespielt und nie gesehen (keine Screenshots, Godot läuft nur headless): Lage der Stellen, Grösse der Quader, Lesbarkeit des HUD sind ungeprüft. Sammelstellen sind Platzhalter-Quader ohne Modell, Ton und Animation.
+- Sammeln, Lücken: `density_near` wird vorläufig als Anzahl im Umkreis von 120 m um den Turm gelesen (nicht als Dichte im ganzen Nah-Ring). Typen mit Werkzeug (umgestürzter Baum, Felsbrocken, Angelstelle) stehen noch nicht. Der Host prüft die Haltedauer nicht (ein manipulierter Client könnte sofort sammeln). Passt nur ein Teil des Ertrags in den Rucksack, verfällt der Rest. Stellen können auf dem Weg oder in Felsen liegen (nur Stämme und Turmlichtung werden gemieden). Rucksack geht beim Verlassen verloren (kein Speichern), Ablegen/Wegwerfen fehlt.
 - Tageslicht nur an einem Standort geprüft; Schatten zeigen mittags Moiré auf Tannen, Nacht ist sehr dunkel (noch keine Lampe).
 - Spieler: kein Ducken, keine Stufen-Logik (Schritthöhe 0.35 m aus Kap. 08 fehlt; Treppen gehen über Rampen), kein Gamepad, kein Rebinding-Menü, Figur ist eine Kapsel.
 - Kartentafel: Die Pins zeigen noch Beispiel-Spielstände. Es gibt kein Speichern/Laden.
@@ -77,7 +80,7 @@
 ## Nächste Arbeitspakete
 1. **Steam-Lobby live prüfen** (User, 2 Accounts) und Fehler daraus beheben. Danach Overlay-Einladungen (`join_requested`), Freunde-Lobbys, Zeitlimit für stumme Peers.
 2. **M1 Zeit & Tag, Rest:** Schlafen (Bett, `time.sleep_*`, Zeitraffer bis 06:00), Tageslicht vom User abnehmen lassen und Werte in `data/daylight.json` nachziehen, Nachtlicht im Turm (Lampe).
-3. **M1 Interaktion & Inventar:** `Interactor` (Blickstrahl, E), `PlayerInventory` (Host-autoritativ), 3 Ressourcen-Knoten aus `world.resource_nodes`, Tragen.
+3. **M1 Interaktion & Inventar, Rest:** Werkzeuge (Axt, Spitzhacke, Angel) und die Sammelstellen dazu, Tragen von 2-Hand-Objekten, Ablegen, Lager im Turm, Modelle für die Sammelstellen (Blender-Pipeline), Haltedauer beim Host prüfen, Rucksack-Ansicht im Logbuch.
 4. **M1 Bausystem:** Raster auf Ebene L3, Slots floor/wall/insert/stair, `BuildOp`-RPC, Host-Validierung, Reparatur der kaputten Treppenläufe.
 5. **M1 Brände:** `FireSystem` (Spawn/Wachstum nach Sim-Formeln), Rauch-Szenen anbinden, Fernglas, Markieren, Funkmeldung.
 6. **Speichern:** `SaveService` nach Schema in Kap. 12, Kartentafel-Pins = echte Spielstände, Autosave.

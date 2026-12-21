@@ -35,6 +35,13 @@ step "Wald-Kollision (Solo, headless)"
 # Tanne bei (-10.20, -14.23) mit freier Anlaufstrecke; ohne Stamm kaeme der Bot bis etwa z = -15.6.
 walk "Tanne haelt den Spieler auf"  "-10.2,32.3,-11.2,0" 3 -14.1 -13.5 z
 
+step "Sammeln (Solo, headless)"
+"$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-gather --quit-after=14 \
+  --settings=user://nettest_host.cfg >"$LOG/gather.log" 2>&1 || true
+if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/gather.log"; then echo "Fehler im Log: $LOG/gather.log"; exit 1; fi
+grep -o -E "inv=[a-z_]+=[0-9]\S* hostinv=\S+ nodes=[1-9][0-9]*/[0-9]+" "$LOG/gather.log" \
+  || { echo "Bot hat nichts gesammelt, Log: $LOG/gather.log"; exit 1; }
+
 if [[ "${1:-}" != "--skip-net" ]]; then
   # Steam bleibt in den Tests aus (--no-steam), sonst erscheint der Benutzer als "spielt Spacewar".
   COMMON=(--headless --path "$ROOT/godot" -- --no-steam --bot)
@@ -58,6 +65,14 @@ if [[ "${1:-}" != "--skip-net" ]]; then
   "$PYTHON" "$ROOT/tools/test/check_netstate.py" "$LOG/host2.log" "$LOG/client2.log" || { echo "Logs: $LOG"; exit 1; }
   grep -q "NETSTATE ended reason=Anderer Build" "$LOG/reject.log" || { echo "Fremder Build wurde nicht abgelehnt, Log: $LOG/reject.log"; exit 1; }
   echo "Ablehnung fremder Build OK"
+
+  step "Sammeln im Netz (Client fragt an, Host schreibt gut)"
+  "$GODOT" "${COMMON[@]}" --bot-gather --host --quit-after=24 --settings=user://nettest_host.cfg >"$LOG/host3.log" 2>&1 &
+  HOST_PID=$!
+  sleep 4
+  "$GODOT" "${COMMON[@]}" --bot-gather --join=127.0.0.1 --quit-after=14 --settings=user://nettest_client.cfg >"$LOG/client3.log" 2>&1 || true
+  wait $HOST_PID || true
+  "$PYTHON" "$ROOT/tools/test/check_gather.py" "$LOG/host3.log" "$LOG/client3.log" || { echo "Logs: $LOG"; exit 1; }
 fi
 
 echo; echo "ALLE TESTS OK"

@@ -16,7 +16,7 @@ Vorgezogen aus M1: First-Person-Controller auf der fertigen Welt, Turm-Kollision
 
 ## M1 · Graubox-Loop
 - Graubox-Terrain (Heightmap 6×6 km, Ringe markiert), Turm-Ruine aus Graubox-Kernteilen, 3 POIs.
-- Spieler-Controller, Interaktion, Inventar, Sammeln (3 Node-Typen), Tragen, Treppe.
+- Spieler-Controller, Interaktion, Inventar, Sammeln (3 Node-Typen), Tragen, Treppe. *(Stand: Controller, Treppe, Interaktion, Inventar und Sammeln ohne Werkzeug fertig; Tragen und Werkzeuge offen.)*
 - Bausystem: Raster L3, Slots floor/wall/insert/stair, Platzieren/Abbauen, Host-Validierung, Sync.
 - TimeService + Phasen, Patrouille, FireSystem (Spawn/Wachstum/Waldbrand), Fernglas, Markieren, Funkmeldung (ohne Peiler).
 - Economy: Vertrauen, Gutschriften, Rang, Lieferung (Kisten fallen vom Himmel, ohne Helikopter).

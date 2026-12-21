@@ -344,6 +344,7 @@ public sealed record ResourceNodeDef
     public required int DensityNear { get; init; }
     public required int DensityMid { get; init; }
     public required string LabelDe { get; init; }
+    public required string LabelEn { get; init; }
 }
 
 public sealed record WorldFile

@@ -209,7 +209,8 @@
       "respawn_days": 1,
       "density_near": 30,
       "density_mid": 60,
-      "label_de": "Asthaufen"
+      "label_de": "Asthaufen",
+      "label_en": "Branch pile"
     },
     {
       "id": "fallen_tree",
@@ -223,7 +224,8 @@
       "respawn_days": 3,
       "density_near": 8,
       "density_mid": 30,
-      "label_de": "Umgestürzter Baum"
+      "label_de": "Umgestürzter Baum",
+      "label_en": "Fallen tree"
     },
     {
       "id": "lumber_stack",
@@ -237,7 +239,8 @@
       "respawn_days": 0,
       "density_near": 2,
       "density_mid": 10,
-      "label_de": "Bretterstapel (einmalig)"
+      "label_de": "Bretterstapel",
+      "label_en": "Stack of planks"
     },
     {
       "id": "boulder",
@@ -251,7 +254,8 @@
       "respawn_days": 4,
       "density_near": 6,
       "density_mid": 25,
-      "label_de": "Felsbrocken"
+      "label_de": "Felsbrocken",
+      "label_en": "Boulder"
     },
     {
       "id": "loose_stones",
@@ -265,7 +269,8 @@
       "respawn_days": 1,
       "density_near": 20,
       "density_mid": 40,
-      "label_de": "Lose Steine"
+      "label_de": "Lose Steine",
+      "label_en": "Loose stones"
     },
     {
       "id": "scrap_pile",
@@ -279,7 +284,8 @@
       "respawn_days": 0,
       "density_near": 4,
       "density_mid": 18,
-      "label_de": "Schrotthaufen (einmalig)"
+      "label_de": "Schrotthaufen",
+      "label_en": "Scrap pile"
     },
     {
       "id": "junk_crate",
@@ -293,7 +299,8 @@
       "respawn_days": 0,
       "density_near": 6,
       "density_mid": 20,
-      "label_de": "Alte Kiste (einmalig)"
+      "label_de": "Alte Kiste",
+      "label_en": "Old crate"
     },
     {
       "id": "berry_bush",
@@ -307,7 +314,8 @@
       "respawn_days": 2,
       "density_near": 10,
       "density_mid": 30,
-      "label_de": "Beerenstrauch"
+      "label_de": "Beerenstrauch",
+      "label_en": "Berry bush"
     },
     {
       "id": "mushroom_spot",
@@ -321,7 +329,8 @@
       "respawn_days": 2,
       "density_near": 6,
       "density_mid": 24,
-      "label_de": "Pilzstelle"
+      "label_de": "Pilzstelle",
+      "label_en": "Mushroom patch"
     },
     {
       "id": "fishing_spot",
@@ -335,7 +344,8 @@
       "respawn_days": 0,
       "density_near": 3,
       "density_mid": 6,
-      "label_de": "Angelstelle"
+      "label_de": "Angelstelle",
+      "label_en": "Fishing spot"
     }
   ],
   "weather": {

@@ -300,5 +300,103 @@
     "tree_trunk_radius_m": 0.25,
     "tree_trunk_height_m": 4.0,
     "tree_max_shapes": 64
+  },
+  "interact": {
+    "_doc": "Interaktion und Sammelstellen (GDD Kap. 08). Sammelstellen liegen fest (gleicher Startwert auf allen Peers). density_near wird vorlaeufig als Anzahl im Sammelradius um den Turm gelesen; Typen mit Werkzeug folgen mit den Werkzeugen. node_placeholder = Platzhalter-Quader (Groesse m, Farbe RGB) bis die Modelle stehen.",
+    "range_m": 2.5,
+    "host_range_slack_m": 1.5,
+    "notice_s": 2.5,
+    "node_seed": 4711,
+    "node_area_radius_m": 120.0,
+    "node_tower_clear_m": 12.0,
+    "node_min_spacing_m": 4.0,
+    "node_trunk_clear_m": 1.0,
+    "node_place_attempts": 40,
+    "node_placeholder": {
+      "branch_pile": {
+        "size": [
+          0.9,
+          0.35,
+          0.6
+        ],
+        "color": [
+          0.36,
+          0.25,
+          0.16
+        ]
+      },
+      "lumber_stack": {
+        "size": [
+          1.2,
+          0.5,
+          0.6
+        ],
+        "color": [
+          0.66,
+          0.52,
+          0.34
+        ]
+      },
+      "loose_stones": {
+        "size": [
+          0.5,
+          0.3,
+          0.5
+        ],
+        "color": [
+          0.5,
+          0.5,
+          0.48
+        ]
+      },
+      "scrap_pile": {
+        "size": [
+          0.8,
+          0.4,
+          0.7
+        ],
+        "color": [
+          0.5,
+          0.3,
+          0.2
+        ]
+      },
+      "junk_crate": {
+        "size": [
+          0.6,
+          0.5,
+          0.6
+        ],
+        "color": [
+          0.3,
+          0.22,
+          0.15
+        ]
+      },
+      "berry_bush": {
+        "size": [
+          0.9,
+          0.8,
+          0.9
+        ],
+        "color": [
+          0.45,
+          0.14,
+          0.2
+        ]
+      },
+      "mushroom_spot": {
+        "size": [
+          0.4,
+          0.2,
+          0.4
+        ],
+        "color": [
+          0.78,
+          0.66,
+          0.48
+        ]
+      }
+    }
   }
 }

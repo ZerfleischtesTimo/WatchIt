@@ -43,3 +43,8 @@ PHASE_MIDDAY,Midday,Mittag
 PHASE_AFTERNOON,Afternoon,Nachmittag
 PHASE_EVENING,Evening,Abend
 PHASE_NIGHT,Night,Nacht
+HUD_PROMPT,[{0}] {1},[{0}] {1}
+HUD_BACKPACK,Backpack {0}/{1},Rucksack {0}/{1}
+HUD_GAINED,+{0} {1},+{0} {1}
+HUD_INV_FULL,Your backpack is full,Der Rucksack ist voll
+HUD_TOO_FAR,Too far away,Zu weit weg
