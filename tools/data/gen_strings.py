@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Erzeugt locale/strings.csv (keys,en,de) aus label_en/label_de der data/*.json + statischen UI-Strings.
+"""Erzeugt godot/locale/strings.csv (keys,en,de; von Godot als Uebersetzung importiert) aus label_en/label_de der data/*.json + statischen UI-Strings.
 Bestehende manuelle Zeilen in locale/strings_manual.csv werden angehaengt."""
 import csv, json
 from pathlib import Path
@@ -17,9 +17,9 @@ def walk(o, prefix):
 for f in sorted((ROOT / "data").glob("*.json")):
     walk(json.loads(f.read_text(encoding="utf-8")), f.stem)
 man = ROOT / "locale" / "strings_manual.csv"
-out = ROOT / "locale" / "strings.csv"
+out = ROOT / "godot" / "locale" / "strings.csv"
 with open(out, "w", newline="", encoding="utf-8") as fh:
-    w = csv.writer(fh); w.writerow(["keys", "en", "de"])
+    w = csv.writer(fh, lineterminator="\n"); w.writerow(["keys", "en", "de"])
     for k in sorted(rows): w.writerow([k, *rows[k]])
     if man.exists():
         for r in list(csv.reader(open(man, encoding="utf-8")))[1:]: w.writerow(r)

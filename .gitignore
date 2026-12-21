@@ -6,3 +6,6 @@ godot/.mono/
 *.tmp
 godot/.godot/
 *.import.tmp
+godot/override.cfg
+godot/locale/*.translation
+godot/data/

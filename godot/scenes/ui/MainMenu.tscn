@@ -156,25 +156,25 @@ layout_mode = 2
 [node name="Play" type="Button" parent="UI/Root/Menu"]
 layout_mode = 2
 size_flags_horizontal = 0
-text = "Spielen"
+text = "MENU_PLAY"
 alignment = 0
 
 [node name="Settings" type="Button" parent="UI/Root/Menu"]
 layout_mode = 2
 size_flags_horizontal = 0
-text = "Einstellungen"
+text = "MENU_SETTINGS"
 alignment = 0
 
 [node name="Credits" type="Button" parent="UI/Root/Menu"]
 layout_mode = 2
 size_flags_horizontal = 0
-text = "Credits"
+text = "MENU_CREDITS"
 alignment = 0
 
 [node name="Quit" type="Button" parent="UI/Root/Menu"]
 layout_mode = 2
 size_flags_horizontal = 0
-text = "Beenden"
+text = "MENU_QUIT"
 alignment = 0
 
 [node name="Version" type="Label" parent="UI/Root"]
@@ -324,7 +324,7 @@ offset_left = 112.0
 offset_top = -140.0
 offset_right = 420.0
 offset_bottom = -90.0
-text = "‹  Zurück"
+text = "MENU_BACK"
 alignment = 0
 
 [node name="SettingsPanel" type="PanelContainer" parent="UI/Root"]
@@ -348,29 +348,4 @@ theme_override_constants/separation = 10
 [node name="H" type="Label" parent="UI/Root/SettingsPanel/List"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 40
-text = "Einstellungen"
-
-[node name="A" type="Button" parent="UI/Root/SettingsPanel/List"]
-layout_mode = 2
-text = "Allgemein"
-alignment = 0
-
-[node name="B" type="Button" parent="UI/Root/SettingsPanel/List"]
-layout_mode = 2
-text = "Grafik"
-alignment = 0
-
-[node name="C" type="Button" parent="UI/Root/SettingsPanel/List"]
-layout_mode = 2
-text = "Audio"
-alignment = 0
-
-[node name="D" type="Button" parent="UI/Root/SettingsPanel/List"]
-layout_mode = 2
-text = "Steuerung"
-alignment = 0
-
-[node name="E" type="Button" parent="UI/Root/SettingsPanel/List"]
-layout_mode = 2
-text = "Barrierefreiheit"
-alignment = 0
+text = "SET_TITLE"

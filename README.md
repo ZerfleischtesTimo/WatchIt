@@ -17,7 +17,7 @@ Gemütliches 3D-Coop-Spiel (1–4 Spieler, First-Person): Ihr repariert einen he
 | Befehl | Zweck |
 |---|---|
 | `python3 tools/data/lint_data.py` | Daten prüfen (Pflichtfelder, Referenzen) |
-| `python3 tools/data/gen_strings.py` | `locale/strings.csv` aus Daten-Labels erzeugen |
+| `python3 tools/data/gen_strings.py` | `godot/locale/strings.csv` aus Daten-Labels erzeugen |
 | `python3 tools/balancing/sim.py --runs 300` | Balancing-Simulation → `docs/balancing/sim_report.md` |
 | `python3 tools/blender/build_style_scene.py` | Stil-Assets bauen, exportieren (.blend/.glb), Stil-Szene rendern (braucht `pip install bpy`) |
 | `python3 tools/blender/validate_models.py` | Modell-Validator T1–T7/S1–S2 + Turntables → `art/style_scene/validation/` |

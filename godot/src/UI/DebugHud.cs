@@ -60,7 +60,7 @@ public partial class DebugHud : CanvasLayer
             var p = me.GlobalPosition;
             text += $"\nPos {p.X:0.0} / {p.Y:0.0} / {p.Z:0.0} · Ausdauer {me.Stamina:0}";
         }
-        else if (session.Role == NetRole.Client) text += "\nFunkverbindung wird hergestellt…";
+        else if (session.Role == NetRole.Client) text += "\n" + Tr("HUD_CONNECTING");
         _label.Text = text;
     }
 }

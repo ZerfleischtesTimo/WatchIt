@@ -14,7 +14,11 @@ func _ready() -> void:
 	var sz: Array = str(args.get("size", "1600x900")).split("x")
 	get_window().size = Vector2i(int(sz[0]), int(sz[1]))
 	var cur := get_tree().current_scene
-	if cur == null or cur.scene_file_path != args["capture"]:
+	if args.has("solo") or args.has("host") or args.has("join"):
+		# NetSession wechselt selbst in die Spielszene: warten, bis sie steht.
+		while get_tree().current_scene == null or get_tree().current_scene.scene_file_path != args["capture"]:
+			await get_tree().process_frame
+	elif cur == null or cur.scene_file_path != args["capture"]:
 		get_tree().change_scene_to_file.call_deferred(args["capture"])
 		await get_tree().process_frame
 	await get_tree().process_frame

@@ -4,11 +4,26 @@ MENU_SETTINGS,Settings,Einstellungen
 MENU_CREDITS,Credits,Credits
 MENU_QUIT,Quit,Beenden
 MENU_NEW_GAME,New season,Neue Saison
-MENU_SAVES,Logbooks,Logbuecher
+MENU_SAVES,Logbooks,Logbücher
 MENU_JOIN_FRIENDS,Join friends,Freunden beitreten
-MENU_PUBLIC_LOBBIES,Public lobbies,Oeffentliche Lobbys
+MENU_PUBLIC_LOBBIES,Public lobbies,Öffentliche Lobbys
 HUD_REPORT_FIRE,Report fire,Brand melden
 HUD_BEARING,Bearing,Peilung
 HUD_TRUST,Trust,Vertrauen
 HUD_CREDITS,Credits,Gutschriften
 RADIO_CHECKIN,Morning check-in,Morgenmeldung
+MENU_SOLO,Start solo,Solo starten
+MENU_HOST,Host session,Sitzung hosten
+MENU_JOIN,Join,Beitreten
+MENU_ADDRESS,Address,Adresse
+MENU_BACK,‹  Back,‹  Zurück
+SET_TITLE,Settings,Einstellungen
+SET_NAME,Name,Name
+SET_FOV,Field of view,Sichtfeld
+SET_MOUSE,Mouse sensitivity,Mausempfindlichkeit
+SET_VOLUME,Volume,Lautstärke
+SET_INVERT_Y,Invert Y axis,Y-Achse umkehren
+SET_FULLSCREEN,Fullscreen,Vollbild
+SET_VSYNC,VSync,VSync
+SET_LANGUAGE,Language,Sprache
+HUD_CONNECTING,Establishing radio link…,Funkverbindung wird hergestellt…

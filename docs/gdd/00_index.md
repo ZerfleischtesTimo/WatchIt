@@ -38,7 +38,7 @@
 | `data/equipment.json` | Werkzeuge, Optik, Upgrades, Technik, Funkkatalog | Spiel + Sim |
 | `data/progression.json` | Ränge, Aufträge, Ereignisse, Kassetten, Enden | Spiel + Sim |
 | `data/palette.json` | Weltfarben `PAL_*`, Anstrichfarben, UI-Farben | Spiel + Blender + UI |
-| `locale/strings.csv` | EN/DE, generiert via `tools/data/gen_strings.py` | Spiel |
+| `godot/locale/strings.csv` | EN/DE, generiert via `tools/data/gen_strings.py` | Spiel |
 
 Prüfung: `python3 tools/data/lint_data.py` · Balancing: `python3 tools/balancing/sim.py` → `docs/balancing/sim_report.md`.
 

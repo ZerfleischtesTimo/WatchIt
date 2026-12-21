@@ -29,6 +29,10 @@ lights_and_shadows/directional_shadow/size=4096
 [dotnet]
 project/assembly_name="SmokeSpotters"
 
+[internationalization]
+locale/translations=PackedStringArray("res://locale/strings.en.translation", "res://locale/strings.de.translation")
+locale/fallback="en"
+
 [layer_names]
 3d_physics/layer_1="world"
 3d_physics/layer_2="players"
