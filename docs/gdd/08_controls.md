@@ -1,0 +1,68 @@
+# 08 · Steuerung & Kamera
+
+## Kamera (First-Person)
+
+| Parameter | Wert |
+|---|---|
+| FOV | 75° (Einstellung 60–100°) |
+| Augenhöhe | 1.62 m, Ducken 1.05 m |
+| Maus-Empfindlichkeit | 0.12 °/px Standard (0.02–0.5), Y invertierbar |
+| Gamepad | 180 °/s bei Vollausschlag, Response-Kurve quadratisch, Deadzone 0.15 |
+| Kopfwippen | 0.02 m Amplitude (Barrierefreiheit: aus) |
+| Fernglas | FOV = 75° / zoom (4x → 18.75°, 8x → 9.4°), Empfindlichkeit × 1/zoom, leichtes Atemwackeln (aus per Option), Vignette |
+| Feuerpeiler | Kamera rastet am Visier ein (fester Punkt), Maus X dreht den Peilring (0.25°/px), Mausrad = Feinjustage 0.1° |
+| Fotomodus | Freie Kamera ± 5 m um den Spieler, Filter (Polaroid, Sepia, s/w), HUD aus, Speichern in `user://photos/` |
+
+## Bewegung
+
+| Wert | Zahl |
+|---|---|
+| Gehen | 4.2 m/s |
+| Sprinten | 6.5 m/s (Ausdauer 100, −12/s, +18/s Regeneration) |
+| Ducken | 2.0 m/s |
+| Tragen schwer (Kiste) | 2.8 m/s, kein Sprint |
+| Schwach (Hunger < 15) | × 0.7 |
+| Sprung | 1.1 m Höhe |
+| Leiter | 2.0 m/s vertikal |
+| Fallschaden | keiner. Ab > 6 m Fallhöhe: 1 s „benommen“ (Kamera wackelt, kein Schaden). Bleibt bewusst cozy. |
+| Absturzsicherung | Geländerlose Kanten im Turm: Ab Turmstufe 1 verhindert eine unsichtbare Kante das versehentliche Hinunterfallen beim Bauen, solange man im Baumodus ist. |
+
+Spieler-Controller: `CharacterBody3D`, Kapsel r 0.35 m, h 1.8 m, Schritthöhe 0.35 m, max. Neigung 46°.
+
+## InputMap
+
+| Aktion (`InputMap`-Name) | Tastatur/Maus | Gamepad |
+|---|---|---|
+| `move_*` | WASD | Linker Stick |
+| `look` | Maus | Rechter Stick |
+| `jump` | Leertaste | A / Kreuz |
+| `sprint` | Shift (halten; Option: umschalten) | L3 |
+| `crouch` | Strg / C | B / Kreis |
+| `interact` | E (halten für Halte-Aktionen) | X / Viereck |
+| `primary` | Linksklick (Hammer setzen, Werkzeug benutzen) | RT / R2 |
+| `secondary` | Rechtsklick (Abbauen/Reparieren, Fernglas ansetzen) | LT / L2 |
+| `build_book` | Tab | Y / Dreieck (halten = Radial) |
+| `rotate` | R / Mausrad | Schultertasten |
+| `free_place` | Shift (im Baumodus) | L3 im Baumodus |
+| `eyedropper` | Q | Steuerkreuz oben |
+| `hotbar_1..6` | 1–6 | Steuerkreuz links/rechts zum Blättern |
+| `mark` | Mittlere Maustaste / F (mit Fernglas) | RB / R1 mit Fernglas |
+| `logbook` | J | Select / Touchpad |
+| `map` | M | Steuerkreuz unten |
+| `ping` | Z (Ort pingen, Coop) | Steuerkreuz oben halten |
+| `voice` | V (Push-to-Talk, Option: offen) | – |
+| `pause` | Esc | Start / Options |
+| `photo` | P | – (über Pausenmenü) |
+| `console` | F1 (nur Dev-Builds) | – |
+| `reload_tuning` | F5 (Dev, Host) | – |
+
+Rebinding für alle Aktionen (Tastatur + Gamepad getrennt). Die Prompts wechseln automatisch nach dem letzten Eingabegerät (Kenney Input Prompts, CC0).
+
+## Interaktionssystem
+
+- **Raycast** aus der Kamera, 2.5 m Reichweite (Baumodus: 6 m), Kollisionsmaske `interactable`.
+- Jedes interagierbare Objekt implementiert `IInteractable { string PromptKey; float HoldTime; bool CanInteract(Player); void Interact(Player); }`.
+- Prompt-HUD: kleiner Zettel neben dem Fadenkreuz („[E] Funkstation reparieren · 6 Kleinteile, 2 Altmetall“). Halte-Aktionen zeigen einen Bleistift-Kreis als Fortschritt.
+- **Sammeln:** Halten an Node (Zeit aus `world.resource_nodes`), Werkzeug wird automatisch gewählt, wenn vorhanden.
+- **Tragen:** Kisten und lange Bretterstapel = 2-Hand-Objekte (physikalisch an Hand-Gelenk, Coop: zweiter Spieler hebt mit → Tempo normal).
+- **Netz:** Interaktionen gehen als RPC-Request an den Host, der validiert (Distanz, Kosten, Zustand) und das Ergebnis broadcastet (Kap. 09). Clients zeigen sofort eine Vorhersage-Animation, die bei Ablehnung zurückgerollt wird.
