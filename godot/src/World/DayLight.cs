@@ -15,7 +15,10 @@ public partial class DayLight : Node
 
     private DirectionalLight3D _sun = null!;
     private Godot.Environment _env = null!;
-    private ProceduralSkyMaterial? _sky;
+    private ShaderMaterial? _sky;
+    private Backdrop? _backdrop;
+    private OmniLight3D _lamp = null!;
+    private StandardMaterial3D _lampGlass = null!;
     private double _timer;
 
     public override void _Ready()
@@ -24,7 +27,15 @@ public partial class DayLight : Node
         var world = GetNode<WorldEnvironment>(EnvironmentPath);
         _env = (Godot.Environment)world.Environment.Duplicate(true);
         world.Environment = _env;
-        _sky = _env.Sky?.SkyMaterial as ProceduralSkyMaterial;
+        _sky = _env.Sky?.SkyMaterial as ShaderMaterial;
+        _backdrop = world.GetParent().GetNodeOrNull<Backdrop>("Backdrop");
+        var d = GameData.Db.Daylight;
+        if (_sky is not null)
+        {
+            _sky.SetShaderParameter("cloud_cover", d.Clouds.Cover);
+            _sky.SetShaderParameter("cloud_scale", d.Clouds.Scale);
+        }
+        BuildLamp(world.GetParent(), d.Lamp);
         // Der Himmel aendert sich laufend: Radiance in kleinen Schritten nachfuehren statt in einem Ruck.
         if (_env.Sky is not null) _env.Sky.ProcessMode = Sky.ProcessModeEnum.Incremental;
     }
@@ -51,10 +62,20 @@ public partial class DayLight : Node
         _env.FogDensity = Mathf.Lerp(a.FogDensity, b.FogDensity, t);
         if (_sky is not null)
         {
-            _sky.SkyTopColor = Mix(a.SkyTop, b.SkyTop, t);
-            _sky.SkyHorizonColor = Mix(a.SkyHorizon, b.SkyHorizon, t);
-            _sky.GroundHorizonColor = _sky.SkyHorizonColor;
+            _sky.SetShaderParameter("top_color", Mix(a.SkyTop, b.SkyTop, t));
+            _sky.SetShaderParameter("horizon_color", Mix(a.SkyHorizon, b.SkyHorizon, t));
+            _sky.SetShaderParameter("cloud_color", Mix(a.CloudColor, b.CloudColor, t));
+            _sky.SetShaderParameter("stars", Mathf.Lerp(a.Stars, b.Stars, t));
+            // Wolken ziehen mit der Spielzeit (auch im Zeitraffer), nicht mit der Echtzeit.
+            var hours = (TimeService.Instance.Day - 1) * 24f + hour;
+            _sky.SetShaderParameter("cloud_offset", new Vector2(d.Clouds.DriftPerHour[0], d.Clouds.DriftPerHour[1]) * hours);
         }
+        _backdrop?.SetColors(Mix(a.RidgeColor, b.RidgeColor, t), Mix(a.SkyHorizon, b.SkyHorizon, t));
+
+        var lamp = LampFactor(d.Lamp, hour);
+        _lamp.Visible = lamp > 0f;
+        _lamp.LightEnergy = d.Lamp.Energy * lamp;
+        _lampGlass.EmissionEnergyMultiplier = 0.2f + 3f * lamp;
 
         // Richtung: tagsueber Sonnenbahn von Ost (90 Grad) ueber Sued nach West (270 Grad), nachts fester Mond.
         float elevation, azimuth;
@@ -74,6 +95,31 @@ public partial class DayLight : Node
         var az = Mathf.DegToRad(azimuth);
         var toLight = new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), -Mathf.Cos(az) * Mathf.Cos(el));
         _sun.GlobalTransform = new Transform3D(Basis.LookingAt(-toLight, Vector3.Up), _sun.GlobalPosition);
+    }
+
+    /// <summary>0 = aus, 1 = brennt voll. Blendet abends ein und morgens aus.</summary>
+    public static float LampFactor(LampDef l, float hour)
+    {
+        if (hour >= l.FadeInFromHour) return Mathf.Clamp((hour - l.FadeInFromHour) / (l.FadeInToHour - l.FadeInFromHour), 0f, 1f);
+        return 1f - Mathf.Clamp((hour - l.FadeOutFromHour) / (l.FadeOutToHour - l.FadeOutFromHour), 0f, 1f);
+    }
+
+    /// <summary>Petrollampe in der Kabine: warmes Punktlicht und ein leuchtender Glaskoerper (Platzhalter).</summary>
+    private void BuildLamp(Node world, LampDef l)
+    {
+        var color = new Color(l.Color[0], l.Color[1], l.Color[2]);
+        _lamp = new OmniLight3D
+        {
+            Name = "CabinLamp", Position = new Vector3(l.Position[0], l.Position[1], l.Position[2]),
+            LightColor = color, OmniRange = l.RangeM, OmniAttenuation = 1.4f, ShadowEnabled = true, Visible = false,
+        };
+        _lampGlass = new StandardMaterial3D { AlbedoColor = color, EmissionEnabled = true, Emission = color };
+        _lamp.AddChild(new MeshInstance3D
+        {
+            Mesh = new CylinderMesh { TopRadius = 0.045f, BottomRadius = 0.06f, Height = 0.16f, RadialSegments = 6, Rings = 1 },
+            MaterialOverride = _lampGlass, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        });
+        world.AddChild(_lamp);
     }
 
     /// <summary>Die beiden Stuetzstellen um <paramref name="hour"/> und der Mischfaktor, zyklisch ueber Mitternacht.</summary>

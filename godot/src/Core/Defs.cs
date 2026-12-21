@@ -373,6 +373,9 @@ public sealed record DaylightKey
     public required float[] SkyHorizon { get; init; }
     public required float[] FogColor { get; init; }
     public required float FogDensity { get; init; }
+    public required float[] CloudColor { get; init; }
+    public required float[] RidgeColor { get; init; }
+    public required float Stars { get; init; }
 }
 
 public sealed record DaylightFile
@@ -386,4 +389,47 @@ public sealed record DaylightFile
     public required float MoonAzimuthDeg { get; init; }
     public required float UpdateIntervalS { get; init; }
     public required List<DaylightKey> Keys { get; init; }
+    public required CloudsDef Clouds { get; init; }
+    public required BackdropDef Backdrop { get; init; }
+    public required LampDef Lamp { get; init; }
+}
+
+public sealed record CloudsDef
+{
+    public required float Cover { get; init; }
+    public required float Scale { get; init; }
+    public required float[] DriftPerHour { get; init; }
+}
+
+public sealed record BackdropLayerDef
+{
+    public required float Radius { get; init; }
+    public required float Height { get; init; }
+    public required float Haze { get; init; }
+}
+
+public sealed record BackdropDef
+{
+    public required int Seed { get; init; }
+    public required int Segments { get; init; }
+    public required float BaseY { get; init; }
+    public required float FootHaze { get; init; }
+    public required float DefaultHour { get; init; }
+    public required float BroadFreq { get; init; }
+    public required float PeakFreq { get; init; }
+    public required float PeakShare { get; init; }
+    public required float MinHeightFactor { get; init; }
+    public required List<BackdropLayerDef> Layers { get; init; }
+}
+
+public sealed record LampDef
+{
+    public required float[] Position { get; init; }
+    public required float[] Color { get; init; }
+    public required float Energy { get; init; }
+    public required float RangeM { get; init; }
+    public required float FadeInFromHour { get; init; }
+    public required float FadeInToHour { get; init; }
+    public required float FadeOutFromHour { get; init; }
+    public required float FadeOutToHour { get; init; }
 }

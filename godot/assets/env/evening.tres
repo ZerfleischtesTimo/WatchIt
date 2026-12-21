@@ -1,13 +1,18 @@
 [gd_resource type="Environment" format=3]
 
-[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_j48ch"]
-sky_top_color = Color(0.55, 0.62, 0.8, 1)
-sky_horizon_color = Color(0.98, 0.76, 0.58, 1)
-sky_curve = 0.12
-ground_bottom_color = Color(0.25, 0.27, 0.22, 1)
-ground_horizon_color = Color(0.93, 0.74, 0.58, 1)
-sun_angle_max = 18.0
-sun_curve = 0.08
+[ext_resource type="Shader" path="res://assets/shaders/sky_stylized.gdshader" id="sky_sh"]
+[ext_resource type="Texture2D" path="res://assets/env/noise_tile.tres" id="sky_noise"]
+
+[sub_resource type="ShaderMaterial" id="ProceduralSkyMaterial_j48ch"]
+shader = ExtResource("sky_sh")
+shader_parameter/top_color = Color(0.5, 0.58, 0.8, 1)
+shader_parameter/horizon_color = Color(1, 0.76, 0.56, 1)
+shader_parameter/cloud_color = Color(1, 0.82, 0.68, 1)
+shader_parameter/noise_tex = ExtResource("sky_noise")
+shader_parameter/cloud_cover = 0.42
+shader_parameter/cloud_scale = 0.12
+shader_parameter/cloud_offset = Vector2(0, 0)
+shader_parameter/stars = 0.0
 
 [sub_resource type="Sky" id="Sky_8tmh3"]
 sky_material = SubResource("ProceduralSkyMaterial_j48ch")
@@ -26,12 +31,14 @@ glow_enabled = true
 glow_intensity = 0.5
 glow_bloom = 0.04
 fog_enabled = true
+fog_mode = 1
 fog_light_color = Color(0.9, 0.72, 0.6, 1)
 fog_sun_scatter = 0.45
-fog_density = 0.0011
+fog_density = 0.78
 fog_aerial_perspective = 0.4
 fog_sky_affect = 0.15
-fog_height = 15.0
-fog_height_density = 0.004
+fog_depth_curve = 0.8
+fog_depth_begin = 30.0
+fog_depth_end = 3400.0
 adjustment_enabled = true
 adjustment_saturation = 1.05

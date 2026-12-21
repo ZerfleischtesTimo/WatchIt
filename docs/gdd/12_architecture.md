@@ -51,6 +51,8 @@ godot/
 ```
 Dev-Werkzeuge sind bewusst GDScript (laufen auch mit der Standard-Edition und headless). Spielcode bleibt C#.
 
+**Ambiente:** `DayLight` führt aus `data/daylight.json` Sonne, Tiefen-Nebel, den Himmel-Shader (`assets/shaders/sky_stylized.gdshader`: Verlauf, Wolken, Gestirn, Sterne), die fernen Bergketten (`World/Backdrop`, erzeugt die Ringe beim Start) und die Kabinenlampe nach. Im Menü gelten die festen Werte aus `evening.tres` und die Stützstelle `backdrop.default_hour`.
+
 **Screenshots aus der Engine:** `tools/test/capture.sh res://scenes/game/Game.tscn out.png --frames=40 [--solo --bot --hour=15 --tp=x,y,z,gier]`. Godot läuft dabei über `tools/test/hidden_run.py` auf einem eigenen Windows-Desktop (`CreateDesktop`): Fenster dieses Prozesses erscheinen weder auf dem Bildschirm noch in der Taskleiste und können keinen Fokus nehmen, der Vulkan-Renderer arbeitet normal.
 
 ## Autoloads (Reihenfolge wie in project.godot)

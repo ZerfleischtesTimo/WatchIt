@@ -9,9 +9,13 @@ uniform float rock_from = 230.0;
 varying vec3 wpos;
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
-	float n = texture(noise_tex, wpos.xz * 0.004).r;
-	vec3 c = mix(c_canopy.rgb, c_canopy2.rgb, n);
+	// Kronendach: grobe Flecken (Bestaende, Lichtungen) und ein feines, gestuftes Korn, das von weitem wie
+	// einzelne Tannenspitzen liest. Sonst endet der Wald sichtbar an der Kante der Kernkarte.
+	float patch = texture(noise_tex, wpos.xz * 0.0035).r;
+	float grain = texture(noise_tex, wpos.xz * 0.11).r * 0.6 + texture(noise_tex, wpos.zx * 0.31).r * 0.4;
+	vec3 c = mix(c_canopy.rgb, c_canopy2.rgb, smoothstep(0.42, 0.58, patch));
+	c *= 0.82 + 0.36 * step(0.5, grain);
 	c = mix(c, c_rock.rgb, smoothstep(rock_from, rock_from + 120.0, wpos.y));
-	ALBEDO = c * (0.85 + 0.3 * texture(noise_tex, wpos.xz * 0.03).r);
+	ALBEDO = c;
 	ROUGHNESS = 1.0;
 }

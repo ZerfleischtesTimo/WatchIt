@@ -152,11 +152,22 @@ if not (0 <= day["sunrise_hour"] < day["sunset_hour"] <= 24): err("daylight: sun
 for k in dkeys:
     w = f"daylight.keys[{k.get('hour')}]"
     if not (0 <= k["hour"] < 24): err(f"{w}: hour ausserhalb 0..24")
-    for c in ("sun_color", "sky_top", "sky_horizon", "fog_color"):
+    for c in ("sun_color", "sky_top", "sky_horizon", "fog_color", "cloud_color", "ridge_color"):
         v = k.get(c)
         if not (isinstance(v, list) and len(v) == 3 and all(0 <= x <= 1 for x in v)): err(f"{w}: {c} muss RGB 0..1 sein")
-    for n in ("sun_energy", "ambient_energy", "fog_density"):
+    for n in ("sun_energy", "ambient_energy", "fog_density", "stars"):
         if not (isinstance(k.get(n), (int, float)) and k[n] >= 0): err(f"{w}: {n} muss >= 0 sein")
+
+bd = day["backdrop"]
+if not any(k["hour"] == bd["default_hour"] for k in dkeys): err("daylight.backdrop.default_hour: keine Stuetzstelle mit dieser Stunde")
+if [l["radius"] for l in bd["layers"]] != sorted(l["radius"] for l in bd["layers"]): err("daylight.backdrop.layers: nicht nach radius sortiert")
+for l in bd["layers"]:
+    if not (0 <= l["haze"] <= 1): err("daylight.backdrop.layers: haze muss 0..1 sein")
+if not (0 < day["clouds"]["cover"] < 1): err("daylight.clouds.cover muss zwischen 0 und 1 liegen")
+lamp = day["lamp"]
+if not (lamp["fade_in_from_hour"] < lamp["fade_in_to_hour"] and lamp["fade_out_from_hour"] < lamp["fade_out_to_hour"]): err("daylight.lamp: Blendzeiten unplausibel")
+
+if any(k["fog_density"] > 1 for k in dkeys): err("daylight.keys: fog_density ist eine Deckkraft 0..1")
 
 # --- Tagesphasen decken den ganzen Tag ab (06 bis 30 Uhr) ---
 ph = tuning["time"]["phases"]
