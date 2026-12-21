@@ -45,7 +45,7 @@ Sättigung: −4 pro Spielstunde wach, −1.5 im Schlaf  → ~74 pro Tag
 - **Essen:** Nahrung in der Hotbar wählen (Kap. 08), Linksklick (`use`). Der Host prüft den Besitz, nimmt ein Stück und schreibt den Nährwert gut (gedeckelt auf 100). Wer satt ist (Anzeige 100), isst nicht («HUD_EAT_FULL»).
 - **Rohes:** Nahrung mit `cook_to` (Pilze, roher Fisch) ist roh nicht essbar; sie wird am Lagerfeuer gekocht (Kap. 05).
 - Nährwerte im Spiel: Beeren +6, Gebratener Fisch +28, Pilzpfanne +20 (aus 3 Pilzen), Ration +35. Pfannkuchen (+45) fehlen, bis es Freischaltungen gibt (`unlock: tape_04`).
-- Quellen im Spiel: Beerenstrauch und Pilzstelle (Sammelstellen), Rationen nur über das Anschlagbrett (30 CR für 4). Roher Fisch von der Angelstelle am Weiher (`interact.node_fixed.fishing_spot`, Steg bei −35.5 / 51.0, rund 63 m vom Turm): E halten 25 s, 1 Fisch, nur mit Angelrute (Werkbank, `gather_mult.fish_raw` in `equipment.json`), ohne Minispiel. Die Stelle hat in `world.json` `respawn_days` 0 und gilt damit wie die einmaligen Stellen: Nach dem ersten Fang bleibt sie leer und ihr Modell ausgeblendet (`ResourceNodes.OnDayChanged` füllt nur Stellen mit `respawn_days` > 0 nach).
+- Quellen im Spiel: Beerenstrauch und Pilzstelle (Sammelstellen), Rationen nur über das Anschlagbrett (30 CR für 4). Roher Fisch von der Angelstelle am Weiher (`interact.node_fixed.fishing_spot`, Steg bei −35.5 / 51.0, rund 63 m vom Turm): E halten 6 s, 1 Fisch, nur mit Angelrute (Werkbank, `gather_mult.fish_raw` in `equipment.json`), ohne Minispiel. Die Stelle hat in `world.json` `respawn_days` 0 und gilt damit wie die einmaligen Stellen: Nach dem ersten Fang bleibt sie leer und ihr Modell ausgeblendet (`ResourceNodes.OnDayChanged` füllt nur Stellen mit `respawn_days` > 0 nach).
 - HUD: Anzeige unten links über dem Rucksack, unter 30 warm-rot; Meldung beim Erreichen einer schlechteren Stufe. Gespeichert je Spieler (`players.<name>.satiety`), `food=` in NETSTATE, Konsole `hunger <wert>`, Dev-Schalter `--hunger=<wert>`.
 - Verderb (`spoil_days`) wirkt nicht.
 - **Ohnmacht (gebaut, abgeschaltet):** `Player/SurvivalService.Faint.cs`. Mit `survival.faint_enabled` true zählt der Host je Spieler, wie lange die Sättigung auf 0 steht (Echtsekunden bei normalem Tempo, mit dem Zeitraffer schneller; im Schlaf steht der Zähler). Nach `survival.zero_to_faint_s` (60 s) gilt `penalties.faint`: die Hälfte jedes Materialstapels im Rucksack weg (abgerundet; Nahrung und Werkzeuge bleiben), Vertrauen −2, Uhr +3 h für alle, Sättigung 30. Der Spieler steht danach am Feldbett (ohne Bett am Startpunkt), sein HUD blendet kurz schwarz (`DebugHud.Faint.cs`, `survival.faint_fade_s`, `faint_dark_s`). Nicht gebaut: Füttern durch Mitspieler (`survival.revive_window_s` liest niemand). Der Zähler steht nicht im Spielstand. Dev-Schalter `--faint-s=<sekunden>` (Debug) schaltet die Ohnmacht ein und setzt die Frist; Testschritt `faint`.
@@ -100,17 +100,17 @@ Sättigung: −4 pro Spielstunde wach, −1.5 im Schlaf  → ~74 pro Tag
 
 ## Sammel-Ökonomie
 
-| Node | Ertrag | Zeit | Werkzeug | Respawn |
+| Node | Ertrag | Zeit (`time_s` / `hits`, Kap. 08) | Werkzeug | Respawn |
 |---|---|---|---|---|
-| Asthaufen | 2–3 Holz | 2 s | – | 1 Tag |
-| Umgestürzter Baum | 6–8 Holz | 8 s | Axt | 3 Tage |
-| Bretterstapel | 4–6 Bretter | 4 s | – | einmalig |
-| Felsbrocken | 3–5 Stein | 6 s | Spitzhacke | 4 Tage |
-| Lose Steine | 1–2 Stein | 2 s | – | 1 Tag |
-| Schrotthaufen | 2–4 Altmetall | 5 s | – | einmalig |
-| Alte Kiste | 2–4 Kleinteile | 3 s | – | einmalig |
-| Beeren / Pilze | 2–4 / 1–3 | 3 / 2 s | – | 2 Tage |
-| Angelstelle | 1 Fisch | 25 s (Minispiel) | Angel | – (unerschöpflich über `interact.node_endless`) |
+| Asthaufen | 2–3 Holz | sofort | – | 1 Tag |
+| Umgestürzter Baum | 6–8 Holz | 4 Schläge | Axt | 3 Tage |
+| Bretterstapel | 4–6 Bretter | sofort | – | einmalig |
+| Felsbrocken | 3–5 Stein | 3 Schläge | Spitzhacke | 4 Tage |
+| Lose Steine | 1–2 Stein | sofort | – | 1 Tag |
+| Schrotthaufen | 2–4 Altmetall | sofort | – | einmalig |
+| Alte Kiste | 2–4 Kleinteile | sofort | – | einmalig |
+| Beeren / Pilze | 2–4 / 1–3 | sofort | – | 2 Tage |
+| Angelstelle | 1 Fisch | 6 s halten (Minispiel später) | Angel | – (unerschöpflich über `interact.node_endless`) |
 
 Einmalige Nodes (Bretter, Schrott, Kisten) sind bewusst endlich. Sie füllen den Start, danach übernehmen Sägebock (2 Holz → 1 Brett), Werkbank (3 Altmetall → 1 Blech, 1 Altmetall → 1 Kleinteil) und Lieferungen.
 
