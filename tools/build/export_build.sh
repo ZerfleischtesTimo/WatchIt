@@ -25,7 +25,24 @@ cp "$ROOT"/data/*.json "$PACK/"
 printf '%s' "$HASH" > "$PACK/build_hash.txt"
 
 EXT=".exe"; [[ "$PRESET" == Linux* ]] && EXT=".x86_64"
-"$GODOT" --headless --path "$ROOT/godot" "$MODE" "$PRESET" "$OUT/SmokeSpotters$EXT" >"$OUT/export.log" 2>&1 || true
+# Godot beendet sich nach dem Export unter Windows gelegentlich nicht (Dateien sind fertig, der Prozess bleibt
+# stehen). Darum im Hintergrund starten und den eigenen Prozess beenden, sobald das Paket steht und das Log
+# EXPORT_IDLE_S Sekunden lang nicht mehr waechst. Obergrenze EXPORT_TIMEOUT_S.
+"$GODOT" --headless --path "$ROOT/godot" "$MODE" "$PRESET" "$OUT/SmokeSpotters$EXT" >"$OUT/export.log" 2>&1 &
+GPID=$!
+IDLE_S="${EXPORT_IDLE_S:-25}"; LIMIT_S="${EXPORT_TIMEOUT_S:-900}"; waited=0; idle=0; last=-1
+while kill -0 "$GPID" 2>/dev/null && (( waited < LIMIT_S )); do
+  sleep 5; waited=$((waited + 5))
+  size="$(stat -c %s "$OUT/export.log" 2>/dev/null || echo 0)"
+  if [[ "$size" == "$last" && -f "$OUT/SmokeSpotters$EXT" && -f "$OUT/SmokeSpotters.pck" ]]; then idle=$((idle + 5)); else idle=0; fi
+  last="$size"
+  if (( idle >= IDLE_S )); then echo "Hinweis: Godot beendete sich nach dem Export nicht, eigener Prozess wird geschlossen." >&2; break; fi
+done
+if kill -0 "$GPID" 2>/dev/null; then
+  WINPID="$(cat "/proc/$GPID/winpid" 2>/dev/null || true)"
+  if [[ -n "$WINPID" ]]; then taskkill //PID "$WINPID" //T //F >/dev/null 2>&1 || true; else kill "$GPID" 2>/dev/null || true; fi
+fi
+wait "$GPID" 2>/dev/null || true
 if grep -q -E "^ERROR:|completed with warnings|SCRIPT ERROR" "$OUT/export.log" || [[ ! -f "$OUT/SmokeSpotters$EXT" ]]; then
   grep -E "^ERROR:|WARNING:|SCRIPT ERROR" "$OUT/export.log" | sort -u | head -20 >&2
   mv "$OUT" "$OUT.FEHLGESCHLAGEN"
