@@ -30,7 +30,10 @@ public partial class VegetationTint : Node
         {
             var name = t.S($"tint.nodes.{k}");
             if (vegetation.GetNodeOrNull<MultiMeshInstance3D>(name) is not { Multimesh: { } source } node || source.UseColors) continue;
-            node.Multimesh = Tinted(source, node.GlobalTransform, noise, cool, warm, jitter);
+            // Der gebackene Wald traegt eine Kopie des Meshes vom Backtag. Steht in tint.models ein Modell fuer den Knoten,
+            // gilt das aktuelle Mesh aus der .glb (gleicher Pivot), damit neue Baum-Modelle ohne Neubacken ankommen.
+            var fresh = t.Has($"tint.models.{name}") ? Scatter.LoadMesh(t.S($"tint.models.{name}")).Mesh : null;
+            node.Multimesh = Tinted(source, fresh ?? source.Mesh, node.GlobalTransform, noise, cool, warm, jitter);
             count += source.InstanceCount;
         }
         GD.Print($"[Welt] Faerbung: {count} Instanzen");
@@ -44,7 +47,7 @@ public partial class VegetationTint : Node
         return new Color(c.R * f, c.G * f, c.B * f, 1f);
     }
 
-    private static MultiMesh Tinted(MultiMesh source, Transform3D world, FastNoiseLite noise, Color cool, Color warm, float perTree)
+    private static MultiMesh Tinted(MultiMesh source, Mesh mesh, Transform3D world, FastNoiseLite noise, Color cool, Color warm, float perTree)
     {
         var n = source.InstanceCount;
         var from = source.Buffer;
@@ -66,7 +69,7 @@ public partial class VegetationTint : Node
         var result = new MultiMesh
         {
             TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = source.UseCustomData,
-            Mesh = WithInstanceColor(source.Mesh), InstanceCount = n,
+            Mesh = WithInstanceColor(mesh), InstanceCount = n,
         };
         result.Buffer = to;
         return result;

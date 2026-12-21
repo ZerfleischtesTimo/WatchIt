@@ -130,7 +130,7 @@ public partial class Scatter : Node3D
     }
 
     /// <summary>Erstes Mesh einer Modell-Szene samt seiner Lage relativ zur Szenenwurzel.</summary>
-    private static (Mesh? Mesh, Transform3D Local) LoadMesh(string model)
+    public static (Mesh? Mesh, Transform3D Local) LoadMesh(string model)
     {
         var path = $"res://assets/models/{model}.glb";
         if (!ResourceLoader.Exists(path)) return (null, Transform3D.Identity);
