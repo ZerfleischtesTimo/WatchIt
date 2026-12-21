@@ -9,7 +9,7 @@
   - **LAN** (ohne Steam oder mit `--lan`): Der Host meldet die Lobby jede Sekunde per UDP-Broadcast (Port `net.lan_discovery_port`), Verbindung über ENet. Gleicher Filter auf Spiel-Code und Build. Dient auch als Testweg auf einem Rechner.
 - **Build-Prüfung doppelt:** Nur Lobbys mit exakt gleichem Build erscheinen in der Liste, und der Host prüft beim Beitritt nochmals (`NetSession.Hello` → `Welcome` / `Refused`).
 - **Dev-Netz:** `ENetMultiplayerPeer`, Startargumente `--host` / `--join=127.0.0.1`. Abstraktion `INetworkTransport`. Nur für Entwicklung und Tests.
-- **Modell:** Host-autoritativ (Listen-Server). Spielerbewegung client-autoritativ, alle Interaktionen als RPC-Request an den Host. NPCs/Brände/Wetter nur auf dem Host. Late-Join per Snapshot. Keine Host-Migration im MVP (Host verlässt → Clients zurück ins Menü mit Hinweis, Save gehört dem Host).
+- **Modell:** Host-autoritativ (Listen-Server). Spielerbewegung client-autoritativ, alle Interaktionen als RPC-Request an den Host. NPCs/Brände/Wetter nur auf dem Host. Late-Join: Nachzügler bekommen den Stand vorerst je Dienst (siehe unten), der Snapshot ist geplant. Keine Host-Migration im MVP (Host verlässt → Clients zurück ins Menü mit Hinweis, Save gehört dem Host).
 - **Max. Spieler:** 4 (`coop.max_players`).
 
 **Risiko aus der Planung, erledigt:** GodotSteam lädt in Godot 4.8 (.NET 10). Die C#-Bindings werden nicht gebraucht.
@@ -20,24 +20,30 @@
 
 ## Sprachchat
 
+Stand: noch nicht umgesetzt.
+
 - **Proximity-Voice** ist für das Gefühl (Rufe vom Balkon, Funk) zentral. MVP: Steam Voice (`ISteamUser::StartVoiceRecording/GetVoice/DecompressVoice`) über unreliable Kanal 2 an alle → Wiedergabe als `AudioStreamPlayer3D` am Kopf des Sprechers (Reichweite 40 m, Dämpfung linear).
 - **Funk-Kanal:** Wer eine Funkstation oder ein Handfunkgerät benutzt (Taste halten), wird für alle mit Funkgerät global hörbar, mit Bandpass-Filter + Rauschen. Das ist ein starker Coop- und Clip-Moment.
 - ENet-Dev-Modus: Voice aus.
 
 ## Sync-Tabelle
 
+Stand: Umgesetzt sind die Zeilen Spieler-Transform, Inventar, Uhrzeit, Brände, Markierungen, Ressourcen-Nodes, Schlafen und Vertrauen. Alle anderen Zeilen sind Plan.
+
 | Objekt / Zustand | Autorität | Methode | Rate |
 |---|---|---|---|
 | Spieler-Transform + Blick | Client (Eigentümer) | `MultiplayerSynchronizer` unreliable, Interpolation 100 ms | 20 Hz |
 | Spieler-Animation (Laufen, Werkzeug, Hände) | Client | Sync-Eigenschaften (enum + float) | 20 Hz |
-| Spieler-Inventar, Sättigung, Ausdauer | Host | Reliable RPC bei Änderung | Event |
-| Uhrzeit, Tag, Wetter, Risiko | Host | Reliable bei Änderung + Uhrzeit-Sync | 1 Hz |
-| Brände (Liste, Stufe, Alter) | Host | Spawn per `MultiplayerSpawner`, Zustand reliable | Stufenwechsel + 1 Hz Alter |
+| Spieler-Inventar, Sättigung, Ausdauer | Host | Reliable RPC bei Änderung, jeder Spieler bekommt nur den eigenen Rucksack. Stand: Die Ausdauer rechnet vorerst der Client selbst (Teil der Bewegung); Sättigung fehlt noch | Event |
+| Uhrzeit, Tag, Zeitraffer (später Wetter, Risiko) | Host | `TimeService.SyncTime`, unreliable-ordered, dazu sofort bei Änderung (Uhr stellen, Zeitraffer) und an Nachzügler; Clients rechnen dazwischen selbst weiter | 1 Hz (`net.time_sync_interval_s`) |
+| Brände (Liste, Stufe) | Host | Reliable RPC `FireState` (Id, Position, Stufe, markiert, gemeldet) und `FireGone`; jeder Peer stellt die Rauch-Szene der Stufe selbst hin. Kein `MultiplayerSpawner`, das Alter bleibt auf dem Host | Entstehen, Stufenwechsel, Markieren, Melden, Ende |
 | Brand-Markierungen | Host (Request vom Client) | Reliable RPC | Event |
+| Schlafende (Liste, Spielerzahl) | Host (Request vom Client) | Reliable RPC | Event |
+| Vertrauen, Gutschriften, Rang | Host | Reliable RPC an alle | Event |
 | Meldungen / Funk-Dialoge | Host | Reliable RPC an alle | Event |
 | Bauteile (Platzieren/Abbauen/Reparieren/Anmalen) | Host (Request) | Reliable RPC mit `BuildOp`-Record; Host vergibt `part_uid` | Event |
 | Möbel (frei platziert) | Host (Request) | Reliable RPC, Transform quantisiert (1 cm, 1°) | Event |
-| Ressourcen-Nodes (Abbau, Respawn) | Host | Reliable RPC, Node-ID + Menge | Event |
+| Ressourcen-Nodes (Abbau, Respawn) | Host (Request vom Client) | Reliable RPC, Index der Stelle + leer/voll; die Lage ist auf allen Peers gleich (fester Startwert) | Event |
 | Lose Physik-Objekte (Kisten, Holzstapel) | Host | `MultiplayerSynchronizer`, nur bei Bewegung | 10 Hz |
 | Helikopter, Tiere, Nachbar | Host | Transform-Sync | 10 Hz (nur < 300 m vom Spieler) |
 | Pickup | Fahrer-Client simuliert (wie Spielerbewegung), Host prüft Plausibilität (Tempo/Teleport); ohne Fahrer Host | `MultiplayerSynchronizer` Transform + Räder, Interpolation 100 ms | 20 Hz |
@@ -50,9 +56,12 @@
 
 ## Late-Join-Snapshot
 
+**Stand:** Der Snapshot ist noch nicht umgesetzt (es gibt noch kein Savegame-Format im Code). Beitreten während der Sitzung funktioniert trotzdem: Sobald der Host einen Spieler annimmt (`NetSession.PlayerJoined`), schickt jeder Dienst ihm seinen Stand per RPC: Zeit (`TimeService`), Brände (`FireSystem`), Vertrauen und Gutschriften (`EconomyService`), geleerte Sammelstellen (`ResourceNodes`), Schlafende (`SleepService`). Die Figuren verteilt der `MultiplayerSpawner`.
+
 Host serialisiert `WorldSnapshot` (identisch zum Savegame-Format, Kap. 12, ohne Host-lokale Dinge), komprimiert mit Zstd und sendet in 16-KB-Chunks reliable. Der Client baut die Welt auf, während er im Ladebildschirm „Funkverbindung wird hergestellt…“ wartet. Danach stellen sich die Live-Events in die Warteschlange. Zielgrösse: < 300 KB bei voll ausgebautem Turm.
 
 ## Disconnect & Persistenz
 
-- Client trennt → seine Figur wird entfernt, Inventar bleibt auf dem Host unter `steam_id` gespeichert und wird beim Rejoin wiederhergestellt.
-- Host speichert alle 5 Echtzeit-Minuten (Autosave, rotierend 3 Slots) + beim Schlafen.
+- Client trennt → seine Figur wird entfernt, Inventar bleibt auf dem Host unter `steam_id` gespeichert und wird beim Rejoin wiederhergestellt. Stand: Die Figur wird entfernt, der Rucksack verfällt aber (Speichern je Spieler folgt mit dem `SaveService`).
+- Host speichert alle 5 Echtzeit-Minuten (Autosave, rotierend 3 Slots) + beim Schlafen. Stand: noch nicht umgesetzt.
+- Verbindungsaufbau: Hat der Host den Client nach `net.connect_timeout_s` (8 s) nicht angenommen, kehrt der Client mit Hinweis ins Menü zurück.

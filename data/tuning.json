@@ -492,9 +492,10 @@
         "id": "flowers",
         "models": [
           "SM_Env_FlowerPatchA",
-          "SM_Env_FlowerPatchB"
+          "SM_Env_FlowerPatchB",
+          "SM_Env_FlowerPatchC"
         ],
-        "count": 320,
+        "count": 420,
         "ground": "meadow",
         "inner_m": 7,
         "outer_m": 48.0,
@@ -593,5 +594,50 @@
       }
     ],
     "far_inset_m": 40.0
+  },
+  "camp": {
+    "_doc": "Lagerplatz beim Turm (Camp.cs): Feuerstelle und Sitzstaemme, reine Stimmung. Feuer brennt, solange die Kabinenlampe brennt (daylight.lamp). seats: x, z, Drehung in Grad. flicker_share = Anteil der Helligkeit, der flackert.",
+    "fire_position_xz": [
+      8.6,
+      12.6
+    ],
+    "fire_model": "SM_Prop_Campfire",
+    "seat_model": "SM_Prop_LogSeat",
+    "seats": [
+      [
+        7.3,
+        13.3,
+        20.0
+      ],
+      [
+        9.6,
+        13.7,
+        -35.0
+      ],
+      [
+        9.8,
+        11.6,
+        70.0
+      ]
+    ],
+    "light_color": [
+      1.0,
+      0.58,
+      0.26
+    ],
+    "light_energy": 3.2,
+    "light_range_m": 9.0,
+    "light_height_m": 0.6,
+    "flicker_share": 0.22,
+    "flicker_speed": 5.0,
+    "flame_height_m": 0.16,
+    "flame_amount": 34,
+    "flame_lifetime_s": 0.7,
+    "flame_size_m": 0.15,
+    "flame_speed": 1.1,
+    "spark_amount": 8,
+    "spark_lifetime_s": 1.8,
+    "spark_size_m": 0.025,
+    "spark_speed": 1.6
   }
 }

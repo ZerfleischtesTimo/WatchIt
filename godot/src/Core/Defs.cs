@@ -393,6 +393,7 @@ public sealed record DaylightFile
     public required BackdropDef Backdrop { get; init; }
     public required LampDef Lamp { get; init; }
     public required FirefliesDef Fireflies { get; init; }
+    public required float[] UnlitNightTint { get; init; }
 }
 
 public sealed record FirefliesDef

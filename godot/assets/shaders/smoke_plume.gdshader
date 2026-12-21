@@ -12,10 +12,12 @@ uniform float speed = 0.018;
 uniform vec4 col_base : source_color = vec4(0.50, 0.48, 0.46, 1.0);
 uniform vec4 col_top : source_color = vec4(0.88, 0.86, 0.83, 1.0);
 uniform vec4 col_sunlit : source_color = vec4(1.0, 0.86, 0.72, 1.0);
-uniform vec3 sun_dir = vec3(-0.45, 0.25, 0.85);
+// Tageslicht kommt global aus DayLight (project.godot [shader_globals]); im Menue gelten die Abend-Vorgaben.
+global uniform vec4 day_tint : source_color;
+global uniform vec4 day_haze : source_color;
+global uniform vec3 day_sun_dir;
 uniform float opacity = 0.8;
 uniform float glow = 0.0;
-uniform vec4 haze_color : source_color = vec4(0.90, 0.76, 0.66, 1.0);
 uniform float haze_max = 0.4;
 uniform float haze_dist = 3500.0;
 
@@ -36,17 +38,17 @@ void vertex() {
 	float a = r * 6.2831 + TIME * 0.04 * (r - 0.5);
 	vec2 v = vec2(VERTEX.x * cos(a) - VERTEX.y * sin(a), VERTEX.x * sin(a) + VERTEX.y * cos(a));
 	vec3 world = (MODEL_MATRIX * vec4(center, 1.0)).xyz + (right * v.x + up * v.y) * size;
-	vside = dot(normalize(right * v.x + up * v.y), normalize(sun_dir)) * 0.5 + 0.5;
+	vside = dot(normalize(right * v.x + up * v.y), normalize(day_sun_dir)) * 0.5 + 0.5;
 	VERTEX = (VIEW_MATRIX * vec4(world, 1.0)).xyz;
 }
 
 void fragment() {
 	vec4 tex = texture(puff, UV);
 	vec3 c = mix(col_base.rgb, col_top.rgb, smoothstep(0.0, 0.7, vt));
-	c = mix(c, c * col_sunlit.rgb * 1.15, vside * 0.6) * tex.rgb;
+	c = mix(c, c * col_sunlit.rgb * 1.15, vside * 0.6) * tex.rgb * day_tint.rgb;
 	c += vec3(1.0, 0.42, 0.12) * glow * (1.0 - smoothstep(0.0, 0.12, vt)) * 1.5;
 	float d = length(VERTEX);
-	c = mix(c, haze_color.rgb, clamp(d / haze_dist, 0.0, 1.0) * haze_max);
+	c = mix(c, day_haze.rgb, clamp(d / haze_dist, 0.0, 1.0) * haze_max);
 	ALBEDO = c;
 	float fade = smoothstep(0.0, 0.06, vt) * (1.0 - smoothstep(0.55, 1.0, vt));
 	ALPHA = clamp(tex.a * opacity * fade * (0.7 + 0.3 * vr), 0.0, 1.0);

@@ -40,3 +40,18 @@ locale/fallback="en"
 3d_physics/layer_1="world"
 3d_physics/layer_2="players"
 3d_physics/layer_3="interactable"
+
+[shader_globals]
+
+day_tint={
+"type": "color",
+"value": Color(1, 1, 1, 1)
+}
+day_haze={
+"type": "color",
+"value": Color(0.9, 0.76, 0.66, 1)
+}
+day_sun_dir={
+"type": "vec3",
+"value": Vector3(-0.45, 0.25, 0.85)
+}

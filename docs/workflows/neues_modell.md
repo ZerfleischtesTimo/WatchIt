@@ -10,8 +10,10 @@ Modelle entstehen **prozedural** per Python in Blender, nie von Hand. Blender l�
 | `tools/blender/assets_style.py` | Eine Funktion pro Modell (Tannen, Felsen, Kiste, Turmteile, Pickup, Strommast, Busch, Grasbüschel). Jede gibt ein Objekt mit richtigem Pivot zurück |
 | `tools/blender/build_style_scene.py` | `make_assets()` baut alle Stil-Modelle; mit Export nach `art/style_scene/glb/` (`.glb` + `.blend`); setzt den Turm aus Teilen zusammen (`tower(a, state)`); rendert die Stil-Szene mit Cycles |
 | `tools/blender/export_godot_assets.py` | Exportiert die Einzelmodelle aus der Liste `singles` und die zusammengesetzten Türme (`Tower_Ruin.glb`, `Tower_Restored.glb`) nach `godot/assets/models/` |
-| `tools/blender/validate_models.py` | Validator T1–T7, S1–S2, Turntables, Kontaktbogen, Report nach `art/style_scene/validation/` |
+| `tools/blender/validate_models.py` | Validator T1–T7, S1–S2 auf den ausgelieferten `.glb` in `godot/assets/models/`; Report nach `art/style_scene/validation/report.md`; Turntables und Kontaktbogen nur mit Pillow |
+| `tools/blender/run_blender.sh` | Startet ein Blender-Skript mit `--background` auf dem unsichtbaren Desktop, zeigt das Log, reicht den Exit-Code durch |
 | `tools/test/hidden_run.py` | Startet ein Programm auf einem unsichtbaren Windows-Desktop |
+| `tools/test/compare.py` | Setzt Vorher/Nachher- und Kachelbilder mit Beschriftung zusammen |
 
 In Arbeit beim Schreiben dieser Anleitung (21.12.2026, noch nicht committet): `tools/blender/assets_nature.py` + `export_nature.py` für Natur-Kleinmodelle (Farn, Blumen, Pilze, Stumpf, Stamm, Birke, Fern-Tanne). `export_nature.py` exportiert nur diese Modelle und prüft Dreieckszahl, Pivot, Geschlossenheit und Material gleich selbst (Zeilen `NATURE … OK`, am Ende `NATURE-EXPORT ALLES OK`). Für eine neue Modellfamilie ist das die schlankere Vorlage als der Weg über `build_style_scene.py`.
 
@@ -59,36 +61,30 @@ def my_prop(name="SM_Prop_MyProp"):
 - Weg über die Stil-Szene: Objekt in `make_assets()` in `build_style_scene.py` in die Liste `obs` aufnehmen **und** den Namen in `singles` in `export_godot_assets.py` eintragen. (Das Grasbüschel wird in `export_godot_assets.py` gesondert erzeugt, weil es nicht in `make_assets()` steht.)
 - Weg über eine eigene Familie: in `make_all()` der eigenen Asset-Datei aufnehmen (Muster `assets_nature.py` / `export_nature.py`).
 
-## 3. Export: Blender im Hintergrund über `hidden_run.py`
+## 3. Export: Blender im Hintergrund über `run_blender.sh`
 
-Blender 5.2 liegt auf diesem Rechner unter `C:\Program Files\Blender Foundation\Blender 5.2\blender.exe`.
-
-**Die .bat-Technik.** Der Aufruf wird nicht direkt an `hidden_run.py` übergeben: Pfade mit Leerzeichen und verschachtelte Anführungszeichen zwischen Git Bash, Python und `CreateProcess` führen sonst zu Hängern. Stattdessen:
-
-1. Eine Batch-Datei schreiben (ausserhalb des Repos, z. B. im Temp- oder Scratch-Ordner), die ins Repo wechselt und Blender aufruft. Ausgabe in eine Log-Datei umleiten, denn `hidden_run.py` reicht die Konsolenausgabe des Programms nicht durch.
+Ein Aufruf, aus Git Bash im Repo-Wurzelordner:
 
 ```
-@echo off
-cd /d C:\Users\memes\Desktop\WatchIt
-"C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --python tools\blender\export_godot_assets.py > "%TEMP%\watchit_blender.log" 2>&1
+tools/blender/run_blender.sh tools/blender/export_godot_assets.py
+tools/blender/run_blender.sh tools/blender/build_style_scene.py --no-export
 ```
 
-2. Die Batch-Datei an `hidden_run.py` geben (Pfad ohne Leerzeichen wählen):
+Was der Wrapper tut:
 
-```
-python tools/test/hidden_run.py --timeout=600 C:\Pfad\zur\export_models.bat
-```
-
-   Startet die Batch-Datei so nicht (Exit-Code 2), den Befehlsinterpreter davorsetzen: `python tools/test/hidden_run.py --timeout=600 cmd.exe /c C:\Pfad\zur\export_models.bat`. Welche der beiden Formen am 21.12.2026 benutzt wurde, ist im Repo nicht festgehalten.
-
-3. Log lesen. `export_godot_assets.py` endet mit einer Zeile `exportiert: [...]`; Python-Fehler stehen als Traceback im Log.
+1. Schreibt eine `.bat` in einen Temp-Ordner: `cd /d` ins Repo, dann `blender.exe --background --python-exit-code 1 --python <skript> -- <argumente> > log 2>&1`. Die `.bat` ist nötig, weil Pfade mit Leerzeichen und verschachtelte Anführungszeichen zwischen Git Bash, Python und `CreateProcess` sonst zu Hängern führen, und weil `hidden_run.py` die Konsolenausgabe nicht durchreicht.
+2. Startet sie über `python tools/test/hidden_run.py --timeout=… cmd.exe /d /c <bat>` auf dem unsichtbaren Desktop.
+3. Gibt das Log aus; die letzte Zeile nennt Exit-Code und Log-Datei (`run_blender: Exit-Code 0, Log: …`).
 
 Hinweise:
 
-- Rückgabewerte von `hidden_run.py`: Exit-Code des Programms, `124` bei Zeitüberschreitung (Vorgabe 120 s, darum `--timeout=` setzen), `3` wenn der unsichtbare Desktop nicht angelegt werden konnte (dann wird nichts gestartet), `2` wenn der Start fehlschlug.
-- Die Skripte laufen auch mit dem Python-Modul `bpy` (`pip install bpy`, so in früheren Linux-Sessions): `python3 tools/blender/export_godot_assets.py`. Auf diesem Windows-Rechner ist der Weg über `blender.exe --background` der geprüfte.
-- Argumente an ein Skript unter `blender.exe` stehen hinter `--` (so liest sie `build_style_scene.py`). **Achtung `validate_models.py`:** siehe Schritt 6.
-- Im Repo liegt keine fertige `.bat`. Offen: ein kleines Skript `tools/blender/run_blender.sh`, das Batch-Datei und Log selbst anlegt.
+- Blender-Pfad: Vorgabe `C:\Program Files\Blender Foundation\Blender 5.2\blender.exe`, überschreibbar mit `BLENDER=<pfad>`. Zeitlimit `BLENDER_TIMEOUT` (Sekunden, Vorgabe 900), Log-Datei `BLENDER_LOG`.
+- Exit-Codes: `0` in Ordnung; `1` Python-Fehler im Skript (Traceback steht im Log); `sys.exit(n)` des Skripts kommt als `n` an; `124` Zeitüberschreitung; `3` der unsichtbare Desktop liess sich nicht anlegen (dann wird nichts gestartet); `2` Start fehlgeschlagen oder Blender nicht gefunden.
+- Argumente für das Skript einfach anhängen; der Wrapper setzt das `--` davor. Ein Skript liest sie mit `sys.argv[sys.argv.index("--") + 1:]`. Argumente mit doppelten Anführungszeichen gehen nicht durch die `.bat`.
+- Log lesen: `export_godot_assets.py` endet mit einer Zeile `exportiert: [...]`, `export_nature.py` mit `NATURE-EXPORT ALLES OK`.
+- Blenders eigenes Python hat **kein Pillow**. Skripte, die Bilder zusammensetzen, müssen ohne auskommen oder das im System-Python tun (`tools/test/compare.py`).
+- Die Skripte laufen auch mit dem Python-Modul `bpy` (`pip install bpy`, so in früheren Linux-Sessions): `python3 tools/blender/export_godot_assets.py`. Auf diesem Windows-Rechner ist der Weg über `run_blender.sh` der geprüfte.
+- Nie `blender.exe` von Hand ohne `--background` und ohne `hidden_run.py` starten.
 
 ## 4. Import in Godot (headless)
 
@@ -131,25 +127,39 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.5, 32, 7.5)
 
 ## 6. Validator und Detail-Regeln
 
-**Validator** `tools/blender/validate_models.py` (muss grün sein, 0 harte Fehler):
+**Validator** (muss grün sein: `MODELLE N FAILS 0`, Exit-Code 0):
+
+```
+tools/blender/run_blender.sh tools/blender/validate_models.py
+tools/blender/run_blender.sh tools/blender/validate_models.py --only=FieldCot
+```
 
 | Regel | Prüft |
 |---|---|
-| T1 | Name nach Muster |
+| T1 | Dateiname nach Muster, Objekt in der `.glb` heisst gleich |
 | T2 | Transforms angewendet (Ort 0, Rotation 0, Skalierung 1) |
-| T3 | Pivot (je nach Art: Boden-Mitte, Deck = Oberkante Mitte, …) |
-| T4 | Tri-Budget |
+| T3 | Pivot (je nach Art: Boden-Mitte, Deck = Oberkante Mitte, …). Unterkante darf ±7 cm um den Pivot liegen (Modelle stecken bewusst einige Millimeter im Boden) |
+| T4 | Tri-Budget (Dreiecke, wie sie im Spiel ankommen) |
 | T5 | nur `PAL_*`, `PAINT_A`, `PAINT_B` |
-| T6 | geschlossen (jede Kante hat genau zwei Flächen) |
-| T7 | Normalen zeigen nach aussen |
+| T6 | geschlossen: keine Kante mit ungerader Flächenzahl |
+| T7 | Normalen zeigen nach aussen (Volumen jeder Insel positiv) |
 | S1, S2 | Warnungen: Fasen vorhanden, Grösse plausibel (Tabelle `SIZE`) |
 
 Was man wissen muss:
 
-- Der Validator liest die **`.blend`-Dateien** aus `art/style_scene/glb/` (Vorgabe), nicht die `.glb` in `godot/assets/models/`. Diese `.blend` schreibt nur `build_style_scene.py` (ohne `--no-export`), das dabei auch die Stil-Szene mit Cycles rendert. `export_godot_assets.py` ruft `make_assets(export=False)` auf und aktualisiert sie **nicht**.
-- Stand 21.12.2026: `art/style_scene/glb/` stammt noch von vor dem Kanten-Umbau, und der Validator ist seither nicht gelaufen (`NEXT_TODO.md`, Paket 0). Er braucht Pillow in Blenders Python (Turntables); ohne Pillow nur mit `--no-turntable`.
-- **Stolperstein unter `blender.exe`:** `validate_models.py` nimmt das erste Argument ohne `--` aus `sys.argv` als Quellordner. Unter `blender.exe --background --python tools\blender\validate_models.py` ist das der Skriptpfad selbst; der Validator findet dann 0 Modelle und meldet trotzdem `FAILS 0`. Im Report muss darum die Zeile «Quelle: … · N Modelle» mit N > 0 stehen. Sauber läuft er als Python-Modul (`python3 tools/blender/validate_models.py`, braucht `bpy`); für `blender.exe` muss das Skript erst die Argumente hinter `--` lesen lernen (offen).
-- Report: `art/style_scene/validation/report.md`, Kontaktbogen `contact_sheet.png`, Turntables `tt_<Name>.png`. Mit committen.
+- Geprüft wird, **was ausgeliefert wird**: jede `.glb` in `godot/assets/models/` wird frisch importiert (Blender dreht glTF Y-up zurück nach Z-up, Front −Y). Also erst exportieren, dann validieren. Die alten `.blend` in `art/style_scene/glb/` spielen keine Rolle mehr.
+- glTF trennt Ecken an harten Kanten und Materialgrenzen. Für T6/T7 verschmilzt der Validator Ecken über ihre Position. Eine Kante mit 1 oder 3 Flächen ist offen; 4 und mehr heisst nur, dass sich zwei geschlossene Teile an einer Kante berühren.
+- **0 Modelle ist ein Fehler** (Exit-Code 2, «FEHLER: keine .glb in …»). Harte Fehler ergeben Exit-Code 1 und je eine Zeile `FAIL <Modell>: <Regel>`.
+- **Ausnahmen** stehen als Listen oben im Skript, jede mit Grund, und erscheinen im Report unter «Ausnahmen»:
+  - `PIVOT_MODE`: andere Pivot-Art. `SM_Prop_OilLantern` = `top` (Pivot ist der Aufhängepunkt oben).
+  - `ASSEMBLIES`: Baugruppen `Tower_Ruin`, `Tower_Restored`. T2 entfällt; alle anderen Regeln gelten je Bauteil (erkannt am Mesh-Namen `SM_Bld_*`, eine Zeile je Bauteil-Art mit Anzahl) in dessen eigenen Koordinaten. Belegte Anmal-Slots `PAINT_A.<farbe>` / `PAINT_B.<farbe>` zählen dort als Anmal-Slot.
+  - `EXCEPTIONS`: einzelne Regel für ein Modell aussetzen (`{"SM_Kat_Name": {"T6": "Grund"}}`), im Report als «–». Aktuell leer.
+  - Wird ein Modell rot: Modell korrigieren oder eine Ausnahme begründen. Regeln nicht lockern.
+- Optionen: Quellordner als erstes Argument, `--out=<ordner>`, `--only=<text>` (schreibt keinen Report), `--no-turntable`.
+- **Turntables** (`tt_<Name>.png`, `contact_sheet.png`) entstehen nur, wenn Pillow im ausführenden Python vorhanden ist. Blenders Python hat es nicht: der Validator sagt dann «Turntables: uebersprungen …» und prüft trotzdem alles. Die `tt_*.png` und der Kontaktbogen in `art/style_scene/validation/` stammen von vor dem Kanten-Umbau und sind veraltet.
+- Budgets hängen am Namen: `Res_*` (Sammelstellen) hat keinen eigenen Eintrag und fällt auf die Vorgabe 1000.
+- Report: `art/style_scene/validation/report.md`. Mit committen.
+- Stand 21.12.2026 (letzter Lauf): 37 `.glb` (35 Einzelmodelle, 2 Türme), 0 harte Fehler. Die Warnungen sind alle S1 («keine Fasen») an organischen Modellen (Tannen, Felsen, Büsche, Steine) und dort erwartet. Aktuelle Zahlen stehen im Report.
 
 **Detail-Regeln D1–D8** (vor der Abgabe selbst prüfen, am Turntable und im Engine-Bild):
 
@@ -174,7 +184,14 @@ tools/test/capture.sh res://scenes/game/Game.tscn "$OUT/Vorher_MyProp.png" --fra
 ```
 
 - `--tp=x,y,z,gier` stellt den Spieler vor das Modell (Kuppe: y ≈ 32.3). Die Werte oben sind ein Beispiel, nicht geprüft.
-- Vergleichsbilder im Bestand heissen `art/engine/Compare_<Thema>_<JJJJ-MM-TT>.png`. Für das Zusammensetzen gibt es kein Skript im Repo (offen); bisher von Hand mit Pillow.
+- Vergleichsbilder heissen `art/engine/Compare_<Thema>_<JJJJ-MM-TT>.png` und entstehen mit `tools/test/compare.py` (Pillow im System-Python; Beschriftung in Courier Prime aus `godot/assets/fonts`, Umlaute stimmen):
+
+```
+python tools/test/compare.py art/engine/Compare_MyProp_2026-12-21.png \
+    art/engine/Vorher_MyProp.png=Vorher art/engine/Nachher_MyProp.png="Nachher: neue Kiste" --cols=2
+```
+
+  Optionen: `--cols=N`, `--tile=BxH` (Vorgabe 960x540, eingepasst ohne Verzerrung), `--crop` (Kachel füllen), `--title=<text>`, `--font=<ttf>`, `--font-size=N`, `--gap=N`. Beliebig viele Paare `bild.png=Beschriftung` ergeben ein Kachelbild.
 - Bilder ansehen, bevor sie committet werden: D1, D5, D7 fallen erst in der Engine auf.
 
 ## 8. Abschluss
@@ -188,9 +205,9 @@ tools/test/capture.sh res://scenes/game/Game.tscn "$OUT/Vorher_MyProp.png" --fra
 - [ ] Gebautes flach schattiert, Fase ≤ 8 mm; nur Organisches weich
 - [ ] Nur `PAL_*` bzw. `PAINT_A` / `PAINT_B`; neue Farben in `data/palette.json`
 - [ ] In der Export-Liste angemeldet
-- [ ] Export mit Blender `--background` über `hidden_run.py` (.bat), Log gelesen
+- [ ] Export mit `tools/blender/run_blender.sh <skript>`, Exit-Code 0, Log gelesen
 - [ ] Godot `--headless --import`, `.import`-Dateien dabei
 - [ ] Eingebaut (Szene, Bake oder `scatter.layers`); bei gebackenen Modellen neu gebacken, ohne `--scene` / `--env`
-- [ ] Validator grün und «N Modelle» > 0; D1–D8 am Bild geprüft
-- [ ] Vorher/Nachher-Bild in `art/engine/`
+- [ ] Validator nach dem Export: `MODELLE N FAILS 0`, Report committet; D1–D8 am Bild geprüft
+- [ ] Vorher/Nachher-Bild in `art/engine/` (`compare.py`)
 - [ ] `run_tests.sh` «ALLE TESTS OK», `NEXT_TODO.md`, Commit, Push, Export

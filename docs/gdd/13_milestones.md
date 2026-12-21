@@ -14,13 +14,15 @@ Grundregel: Nach jeder Änderung wird committet, gepusht und ein Build exportier
 
 Vorgezogen aus M1: First-Person-Controller auf der fertigen Welt, Turm-Kollision mit Treppenrampe.
 
-## M1 · Graubox-Loop
-- Graubox-Terrain (Heightmap 6×6 km, Ringe markiert), Turm-Ruine aus Graubox-Kernteilen, 3 POIs.
-- Spieler-Controller, Interaktion, Inventar, Sammeln (3 Node-Typen), Tragen, Treppe. *(Stand: Controller, Treppe, Interaktion, Inventar und Sammeln ohne Werkzeug fertig; Tragen und Werkzeuge offen.)*
-- Bausystem: Raster L3, Slots floor/wall/insert/stair, Platzieren/Abbauen, Host-Validierung, Sync.
-- TimeService + Phasen, Patrouille, FireSystem (Spawn/Wachstum/Waldbrand), Fernglas, Markieren, Funkmeldung (ohne Peiler). *(Stand: alles ausser Fernglas in einer ersten Fassung fertig, Schlafen ebenfalls; Sichtlinie und Fehlmeldungen offen.)*
-- Economy: Vertrauen, Gutschriften, Rang, Lieferung (Kisten fallen vom Himmel, ohne Helikopter).
-**DoD:** Ein kompletter Tag ist spielbar (sammeln → bauen → Brand melden → schlafen), solo und zu zweit.
+## M1 · Graubox-Loop (Stand 21.12.2026: in Arbeit)
+- Graubox-Terrain (Heightmap 6×6 km, Ringe markiert), Turm-Ruine aus Graubox-Kernteilen, 3 POIs. *(Stand: Statt Graubox steht bereits die fixe Welt `KettleRidge.tscn` mit Turm-Ruine als Modell; als POI-Marker gibt es Turm, Pickup-Wrack, Landeplatz.)*
+- Spieler-Controller, Interaktion, Inventar, Sammeln (3 Node-Typen), Tragen, Treppe. *(Stand: Controller, Treppe, Interaktion, Inventar und Sammeln ohne Werkzeug fertig (7 Typen von Sammelstellen mit Modell); Tragen, Werkzeuge, Ablegen und Lager offen.)*
+- Bausystem: Raster L3, Slots floor/wall/insert/stair, Platzieren/Abbauen, Host-Validierung, Sync. *(Stand: noch nicht umgesetzt.)*
+- TimeService + Phasen, Patrouille, FireSystem (Spawn/Wachstum/Waldbrand), Fernglas, Markieren, Funkmeldung (ohne Peiler). *(Stand: alles ausser Fernglas in einer ersten Fassung fertig, Schlafen ebenfalls. Markiert wird vorerst mit blossem Auge, gemeldet am Feldfunkgerät beim Turm ohne Eingabe von Sektor und Peilung. Offen: Sichtlinie, Entdeckungs-Formel, Fehlmeldungen, Patrouillen-Bonus nach Rang, Wetter und Gefahrenstufe, Folgen des Waldbrands ausser dem Vertrauensverlust.)*
+- Economy: Vertrauen, Gutschriften, Rang, Lieferung (Kisten fallen vom Himmel, ohne Helikopter). *(Stand: Vertrauen, Gutschriften und Rang (`EconomyService`) fertig und synchron; Lieferung und Tagesdienst offen.)*
+**DoD:** Ein kompletter Tag ist spielbar (sammeln → bauen → Brand melden → schlafen), solo und zu zweit. *(Stand: sammeln, Brand melden und schlafen laufen solo und zu zweit in den automatischen Tests; bauen fehlt.)*
+
+Vorgezogen aus M2: Licht und Tageszeit (`DayLight`, `data/daylight.json`), Rauch je Brandstufe, Tutorial-Brand, Ambiente (Himmel mit Wolken und Sternen, ferne Bergketten, Streuung mit Fern-Tannen und Bodenbewuchs, Petrollampe, Glühwürmchen, Lagerplatz mit Feuerstelle), Modelle für Feldbett, Feldfunkgerät, Lampe und Sammelstellen. Speichern ist geplant, aber noch ohne Code.
 
 ## M2 · Erster Playtest ★
 - Stil-Szene abgenommen → Kuppe + dichter Wald (Impostors) + Serpentine, ★-Assets aus Kap. 11 (Basisvariante je Kategorie), Rauch-VFX, Licht/Tageszeit.

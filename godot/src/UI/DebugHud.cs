@@ -71,7 +71,7 @@ public partial class DebugHud : CanvasLayer
         _hold = new ProgressBar
         {
             MinValue = 0, MaxValue = 1, ShowPercentage = false, Visible = false,
-            CustomMinimumSize = new Vector2(160, 8), MouseFilter = Control.MouseFilterEnum.Ignore,
+            CustomMinimumSize = new Vector2(220, 14), MouseFilter = Control.MouseFilterEnum.Ignore,
             SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter,
         };
         box.AddChild(_hold);

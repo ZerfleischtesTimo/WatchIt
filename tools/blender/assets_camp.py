@@ -110,16 +110,17 @@ def octa(mb, r, loc, mat):
 # --- Requisiten -----------------------------------------------------------------------------------------------
 def oil_lantern(name="SM_Prop_OilLantern"):
     """Petrollampe (Sturmlaterne) zum Aufhaengen. Pivot = Scheitel des Drahtbuegels (z=0), Lampe haengt nach unten.
-    Glaskoerper = eigenes Material PAL_Glass (eigene Surface, im Spiel durch Leuchtmaterial ersetzbar)."""
+    Glaskoerper = eigenes Material PAL_Glass (eigene Surface, im Spiel durch Leuchtmaterial ersetzbar; das Spiel sucht
+    diesen Namen, nicht aendern). Tank und Kappe Messing."""
     mb = MeshBuilder(); ph = 0.0   # Achteck mit Ecke auf der X-Achse: die Seitenrohre sitzen im Tank
     # Tank mit Schulter und Brennerhals (ein Drehkoerper)
-    lathe(mb, [(0.070, -0.320), (0.070, -0.276), (0.058, -0.262), (0.034, -0.250), (0.034, -0.232)], 8, "PAL_SignalRed", phase=ph)
+    lathe(mb, [(0.070, -0.320), (0.070, -0.276), (0.058, -0.262), (0.034, -0.250), (0.034, -0.232)], 8, "PAL_Brass", phase=ph)
     gbox(mb, (0.010, 0.030, 0.010), (0, -0.046, -0.241), "PAL_MetalDark")            # Dochtschraube
     # Glaskoerper (bauchig), sitzt 2 mm im Brenner und in der Kappe
     lathe(mb, [(0.031, -0.234), (0.050, -0.196), (0.050, -0.172), (0.032, -0.128)], 8, "PAL_Glass", phase=ph)
     # Kappe mit Kamin und Deckel
     lathe(mb, [(0.036, -0.130), (0.043, -0.122), (0.026, -0.100), (0.026, -0.086), (0.040, -0.086), (0.040, -0.078)],
-          8, "PAL_SignalRed", phase=ph)
+          8, "PAL_Brass", phase=ph)
     # Seitenrohre (Luftfuehrung) vom Tank zur Kappe
     for sx in (-1, 1):
         gbox(mb, (0.012, 0.012, 0.185), (sx * 0.072, 0, -0.2075), "PAL_MetalDark")
@@ -132,7 +133,7 @@ def oil_lantern(name="SM_Prop_OilLantern"):
     return mb.build_object(name)
 
 def field_cot(name="SM_Prop_FieldCot"):
-    """Feldbett: Holzgestell mit drei Kreuzbein-Paaren, gespanntes Segeltuch (haengt leicht durch), Kissen,
+    """Feldbett: Holzgestell mit drei kraeftigen Kreuzbein-Paaren, gespanntes Segeltuch (haengt leicht durch), Kissen,
     gerollte Wolldecke am Fussende. Laenge entlang X (Kopf bei -X). Pivot Boden-Mitte."""
     mb = MeshBuilder(); wood = "PAL_WoodFresh"
     rail_top, rail_h, rail_y = 0.38, 0.05, 0.3275
@@ -140,19 +141,20 @@ def field_cot(name="SM_Prop_FieldCot"):
         mb.box((1.82, 0.045, rail_h), loc=(0, sy * rail_y, rail_top - rail_h / 2), mat=wood, bevel=0.006)
     for sx in (-1, 1):   # Spannhoelzer an Kopf- und Fussende (stumpf vor Holmen und Tuch)
         mb.box((0.04, 0.70, 0.04), loc=(sx * 0.93, 0, rail_top - rail_h / 2), mat=wood, bevel=0.006)
-    # Kreuzbeine: Latten 36 x 60 mm, unten und oben waagrecht abgelaengt, je Paar nebeneinander mit Bolzen
-    a, ztop = 0.03, rail_top - rail_h
+    # Kreuzbeine: kraeftige Kanthoelzer 50 x 85 mm (dunkler als die Holme, damit das Gestell als Bock liest), unten und
+    # oben waagrecht abgelaengt, je Paar nebeneinander mit Bolzen. Aussenkante oben buendig mit Holm und Tuch.
+    a, ztop, lt = 0.045, rail_top - rail_h, 0.05
     for xc in (-0.74, 0.0, 0.74):
-        for k, (yf, yt) in enumerate(((-0.30, 0.32), (0.30, -0.32))):
+        for k, (yf, yt) in enumerate(((-0.285, 0.305), (0.285, -0.305))):
             sec = [(yf - a, 0.0), (yf + a, 0.0), (yt + a, ztop), (yt - a, ztop)]
             if yt < yf: sec = sec[::-1]
-            prism(mb, sec, 0.036, wood, _mat4((xc + (k - 0.5) * 0.039, 0, 0), YZ_ALONG_X))
-        gbox(mb, (0.096, 0.016, 0.016), (xc, 0.0, ztop * 0.5 - 0.005), "PAL_MetalDark")
+            prism(mb, sec, lt, "PAL_WoodDark", _mat4((xc + (k - 0.5) * (lt + 0.003), 0, 0), YZ_ALONG_X))
+        gbox(mb, (2 * lt + 0.027, 0.022, 0.022), (xc, 0.0, ztop * 0.5 - 0.005), "PAL_MetalDark")
     # Segeltuch: liegt auf den Holmen auf, haengt in der Mitte 2 cm durch
     t = 0.012; sag = 0.020; e = rail_top
     sec = [(-0.35, e), (-0.30, e), (0.0, e - sag), (0.30, e), (0.35, e),
            (0.35, e + t), (0.30, e + t), (0.0, e + t - sag), (-0.30, e + t), (-0.35, e + t)]
-    prism(mb, sec, 1.82, "PAL_CrateOlive", _mat4((0, 0, 0), YZ_ALONG_X))
+    prism(mb, sec, 1.82, "PAL_Canvas", _mat4((0, 0, 0), YZ_ALONG_X))
     # Kissen (gefaltetes Tuch) am Kopfende
     mb.box((0.26, 0.44, 0.07), loc=(-0.72, 0.01, e + t - 0.006 + 0.035), mat="PAL_CrateStencil", bevel=0.008, rot=_rot("Z", 4))
     # Wolldecke, gerollt, mit zwei hellen Streifen
@@ -206,7 +208,7 @@ def campfire(name="SM_Prop_Campfire", seed=21):
         a = TAU * i / n + rng.uniform(-0.06, 0.06); r = rng.uniform(0.095, 0.125)
         lump(mb, r, (1.2, 0.9, rng.uniform(0.6, 0.8)), (0.445 * math.cos(a), 0.445 * math.sin(a), 0),
              "PAL_Rock", rng, jitter=0.16, yaw=math.degrees(a) + 90, ground=0.0)
-    lathe(mb, [(0.37, 0.0), (0.31, 0.03)], 9, "PAL_RockDark", jitter=0.05, rng=rng)        # Aschebett
+    lathe(mb, [(0.37, 0.0), (0.31, 0.03)], 9, "PAL_Ash", jitter=0.05, rng=rng)             # Aschebett
     top = 0.0
     for (p0, p1) in (((-0.21, -0.11), (0.20, -0.13)), ((-0.19, 0.13), (0.21, 0.10))):          # untere Lage
         _, hi = rod(mb, (*p0, 0.1), (*p1, 0.1), 0.05, 0.045, segs=6, mat="PAL_WoodCharred", ground=0.03)
@@ -280,36 +282,41 @@ def loose_stones(name="SM_Res_LooseStones", seed=51):
     return mb.build_object(name)
 
 def scrap_pile(name="SM_Res_ScrapPile"):
-    """Schrotthaufen: liegendes Fass, daran gelehntes Wellblech (vorn) und ein Rad (hinten), Rohr mit Bogen, Buechse."""
+    """Schrotthaufen, von vorn (-Y) gelesen: hinten ein Wellblech als Rueckwand, davor das liegende Fass mit zwei
+    Reifen (links frei sichtbar), rechts vorn lehnt ein Rad am Fass, davor links eine Buechse, rechts ein Rohr mit Bogen."""
     mb = MeshBuilder(); ox = -0.04
-    r = 0.14; drum_x = ox + 0.05
-    lo, hi = lathe(mb, [(r, -0.20), (r, 0.20)], 8, "PAL_MetalRust", _mat4((drum_x, 0, 0), _rot("Y", 90)), ground=0.0, phase=TAU / 16)
-    zc = (lo + hi) / 2; rf = (hi - lo) / 2   # Radius ueber die Flaechen
-    # Wellblech: Zickzack-Querschnitt, lehnt mit 50 Grad vorn (-Y) am Fass
-    a = math.radians(50); amp = 0.012; t = 0.006; w = 0.50; h = 0.42; nz = 6
+    r = 0.14; hoop = 0.008; drum_x = ox - 0.105
+    Md = _mat4((drum_x, 0, 0), _rot("Y", 90))
+    lo, hi = lathe(mb, [(r, -0.20), (r, 0.20)], 8, "PAL_MetalRust", Md, ground=hoop, phase=TAU / 16)
+    zc = (lo + hi) / 2; rf = (hi - lo) / 2 + hoop   # Auflage fuer Blech und Rad = Reifen (Radius ueber die Flaechen)
+    for hz in (-0.12, 0.12):                          # Fassreifen, stehen 8 mm vor und tragen das Fass am Boden
+        lathe(mb, [(r + hoop / math.cos(TAU / 16), hz - 0.012), (r + hoop / math.cos(TAU / 16), hz + 0.012)], 8, "PAL_MetalDark",
+              Matrix.Translation(Vector((0, 0, zc))) @ Md, phase=TAU / 16)
+    # Wellblech: Zickzack-Querschnitt, lehnt mit 58 Grad hinten (+Y) an den Fassreifen und ueberragt das Fass
+    a = math.radians(58); amp = 0.012; t = 0.006; w = 0.50; h = 0.40; nz = 6
     up = [(-w / 2 + w * i / nz, (amp if i % 2 else -amp)) for i in range(nz + 1)]
     sec = [(x, y - t / 2) for x, y in up] + [(x, y + t / 2) for x, y in reversed(up)]
-    yb = -(rf + amp + t / 2 + zc * math.cos(a)) / math.sin(a)
-    u = Vector((0, math.cos(a), math.sin(a))); x_ax = Vector((1, 0, 0)); nrm = u.cross(x_ax)
+    yb = (rf + amp + t / 2 + zc * math.cos(a)) / math.sin(a)
+    u = Vector((0, -math.cos(a), math.sin(a))); x_ax = Vector((1, 0, 0)); nrm = u.cross(x_ax)
     R = Matrix((x_ax, nrm, u)).transposed()
-    c = Vector((ox - 0.05, yb, 0)) + u * (h / 2)
+    c = Vector((ox - 0.07, yb, 0)) + u * (h / 2)
     prism(mb, sec, h, "PAL_MetalGrey", _mat4(c, R), ground=0.0)
-    # Rad: Reifen, Felge, Nabe; lehnt mit 65 Grad hinten (+Y) am Fass
+    # Rad: Reifen, Felge, Nabe; lehnt mit 65 Grad vorn (-Y) am rechten Fassreifen, Felge zeigt zum Betrachter
     b = math.radians(65); R_w = 0.17; wt = 0.06
-    yb2 = (rf + wt / 2 + 0.006 + zc * math.cos(b)) / math.sin(b)   # Felge steht 6 mm vor
-    u2 = Vector((0, -math.cos(b), math.sin(b))); n2 = Vector((0, math.sin(b), math.cos(b)))   # Achse zeigt vom Fass weg
-    cw = Vector((ox + 0.02, yb2, 0)) + u2 * R_w
+    yb2 = -(rf + wt / 2 + 0.006 + zc * math.cos(b)) / math.sin(b)   # Felge steht 6 mm vor
+    u2 = Vector((0, math.cos(b), math.sin(b))); n2 = Vector((0, -math.sin(b), math.cos(b)))   # Achse zeigt vom Fass weg
+    cw = Vector((ox + 0.14, yb2, 0)) + u2 * R_w
     Mw = _mat4(cw, n2.to_track_quat("Z", "Y").to_matrix())
     Mw = Matrix.Translation(Vector((0, 0, (wt / 2) * math.cos(b) - 0.004))) @ Mw   # Reifenkante steht am Boden
     lathe(mb, [(R_w, -wt / 2), (R_w, wt / 2)], 10, "PAL_MetalDark", Mw)
     lathe(mb, [(0.105, -wt / 2 - 0.006), (0.105, wt / 2 + 0.006)], 10, "PAL_MetalRust", Mw)
     lathe(mb, [(0.03, -wt / 2 - 0.02), (0.03, wt / 2 + 0.02)], 6, "PAL_MetalDark", Mw)
     # Rohr mit Bogen rechts, liegt am Boden
-    px = ox + 0.36
-    rod(mb, (px + 0.02, -0.32, 0.03), (px - 0.01, 0.30, 0.03), 0.03, segs=6, mat="PAL_MetalGrey", ground=0.0)
-    rod(mb, (px - 0.01, 0.285, 0.01), (px - 0.01, 0.285, 0.17), 0.03, segs=6, mat="PAL_MetalGrey")
-    # Buechse links hinten
-    lathe(mb, [(0.05, 0.0), (0.05, 0.12)], 6, "PAL_MetalRust", _mat4((ox - 0.27, 0.22, 0)))
+    px = ox + 0.38
+    rod(mb, (px + 0.0, -0.29, 0.03), (px - 0.01, 0.28, 0.03), 0.03, segs=6, mat="PAL_MetalGrey", ground=0.0)
+    rod(mb, (px - 0.01, 0.265, 0.01), (px - 0.01, 0.265, 0.17), 0.03, segs=6, mat="PAL_MetalGrey")
+    # Buechse links vorn
+    lathe(mb, [(0.05, 0.0), (0.05, 0.12)], 6, "PAL_MetalRust", _mat4((ox - 0.24, -0.25, 0)))
     return mb.build_object(name)
 
 def junk_crate(name="SM_Res_JunkCrate"):
@@ -349,9 +356,9 @@ def junk_crate(name="SM_Res_JunkCrate"):
 def berry_bush(name="SM_Res_BerryBush", seed=61, berries=20):
     """Beerenstrauch: fuenf facettierte Laubmassen, rote Beeren sitzen auf den Flaechen (halb eingebettet)."""
     rng = random.Random(seed); mb = MeshBuilder()
-    parts = [((0.0, 0.05), 0.33, (1.1, 1.0, 1.3), "PAL_PinNeedleLite"), ((0.27, 0.12), 0.24, (1.0, 1.0, 1.0), "PAL_Grass"),
-             ((-0.26, 0.10), 0.25, (1.0, 1.0, 1.1), "PAL_PinNeedle"), ((0.10, -0.24), 0.22, (1.1, 0.9, 0.95), "PAL_Grass"),
-             ((-0.16, -0.20), 0.19, (1.0, 1.0, 0.9), "PAL_PinNeedleLite")]
+    parts = [((0.0, 0.05), 0.33, (1.1, 1.0, 1.3), "PAL_Leaf"), ((0.27, 0.12), 0.24, (1.0, 1.0, 1.0), "PAL_LeafBirch"),
+             ((-0.26, 0.10), 0.25, (1.0, 1.0, 1.1), "PAL_PinNeedleLite"), ((0.10, -0.24), 0.22, (1.1, 0.9, 0.95), "PAL_LeafBirch"),
+             ((-0.16, -0.20), 0.19, (1.0, 1.0, 0.9), "PAL_Leaf")]
     cand = []
     for pi, ((x, y), r, sc, mat) in enumerate(parts):
         for c, n in lump(mb, r, sc, (x, y, 0), mat, rng, jitter=0.14, yaw=rng.uniform(0, 90), ground=0.0):
@@ -372,7 +379,7 @@ def berry_bush(name="SM_Res_BerryBush", seed=61, berries=20):
     return mb.build_object(name)
 
 def mushroom_spot(name="SM_Res_MushroomSpot", seed=71):
-    """Pilzstelle: morsches Stammstueck, davor fuenf Pilze (heller Stiel, brauner Hut) in verschiedenen Groessen."""
+    """Pilzstelle: morsches Stammstueck, davor fuenf Pilze (heller Stiel, rotbrauner Hut) in verschiedenen Groessen."""
     rng = random.Random(seed); mb = MeshBuilder()
     rod(mb, (-0.19, 0.09, 0.06), (0.18, 0.12, 0.06), 0.058, 0.05, segs=6, mat="PAL_Bark", ground=0.0, jitter=0.06, rng=rng)
     for x, y, h, rc in ((-0.10, -0.05, 0.11, 0.05), (-0.01, -0.12, 0.075, 0.036), (0.09, -0.04, 0.14, 0.06),
@@ -380,7 +387,7 @@ def mushroom_spot(name="SM_Res_MushroomSpot", seed=71):
         rs = rc * 0.36
         M = _mat4((x, y, -0.004), _rot("Z", rng.uniform(0, 360)) @ _rot("X", rng.uniform(3, 10)))
         lathe(mb, [(rs * 1.25, 0.0), (rs, h * 0.78)], 5, "PAL_CrateStencil", M)
-        lathe(mb, [(rc, h * 0.72), (rc * 0.82, h * 0.72 + rc * 0.42), (rc * 0.28, h * 0.72 + rc * 0.72)], 6, "PAL_Dirt", M)
+        lathe(mb, [(rc, h * 0.72), (rc * 0.82, h * 0.72 + rc * 0.42), (rc * 0.28, h * 0.72 + rc * 0.72)], 6, "PAL_MushroomCap", M)
     return mb.build_object(name)
 
 ALL = [oil_lantern, field_cot, field_radio, campfire, log_seat, branch_pile, lumber_stack, loose_stones, scrap_pile,

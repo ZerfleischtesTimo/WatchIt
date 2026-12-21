@@ -1,5 +1,5 @@
 {
-  "_doc": "Tageslicht-Verlauf (GDD Kap. 02/11). keys: Stuetzstellen ueber die Uhrzeit (0-24 h), dazwischen linear, ueber Mitternacht zyklisch. Farben als RGB 0..1. Die Stuetzstelle 19.0 entspricht dem abgenommenen Abend-Look (assets/env/evening.tres). Zwischen sunrise_hour und sunset_hour folgt das Licht der Sonnenbahn (Ost -> Sued -> West), sonst steht der Mond fest; an den Uebergaengen ist sun_energy fast 0, damit der Richtungswechsel unsichtbar bleibt. Himmel: assets/shaders/sky_stylized.gdshader (clouds = Wolkendecke, Massstab, Drift je Spielstunde in Texturkoordinaten). backdrop = ferne Bergketten als Ringe (Backdrop.cs), haze = Anteil Horizontfarbe je Kette. lamp = Petrollampe in der Kabine, blendet abends ein und morgens aus. Je Stuetzstelle: cloud_color, ridge_color (Farbe der vordersten Kette), stars (0..1). Dunst: Tiefen-Nebel (Environment fog_mode Depth, Beginn/Ende in evening.tres); fog_density ist die groesste Deckkraft 0..1 am Ende der Sichtweite, damit ferne Ketten ihre Farbe behalten. fireflies = Gluehwuermchen ueber der Lichtung, an solange die Lampe brennt.",
+  "_doc": "Tageslicht-Verlauf (GDD Kap. 02/11). keys: Stuetzstellen ueber die Uhrzeit (0-24 h), dazwischen linear, ueber Mitternacht zyklisch. Farben als RGB 0..1. Die Stuetzstelle 19.0 entspricht dem abgenommenen Abend-Look (assets/env/evening.tres). Zwischen sunrise_hour und sunset_hour folgt das Licht der Sonnenbahn (Ost -> Sued -> West), sonst steht der Mond fest; an den Uebergaengen ist sun_energy fast 0, damit der Richtungswechsel unsichtbar bleibt. Himmel: assets/shaders/sky_stylized.gdshader (clouds = Wolkendecke, Massstab, Drift je Spielstunde in Texturkoordinaten). backdrop = ferne Bergketten als Ringe (Backdrop.cs), haze = Anteil Horizontfarbe je Kette. lamp = Petrollampe in der Kabine, blendet abends ein und morgens aus. Je Stuetzstelle: cloud_color, ridge_color (Farbe der vordersten Kette), stars (0..1). Dunst: Tiefen-Nebel (Environment fog_mode Depth, Beginn/Ende in evening.tres); fog_density ist die groesste Deckkraft 0..1 am Ende der Sichtweite, damit ferne Ketten ihre Farbe behalten. fireflies = Gluehwuermchen ueber der Lichtung, an solange die Lampe brennt. unlit_night_tint: Faerbung unbeleuchteter Effekte (Rauch) bei Nacht; tagsueber weiss, dazwischen nach Sonnenstaerke.",
   "sunrise_hour": 6.0,
   "sunset_hour": 21.0,
   "sun_max_elevation_deg": 58.0,
@@ -494,5 +494,10 @@
       0.45
     ],
     "glow": 1.6
-  }
+  },
+  "unlit_night_tint": [
+    0.2,
+    0.24,
+    0.36
+  ]
 }

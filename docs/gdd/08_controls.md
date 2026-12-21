@@ -1,5 +1,7 @@
 # 08 · Steuerung & Kamera
 
+**Stand der Umsetzung (21.12.2026):** Gebaut sind First-Person-Kamera (Sichtfeld, Maus-Empfindlichkeit, Y umkehren aus den Einstellungen), Gehen, Sprinten mit Ausdauer, Springen, Interaktion mit Blickstrahl und Halten, Markieren, Pausenmenü, Dev-Konsole und Hot-Reload. Alle Werte stehen in `tuning.json → player, survival, interact`. Noch nicht umgesetzt: Ducken, Schritthöhe (Treppen laufen über Rampen), Kopfwippen, Gamepad, Rebinding, Fernglas, Feuerpeiler, Fotomodus, Tragen, Leiter, Benommenheit, Absturzsicherung, Fahren.
+
 ## Kamera (First-Person)
 
 | Parameter | Wert |
@@ -28,6 +30,8 @@
 | Absturzsicherung | Geländerlose Kanten im Turm: Ab Turmstufe 1 verhindert eine unsichtbare Kante das versehentliche Hinunterfallen beim Bauen, solange man im Baumodus ist. |
 
 Spieler-Controller: `CharacterBody3D`, Kapsel r 0.35 m, h 1.8 m, Schritthöhe 0.35 m, max. Neigung 46°.
+
+Stand: Gehen 4.2 m/s, Sprinten 6.5 m/s (nur vorwärts und am Boden, Ausdauer 100, −12/s, +18/s), Sprung 1.1 m, Kapsel und Neigung wie oben. Wer schläft, kann sich nicht bewegen. Fällt die Figur unter die Karte, steht sie wieder am Startpunkt. Die übrigen Zeilen der Tabelle sind noch nicht umgesetzt.
 
 ## InputMap
 
@@ -58,7 +62,11 @@ Spieler-Controller: `CharacterBody3D`, Kapsel r 0.35 m, h 1.8 m, Schritthöhe 0.
 
 Rebinding für alle Aktionen (Tastatur + Gamepad getrennt). Die Prompts wechseln automatisch nach dem letzten Eingabegerät (Kenney Input Prompts, CC0).
 
+**Stand (`Core/InputSetup.cs`):** In der `InputMap` eingetragen sind `move_forward`, `move_back`, `move_left`, `move_right` (WASD), `jump` (Leertaste), `sprint` (Shift), `crouch` (Strg / C, belegt, aber noch ohne Wirkung), `interact` (E), `mark` (F / mittlere Maustaste), `pause` (Esc), `console` und `reload_tuning` (Tasten aus `tuning.json → debug`, F1 und F5). Die Maus dreht die Kamera direkt, eine Aktion `look` gibt es nicht. `mark` wirkt vorerst **ohne** Fernglas (Kap. 03). Alle anderen Aktionen der Tabelle, die Gamepad-Spalte und das Rebinding sind noch nicht umgesetzt.
+
 ## Fahren (Pickup)
+
+Stand: noch nicht umgesetzt (der Pickup steht als Modell in der Welt).
 
 | Aktion | Tastatur | Gamepad |
 |---|---|---|
@@ -72,9 +80,9 @@ Kamera: First-Person im Fahrerhaus (Blick frei drehbar ±110°), optional Third-
 
 ## Interaktionssystem
 
-- **Raycast** aus der Kamera, 2.5 m Reichweite (Baumodus: 6 m), Kollisionsmaske `interactable`.
-- Jedes interagierbare Objekt implementiert `IInteractable { string PromptKey; float HoldTime; bool CanInteract(Player); void Interact(Player); }`.
-- Prompt-HUD: kleiner Zettel neben dem Fadenkreuz („[E] Funkstation reparieren · 6 Kleinteile, 2 Altmetall“). Halte-Aktionen zeigen einen Bleistift-Kreis als Fortschritt.
-- **Sammeln:** Halten an Node (Zeit aus `world.resource_nodes`), Werkzeug wird automatisch gewählt, wenn vorhanden.
-- **Tragen:** Kisten und lange Bretterstapel = 2-Hand-Objekte (physikalisch an Hand-Gelenk, Coop: zweiter Spieler hebt mit → Tempo normal).
-- **Netz:** Interaktionen gehen als RPC-Request an den Host, der validiert (Distanz, Kosten, Zustand) und das Ergebnis broadcastet (Kap. 09). Clients zeigen sofort eine Vorhersage-Animation, die bei Ablehnung zurückgerollt wird.
+- **Raycast** aus der Kamera, 2.5 m Reichweite (`interact.range_m`; Baumodus: 6 m). Der Strahl prüft die Layer `world` und `interactable`, damit Wände und Gelände die Sicht auf ein Objekt verdecken.
+- Jedes interagierbare Objekt implementiert `IInteractable { string PromptText; float HoldTimeS; bool Available; void Interact(); }` (so im Code: der Text ist bereits übersetzt, der Aufrufer ist immer der lokale Spieler, die Wirkung entscheidet der Host). Umgesetzt für Sammelstellen, Bett und Feldfunkgerät.
+- Prompt-HUD: kleiner Zettel neben dem Fadenkreuz („[E] Funkstation reparieren · 6 Kleinteile, 2 Altmetall“). Halte-Aktionen zeigen einen Bleistift-Kreis als Fortschritt. Stand: vorläufig eine Textzeile «[E] Asthaufen» unter dem Fadenkreuz mit einem Haltebalken.
+- **Sammeln:** Halten an Node (Zeit aus `world.resource_nodes`), Werkzeug wird automatisch gewählt, wenn vorhanden. Stand: nur Sammelstellen ohne Werkzeug; die mit Werkzeug stehen noch nicht in der Welt.
+- **Tragen:** Kisten und lange Bretterstapel = 2-Hand-Objekte (physikalisch an Hand-Gelenk, Coop: zweiter Spieler hebt mit → Tempo normal). Stand: noch nicht umgesetzt.
+- **Netz:** Interaktionen gehen als RPC-Request an den Host, der validiert (Distanz, Kosten, Zustand) und das Ergebnis broadcastet (Kap. 09). Clients zeigen sofort eine Vorhersage-Animation, die bei Ablehnung zurückgerollt wird. Stand: Der Host prüft Distanz (Reichweite + `interact.host_range_slack_m`), Zustand und Rucksack, aber noch nicht die Haltedauer; eine Vorhersage-Animation gibt es nicht.

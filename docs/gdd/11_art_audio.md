@@ -8,7 +8,7 @@
 Schlanker, nach oben verjüngter Holzturm mit X-Streben pro Etage. Darauf eine quadratische Kabine mit **umlaufendem Fensterband**, ein **Zeltdach mit weitem Dachvorsprung**, ein kleiner Kamin und eine Spitze (Blitzableiter/Finial). Darunter ein **umlaufender Balkon** auf Kopfbändern mit **Staketengeländer**, dazu eine Funkantenne und eine Leitung zum Holzmast. Der Turm sieht aus jeder Entfernung als Silhouette sofort wie „Feuerturm“ aus. Das ist das Logo des Spiels.
 
 ### Formen
-Gerundete, leicht überzeichnete Grundkörper (Fasen 1–4 cm). Tannen als **gestufte Kegel**. Felsen als facettierte Klumpen, Büsche als weiche Klumpen. Werkzeuge und Möbel sind etwas klobiger als in echt (Lesbarkeit in First-Person). Vergleich der Vegetations-Stile: `art/style_scene/variants/` (facettiert, weich, rundlich). **Entscheid offen beim User.**
+Leicht überzeichnete, **kantige** Grundkörper. Gebautes (Holz, Kisten, Blech, Fundamente) ist flach schattiert und hat höchstens 8 mm Fase, keine weichen Rundungen (User-Feedback 21.12.2026: «alles so KI-mässig abgerundet»). Das regelt `stylekit.MeshBuilder.box` (`CHAMFER_MAX`); weiche Formen (`flat=False`) gibt es nur für Organisches. Tannen als **gestufte Kegel**. Felsen als facettierte Klumpen, Büsche als weiche Klumpen. Werkzeuge und Möbel sind etwas klobiger als in echt (Lesbarkeit in First-Person). Vergleich der Vegetations-Stile: `art/style_scene/variants/` (facettiert, weich, rundlich). **Entscheid offen beim User.**
 
 ### Licht & Dunst (das Ambiente)
 | Tageszeit | Sonne | Himmel (Horizont → Zenit) | Dunst (Luftperspektive) | Stimmung |
@@ -19,11 +19,20 @@ Gerundete, leicht überzeichnete Grundkörper (Fasen 1–4 cm). Tannen als **ges
 | **Goldene Stunde 17–20** | tief, orange (Farbtemp. ~3000 K) | Apricot → Lavendel | warm, schichtet die Waldkämme hintereinander | **Money Shot**, Wohlgefühl |
 | Nacht | Mond kühl-blau, Laternen warm | Tiefblau mit Sternen | kühler Dunst | Ruhe, Glut von Bränden sichtbar |
 
-- **Luftperspektive** ist Pflicht: Jeder Waldkamm wird mit der Entfernung heller und wärmer (Godot: Depth-Fog + Height-Fog, Farbe aus Tageszeit-Kurve). Das ergibt die geschichteten Silhouetten, die das Spiel ausmachen.
+- **Luftperspektive** ist Pflicht: Jeder Waldkamm wird mit der Entfernung heller und wärmer. Das ergibt die geschichteten Silhouetten, die das Spiel ausmachen. Umgesetzt als **Tiefen-Nebel mit Obergrenze** (Environment `fog_mode` Depth, Beginn und Ende in `assets/env/evening.tres`): `fog_density` ist die grösste Deckkraft am Ende der Sichtweite, damit ferne Ketten ihre Farbe behalten. Farbe und Dichte kommen je Uhrzeit aus `data/daylight.json`. Kein Height-Fog.
 - Tannen im Vordergrund werden im Gegenlicht fast zu Silhouetten. Das ist bewusst so gewählt und rahmt den Blick.
-- Warmes Innenlicht in der Kabine (Laternen, Ofen-Glühen) ab der Dämmerung, von aussen durch das Fensterband sichtbar. Das ist das „Zuhause“-Gefühl.
-- Wetter verändert die Stimmung stark (Regen auf dem Dach, Gewitter-Wetterleuchten am Horizont, Morgennebel).
-- Postprocessing: AgX, sanfter Bloom (Glut, Laternen, Sonne), leichte Vignette, Farbkurve pro Tageszeit (`data/palette.json` erhält in M2 `time_of_day`-Kurven).
+- Warmes Innenlicht in der Kabine (Laternen, Ofen-Glühen) ab der Dämmerung, von aussen durch das Fensterband sichtbar. Das ist das „Zuhause“-Gefühl. Umgesetzt ist eine **Petrollampe** in der Kabine (`daylight.json → lamp`, Modell `SM_Prop_OilLantern`): Sie blendet abends ein und morgens aus. Ofen-Glühen und weitere Laternen: noch nicht umgesetzt.
+- Wetter verändert die Stimmung stark (Regen auf dem Dach, Gewitter-Wetterleuchten am Horizont, Morgennebel). Stand: noch nicht umgesetzt.
+- Postprocessing: AgX, sanfter Bloom (Glut, Laternen, Sonne), leichte Vignette. Die Farben pro Tageszeit stehen als Stützstellen in `data/daylight.json` (nicht als Kurven in `palette.json`).
+
+**Umsetzung (Stand 21.12.2026):** `World/DayLight.cs` mischt die Stützstellen aus `data/daylight.json` linear über die Uhrzeit (zyklisch über Mitternacht) und führt Sonne, Umgebungslicht, Nebel, Himmel, Bergketten, Lampe und Glühwürmchen nach. Die Stützstelle 19:00 entspricht dem abgenommenen Abend-Look (`evening.tres`, gilt auch fürs Menü).
+- **Himmel:** Shader `assets/shaders/sky_stylized.gdshader` mit Verlauf Horizont → Zenit, Wolken (Decke, Massstab und Drift je Spielstunde aus `daylight.json → clouds`), Sonnen- bzw. Mondscheibe und Sternen.
+- **Backdrop:** drei gestaffelte ferne Bergketten als Ringe rund um die Karte (`World/Backdrop.cs`, Shader `backdrop.gdshader`, Form in `daylight.json → backdrop`). Jede Kette weiter hinten ist höher und nimmt mehr Horizontfarbe an.
+- **Streuung (Scatter):** `World/Scatter.cs` streut als MultiMesh billige Fern-Tannen über das Gelände ausserhalb der Kernkarte sowie Bodenbewuchs im Kern (Farne, Blumen, Pilze, Stümpfe, liegende Stämme, Birken, tote Stämme). Schichten in `tuning.json → scatter`, Bodenart aus der Splat-Karte, fester Startwert, reine Darstellung ohne Kollision.
+- **Glühwürmchen:** wenige leuchtende Punkte über der Lichtung, an solange die Lampe brennt (`daylight.json → fireflies`).
+- **Lagerplatz:** Feuerstelle mit Flammen, Funken, flackerndem Licht und drei Sitzstämmen beim Turm (`World/Camp.cs`, Werte in `tuning.json → camp`). Das Feuer brennt, solange die Lampe brennt. Reine Stimmung, noch ohne Spielfunktion.
+- **Rauch und Tageslicht:** `DayLight` setzt die globalen Shader-Werte `day_tint`, `day_haze`, `day_sun_dir`; der Rauch-Shader färbt sich damit nachts bläulich-dunkel (`daylight.json → unlit_night_tint`).
+- Offen: Wind, Wasser, Tiere, Wolkenschatten, Ton (siehe `NEXT_TODO.md`).
 
 ### Eigenständigkeit
 Wir lassen uns von der klassischen Feuerturm-Bildsprache inspirieren, die viele Illustrationen und Spiele teilen. Wir übernehmen aber **keine bestehende Key-Art, Komposition oder Markenpalette**. Eigene Palette: Scheunenrot und Creme am Turm, Tannengrün, Apricot-Himmel, Lavendel. Das ist wichtig für die Rechte und für die Wiedererkennung auf Social Media.
@@ -33,9 +42,10 @@ Rauch ist das wichtigste Objekt. Kein anderes Element darf so aussehen (keine gr
 
 ## Pipeline (Standard, übernommen)
 
-- Modelle prozedural in Blender via Python (`bpy` 5.3.x): `tools/blender/stylekit.py` (gerundete Boxen, Lathe, Kegel-Etagen, facettierte Klumpen, Bretter-Strips, Rahmen, Boolean-Öffnungen) + `data/palette.json` → Material `PAL_<Name>`. Pro Asset `.blend` + `.glb` im Repo.
+- Modelle prozedural in Blender via Python: `tools/blender/stylekit.py` (kantige Boxen mit schmaler Fase, Kegel, facettierte Klumpen, Balken) + `data/palette.json` → Material `PAL_<Name>`. Modellfunktionen in `assets_style.py` (Turm, Kiste, Pickup, Tannen, Felsen), `assets_nature.py` (Natur-Kleinmodelle) und `assets_camp.py` (Lager-Requisiten, Sammelstellen); Export als `.glb` nach `godot/assets/models/` über `export_godot_assets.py`, `export_nature.py`, `export_camp.py`.
+- **Blender auf dem Windows-Rechner:** installiert und benutzt ist Blender 5.2, immer als `blender.exe --background --python <skript>` über `tools/test/hidden_run.py` (kein Fenster); das Skript `tools/blender/run_blender.sh <skript.py> [argumente]` erledigt beides und gibt das Log aus. Das Python-Modul `bpy` per pip ist dort nicht eingerichtet (frühere Linux-Sessions liefen damit). Ablauf: `docs/workflows/neues_modell.md`.
 - Konventionen: Meter, Z-up, Front −Y (Godot +Z), Pivot Boden-Mitte (Bauteile: Pivot = Slot-Ursprung, Wände: Kantenmitte unten), Namen `SM_<Kat>_<Name>` / `SK_<Kat>_<Name>`, Kollision `-colonly`.
-- **Validator** `tools/blender/validate_models.py`: T1–T7, S1, S2 (siehe Standard) + Turntable (4 Ansichten) + Kontaktbogen + Report.
+- **Validator** `tools/blender/validate_models.py`: T1–T7, S1, S2 (siehe Standard) + Turntable (4 Ansichten) + Kontaktbogen + Report. Er prüft die ausgelieferten `.glb` in `godot/assets/models/`; Aufruf `tools/blender/run_blender.sh tools/blender/validate_models.py`, Report in `art/style_scene/validation/report.md`.
 - **Detail-Regeln D1–D8** vor jeder Abgabe.
 - **Anmal-Slots:** Jedes anmalbare Teil hat die Materialslots `PAINT_A` / `PAINT_B` (Basisfarbe aus Palette, im Spiel per `ShaderMaterial`-Parameter überschrieben). Die restlichen Slots sind feste Palettenmaterialien (Metallbeschläge, Glas).
 

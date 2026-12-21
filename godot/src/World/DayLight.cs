@@ -99,6 +99,14 @@ public partial class DayLight : Node
         var az = Mathf.DegToRad(azimuth);
         var toLight = new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), -Mathf.Cos(az) * Mathf.Cos(el));
         _sun.GlobalTransform = new Transform3D(Basis.LookingAt(-toLight, Vector3.Up), _sun.GlobalPosition);
+
+        // Unbeleuchtete Effekte (Rauch) folgen dem Tageslicht ueber globale Shader-Werte.
+        var isDay = hour >= d.SunriseHour && hour <= d.SunsetHour;
+        var day = isDay ? Mathf.Clamp(_sun.LightEnergy, 0f, 1f) : 0f;
+        var night = new Color(d.UnlitNightTint[0], d.UnlitNightTint[1], d.UnlitNightTint[2]);
+        RenderingServer.GlobalShaderParameterSet("day_tint", night.Lerp(Colors.White, day));
+        RenderingServer.GlobalShaderParameterSet("day_haze", _env.FogLightColor);
+        RenderingServer.GlobalShaderParameterSet("day_sun_dir", toLight);
     }
 
     /// <summary>0 = aus, 1 = brennt voll. Blendet abends ein und morgens aus.</summary>

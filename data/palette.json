@@ -107,6 +107,58 @@
     "Sky": {
       "hex": "#9CC6E0",
       "roughness": 1.0
+    },
+    "BirchBark": {
+      "hex": "#E9E6DC",
+      "roughness": 0.9
+    },
+    "LeafBirch": {
+      "hex": "#8DB255",
+      "roughness": 0.9
+    },
+    "Fern": {
+      "hex": "#5E8F4A",
+      "roughness": 0.95
+    },
+    "FlowerWhite": {
+      "hex": "#F4F1EA",
+      "roughness": 0.9
+    },
+    "FlowerYellow": {
+      "hex": "#E8C25A",
+      "roughness": 0.9
+    },
+    "FlowerViolet": {
+      "hex": "#8A6BB0",
+      "roughness": 0.9
+    },
+    "MushroomCap": {
+      "hex": "#B5533A",
+      "roughness": 0.85
+    },
+    "Moss": {
+      "hex": "#6F8F3A",
+      "roughness": 1.0
+    },
+    "Ash": {
+      "hex": "#8A857C",
+      "roughness": 1.0
+    },
+    "Brass": {
+      "hex": "#B08A3E",
+      "roughness": 0.4
+    },
+    "Canvas": {
+      "hex": "#A89E78",
+      "roughness": 0.95
+    },
+    "Leaf": {
+      "hex": "#5E8C3F",
+      "roughness": 0.9
+    },
+    "BerryBlue": {
+      "hex": "#3B4A7A",
+      "roughness": 0.6
     }
   },
   "paint_sets": {

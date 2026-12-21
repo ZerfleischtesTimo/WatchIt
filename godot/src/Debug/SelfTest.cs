@@ -31,6 +31,7 @@ public partial class SelfTest : Node
         Section("Rucksack", TestInventory);
         Section("Braende", TestFires);
         Section("Streuung", TestScatter);
+        Section("Lager", TestCamp);
         Section("Einstellungen", TestSettings);
         Section("Konsole", TestConsole);
         Section("Szenen", TestScenes);
@@ -146,6 +147,18 @@ public partial class SelfTest : Node
         Check(DayLight.LampFactor(day.Lamp, 23f) == 1f && DayLight.LampFactor(day.Lamp, 12f) == 0f && DayLight.LampFactor(day.Lamp, 3f) == 1f, "Lampe brennt nachts und ist mittags aus");
         Check(day.Lamp.Position.Length == 3 && day.Lamp.Color.Length == 3 && day.Clouds.DriftPerHour.Length == 2, "Lampe und Wolkendrift vollstaendig");
         Check(day.Fireflies.Amount > 0 && day.Fireflies.Center.Length == 3 && day.Fireflies.BoxHalfM.Length == 3 && day.Fireflies.Color.Length == 3, "Gluehwuermchen vollstaendig");
+        Check(day.UnlitNightTint.Length == 3, "Nachtfaerbung fuer Rauch vorhanden");
+    }
+
+    private void TestCamp()
+    {
+        var t = GameData.Tuning;
+        Check(t.FArr("camp.fire_position_xz").Length == 2 && t.FArr("camp.light_color").Length == 3, "Lagerfeuer hat Lage und Lichtfarbe");
+        Check(ModelLib.Exists(t.S("camp.fire_model")) && ModelLib.Exists(t.S("camp.seat_model")), "Lagerfeuer und Sitzstamm haben Modelle");
+        Check(t.Count("camp.seats") > 0 && Enumerable.Range(0, t.Count("camp.seats")).All(i => t.FArr($"camp.seats.{i}").Length == 3), "Sitzstaemme haben Lage und Drehung");
+        Check(t.F("camp.light_energy") > 0f && t.F("camp.light_range_m") > 0f && t.F("camp.light_height_m") > 0f && t.F("camp.flicker_share") is >= 0f and < 1f && t.F("camp.flicker_speed") > 0f, "Lagerfeuer-Licht plausibel");
+        Check(t.I("camp.flame_amount") > 0 && t.F("camp.flame_lifetime_s") > 0f && t.F("camp.flame_size_m") > 0f && t.F("camp.flame_speed") > 0f && t.F("camp.flame_height_m") >= 0f, "Flammen plausibel");
+        Check(t.I("camp.spark_amount") > 0 && t.F("camp.spark_lifetime_s") > 0f && t.F("camp.spark_size_m") > 0f && t.F("camp.spark_speed") > 0f, "Funken plausibel");
     }
 
     private void TestScatter()

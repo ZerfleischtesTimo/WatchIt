@@ -2,13 +2,14 @@
 """Balancing-Simulation Smoke Spotters.
 Liest dieselben data/*.json wie das Spiel. Monte-Carlo ueber Saisons mit verschiedenen Spielerstrategien.
 Aufruf: python3 tools/balancing/sim.py [--runs 300] [--seed 1] [--out docs/balancing/sim_report.md]
+Exit-Code: 0 wenn alle Ziele der Zielpruefung erreicht sind, 1 wenn mindestens eines verfehlt ist (Report wird trotzdem geschrieben).
 Modell (vereinfacht, siehe docs/gdd/04_economy.md):
   * Zeitschritt DT = 5 gmin. Wach: 1 gmin = 1 s Echtzeit, Schlaf: tuning.time.sleep_time_scale.
   * Sammeln liefert 'Sammel-Einheiten' (SE) mit Rate abhaengig von Ausruestung; Kosten werden ueber Gewichte in SE umgerechnet.
   * Bestellware (Glas, Farbe, Stoff, Elektronik, Kits) kostet Gutschriften.
   * Braende: Poisson pro Phase, Entdeckung als Rate pro Sekunde (tuning.detection), Patrouille, Melden, Waldbrand-Strafe.
 """
-import argparse, json, math, random, statistics as st
+import argparse, json, math, random, sys, statistics as st
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -319,6 +320,9 @@ def main():
     lines += ["", "Lesehilfe: 'Stufe k' = Spieltag, an dem Turmstufe k fertig ist. Ende 1 = Abloesung (Rang 3 + Stufe 4).", ""]
     Path(a.out).parent.mkdir(parents=True, exist_ok=True); Path(a.out).write_text("\n".join(lines), encoding="utf-8")
     print("->", a.out)
+    missed = [txt for txt, ok in checks if not ok]
+    if missed: print(f"{len(missed)} Ziel(e) verfehlt"); return 1
+    return 0
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

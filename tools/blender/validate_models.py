@@ -1,14 +1,32 @@
-"""Modell-Validator (Definition of Done fuer Assets).
-Aufruf: python3 tools/blender/validate_models.py [art/style_scene/glb] [--no-turntable]
-Prueft jede .glb: T1 Naming, T2 Transforms, T3 Pivot, T4 Tri-Budget, T5 Palettenmaterial, T6 Topologie (manifold),
-T7 Normalen aussen, S1 Weichheit (Warnung), S2 Proportionen. Rendert Turntables (4 Ansichten, Workbench) + Kontaktbogen.
-Ausgabe: <dir>/../validation/report.md, contact_sheet.png"""
-import math, re, sys
+"""Modell-Validator (Definition of Done fuer Assets). Prueft die AUSGELIEFERTEN Modelle: die .glb in godot/assets/models/.
+
+Aufruf (Windows, ohne Fenster):  tools/blender/run_blender.sh tools/blender/validate_models.py [optionen]
+        (mit bpy als Python-Modul): python3 tools/blender/validate_models.py [optionen]
+Optionen:  [quellordner]      relativ zum Repo, Vorgabe godot/assets/models
+           --out=<ordner>     Vorgabe art/style_scene/validation (report.md, bei Turntables contact_sheet.png, tt_<Name>.png)
+           --only=<text>      nur Dateien, deren Name <text> enthaelt (dann wird report.md nicht ueberschrieben)
+           --no-turntable     keine Turntables (sie entfallen auch von selbst, wenn Pillow in diesem Python fehlt)
+Unter blender.exe zaehlen nur die Argumente hinter "--".
+Exit-Code: 0 = keine harten Fehler, 1 = mindestens ein harter Fehler (T*), 2 = keine Modelle gefunden oder Import gescheitert.
+
+Jede .glb wird frisch importiert (Blender dreht glTF Y-up zurueck nach Z-up, Front -Y) und so geprueft, wie sie im Spiel liegt:
+T1 Naming, T2 Transforms, T3 Pivot, T4 Tri-Budget, T5 Palettenmaterial, T6 geschlossen, T7 Normalen aussen,
+S1 Fasen (Warnung), S2 Proportionen (Warnung).
+
+glTF trennt Ecken an harten Kanten und Materialgrenzen. Fuer T6/T7 werden Ecken darum ueber ihre Position verschmolzen:
+eine Kante ist offen, wenn an ihr eine UNGERADE Zahl Flaechen haengt (1 = Loch/Karte, 3 = Flaeche steckt in einer Naht).
+2 ist der Normalfall, 4 und mehr heisst nur, dass sich zwei geschlossene Teile genau an einer Kante beruehren.
+
+Ausnahmen stehen unten in PIVOT_MODE, ASSEMBLIES und EXCEPTIONS, jede mit Begruendung. Sie erscheinen im Report.
+Regeln lockern, damit ein Modell gruen wird, ist nicht vorgesehen: Modell korrigieren oder Ausnahme begruenden."""
+import importlib.util, math, re, sys
 from pathlib import Path
-import bpy, bmesh
+import bpy
 from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_SRC = "godot/assets/models"
+DEFAULT_OUT = "art/style_scene/validation"
 BUDGET = [("Bld_TowerFrame", 9000), ("Bld_Roof", 2500), ("Veh_", 4000), ("Bld_Stair", 1200), ("Bld_Wall", 600),
           ("Bld_Window", 600), ("Bld_Railing", 600), ("Bld_Deck", 300), ("Bld_", 1200), ("Env_Fir", 600), ("Env_Pine", 600),
           ("Env_Rock", 400), ("Env_Bush", 300), ("Env_", 800), ("Prop_", 1000), ("Furn_", 800), ("Char_", 6000)]
@@ -16,66 +34,178 @@ SIZE = [("Env_Fir", (2, 20)), ("Env_Rock", (0.3, 4)), ("Env_Bush", (0.3, 3)), ("
         ("Bld_Window", (0.5, 1.3)), ("Bld_Deck", (0.9, 1.05)), ("Bld_Railing", (0.9, 1.2)), ("Bld_Stair", (2.5, 4.5)),
         ("Bld_TowerFrame", (6, 13)), ("Bld_Roof", (6, 8)), ("Veh_Pickup", (4, 6)), ("Env_UtilityPole", (6, 10)), ("Bld_AntennaMast", (3, 5))]
 NAME_RE = re.compile(r"^S[MK]_[A-Z][a-z]+_[A-Za-z0-9]+$")
+KEYS = ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "S1", "S2"]
+GROUND_TOL = 0.07   # Unterkante darf bis 7 cm ueber oder unter dem Pivot liegen (Modelle stecken bewusst einige mm im Boden)
+
+# --- Ausnahmen (jede mit Grund) ---------------------------------------------------------------------------------------
+# Pivot-Art, wenn sie nicht "Boden-Mitte" ist und sich nicht aus dem Namen ergibt (Deck, Stair, Window, Railing).
+PIVOT_MODE = {
+    "SM_Prop_OilLantern": ("top", "Pivot ist der Aufhaengepunkt oben (haengt am Haken in der Kabine)"),
+}
+# Baugruppen: mehrere Bauteile an ihrem Platz in einer .glb. Der Dateiname folgt nicht SM_<Kat>_<Name>, die Teile sind
+# verschoben und gedreht. T2 entfaellt darum; alle anderen Regeln gelten je Bauteil in dessen eigenen Koordinaten.
+# Ein Bauteil erkennt man am Namen seines Meshes (SM_Bld_...), der Knoten traegt den Namen des Einbauplatzes (Deck_-1_-1).
+# In Baugruppen sind die Anmal-Slots mit einer Farbe belegt: PAINT_A.<farbe> / PAINT_B.<farbe> gelten dort als PAINT_A / PAINT_B.
+ASSEMBLIES = {
+    "Tower_Ruin": "zusammengesetzter Turm (Ruine) aus SM_Bld_*-Teilen",
+    "Tower_Restored": "zusammengesetzter Turm (restauriert) aus SM_Bld_*-Teilen",
+}
+# Einzelne Regel fuer ein Modell aussetzen: {"SM_Kat_Name": {"T6": "Grund"}}. Im Report als "–" mit dem Grund.
+EXCEPTIONS = {
+}
+# ----------------------------------------------------------------------------------------------------------------------
+
 
 def lookup(table, name, default):
     for k, v in table:
         if k in name: return v
     return default
 
-def islands(bm):
-    seen = set(); out = []
-    for f in bm.faces:
-        if f in seen: continue
-        stack = [f]; isl = []; seen.add(f)
-        while stack:
-            g = stack.pop(); isl.append(g)
-            for e in g.edges:
-                for h in e.link_faces:
-                    if h not in seen: seen.add(h); stack.append(h)
-        out.append(isl)
-    return out
 
-def check(ob):
-    res = {}; warn = []
-    me = ob.data; bm = bmesh.new(); bm.from_mesh(me); bm.transform(ob.matrix_world)
-    tris = sum(len(f.verts) - 2 for f in bm.faces)
-    name = ob.name
-    res["T1"] = bool(NAME_RE.match(name))
-    res["T2"] = True   # glTF-Import: Objekt-Transform = Identitaet bei korrektem Export (geprueft unten)
-    if any(abs(x) > 1e-4 for x in ob.location) or any(abs(x) > 1e-4 for x in ob.rotation_euler) or any(abs(s - 1) > 1e-4 for s in ob.scale):
-        res["T2"] = False
-    vs = [v.co for v in bm.verts]
-    mn = Vector((min(v.x for v in vs), min(v.y for v in vs), min(v.z for v in vs)))
-    mx = Vector((max(v.x for v in vs), max(v.y for v in vs), max(v.z for v in vs)))
+def base_name(n): return re.sub(r"\.\d{3}$", "", n)
+
+
+def clear_scene():
+    for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
+    for coll in (bpy.data.meshes, bpy.data.materials, bpy.data.images, bpy.data.cameras):
+        for d in list(coll):
+            if d.users == 0: coll.remove(d)
+
+
+def import_glb(path):
+    clear_scene()
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=str(path))
+    bpy.context.view_layer.update()
+    return [o for o in bpy.data.objects if o not in before and o.type == "MESH"]
+
+
+def geometry(obs, local=False):
+    """Dreiecke aller Objekte als Positionslisten, Ecken ueber die Position verschmolzen (0.01 mm)."""
+    key_of = {}; pts = []; faces = []; mats = []
+    for ob in obs:
+        me = ob.data; mw = ob.matrix_world
+        for m in me.materials:
+            if m and m.name not in mats: mats.append(m.name)
+        if any(p.material_index >= len(me.materials) or me.materials[p.material_index] is None for p in me.polygons) and "<ohne Material>" not in mats:
+            mats.append("<ohne Material>")
+        idx = []
+        for v in me.vertices:
+            co = v.co if local else mw @ v.co
+            k = (round(co.x, 5), round(co.y, 5), round(co.z, 5))
+            i = key_of.get(k)
+            if i is None: i = key_of[k] = len(pts); pts.append(Vector(co))
+            idx.append(i)
+        for p in me.polygons:
+            f = [idx[v] for v in p.vertices]
+            f = [v for j, v in enumerate(f) if v != f[j - 1]]   # entartete Ecken weg
+            if len(f) >= 3: faces.append(f)
+    return pts, faces, mats
+
+
+def topology(pts, faces):
+    """-> (offene Kanten, beruehrende Kanten, Inseln mit negativem Volumen, kurze Kanten < 5 cm)"""
+    edge_faces = {}
+    for fi, f in enumerate(faces):
+        for j in range(len(f)):
+            a, b = f[j - 1], f[j]
+            edge_faces.setdefault((a, b) if a < b else (b, a), []).append(fi)
+    odd = sum(1 for fl in edge_faces.values() if len(fl) % 2 == 1)
+    touching = sum(1 for fl in edge_faces.values() if len(fl) > 2 and len(fl) % 2 == 0)
+    short = sum(1 for (a, b) in edge_faces if (pts[a] - pts[b]).length < 0.05)
+    parent = list(range(len(faces)))
+    def find(x):
+        while parent[x] != x: parent[x] = parent[parent[x]]; x = parent[x]
+        return x
+    for fl in edge_faces.values():
+        r = find(fl[0])
+        for o in fl[1:]: parent[find(o)] = r
+    vol = {}
+    for fi, f in enumerate(faces):
+        v = 0.0
+        for i in range(1, len(f) - 1): v += pts[f[0]].dot(pts[f[i]].cross(pts[f[i + 1]])) / 6.0
+        r = find(fi); vol[r] = vol.get(r, 0.0) + v
+    inverted = sum(1 for v in vol.values() if v < -1e-7)
+    return odd, touching, inverted, short, len(vol)
+
+
+def pivot_ok(name, mn, mx):
     dims = mx - mn; cx, cy = (mn.x + mx.x) / 2, (mn.y + mx.y) / 2
-    if "Deck" in name: res["T3"] = abs(mx.z) < 0.02 and abs(cx) < 0.05 and abs(cy) < 0.05
-    elif "Stair" in name: res["T3"] = abs(mn.z) < 0.15 and abs(mn.x) < 0.2
-    elif "Window" in name and "Wall" not in name: res["T3"] = -0.02 < mn.z < 0.2 and abs(cx) < 0.05
-    elif "Railing" in name: res["T3"] = abs(mn.z) < 0.02 and abs(cy) < 0.1
-    else: res["T3"] = mn.z > -0.07 and mn.z < 0.07 and abs(cx) < max(0.15, dims.x * 0.12) and abs(cy) < max(0.15, dims.y * 0.12)
+    centred = abs(cx) < max(0.15, dims.x * 0.12) and abs(cy) < max(0.15, dims.y * 0.12)
+    mode = PIVOT_MODE.get(name, (None,))[0]
+    if mode == "top": return abs(mx.z) < GROUND_TOL and centred, f"Oberkante z={mx.z:+.3f}, Mitte ({cx:+.2f}, {cy:+.2f})"
+    info = f"Unterkante z={mn.z:+.3f}, Mitte ({cx:+.2f}, {cy:+.2f})"
+    if "Deck" in name: return abs(mx.z) < 0.02 and abs(cx) < 0.05 and abs(cy) < 0.05, f"Oberkante z={mx.z:+.3f}, Mitte ({cx:+.2f}, {cy:+.2f})"
+    if "Stair" in name: return abs(mn.z) < 0.15 and abs(mn.x) < 0.2, f"Unterkante z={mn.z:+.3f}, min x={mn.x:+.2f}"
+    if "Window" in name and "Wall" not in name: return -0.02 < mn.z < 0.2 and abs(cx) < 0.05, info
+    if "Railing" in name: return abs(mn.z) < 0.02 and abs(cy) < 0.1, info
+    return -GROUND_TOL < mn.z < GROUND_TOL and centred, info
+
+
+PAINTED_RE = re.compile(r"^PAINT_[AB]\.[a-z0-9_]+$")
+
+
+def check(name, obs, part=False, count=1):
+    """name = erwarteter Modellname. part=True: Bauteil einer Baugruppe (eigene Koordinaten, T2 entfaellt)."""
+    res = {}; hints = []
+    pts, faces, mats = geometry(obs[:1] if part else obs, local=part)
+    tris = sum(len(f) - 2 for f in faces)
+    res["T1"] = bool(NAME_RE.match(name)) and (part or any(base_name(o.name) == name for o in obs))
+    if not res["T1"]: hints.append("Name passt nicht zum Muster" if not NAME_RE.match(name) else f"Objekt heisst {', '.join(sorted({o.name for o in obs}))}")
+    if part: res["T2"] = None
+    else:
+        bad = [o.name for o in obs if (o.matrix_world.to_translation().length > 1e-4 or any(abs(s - 1) > 1e-4 for s in o.matrix_world.to_scale())
+                                       or abs(o.matrix_world.to_quaternion().angle) > 1e-4)]
+        res["T2"] = not bad
+        if bad: hints.append("Transform nicht angewendet: " + ", ".join(bad))
+    if not pts:
+        return dict(name=name, count=count, tris=0, budget=0, dims=(0, 0, 0), mats=[], res={k: False for k in KEYS}, hints=["kein Mesh"])
+    mn = Vector((min(v.x for v in pts), min(v.y for v in pts), min(v.z for v in pts)))
+    mx = Vector((max(v.x for v in pts), max(v.y for v in pts), max(v.z for v in pts)))
+    dims = mx - mn
+    ok, info = pivot_ok(name, mn, mx); res["T3"] = ok
+    if not ok: hints.append("Pivot: " + info)
     budget = lookup(BUDGET, name, 1000); res["T4"] = tris <= budget
-    mats = [m.name for m in me.materials if m]
-    base = [re.sub(r"\.\d{3}$", "", m) for m in mats]
-    res["T5"] = all(m.startswith("PAL_") or m in ("PAINT_A", "PAINT_B") for m in base) and len(base) > 0
-    nonman = sum(1 for e in bm.edges if len(e.link_faces) != 2)
-    res["T6"] = nonman == 0
-    vol_ok = True
-    for isl in islands(bm):
-        vol = 0.0
-        for f in isl:
-            vsf = [v.co for v in f.verts]
-            for i in range(1, len(vsf) - 1): vol += vsf[0].dot(vsf[i].cross(vsf[i + 1])) / 6.0
-        if vol < -1e-7: vol_ok = False
-    res["T7"] = vol_ok
-    short = sum(1 for e in bm.edges if e.calc_length() < 0.05)
+    base = [base_name(m) for m in mats]
+    wrong = [m for m in base if not (m.startswith("PAL_") or m in ("PAINT_A", "PAINT_B") or (part and PAINTED_RE.match(m)))]
+    res["T5"] = not wrong and len(base) > 0
+    if wrong: hints.append("Material: " + ", ".join(wrong))
+    odd, touching, inverted, short, n_isl = topology(pts, faces)
+    res["T6"] = odd == 0
+    if odd: hints.append(f"{odd} offene Kanten")
+    res["T7"] = inverted == 0
+    if inverted: hints.append(f"{inverted} von {n_isl} Inseln mit Normalen nach innen")
     res["S1"] = short > 0 or "Glass" in name
-    if not res["S1"]: warn.append("keine Fasen gefunden (S1)")
+    if not res["S1"]: hints.append("keine Fasen gefunden (S1)")
     lo, hi = lookup(SIZE, name, (0.05, 30)); big = max(dims)
     res["S2"] = lo <= big <= hi
-    bm.free()
-    return dict(name=name, tris=tris, budget=budget, dims=tuple(round(d, 2) for d in dims), nonmanifold=nonman, mats=mats, res=res, warn=warn)
+    if not res["S2"]: hints.append(f"Groesse {big:.2f} m ausserhalb {lo}–{hi} m (S2)")
+    exc = dict(EXCEPTIONS.get(name, {}))
+    if name in PIVOT_MODE: hints.append("Pivot-Art «" + PIVOT_MODE[name][0] + "»: " + PIVOT_MODE[name][1])
+    for k, why in exc.items():
+        if res.get(k) is False: res[k] = None; hints.append(f"Ausnahme {k}: {why}")
+    return dict(name=name, count=count, tris=tris, budget=budget, dims=tuple(round(d, 2) for d in dims), mats=mats, res=res, hints=hints)
 
-def turntable(ob, out_png, size=256):
+
+def check_assembly(stem, obs):
+    """Je Bauteil-Art (Mesh-Name ohne .001) eine Zeile; Exemplare mit gleichem Befund werden zusammengefasst."""
+    groups = {}
+    for o in obs: groups.setdefault(base_name(o.data.name), []).append(o)
+    rows = []
+    for pname in sorted(groups):
+        variants = {}
+        for o in groups[pname]:
+            r = check(pname, [o], part=True)
+            sig = (r["tris"], r["dims"], tuple(sorted(r["res"].items(), key=lambda kv: kv[0])), tuple(r["hints"]))
+            if sig in variants: variants[sig]["count"] += 1
+            else: variants[sig] = r
+        for r in variants.values():
+            r["name"] = f"{stem} › {pname}"; rows.append(r)
+    return rows
+
+
+def turntable(obs, out_png, size=256):
+    from PIL import Image
     sc = bpy.context.scene
     sc.render.engine = "BLENDER_WORKBENCH"; sc.display.shading.light = "STUDIO"; sc.display.shading.color_type = "MATERIAL"
     sc.display.shading.show_cavity = True
@@ -84,10 +214,12 @@ def turntable(ob, out_png, size=256):
     cam = bpy.data.objects.get("TTCam") or bpy.data.objects.new("TTCam", bpy.data.cameras.new("TTCam"))
     if cam.name not in sc.collection.objects: sc.collection.objects.link(cam)
     sc.camera = cam
-    bb = [ob.matrix_world @ Vector(c) for c in ob.bound_box]
-    ctr = sum(bb, Vector()) / 8; rad = max((c - ctr).length for c in bb)
+    bb = [ob.matrix_world @ Vector(c) for ob in obs for c in ob.bound_box]
+    mn = Vector((min(c.x for c in bb), min(c.y for c in bb), min(c.z for c in bb)))
+    mx = Vector((max(c.x for c in bb), max(c.y for c in bb), max(c.z for c in bb)))
+    ctr = (mn + mx) / 2; rad = max((c - ctr).length for c in bb)
     cam.data.lens = 50; dist = rad / math.tan(math.radians(18)) * 1.05
-    from PIL import Image
+    cam.data.clip_end = max(100.0, dist * 4)
     tiles = []
     for i, ang in enumerate((-35, 55, 145, 235)):
         a = math.radians(ang)
@@ -101,49 +233,93 @@ def turntable(ob, out_png, size=256):
     for i in range(4): Path(str(out_png).replace(".png", f"_{i}.png")).unlink()
     return sheet
 
+
+def script_args():
+    """Unter blender.exe stehen die eigenen Argumente hinter "--" (davor: blender.exe --background --python <skript>)."""
+    if "--" in sys.argv: return sys.argv[sys.argv.index("--") + 1:]
+    if Path(sys.argv[0]).stem.lower().startswith("blender"): return []
+    return sys.argv[1:]
+
+
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    src = ROOT / (args[0] if args else "art/style_scene/glb")
-    out = src.parent / "validation"; out.mkdir(parents=True, exist_ok=True)
-    do_tt = "--no-turntable" not in sys.argv
-    rows = []; sheets = []
-    for blend in sorted(src.glob("*.blend")):
-        # Quelle = .blend (Topologie vor dem glTF-Vertex-Split); .glb muss daneben existieren
-        for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
-        bpy.ops.outliner.orphans_purge(do_recursive=True) if False else None
-        with bpy.data.libraries.load(str(blend)) as (src_data, dst_data):
-            dst_data.objects = list(src_data.objects)
-        obs = []
-        for o in dst_data.objects:
-            if o is None or o.type != "MESH": continue
-            bpy.context.scene.collection.objects.link(o); obs.append(o)
-        if not (src / (blend.stem + ".glb")).exists(): print("WARN fehlende glb:", blend.stem)
-        for ob in obs:
-            r = check(ob); rows.append(r)
-            if do_tt: sheets.append((r["name"], turntable(ob, out / f"tt_{r['name']}.png")))
-    keys = ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "S1", "S2"]
-    lines = ["# Modell-Validierung", "", f"Quelle: `{src.relative_to(ROOT)}` · {len(rows)} Modelle", "",
-             "| Modell | Tris / Budget | Masse (m) | " + " | ".join(keys) + " | Hinweise |", "|---" * (4 + len(keys)) + "|"]
-    fails = 0
+    argv = script_args()
+    pos = [a for a in argv if not a.startswith("--")]
+    opt = {a.split("=", 1)[0]: (a.split("=", 1)[1] if "=" in a else "") for a in argv if a.startswith("--")}
+    unknown = [k for k in opt if k not in ("--out", "--only", "--no-turntable")]
+    if unknown or len(pos) > 1:
+        print("Unbekannte Argumente:", unknown + pos[1:]); return 2
+    src = Path(pos[0]) if pos else Path(DEFAULT_SRC)
+    if not src.is_absolute(): src = ROOT / src
+    out = Path(opt.get("--out") or DEFAULT_OUT)
+    if not out.is_absolute(): out = ROOT / out
+    only = opt.get("--only", "")
+    files = [p for p in sorted(src.glob("*.glb")) if only in p.stem]
+    if not files:
+        print(f"FEHLER: keine .glb in {src}" + (f" (Filter «{only}»)" if only else "") + ". Nichts geprueft."); return 2
+    have_pil = importlib.util.find_spec("PIL") is not None
+    do_tt = "--no-turntable" not in opt and have_pil
+    if "--no-turntable" in opt: tt_note = "Turntables: nicht gerendert (--no-turntable)."
+    elif not have_pil: tt_note = "Turntables: uebersprungen, Pillow fehlt in diesem Python (Blender bringt es nicht mit)."
+    else: tt_note = "Turntables: gerendert (tt_<Name>.png, contact_sheet.png)."
+    print(tt_note)
+    out.mkdir(parents=True, exist_ok=True)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+    rows = []; sheets = []; broken = []
+    for path in files:
+        stem = path.stem
+        try: obs = import_glb(path)
+        except Exception as e:
+            broken.append(f"{path.name}: Import gescheitert ({e})"); continue
+        if not obs: broken.append(f"{path.name}: enthaelt kein Mesh"); continue
+        if stem in ASSEMBLIES: rows += check_assembly(stem, obs)
+        else: rows.append(check(stem, obs))
+        if do_tt: sheets.append((stem, turntable(obs, out / f"tt_{stem}.png")))
+
+    try: src_txt = src.relative_to(ROOT).as_posix()
+    except ValueError: src_txt = str(src)
+    n_files = len(files) - len(broken)
+    lines = ["# Modell-Validierung", "",
+             f"Quelle: `{src_txt}` (ausgelieferte .glb, frisch importiert) · {n_files} Modelle, {len(rows)} Zeilen", "", tt_note, "",
+             "| Modell | Anz. | Tris / Budget | Masse (m) | " + " | ".join(KEYS) + " | Hinweise |", "|---" * (5 + len(KEYS)) + "|"]
+    fails = 0; failed = []; warned = 0
     for r in rows:
         cells = []
-        for k in keys:
-            ok = r["res"][k]; cells.append("✔" if ok else ("⚠" if k.startswith("S") else "✗"))
-            if not ok and k.startswith("T"): fails += 1
-        hint = "; ".join(r["warn"] + ([f"{r['nonmanifold']} offene Kanten"] if r["nonmanifold"] else []))
-        lines.append(f"| {r['name']} | {r['tris']} / {r['budget']} | {r['dims'][0]}×{r['dims'][1]}×{r['dims'][2]} | " + " | ".join(cells) + f" | {hint} |")
-    lines += ["", f"**Ergebnis:** {fails} harte Fehler (T*), Warnungen (S*) siehe Tabelle.", "",
-              "T1 Naming · T2 Transforms angewendet · T3 Pivot · T4 Tri-Budget · T5 nur Palettenmaterial · T6 manifold · T7 Normalen aussen · S1 Fasen · S2 Proportionen",
-              "", "Detail-Regeln D1–D8 werden zusaetzlich visuell am Kontaktbogen und an den Szenen-Renders geprueft."]
-    (out / "report.md").write_text("\n".join(lines), encoding="utf-8")
-    if sheets:
+        for k in KEYS:
+            ok = r["res"][k]
+            cells.append("–" if ok is None else "✔" if ok else ("⚠" if k.startswith("S") else "✗"))
+            if ok is False and k.startswith("T"): fails += 1; failed.append(f"{r['name']}: {k}")
+            if ok is False and k.startswith("S"): warned += 1
+        lines.append(f"| {r['name']} | {r['count']} | {r['tris']} / {r['budget']} | {r['dims'][0]}×{r['dims'][1]}×{r['dims'][2]} | "
+                     + " | ".join(cells) + f" | {'; '.join(r['hints'])} |")
+    fails += len(broken)
+    lines += ["", f"**Ergebnis:** {fails} harte Fehler (T*), {warned} Warnungen (S*)."]
+    if broken: lines += ["", "Nicht pruefbar:", ""] + [f"- {b}" for b in broken]
+    lines += ["", "T1 Naming · T2 Transforms angewendet · T3 Pivot · T4 Tri-Budget · T5 nur Palettenmaterial · T6 geschlossen (keine Kante mit "
+              "ungerader Flaechenzahl, Ecken ueber die Position verschmolzen) · T7 Normalen aussen · S1 Fasen · S2 Proportionen · – = entfaellt bzw. Ausnahme",
+              "", "## Ausnahmen", ""]
+    lines += [f"- `{k}`: Pivot-Art «{v[0]}». {v[1]}." for k, v in PIVOT_MODE.items()]
+    lines += [f"- `{k}.glb`: Baugruppe, {v}. T2 entfaellt, uebrige Regeln je Bauteil (Mesh-Name) in eigenen Koordinaten; "
+              f"belegte Anmal-Slots `PAINT_A.<farbe>` / `PAINT_B.<farbe>` zaehlen als Anmal-Slot." for k, v in ASSEMBLIES.items()]
+    lines += [f"- `{k}` {rule}: {why}." for k, d in EXCEPTIONS.items() for rule, why in d.items()]
+    lines += [f"- Alle: Unterkante darf ±{GROUND_TOL * 100:.0f} cm um den Pivot liegen (Modelle stecken bewusst einige Millimeter im Boden).",
+              "", "Detail-Regeln D1–D8 werden zusaetzlich visuell geprueft (Turntable, Engine-Bild)."]
+    if not only: (out / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    if sheets and not only:
         from PIL import Image, ImageDraw
         w = sheets[0][1].width; h = sheets[0][1].height
         cs = Image.new("RGB", (w, (h + 22) * len(sheets)), "white"); d = ImageDraw.Draw(cs)
         for i, (n, sh) in enumerate(sheets):
             d.text((6, i * (h + 22) + 4), n, fill=(40, 40, 40)); cs.paste(sh, (0, i * (h + 22) + 20))
         cs.save(out / "contact_sheet.png")
-    print("\n".join(lines)); print("FAILS", fails)
+    try: sys.stdout.reconfigure(encoding="utf-8")
+    except Exception: pass
+    print("\n".join(lines))
+    for f in failed: print("FAIL", f)
+    for b in broken: print("FAIL", b)
+    print(f"MODELLE {n_files} FAILS {fails} WARNUNGEN {warned}")
+    return 1 if fails else 0
+
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

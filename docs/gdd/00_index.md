@@ -28,7 +28,7 @@
 
 | Datei | Inhalt | Genutzt von |
 |---|---|---|
-| `data/tuning.json` | Zeit, Patrouille, Feuer-Raten, Entdeckung, Meldung, Hunger, Strafen, Tragen, Bauen, Coop | Spiel + Sim |
+| `data/tuning.json` | Zeit, Patrouille, Feuer-Raten, Entdeckung, Meldung, Hunger, Strafen, Tragen, Bauen, Coop, Spieler, Netz, Interaktion, Schlafen, Streuung (`scatter`) | Spiel + Sim |
 | `data/fires.json` | Brandstufen, Sichtbarkeit pro Ring, Ursachen, Fehl-Rauch | Spiel + Sim |
 | `data/world.json` | Ringe, Sektoren, POIs, Ressourcen-Nodes, Wetter-Markov, Risiko-Bänder | Spiel + Sim |
 | `data/materials.json` | Materialien, Nahrung, Rezepte | Spiel + Sim |
@@ -38,7 +38,8 @@
 | `data/equipment.json` | Werkzeuge, Optik, Upgrades, Technik, Funkkatalog | Spiel + Sim |
 | `data/progression.json` | Ränge, Aufträge, Ereignisse, Kassetten, Enden | Spiel + Sim |
 | `data/palette.json` | Weltfarben `PAL_*`, Anstrichfarben, UI-Farben | Spiel + Blender + UI |
-| `godot/locale/strings.csv` | EN/DE, generiert via `tools/data/gen_strings.py` | Spiel |
+| `data/daylight.json` | Tageslicht: Stützstellen über die Uhrzeit (Sonne, Himmel, Wolken, Dunst, Sterne), Sonnenbahn und Mond, ferne Bergketten (`backdrop`), Petrollampe, Glühwürmchen | Spiel (`DayLight`, `Backdrop`) + Lint |
+| `godot/locale/strings.csv` | EN/DE, generiert via `tools/data/gen_strings.py` aus den Daten-Labels und `locale/strings_manual.csv` (UI-Texte) | Spiel |
 
 Prüfung: `python3 tools/data/lint_data.py` · Balancing: `python3 tools/balancing/sim.py` → `docs/balancing/sim_report.md`.
 

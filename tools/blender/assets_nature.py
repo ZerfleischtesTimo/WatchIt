@@ -1,4 +1,4 @@
-"""Natur-Kleinmodelle fuer Waldboden und Lichtung (Farn, Blumen, Stumpf, Stamm, Pilze, Birke, Snag, Fern-Tanne).
+"""Natur-Modelle fuer Waldboden und Lichtung (Farn, Blumen, Stumpf, Stamm, Pilze, Birke, Snag, Fern-Tanne, Kiefer, Eiche).
 Jede Funktion gibt ein Objekt zurueck: Meter, Z-up, Front -Y, Pivot Boden-Mitte, nur PAL_*-Material.
 Alle Inseln sind geschlossen (manifold) und flach schattiert. Bodenbewuchs wird tausendfach instanziert, darum
 knappe Dreieckszahlen: keine gefasten Boxen, nur Kegel mit wenigen Segmenten, Lumps und eigene Keile.
@@ -30,37 +30,52 @@ def _settle(ob, sink=0.0):
     for v in ob.data.vertices: v.co.z += dz
     return ob
 
+def _arc(B, M, T, t):
+    """Punkt auf der Parabel durch B (t=0), M (t=0.5) und T (t=1)."""
+    C = 2 * M - (B + T) / 2
+    return B * (1 - t) ** 2 + C * (2 * t * (1 - t)) + T * t ** 2
+
+# Fiederpaare eines Wedels: (Beginn, Ende auf der Mittelrippe, Breite relativ). Jedes Paar beginnt schmal im breiten
+# Ende des vorigen: so entsteht ein durchgehendes Blatt mit Saegezahn-Rand, breit am Ansatz, spitz am Ende.
+PINNAE = ((0.00, 0.30, 0.74), (0.17, 0.49, 1.00), (0.36, 0.67, 0.84), (0.54, 0.84, 0.62), (0.71, 1.00, 0.38))
+
 def _frond(mb, yaw, length, width, a, b, c, e, mat):
-    """Farnwedel als geschlossener, flacher Keil mit Mittelrippe (10 Dreiecke): Ansatz am Boden, breiteste Stelle
-    in der Mitte, Spitze. a/b = Lage der Mitte (aussen/hoch), c/e = Lage der Spitze, je in Wedellaengen."""
+    """Gefiederter Farnwedel (20 Dreiecke): 5 Fiederpaare entlang einer gebogenen Mittelrippe, zur Spitze hin
+    schmaler. Jedes Paar ist ein flaches, geschlossenes Tetraeder: Rippe oben, die zwei Fiederspitzen stehen seitlich
+    ab, zeigen nach vorn und haengen etwas (quer zur Rippe). Der gezackte Umriss macht den Farn lesbar. a/b = Lage der Wedelmitte (aussen/hoch), c/e = Lage der Spitze, je in Wedellaengen."""
     d = Vector((math.cos(yaw), math.sin(yaw), 0)); s = Vector((-d.y, d.x, 0)); L = length
     B = d * 0.03; M = d * (a * L) + UP * (b * L); T = d * (c * L) + UP * (e * L)
-    sag, ridge = 0.05 * L, 0.035 * L
-    verts = [B - s * 0.018, B + s * 0.018, B + UP * 0.035,                                  # 0 L0, 1 R0, 2 S0
-             M - s * (width / 2) - UP * sag, M + s * (width / 2) - UP * sag, M + UP * ridge,  # 3 L1, 4 R1, 5 S1
-             T]                                                                              # 6
-    faces = [(0, 1, 2), (0, 2, 5, 3), (2, 1, 4, 5), (1, 0, 3, 4), (3, 5, 6), (5, 4, 6), (4, 3, 6)]
-    _polys(mb, verts, faces, mat)
+    prev = None
+    for t0, t1, wf in PINNAE:
+        p0 = _arc(B, M, T, t0); p1 = _arc(B, M, T, t1)
+        if prev:                                                   # Ansatz 4 mm unter der Rippe des vorigen Paars: das neue
+            q0, q1, qt0, qt1, qn = prev                            # Paar kommt unter dessen Flaeche hervor, nichts sticht durch
+            p0 = q0.lerp(q1, (t0 - qt0) / (qt1 - qt0)) - qn * 0.004
+        n = (p1 - p0).cross(s).normalized()                        # Oberseite des Wedels (bei steilen Wedeln zur Mitte hin)
+        pm = p0.lerp(p1, 0.74); w = width / 2 * wf; hang = n * (0.30 * w)
+        _polys(mb, [p0, p1, pm - s * w - hang, pm + s * w - hang], [(0, 1, 2), (0, 3, 1), (0, 2, 3), (1, 3, 2)], mat)
+        prev = (p0, p1, t0, t1, n)
 
 # --- Bodenbewuchs ----------------------------------------------------------------------------
 def fern(name="SM_Env_FernA", seed=21, upright=False):
-    """Farn aus 5 Wedeln (50 Dreiecke). Flach und breit (A, ca. 0.5 m hoch) oder aufrecht (B, ca. 0.8 m)."""
+    """Farn aus 5 gefiederten Wedeln (100 Dreiecke). Flach und breit (A, ca. 0.45 m hoch) oder aufrecht (B, ca. 0.8 m)."""
     rng = random.Random(seed); mb = MeshBuilder(); n = 5
     for i in range(n):
         yaw = i / n * math.tau + rng.uniform(-0.25, 0.25)
-        mat = "PAL_Grass" if i % 2 else "PAL_PinNeedleLite"
+        mat = "PAL_Fern" if i % 2 else "PAL_PinNeedleLite"
         if upright:
             L = rng.uniform(0.82, 0.94)                                     # Fontaene: Mitte hoch, Spitze haengt ueber
-            _frond(mb, yaw, L, L * 0.22, rng.uniform(0.20, 0.26), rng.uniform(0.78, 0.86), rng.uniform(0.60, 0.72), rng.uniform(0.52, 0.66), mat)
+            _frond(mb, yaw, L, L * 0.40, rng.uniform(0.20, 0.26), rng.uniform(0.78, 0.86), rng.uniform(0.60, 0.72), rng.uniform(0.52, 0.66), mat)
         else:
             L = rng.uniform(0.60, 0.78)
-            _frond(mb, yaw, L, L * 0.28, 0.42, rng.uniform(0.50, 0.62), rng.uniform(0.92, 1.0), rng.uniform(0.22, 0.36), mat)
+            _frond(mb, yaw, L, L * 0.46, 0.42, rng.uniform(0.50, 0.62), rng.uniform(0.92, 1.0), rng.uniform(0.22, 0.36), mat)
     return mb.build_object(name)
 
-def flower_patch(name="SM_Env_FlowerPatchA", seed=31, count=5, head_sides=4, head_mat="PAL_CrateStencil", leaves=2):
+def flower_patch(name="SM_Env_FlowerPatchA", seed=31, count=5, head_sides=4, head_mat="PAL_FlowerWhite", leaves=2):
     """Wiesenblumen-Bueschel: duenne Dreikant-Stiele, Blueten als umgekehrte Pyramiden (flache Oberseite liest sich
-    von oben als Farbtupfer), dazu ein paar Blattkeile. Ca. 0.3 m hoch."""
+    von oben als Farbtupfer), dazu ein paar Blattkeile. Ca. 0.3 m hoch. head_mat: ein Material oder mehrere im Wechsel."""
     rng = random.Random(seed); mb = MeshBuilder()
+    head_mats = (head_mat,) if isinstance(head_mat, str) else tuple(head_mat)
     for i in range(count):
         ang = i / count * math.tau + rng.uniform(-0.4, 0.4); r = rng.uniform(0.03, 0.13) if i else 0.0
         h = rng.uniform(0.20, 0.34); lean = rng.uniform(0.02, 0.07)
@@ -73,15 +88,15 @@ def flower_patch(name="SM_Env_FlowerPatchA", seed=31, count=5, head_sides=4, hea
                 for k in range(head_sides)]
         verts = [top - UP * hd] + ring
         faces = [(0, 1 + k, 1 + (k + 1) % head_sides) for k in range(head_sides)] + [tuple(range(1, head_sides + 1))]
-        _polys(mb, verts, faces, head_mat)
+        _polys(mb, verts, faces, head_mats[i % len(head_mats)])
     for i in range(leaves):                                                # Blattkeile am Fuss (je 4 Dreiecke)
         ang = rng.uniform(0, math.tau); d = Vector((math.cos(ang), math.sin(ang), 0)); s = Vector((-d.y, d.x, 0))
         L = rng.uniform(0.13, 0.18)
         _polys(mb, [d * 0.01 - s * 0.03, d * 0.01 + s * 0.03, d * (L * 0.45) + UP * 0.075, d * L + UP * 0.02],
-               [(0, 1, 2), (0, 2, 3), (2, 1, 3), (1, 0, 3)], "PAL_PinNeedleLite")
+               [(0, 1, 2), (0, 2, 3), (2, 1, 3), (1, 0, 3)], "PAL_Leaf")
     return mb.build_object(name)
 
-def mushrooms(name="SM_Env_MushroomsA", seed=41, cap_mat="PAL_MetalRust"):
+def mushrooms(name="SM_Env_MushroomsA", seed=41, cap_mat="PAL_MushroomCap"):
     """Pilzgruppe: 4 Pilze, Dreikant-Stiel und kantiger Hut (je 14 Dreiecke). Groesster ca. 0.17 m."""
     rng = random.Random(seed); mb = MeshBuilder()
     for x, y, h, cr in ((0.0, 0.0, 0.125, 0.085), (0.13, 0.05, 0.085, 0.06), (-0.09, 0.10, 0.065, 0.05), (0.03, -0.12, 0.045, 0.04)):
@@ -121,7 +136,7 @@ def log(name="SM_Env_LogA", seed=61, length=3.0):
         d = (Vector((0, math.cos(a), math.sin(a))) + ax * rng.uniform(0.25, 0.5)).normalized()
         _stick(mb, c, c + d * (r + ln), 0.075, 0.055, "PAL_Bark", segs=4, roll=rng.uniform(0, 1.5))
     c = p0.lerp(p1, 0.12)
-    mb.lump(0.2, scale=(1.5, 0.8, 0.42), loc=(c.x, 0.03, c.z + r0 * 0.93), mat="PAL_PinNeedleLite", subdiv=1, jitter=0.14, rng=rng)
+    mb.lump(0.2, scale=(1.5, 0.8, 0.42), loc=(c.x, 0.03, c.z + r0 * 0.93), mat="PAL_Moss", subdiv=1, jitter=0.14, rng=rng)
     return _settle(mb.build_object(name), sink=0.03)
 
 def snag(name="SM_Env_SnagA", seed=71, height=8.0):
@@ -147,24 +162,24 @@ def snag(name="SM_Env_SnagA", seed=71, height=8.0):
 # --- Baeume ----------------------------------------------------------------------------------
 def birch(name="SM_Env_BirchA", seed=81):
     """Junge Birke ca. 7 m als heller Akzent: schlanker heller Stamm mit dunklen Rindenbaendern (folgen dem Stamm),
-    zwei Aeste, kantige Krone aus 5 Lumps in hellerem Gruen als die Tannen."""
+    zwei Aeste, kantige Krone aus 5 Lumps in hellem Birkengruen (oben) und Laubgruen (unten)."""
     rng = random.Random(seed); mb = MeshBuilder()
     base = Vector((0, 0, 0)); top = Vector((0.16, 0.06, 5.3)); rb, rt = 0.125, 0.05
     rad = lambda t: rb + (rt - rb) * t
-    _stick(mb, base, top, rb, rt, "PAL_CrateStencil", segs=6)
+    _stick(mb, base, top, rb, rt, "PAL_BirchBark", segs=6)
     for t in (0.07, 0.22, 0.36, 0.48):                                     # Rindenbaender, 4 mm vor der Oberflaeche
         w = 0.035 / (top - base).length
         _stick(mb, base.lerp(top, t - w), base.lerp(top, t + w), rad(t - w) + 0.004, rad(t + w) + 0.004, "PAL_WoodCharred", segs=6)
-    crown = [((0.14, 0.05, 4.95), 1.15, (1.0, 1.0, 1.45), "PAL_Grass"),
-             ((-0.72, 0.28, 4.05), 0.85, (1.0, 1.0, 1.0), "PAL_PinNeedleLite"),
-             ((0.80, -0.30, 4.35), 0.90, (1.0, 1.0, 1.0), "PAL_PinNeedleLite"),
-             ((0.00, -0.62, 5.20), 0.80, (1.0, 1.0, 1.1), "PAL_Grass"),
-             ((0.22, 0.30, 6.05), 0.78, (1.0, 1.0, 1.15), "PAL_Grass")]
+    crown = [((0.14, 0.05, 4.95), 1.15, (1.0, 1.0, 1.45), "PAL_LeafBirch"),
+             ((-0.72, 0.28, 4.05), 0.85, (1.0, 1.0, 1.0), "PAL_Leaf"),
+             ((0.80, -0.30, 4.35), 0.90, (1.0, 1.0, 1.0), "PAL_Leaf"),
+             ((0.00, -0.62, 5.20), 0.80, (1.0, 1.0, 1.1), "PAL_LeafBirch"),
+             ((0.22, 0.30, 6.05), 0.78, (1.0, 1.0, 1.15), "PAL_LeafBirch")]
     for c, r, sc, mat in crown:
         mb.lump(r, scale=sc, loc=c, mat=mat, subdiv=1, jitter=0.16, rng=rng)
     for t, ci in ((0.50, 1), (0.57, 2)):                                   # Aeste enden im Inneren ihres Lumps
         s = base.lerp(top, t)
-        _stick(mb, s, Vector(crown[ci][0]) + UP * 0.05, 0.045, 0.022, "PAL_CrateStencil", segs=4)
+        _stick(mb, s, Vector(crown[ci][0]) + UP * 0.05, 0.045, 0.022, "PAL_BirchBark", segs=4)
     return mb.build_object(name)
 
 def fir_far(name="SM_Env_FirFar", seed=91, height=11.0):
@@ -178,15 +193,72 @@ def fir_far(name="SM_Env_FirFar", seed=91, height=11.0):
         z += h * 0.52; r *= 0.74
     return mb.build_object(name)
 
+def pine(name="SM_Env_PineA", seed=101):
+    """Kiefer ca. 12 m: hoher, kahler, leicht geknickter Stamm mit Wurzelanlauf und zwei toten Aststummeln, oben eine
+    flache Schirmkrone aus kantigen Lumps (Unterseite dunkel, Oberseite hell), zwei abgesetzte Polster auf Seitenaesten.
+    Gruentoene wie SM_Env_FirA, damit beide im selben Wald stehen koennen."""
+    rng = random.Random(seed); mb = MeshBuilder()
+    p0 = Vector((0, 0, 0)); p1 = Vector((0.20, 0.06, 5.6)); p2 = Vector((-0.12, 0.16, 10.5))
+    mb.cone(0.46, 0.27, 0.6, loc=(0, 0, 0), mat="PAL_Bark", segs=7, flat=True, jitter=0.03, rng=rng)      # Wurzelanlauf
+    _stick(mb, p0 + UP * 0.3, p1, 0.29, 0.21, "PAL_Bark", segs=7)
+    _stick(mb, p1 - (p2 - p1).normalized() * 0.3, p2, 0.19, 0.11, "PAL_Bark", segs=7)
+    at = lambda z: (p0.lerp(p1, z / p1.z) if z <= p1.z else p1.lerp(p2, (z - p1.z) / (p2.z - p1.z)))      # Punkt auf der Stammachse
+    for z, yaw, ln in ((4.3, 200, 0.75), (6.6, 40, 0.6)):                                                 # tote Aststummel
+        y = math.radians(yaw)
+        _stick(mb, at(z), at(z) + Vector((math.cos(y) * ln, math.sin(y) * ln, ln * 0.35)), 0.055, 0.0, "PAL_Bark", segs=3)
+    crown = [((-0.10, 0.15, 10.60), 2.10, (1.30, 1.15, 0.42), "PAL_PinNeedle"),        # 0 Schirm
+             ((1.90, -0.60, 9.95), 1.50, (1.20, 1.00, 0.45), "PAL_PinNeedleDark"),     # 1 unterer Rand
+             ((-2.00, -0.90, 10.00), 1.40, (1.15, 1.00, 0.45), "PAL_PinNeedleDark"),   # 2 unterer Rand
+             ((-0.90, 1.90, 10.20), 1.40, (1.10, 1.10, 0.45), "PAL_PinNeedle"),        # 3 hinten
+             ((0.50, 0.20, 11.38), 1.30, (1.20, 1.00, 0.46), "PAL_PinNeedleLite"),     # 4 Kuppe
+             ((-1.10, -0.30, 11.10), 1.00, (1.10, 1.00, 0.50), "PAL_PinNeedleLite"),   # 5 Kuppe
+             ((2.70, 1.20, 8.70), 1.00, (1.20, 1.00, 0.45), "PAL_PinNeedle"),          # 6 abgesetztes Polster
+             ((-2.50, 1.00, 9.00), 0.90, (1.15, 1.00, 0.45), "PAL_PinNeedleDark")]     # 7 abgesetztes Polster
+    for c, r, sc, mat in crown:
+        mb.lump(r, scale=sc, loc=c, mat=mat, subdiv=1, jitter=0.16, rng=rng)
+    for z, ci in ((7.3, 6), (7.8, 7), (8.5, 1), (8.8, 2)):                              # Aeste enden im Inneren ihres Lumps
+        _stick(mb, at(z), Vector(crown[ci][0]), 0.085, 0.045, "PAL_Bark", segs=4)
+    return mb.build_object(name)
+
+def oak(name="SM_Env_OakA", seed=111):
+    """Breiter Laubbaum ca. 9 m (Eiche): kurzer, dicker Stamm mit Wurzelkeilen, vier starke Aeste und ein Leittrieb,
+    ausladende Krone aus kantigen Lumps (unten dunkler, Kuppe heller)."""
+    rng = random.Random(seed); mb = MeshBuilder()
+    fork = Vector((0.10, 0.05, 2.9))
+    _stick(mb, (0, 0, 0), fork + UP * 0.3, 0.50, 0.36, "PAL_Bark", segs=8, jitter=0.04, rng=rng)
+    for i in range(5):                                                    # Wurzelkeile, Unterseite auf z=0
+        a = i / 5 * math.tau + rng.uniform(-0.3, 0.3); w = rng.uniform(0.30, 0.38); reach = rng.uniform(0.85, 1.05)
+        p = lambda ang, r, z: (math.cos(ang) * r, math.sin(ang) * r, z)
+        _polys(mb, [p(a, 0.34, rng.uniform(0.55, 0.75)), p(a - w, 0.44, 0), p(a + w, 0.44, 0), p(a + rng.uniform(-0.1, 0.1), reach, 0)],
+               [(0, 1, 2), (0, 3, 1), (0, 2, 3), (1, 3, 2)], "PAL_Bark")
+    crown = [((0.00, 0.00, 6.30), 2.60, (1.15, 1.10, 0.85), "PAL_Leaf"),             # 0 Mitte
+             ((2.60, 0.60, 5.20), 2.00, (1.10, 1.00, 0.80), "PAL_Leaf"),             # 1
+             ((-2.50, 0.90, 5.00), 2.00, (1.10, 1.00, 0.80), "PAL_PinNeedleLite"),   # 2
+             ((0.70, -2.40, 5.10), 1.90, (1.00, 1.00, 0.80), "PAL_PinNeedleLite"),   # 3
+             ((-0.90, 2.50, 5.30), 1.90, (1.00, 1.00, 0.80), "PAL_Leaf"),            # 4
+             ((-1.90, -1.80, 5.40), 1.70, (1.00, 1.00, 0.85), "PAL_Leaf"),           # 5
+             ((1.90, 2.00, 5.60), 1.60, (1.00, 1.00, 0.85), "PAL_PinNeedleLite"),    # 6
+             ((1.20, -0.60, 7.60), 1.60, (1.10, 1.00, 0.80), "PAL_Moss"),            # 7 Kuppe
+             ((-1.20, 0.50, 7.50), 1.50, (1.10, 1.00, 0.80), "PAL_Moss"),            # 8 Kuppe
+             ((3.70, -1.00, 4.40), 1.20, (1.10, 1.00, 0.80), "PAL_PinNeedleLite"),   # 9 aeusserer Rand
+             ((-3.60, -0.50, 4.30), 1.20, (1.10, 1.00, 0.80), "PAL_Leaf")]           # 10 aeusserer Rand
+    for c, r, sc, mat in crown:
+        mb.lump(r, scale=sc, loc=c, mat=mat, subdiv=1, jitter=0.16, rng=rng)
+    _stick(mb, fork, Vector((0.0, 0.0, 5.6)), 0.30, 0.15, "PAL_Bark", segs=6)          # Leittrieb
+    for ci in (1, 2, 3, 4):                                                            # Hauptaeste enden im Inneren ihres Lumps
+        _stick(mb, fork, Vector(crown[ci][0]), 0.22, 0.10, "PAL_Bark", segs=5)
+    return mb.build_object(name)
+
 def make_all():
     """Alle Natur-Kleinmodelle in fester Reihenfolge (Name -> Objekt)."""
     obs = [fern("SM_Env_FernA", seed=21, upright=False), fern("SM_Env_FernB", seed=22, upright=True),
-           flower_patch("SM_Env_FlowerPatchA", seed=31, count=5, head_sides=4, head_mat="PAL_CrateStencil", leaves=2),
+           flower_patch("SM_Env_FlowerPatchA", seed=31, count=5, head_sides=4, head_mat="PAL_FlowerWhite", leaves=2),
            flower_patch("SM_Env_FlowerPatchB", seed=32, count=7, head_sides=3, head_mat="PAL_SignalRed", leaves=0),
-           stump(), log(), mushrooms(), birch(), snag(), fir_far()]
+           flower_patch("SM_Env_FlowerPatchC", seed=33, count=5, head_sides=4, head_mat=("PAL_FlowerYellow", "PAL_FlowerViolet"), leaves=2),
+           stump(), log(), mushrooms(), birch(), snag(), fir_far(), pine(), oak()]
     return {o.name: o for o in obs}
 
 # Tri-Budgets (Obergrenzen) fuer die Pruefung im Export-Skript
-BUDGET = {"SM_Env_FernA": 60, "SM_Env_FernB": 60, "SM_Env_FlowerPatchA": 60, "SM_Env_FlowerPatchB": 60,
+BUDGET = {"SM_Env_FernA": 110, "SM_Env_FernB": 110, "SM_Env_FlowerPatchA": 60, "SM_Env_FlowerPatchB": 60, "SM_Env_FlowerPatchC": 59,
           "SM_Env_MushroomsA": 60, "SM_Env_StumpA": 200, "SM_Env_LogA": 200, "SM_Env_BirchA": 400, "SM_Env_SnagA": 400,
-          "SM_Env_FirFar": 40}
+          "SM_Env_FirFar": 40, "SM_Env_PineA": 399, "SM_Env_OakA": 449}

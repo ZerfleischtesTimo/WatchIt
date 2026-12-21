@@ -2,6 +2,8 @@
 
 Werte: `data/fires.json`, `data/tuning.json → fire, detection, report`, `data/world.json → sectors, ring_fire_weight`.
 
+**Stand der Umsetzung (21.12.2026, `Fires/FireSystem.cs`, Formeln in `Fires/FireRules.cs`):** Entstehen, Wachsen über vier Stufen, Patrouillenfund, Waldbrand, Markieren und Melden laufen in einer ersten Fassung, solo und im Netz. Noch nicht umgesetzt: Entdeckungs-Formel und Aufmerksamkeits-Hilfe, Fernglas, Feuerpeiler, Meldung mit Sektor und Peilung, Fehlmeldungen, Fehl-Rauch, Wetter, alle NPC/KI-Akteure. Abweichungen stehen bei den Abschnitten.
+
 ## Brand-Spawn (nur Host)
 
 ```
@@ -12,6 +14,8 @@ Position = zufälliger Brandherd-Kandidat (vorgebakte Punkte pro Sektor×Ring, S
 Bedingungen: Tag ≥ no_fire_before_day, aktive Brände < max_concurrent, seit letztem Spawn ≥ min_spawn_gap_s
 ```
 **Tutorial-Brand:** Tag 1, 15:00, Ring Nah, Sektor mit freier Sicht vom Turm. Er wächst nicht über Stufe 1, bis die erste Meldung gemacht ist.
+
+**Stand:** Rate, Ring- und Sektor-Gewichte, die drei Bedingungen und der Mindestabstand von 150 m (`fire.min_distance_m`) gelten wie oben. Abweichend: Die Position ist eine zufällige Peilung im Sektor und eine zufällige Distanz im Ring, mindestens 200 m vom Turm (`fire.min_tower_distance_m`), die Höhe kommt aus dem Gelände. Vorgebakte Brandherd-Kandidaten und ein Seed fehlen (Zufall je Sitzung neu), ebenso die Biome-Boni. Die Gefahrenstufe ist fest 3. Der Tutorial-Brand entsteht in zufälliger Richtung im Nah-Ring, ohne Prüfung der Sicht. Dev-Start: `--fire-at=peilung,distanz`.
 
 ## Brandstufen
 
@@ -24,6 +28,8 @@ Bedingungen: Tag ≥ no_fire_before_day, aktive Brände < max_concurrent, seit l
 | → | **Waldbrand** | nach 420 gmin gesamt | – | – | Strafe (Kap. 01/04) |
 
 Nachts (21–06) wachsen Brände halb so schnell.
+
+Stand: Ein Waldbrand kostet 12 Vertrauen, jeder weitere am selben Tag 4 (`penalties.wildfire`); der Brand verschwindet danach. Die übrigen Folgen (verkohlte Bauteile, Lagerverlust, Zone) sind noch nicht umgesetzt.
 
 **Rauch-Umsetzung** (`scenes/fx/Smoke_Stage0..3_*.tscn`, Shader `assets/shaders/smoke_plume.gdshader`): Eine Säule aus weichen Billboard-Ballen läuft wie ein **Förderband** ab. Jeder Ballen steigt in einer Schleife auf, wächst, driftet mit dem Wind ab und franst oben aus. Das braucht keine Partikel-Simulation: Die Säule ist ab dem ersten Frame vollständig da (wichtig beim Laden und bei Late-Join), ist billig (18–80 Quads) und deterministisch. Rauch hat einen **eigenen, schwächeren Dunst** (`haze_max` 0.4) statt des Szenen-Fogs, damit er auch über 1 km lesbar bleibt (Gameplay vor Atmosphäre). Ab Stufe 2 kommt eine Glut unten dazu (Shader + OmniLight).
 
@@ -58,21 +64,27 @@ P(entdeckt in dt) = 1 − e^(−R·dt)
 ### Markieren
 Fernglas → Rauch ins Fadenkreuz → **Markieren** (Taste) → Markierung (Stecknadel im HUD-Kompass mit grober Richtung ± 15°). Die Markierung wird an alle Spieler synchronisiert.
 
+**Stand:** Markieren geht vorerst ohne Fernglas mit F oder der mittleren Maustaste. Der Host nimmt den Rauch, der am nächsten an der Blickrichtung liegt, höchstens ±8° daneben (`fire.mark_cone_deg`), und nur, wenn die Stufe im Ring laut `fires.json` überhaupt sichtbar ist (Wert > 0). Sichtlinie, Wetter und Licht zählen noch nicht. Statt der Stecknadel im Kompass zeigt das HUD oben rechts je markiertem Rauch Sektor und Peilung vom Turm in ganzen Grad.
+
 ## Melden (Kernritual)
 
 1. **Peilen.** *Ohne Feuerpeiler:* Kompassrichtung der Markierung (± 15°) → Genauigkeit 0.6 (Ring Fern: 0.35), Meldedauer 25 s. *Mit Feuerpeiler (Turmstufe 3):* Am Peiler das Visier drehen (Maus/Stick), bis Kimme und Faden auf dem Rauch liegen. Die Gradzahl wird auf der Scheibe abgelesen → Genauigkeit 1.0, Meldedauer 10 s.
 2. **Funken.** An der Funkstation Sektor + Peilung (+ optional Entfernungsring per Strichplatte des 8x-Fernglases) eintragen und „Senden“ halten. Gesprochen wird automatisch ein kurzer Funk-Dialog.
 3. **Ergebnis.** `CR = 40 × stage_factor × accuracy`, `V = max(1, round(3 × stage_factor × accuracy / (1 + 0.35(n−1))))`. Liegt die Peilung mehr als 10° neben einem echten Brand, ist es eine Fehlmeldung (−2 V).
 
+**Stand:** Gemeldet wird an einem Feldfunkgerät am Boden beim Turm (`report.field_radio_*`), bis die Funkstation in der Kabine erreichbar ist: E halten, 25 s. Es gibt keine Eingabe von Sektor und Peilung; gemeldet wird immer der älteste markierte Brand. Darum gibt es noch keine Fehlmeldungen. Belohnung nach der Formel oben mit der Genauigkeit ohne Feuerpeiler (0.6, Ring Fern 0.35). Der gemeldete Brand erlischt 60 gmin später (`fire.extinguish_after_report_s`). Die Haltedauer prüft der Host noch nicht, die Distanz zum Funkgerät schon. Kein Funk-Dialog.
+
 **Coop-Arbeitsteilung:** Einer späht mit dem Fernglas auf dem Balkon, einer steht am Peiler, einer funkt. Alle Rollen kann man auch allein erledigen.
 
 ## Fehl-Rauch (ab Rang 1)
+
+Stand: noch nicht umgesetzt.
 
 `false_smoke.rate_per_game_hour = 0.03`: Nebelschwaden über dem See, Staub vom Holzlaster, Kamin einer Jagdhütte. Er sieht ähnlich aus, ist aber unterscheidbar: Nebel ist weiss und flach, Staub zieht seitlich, der Kamin steht an fester Stelle. Das lehrt Hinschauen.
 
 ## NPC/KI
 
-Es gibt keine bewaffneten Gegner. KI-Akteure:
+Es gibt keine bewaffneten Gegner. KI-Akteure (Stand: noch keiner umgesetzt; die Patrouille wirkt nur als Formel, ohne Flugzeug):
 
 | Akteur | Logik | Netz |
 |---|---|---|

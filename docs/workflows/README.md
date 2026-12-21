@@ -16,7 +16,7 @@ Stand: 21.12.2026. Diese Anleitungen beschreiben, **wie** im Repo gearbeitet wir
 1. **Nie ein sichtbares Godot- oder Blender-Fenster.** Der User arbeitet nebenher.
    - Tests, Import, Export: Godot mit `--headless`.
    - Bilder aus der Engine: nur `tools/test/capture.sh` (startet Godot über `tools/test/hidden_run.py` auf einem unsichtbaren Windows-Desktop).
-   - Blender: nur `--background`, und über `tools/test/hidden_run.py` (siehe `neues_modell.md`).
+   - Blender: nur über `tools/blender/run_blender.sh` (`--background`, startet über `tools/test/hidden_run.py`; siehe `neues_modell.md`).
    - Nie `godot` oder `blender.exe` direkt ohne diese Schalter starten, nie den Editor öffnen.
 2. **Tests immer mit `--no-steam`** (sonst erscheint der User bei Steam als «spielt Spacewar»). `run_tests.sh` und `capture.sh` setzen das selbst; bei Aufrufen von Hand daran denken.
 3. **`data/*.json` ist die einzige Quelle für Werte.** Keine Magic Numbers im Code. `data/tuning.json` gilt für Spiel und Sim. Nach jeder Datenänderung Lint und Sim.

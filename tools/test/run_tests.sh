@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
-# Alle automatischen Pruefungen, headless (kein Fenster):
-#   1. Daten-Lint   2. C#-Build   3. Selbsttest in der Engine   4. Turm-Kollision   5. Lobbytest (LAN) und Direktverbindung mit je 2 Instanzen
+# Alle automatischen Pruefungen, headless (kein Fenster), immer mit --no-steam. Bricht beim ersten Fehler ab.
+# Solo:
+#    1. Daten-Lint                      2. C#-Build                        3. Selbsttest in der Engine
+#    4. Turm-Kollision (Bot laeuft)     5. Wald-Kollision (Tanne)          6. Sammeln
+#    7. Schlafen (Zeitraffer, Tag 2)    8. Brand waechst zum Waldbrand     9. Rauch markieren und melden
+# Netz, je 2 Instanzen (entfaellt mit --skip-net):
+#   10. Lobbytest (LAN)                11. Direktverbindung --host/--join und Ablehnung fremder Builds
+#   12. Sammeln im Netz                13. Schlafen im Netz               14. Melden im Netz
+# Erfolg = letzte Zeile "ALLE TESTS OK". Nie zwei Laeufe gleichzeitig (fester ENet-Port, eine LAN-Suche pro Rechner).
+# Nicht enthalten: Balancing-Sim (tools/balancing/sim.py), Modell-Validator (tools/blender/validate_models.py), Bilder, Export.
 # Aufruf: tools/test/run_tests.sh [--skip-net]
 set -euo pipefail
 source "$(dirname "$0")/godot_env.sh"

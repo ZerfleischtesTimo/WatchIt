@@ -47,6 +47,7 @@
 - Menü: Spielen (Solo, Lobbys) neben der Kartentafel, echte Einstellungen, Pausenmenü (Esc), Titel „Watch It“, Lokalisierung DE/EN (`godot/locale/strings.csv`).
 - **Zeit & Tag (M1):** `TimeService` (Host zählt, Clients per Sync), Phasen, Tageswechsel um 06:00, Zeitraffer. `DayLight` fährt Sonne, Himmel und Dunst nach `data/daylight.json` (11 Stützstellen, 19:00 = abgenommener Abend-Look). Uhr im HUD. Übersicht: `art/engine/Game_DayCycle.png`.
 - Dev: Konsole F1 (`help`, `tuning`, `set`, `solo`, `host`, `join`, `leave`, `players`, `reload`, `data`, `build`, `time`, `timescale`), Debug-HUD. Startargument `--hour=13`.
+- **Lagerplatz und Rauch:** `Camp.cs` (Feuerstelle mit Flammen, Funken, flackerndem Licht und drei Sitzstämmen; brennt abends und nachts, Werte in `tuning.json` → `camp`). Rauch folgt dem Tageslicht über globale Shader-Werte (`day_tint`, `day_haze`, `day_sun_dir` in `project.godot`, gesetzt von `DayLight`): nachts bläulich-dunkel statt hell. In der Rauch-Testszene geprüft; **im Spiel bei Nacht noch nicht im Bild gesehen** (Rauch war in drei Aufnahmen aus der Kabine nicht im Blickfeld; die Peilung 0° gegen die Blickrichtung ist weiter ungeklärt). Haltebalken im HUD grösser.
 - **Ambiente, zweiter Durchgang:** Streu-System `Scatter.cs` (Schichten in `tuning.json` → `scatter`, Bodenart aus der Splat-Karte): 46 000 billige Fern-Tannen führen den Wald über die Kernkarte hinaus, dazu Farne, Blumen, Pilze, Stümpfe, liegende Stämme, Birken, tote Stämme (Modelle: `tools/blender/assets_nature.py`, Export `export_nature.py`). Glühwürmchen nachts über der Lichtung. Platzhalter-Quader (Sammelstellen, Feldbett, Funkgerät) laufen über `ModelLib.Visual`: Modell, falls vorhanden, sonst Quader (Modelle: `tools/blender/assets_camp.py`). Menü-Titel «Watch It» auf einer Zeile.
 - **Social Media:** Ablauf und die ersten zwölf Shorts in `docs/marketing/shorts_plan.md` (Format: kurze Entwicklungs-Clips, Ziel Wishlist). Offen für den User: Sprache, Stimme, Umgang mit dem KI-Anteil, Steam-Seite.
 - **Abläufe:** `docs/workflows/` (neues System, neues Modell, Ambiente und Bilder, Test und Release).
@@ -70,6 +71,19 @@
 7. Einstellungen als Panel (aktuell) oder diegetisch am Funkgerät?
 8. **CI aktivieren:** `tools/ci/github_ci.yml` nach `.github/workflows/ci.yml` kopieren. Mein Push wurde abgelehnt, weil dem Git-Token der Scope `workflow` fehlt (`gh auth refresh -s workflow` oder Datei im GitHub-Webinterface anlegen).
 
+### Design-Fragen aus dem GDD-Abgleich (21.12.2026): GDD und Code weichen ab, Entscheid offen
+1. Brand-Position: GDD will vorgebakte Kandidaten je Sektor×Ring mit Seed; der Code würfelt Peilung und Distanz frei.
+2. Tutorial-Brand: GDD «freie Sicht vom Turm»; der Code nimmt eine zufällige Richtung im Nah-Ring ohne Sichtprüfung.
+3. Markierung im HUD: GDD will nur eine grobe Richtung (±15°), der Code zeigt Sektor und exakte Peilung. Das nimmt dem späteren Feuerpeiler den Nutzen.
+4. Markieren ohne Fernglas (F, ±8°): Übergangslösung oder bleibt das blosse Auge im Nah-Ring erlaubt?
+5. Patrouille findet markierte Brände und den Tutorial-Brand nie: gewollt?
+6. Uhr: GDD will sie an der Armbanduhr; im Release-Build gibt es derzeit gar keine Uhr.
+7. Ausdauer rechnet der Client (GDD: Host).
+8. Late-Join: «jeder Dienst schickt seinen Stand» als Dauerlösung oder Snapshot nach Savegame-Schema?
+9. Schlafen: ein festes gemeinsames Bett ohne Belegung (GDD: platzierbares Feldbett).
+10. Spielen-Menü: «Beitreten per Code» aus dem GDD gegen den Entscheid «nur Lobbys».
+11. Titel in GDD 01/14 auf «Watch It» umstellen oder bis zum endgültigen Titel lassen?
+
 ## Bekannte Schwächen (ehrlich)
 - **Steam live ungetestet** (siehe oben). Overlay-Einladungen, private Lobbys, Freunde-Liste fehlen. Ein Peer, der nie `Hello` schickt, wird noch nicht nach Zeitlimit getrennt.
 - LAN-Suche: Zwei suchende Instanzen auf demselben Rechner teilen sich den Discovery-Port nicht (die zweite sieht keine Liste). Über mehrere Rechner unkritisch. Beim ersten Start kann die Windows-Firewall nachfragen.
@@ -89,7 +103,7 @@
 - Credits im Menü verschwinden teils hinter Baumkronen.
 
 ## Nächste Arbeitspakete
-0b. **Befunde aus der Abläufe-Doku (21.12.2026), noch nicht behoben:** `sim.py` setzt keinen Exit-Code bei verfehlten Zielen. `validate_models.py` unter `blender.exe` liest den Skriptpfad als Quellordner (0 Modelle, trotzdem grün) und prüft `.blend` aus `art/style_scene/glb/`, also die alten runden Modelle: Validator auf die exportierten `.glb` umstellen. `bake_world.gd --env/--scene` würde `evening.tres` und `KettleRidge.tscn` ohne Himmel-Shader, Backdrop und Scatter neu schreiben: vor dem nächsten Bake anpassen. `dev_capture.gd` erkennt blankes `--solo` nicht. GDD 11 (gerundete Körper, Height-Fog, bpy 5.3) und GDD 12 (Autoload-Reihenfolge, Shader-Liste, «Late-Join offen», «Schlafen offen») sind veraltet. `evening.tres` und Stützstelle 19.0 weichen leicht voneinander ab. Behoben: Lint gab Tageslicht-Fehler nicht aus.
+0b. **Werkzeuge (Rest aus der Abläufe-Doku):** `bake_world.gd --env/--scene` würde `evening.tres` und `KettleRidge.tscn` ohne Himmel-Shader, Backdrop und Scatter neu schreiben: vor dem nächsten Bake anpassen. `dev_capture.gd` erkennt blankes `--solo` nicht. `evening.tres` und Stützstelle 19.0 weichen leicht voneinander ab. Validator: Budgets und Grössen für `SM_Res_*` und die Natur-Modelle fehlen, Turntables brauchen Pillow in Blenders Python, alte `tt_*.png` in `art/style_scene/validation/` sind veraltet. Erledigt am 21.12.2026: `sim.py` mit Exit-Code, `validate_models.py` prüft die ausgelieferten `.glb` (37 Modelle, 0 harte Fehler), `tools/blender/run_blender.sh`, `tools/test/compare.py`, Lint-Ausgabe, GDD 00/02/03/08–13 und README abgeglichen.
 0c. **Modelle nachziehen:** Palette erweitern (Birkenrinde #E9E6DC, Laub #8DB255, Farn #5E8F4A, Blüten weiss/gelb/violett, Pilzhut #B5533A, Moos #6F8F3A, Asche #8A857C, Messing #B08A3E, Segeltuch #A89E78) und Modelle neu exportieren; Kreuzbeine des Feldbetts wirken dünn; im Schrotthaufen verdeckt das Wellblech das Fass; `SM_Prop_Campfire` und `SM_Prop_LogSeat` sind gebaut, aber noch nicht in der Welt (Lagerfeuer mit Flamme, Licht, Knistern als eigenes Paket).
 0a. **Ambiente weiter** (offen nach dem ersten Durchgang): zwischen Kern- und Fernwald bleibt stellenweise ein schmaler kahler Streifen; Farne wirken einzeln eher wie Blattbüschel (gezackte Wedel bräuchten ~100 Dreiecke); Palette um Birkenrinde, Laub, Farn, Blütenfarben, Pilzhut, Moos erweitern (Wünsche des Modell-Laufs, bisher nächstliegende Farben); Stumpf, Stamm, Birke haben keine Kollision; Bach oder See als Blickpunkt; Vögel, Glühwürmchen, Staub im Gegenlicht; Lagerfeuer beim Turm; Lampe ist ein Platzhalter-Zylinder (Modell fehlt); Wolken werfen keine Schatten; Ton fehlt ganz (Wind, Vögel, Grillen, Knistern). Sporadisch: Godot endete bei zwei Nacht-Aufnahmen mit «Illegal instruction» nach dem Speichern des Bildes, danach dreimal nicht mehr; beobachten.
 0. **Modell-Feedback des Users abwarten** (`art/engine/Compare_Edges_2026-12-21.png`): Reichen die harten Kanten, oder sollen Turm und Kisten neu gestaltet werden (Bretter-Struktur, Beschläge, Proportionen)? `validate_models.py` nach dem Umbau noch nicht gelaufen (braucht Pillow in Blenders Python).

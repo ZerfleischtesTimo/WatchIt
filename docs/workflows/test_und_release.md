@@ -14,7 +14,8 @@ Vorher, je nach Änderung:
 
 | Geändert | Zuerst |
 |---|---|
-| `data/*.json` | `python tools/data/lint_data.py` und `python tools/balancing/sim.py`, Report `docs/balancing/sim_report.md` committen |
+| `data/*.json` | `python tools/data/lint_data.py` und `python tools/balancing/sim.py` (Exit-Code 1, wenn ein Ziel verfehlt ist), Report `docs/balancing/sim_report.md` committen |
+| Modell (`.glb`) neu exportiert | `tools/blender/run_blender.sh tools/blender/validate_models.py` (prüft die `.glb` in `godot/assets/models/`, Exit-Code 1 bei harten Fehlern), Report `art/style_scene/validation/report.md` committen |
 | `locale/strings_manual.csv` oder Labels in den Daten | `python tools/data/gen_strings.py`, dann Godot `--headless --import` |
 | `.glb`, Texturen, Fonts, Shader neu | Godot `--headless --import` |
 
@@ -52,7 +53,13 @@ Die Schritte 10–14 entfallen mit `--skip-net`.
 
 **Feste Erwartungen hängen an den Daten.** Wer diese Werte ändert, passt die Muster in `run_tests.sh` im selben Commit an: Belohnung und Startguthaben (`eco=2/84`, `+24 CR, +1 V`), Waldbrand-Strafe (`Vertrauen -12`), Brandstufen-Dauern (Schritt 8 rechnet mit 420 Spielminuten in 12 s), Schlaf- und Weckzeiten, Lage von Feldbett (`--tp=6,32.3,5,0`) und Feldfunkgerät (`--tp=3,32.3,6,0`), Turmhöhen, die Test-Tanne, Wortlaut der `GD.Print`-Zeilen, Reihenfolge der Felder in der NETSTATE-Zeile.
 
-Nicht Teil von `run_tests.sh`: die Balancing-Sim, der Modell-Validator, Bilder (`capture.sh`), der Export, Steam.
+Nicht Teil von `run_tests.sh`: die Balancing-Sim, der Modell-Validator, Bilder (`capture.sh`), der Export, Steam. Sim und Validator setzen aber einen Exit-Code und lassen sich davor oder danach verketten:
+
+```
+python tools/balancing/sim.py && tools/blender/run_blender.sh tools/blender/validate_models.py --no-turntable && tools/test/run_tests.sh
+```
+
+Vorher/Nachher-Bilder setzt `python tools/test/compare.py <ausgabe.png> <bild.png=Beschriftung> …` zusammen (siehe `neues_modell.md`, Schritt 7).
 
 ## Einzelnen Schritt von Hand wiederholen
 
@@ -135,7 +142,7 @@ Regeln:
 - **Unbekanntes Datenfeld = Ladefehler.** Neue Felder ausserhalb von `tuning.json` brauchen einen Record in `godot/src/Core/Defs.cs`. Fehlermeldung: `data/<datei>.json: …`.
 - **Neuer Tuning-Pfad** fällt erst zur Laufzeit auf (`KeyNotFoundException`), darum in `SelfTest.cs` eintragen.
 - Der Selbsttest scheitert an **jeder** `ERROR:`-Zeile im Log, auch wenn `SELFTEST OK` dasteht. Die übrigen Schritte werten nur `ERROR:` am Zeilenanfang.
-- `tools/balancing/sim.py` setzt **keinen Exit-Code** bei verfehlten Zielen: Ausgabe auf `FAIL` bzw. den Report auf «VERFEHLT» lesen.
+- `tools/balancing/sim.py` endet mit **Exit-Code 1**, wenn ein Ziel verfehlt ist (Zeilen `FAIL …`, im Report «VERFEHLT», am Ende «N Ziel(e) verfehlt»), sonst 0. Der Report wird in beiden Fällen geschrieben.
 - `tools/data/lint_data.py` gibt Fehlertexte aus dem Tageslicht- und Phasen-Teil nicht aus (sie zählen aber in «Lint: N Fehler» und im Exit-Code).
 - **Nicht zwei Testläufe gleichzeitig** und keine zweite Spielinstanz daneben: fester ENet-Port (`net.enet_port`), eine LAN-Suche pro Rechner. Zwei suchende Instanzen auf demselben Rechner teilen sich den Discovery-Port nicht (die zweite sieht keine Liste).
 - Beim ersten Start kann die **Windows-Firewall** nachfragen (LAN-Lobby). Das ist ein Dialog beim User.
@@ -146,7 +153,7 @@ Regeln:
 
 **Fenster**
 
-- Nie Godot oder Blender direkt starten. `capture.sh` weigert sich ausserhalb von Windows ohne `CAPTURE_ALLOW=1`. `hidden_run.py` startet nichts, wenn der unsichtbare Desktop nicht angelegt werden kann (Exit-Code 3).
+- Nie Godot oder Blender direkt starten. Blender nur über `tools/blender/run_blender.sh` (`--background` auf dem unsichtbaren Desktop). `capture.sh` weigert sich ausserhalb von Windows ohne `CAPTURE_ALLOW=1`. `hidden_run.py` startet nichts, wenn der unsichtbare Desktop nicht angelegt werden kann (Exit-Code 3).
 - Sporadisch: Godot endet bei Nacht-Aufnahmen nach dem Speichern mit «Illegal instruction» (beobachten).
 
 **Welt und Bake**
@@ -168,7 +175,8 @@ Regeln:
 
 ## Checkliste vor dem Push
 
-- [ ] Datenänderung: Lint grün, Sim ohne `FAIL`, Report dabei
+- [ ] Datenänderung: Lint grün, Sim mit Exit-Code 0 (kein `FAIL`), Report dabei
+- [ ] Modelländerung: Validator `FAILS 0`, Report dabei
 - [ ] Neue Texte: `gen_strings.py` und `--import` gelaufen, `godot/locale/strings.csv` dabei
 - [ ] `tools/test/run_tests.sh` endet mit «ALLE TESTS OK» (ganzer Lauf, nicht `--skip-net`)
 - [ ] `NEXT_TODO.md` und betroffene GDD-Kapitel nachgeführt
