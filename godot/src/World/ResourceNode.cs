@@ -15,14 +15,14 @@ public partial class ResourceNode : StaticBody3D, IInteractable
 
     private ResourceNodes _owner = null!;
     private CollisionShape3D _shape = null!;
-    private MeshInstance3D _mesh = null!;
+    private Node3D _mesh = null!;
 
     public string PromptText => Tr($"WORLD_{Def.Id}".ToUpperInvariant());
     public float HoldTimeS => Def.TimeS;
     public bool Available => !Depleted;
     public void Interact() => _owner.RequestGather(Index);
 
-    public void Setup(ResourceNodes owner, int index, ResourceNodeDef def, Vector3 size, Color color)
+    public void Setup(ResourceNodes owner, int index, ResourceNodeDef def, Vector3 size, Color color, string model)
     {
         _owner = owner;
         Index = index;
@@ -32,12 +32,7 @@ public partial class ResourceNode : StaticBody3D, IInteractable
         CollisionMask = 0;
         var up = Vector3.Up * (size.Y / 2f);
         _shape = new CollisionShape3D { Shape = new BoxShape3D { Size = size }, Position = up };
-        _mesh = new MeshInstance3D
-        {
-            Mesh = new BoxMesh { Size = size },
-            Position = up,
-            MaterialOverride = new StandardMaterial3D { AlbedoColor = color, Roughness = 0.9f },
-        };
+        _mesh = ModelLib.Visual(model, size, color);
         AddChild(_shape);
         AddChild(_mesh);
     }

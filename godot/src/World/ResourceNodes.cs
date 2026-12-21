@@ -82,7 +82,7 @@ public partial class ResourceNodes : Node3D
                 if (forest is not null && forest.TrunkNear(pos, trunkClear)) continue;
 
                 var node = new ResourceNode();
-                node.Setup(this, _nodes.Count, def, size, new Color(rgb[0], rgb[1], rgb[2]));
+                node.Setup(this, _nodes.Count, def, size, new Color(rgb[0], rgb[1], rgb[2]), t.S($"interact.node_placeholder.{def.Id}.model"));
                 node.Position = pos;
                 node.Rotation = new Vector3(0, yaw, 0);
                 AddChild(node);

@@ -392,6 +392,19 @@ public sealed record DaylightFile
     public required CloudsDef Clouds { get; init; }
     public required BackdropDef Backdrop { get; init; }
     public required LampDef Lamp { get; init; }
+    public required FirefliesDef Fireflies { get; init; }
+}
+
+public sealed record FirefliesDef
+{
+    public required int Amount { get; init; }
+    public required float[] Center { get; init; }
+    public required float[] BoxHalfM { get; init; }
+    public required float LifetimeS { get; init; }
+    public required float Speed { get; init; }
+    public required float SizeM { get; init; }
+    public required float[] Color { get; init; }
+    public required float Glow { get; init; }
 }
 
 public sealed record CloudsDef
@@ -428,6 +441,9 @@ public sealed record LampDef
     public required float[] Color { get; init; }
     public required float Energy { get; init; }
     public required float RangeM { get; init; }
+    public required string Model { get; init; }
+    public required string GlassMaterial { get; init; }
+    public required float GlassOffsetM { get; init; }
     public required float FadeInFromHour { get; init; }
     public required float FadeInToHour { get; init; }
     public required float FadeOutFromHour { get; init; }

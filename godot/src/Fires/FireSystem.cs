@@ -96,7 +96,7 @@ public partial class FireSystem : Node3D
         var size = t.FArr("report.field_radio_size_m");
         var rgb = t.FArr("report.field_radio_color");
         RadioNode = new Radio();
-        RadioNode.Setup(this, new Vector3(size[0], size[1], size[2]), new Color(rgb[0], rgb[1], rgb[2]));
+        RadioNode.Setup(this, new Vector3(size[0], size[1], size[2]), new Color(rgb[0], rgb[1], rgb[2]), t.S("report.field_radio_model"));
         RadioNode.Position = new Vector3(xz[0], _terrain?.HeightAt(xz[0], xz[1]) ?? 0f, xz[1]);
         AddChild(RadioNode);
     }

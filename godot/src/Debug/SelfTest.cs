@@ -30,6 +30,7 @@ public partial class SelfTest : Node
         Section("Tuning", TestTuning);
         Section("Rucksack", TestInventory);
         Section("Braende", TestFires);
+        Section("Streuung", TestScatter);
         Section("Einstellungen", TestSettings);
         Section("Konsole", TestConsole);
         Section("Szenen", TestScenes);
@@ -144,6 +145,28 @@ public partial class SelfTest : Node
         Check(day.Keys.Any(k => Mathf.IsEqualApprox(k.Hour, day.Backdrop.DefaultHour)), "Hintergrund-Grundfarbe zeigt auf eine Stuetzstelle");
         Check(DayLight.LampFactor(day.Lamp, 23f) == 1f && DayLight.LampFactor(day.Lamp, 12f) == 0f && DayLight.LampFactor(day.Lamp, 3f) == 1f, "Lampe brennt nachts und ist mittags aus");
         Check(day.Lamp.Position.Length == 3 && day.Lamp.Color.Length == 3 && day.Clouds.DriftPerHour.Length == 2, "Lampe und Wolkendrift vollstaendig");
+        Check(day.Fireflies.Amount > 0 && day.Fireflies.Center.Length == 3 && day.Fireflies.BoxHalfM.Length == 3 && day.Fireflies.Color.Length == 3, "Gluehwuermchen vollstaendig");
+    }
+
+    private void TestScatter()
+    {
+        var t = GameData.Tuning;
+        Check(t.I("scatter.seed") > 0 && t.I("scatter.attempts_per_item") > 0 && t.F("scatter.core_half_m") > t.F("scatter.far_inset_m"), "Streuung hat Startwert und Kerngroesse");
+        Check(ResourceLoader.Exists(t.S("scatter.splat")), "Splat-Karte der Streuung vorhanden");
+        Check(t.F("scatter.road_max") < 1f && t.F("scatter.rock_max") < 1f && t.F("scatter.tower_clear_m") > 0f && t.F("scatter.sink_m") >= 0f && t.F("scatter.visibility_margin_m") > 0f, "Streuung: Grenzwerte plausibel");
+        for (var i = 0; i < t.Count("scatter.layers"); i++)
+        {
+            var p = $"scatter.layers.{i}";
+            var id = t.S($"{p}.id");
+            Check(t.Count($"{p}.models") > 0 && t.I($"{p}.count") > 0, $"Streuschicht {id} hat Modelle und Anzahl");
+            Check(t.F($"{p}.inner_m") < t.F($"{p}.outer_m") && t.F($"{p}.min_scale") <= t.F($"{p}.max_scale") && t.F($"{p}.chunk_m") > 0f && t.F($"{p}.inward_bias") > 0f, $"Streuschicht {id}: Bereich und Massstab plausibel");
+            Check(new[] { "meadow", "forest", "edge", "any", "far" }.Contains(t.S($"{p}.ground")), $"Streuschicht {id}: Bodenart bekannt");
+            Check(t.F($"{p}.trunk_clear_m") >= 0f && t.F($"{p}.visibility_m") >= 0f && (t.B($"{p}.cast_shadow") || true), $"Streuschicht {id}: Abstaende gelesen");
+            for (var m = 0; m < t.Count($"{p}.models"); m++)
+                Check(ResourceLoader.Exists($"res://assets/models/{t.S($"{p}.models.{m}")}.glb"), $"Streuschicht {id}: Modell {t.S($"{p}.models.{m}")} vorhanden");
+        }
+        Check(Scatter.GroundFits("meadow", new Color(1, 0, 0, 0), 0.2f, 0.4f) && !Scatter.GroundFits("meadow", new Color(1, 0.5f, 0, 0), 0.2f, 0.4f), "Streuung meidet den Weg");
+        Check(Scatter.GroundFits("forest", new Color(0, 0, 1, 0), 0.2f, 0.4f) && !Scatter.GroundFits("forest", new Color(1, 0, 0, 0), 0.2f, 0.4f), "Streuung trennt Wald und Wiese");
     }
 
     private void TestInventory()
@@ -157,6 +180,7 @@ public partial class SelfTest : Node
         {
             Check(t.Has($"interact.node_placeholder.{def.Id}.size") && t.FArr($"interact.node_placeholder.{def.Id}.size").Length == 3 &&
                   t.FArr($"interact.node_placeholder.{def.Id}.color").Length == 3, $"Sammelstelle {def.Id} hat einen Platzhalter");
+            Check(ModelLib.Exists(t.S($"interact.node_placeholder.{def.Id}.model")), $"Sammelstelle {def.Id} hat ein Modell");
             var key = $"WORLD_{def.Id}".ToUpperInvariant();
             Check(Tr(key) != key, $"Sammelstelle {def.Id} hat einen uebersetzten Namen");
             Check(def.Yield.Length == 2 && def.Yield[0] >= 1 && def.Yield[0] <= def.Yield[1], $"Sammelstelle {def.Id}: Ertrag ist ein Bereich");
@@ -170,6 +194,7 @@ public partial class SelfTest : Node
         float from = t.F("time.sleep_allowed_from_hour"), wake = t.F("time.sleep_wake_hour");
         Check(t.F("time.sleep_time_scale") > 1f && t.F("sleep.start_cot_height_m") > 0f && t.F("sleep.start_cot_yaw_deg") is var _, "Schlaf-Werte vorhanden");
         Check(t.FArr("sleep.start_cot_position_xz").Length == 2 && t.FArr("sleep.start_cot_color").Length == 3, "Feldbett hat Lage und Farbe");
+        Check(ModelLib.Exists(t.S("sleep.start_cot_model")), "Feldbett hat ein Modell");
         Check(db.FurnitureById.ContainsKey("bed_cot"), "Moebel bed_cot vorhanden");
         Check(SleepService.CanSleepAt(from, from, wake) && SleepService.CanSleepAt(23.5f, from, wake) && SleepService.CanSleepAt(wake - 0.5f, from, wake),
             "Schlafen geht abends und nachts");
@@ -214,6 +239,7 @@ public partial class SelfTest : Node
             Check(t.Has(path) && t.I(path) is var _, $"tuning '{path}' vorhanden");
         Check(t.FArr("report.field_radio_position_xz").Length == 2 && t.FArr("report.field_radio_size_m").Length == 3 &&
               t.FArr("report.field_radio_color").Length == 3, "Feldfunkgeraet hat Lage, Groesse und Farbe");
+        Check(ModelLib.Exists(t.S("report.field_radio_model")), "Feldfunkgeraet hat ein Modell");
         Check(t.FArr("fire.risk_mult").Length == 5 && t.FArr("report.stage_factor").Length == db.Fires.Stages.Count, "Gefahrenstufen und Meldewerte vollstaendig");
         foreach (var key in new[] { "HUD_STATUS", "HUD_MARKED", "HUD_MARK_NONE", "HUD_REPORT_NONE", "HUD_REPORT_DONE", "HUD_WILDFIRE", "HUD_PATROL", "HUD_FIRE_OUT", "HUD_REPORT_FIRE" })
             Check(Tr(key) != key, $"Text {key} vorhanden");

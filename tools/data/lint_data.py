@@ -142,8 +142,6 @@ if [s["stage"] for s in st] != [0, 1, 2, 3]: err("fires: Stufen muessen 0..3 sei
 if len(tuning["report"]["stage_factor"]) != 4: err("tuning.report.stage_factor braucht 4 Werte")
 if len(tuning["detection"]["tower_view_factor"]) != len(tower["stages"]): err("tuning.detection.tower_view_factor != Anzahl Turmstufen")
 
-for w in warnings: print("WARN ", w)
-for e in errors: print("ERROR", e)
 # --- daylight.json ---
 day = load("daylight.json")
 dkeys = day["keys"]
@@ -175,5 +173,7 @@ for a_, b_ in zip(ph, ph[1:]):
     if a_["to_hour"] != b_["from_hour"]: err(f"time.phases: Luecke zwischen {a_['id']} und {b_['id']}")
 if ph[-1]["to_hour"] - ph[0]["from_hour"] != 24: err("time.phases: decken nicht genau 24 h ab")
 
+for w in warnings: print("WARN ", w)
+for e in errors: print("ERROR", e)
 print(f"Lint: {len(errors)} Fehler, {len(warnings)} Warnungen")
 sys.exit(1 if errors else 0)

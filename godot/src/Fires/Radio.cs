@@ -16,7 +16,7 @@ public partial class Radio : StaticBody3D, IInteractable
     public bool Available => true;
     public void Interact() => _owner.RequestReport();
 
-    public void Setup(FireSystem owner, Vector3 size, Color color)
+    public void Setup(FireSystem owner, Vector3 size, Color color, string model)
     {
         _owner = owner;
         Name = "FieldRadio";
@@ -24,11 +24,6 @@ public partial class Radio : StaticBody3D, IInteractable
         CollisionMask = 0;
         var up = Vector3.Up * (size.Y / 2f);
         AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = size }, Position = up });
-        AddChild(new MeshInstance3D
-        {
-            Mesh = new BoxMesh { Size = size },
-            Position = up,
-            MaterialOverride = new StandardMaterial3D { AlbedoColor = color, Roughness = 0.8f },
-        });
+        AddChild(World.ModelLib.Visual(model, size, color, 0.8f));
     }
 }

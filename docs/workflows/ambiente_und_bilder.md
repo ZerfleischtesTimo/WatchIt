@@ -1,0 +1,218 @@
+# Ambiente und Bilder aus der Engine
+
+Zwei Themen, die zusammengehören: wie Licht, Himmel, Dunst und Bergketten gesteuert werden, und wie man das Ergebnis anschaut, ohne dass ein Fenster aufgeht.
+
+## Art-Richtung «cozy» (Kurzfassung aus GDD 11 und `CLAUDE.md`)
+
+- **Ambiente zuerst.** Die Formen bleiben simpel, die Stimmung kommt aus Licht, Dunst und Silhouetten. Vorgabe des Users: gemütlich, warm, atmosphärisch.
+- **Warmes Licht.** Die Goldene Stunde (17–20 Uhr) ist das Leitbild: tiefe, orange Sonne, Himmel von Apricot nach Lavendel. Die Stützstelle 19:00 ist der abgenommene Abend-Look.
+- **Luftperspektive ist Pflicht.** Jeder Waldkamm wird mit der Entfernung heller und wärmer; so entstehen die geschichteten Tannen-Silhouetten. Tannen im Vordergrund dürfen im Gegenlicht fast schwarz sein, sie rahmen den Blick.
+- **Zuhause-Gefühl.** Warmes Innenlicht in der Kabine ab der Dämmerung, von aussen sichtbar. Die Nacht ist ruhig, blau und lesbar (nicht schwarz), mit Sternen.
+- **Eigene Palette:** Scheunenrot und Creme am Turm, Tannengrün, Apricot-Himmel, Lavendel. Keine bestehende Key-Art, Komposition oder Markenpalette kopieren.
+- **Rauch bleibt das wichtigste Objekt.** Nichts anderes darf wie Rauch aussehen: keine grauen Wolkenbänder auf Horizonthöhe, keine weissen Schwärme in der Ferne. Das gilt für jede Änderung an Wolken, Dunst und Partikeln.
+- Bildaufbereitung: AgX, sanfter Bloom, leicht erhöhte Sättigung (stehen in `evening.tres`).
+
+Stimmung je Tageszeit (GDD 11):
+
+| Tageszeit | Sonne | Himmel | Dunst |
+|---|---|---|---|
+| Morgen 06–09 | flach, kühl-gold | Pfirsich → Hellblau | dicht |
+| Mittag 10–14 | hoch, neutral-warm | Hellblau | gering |
+| Nachmittag 14–17 | warm | Hellblau → gelblich | mittel |
+| Goldene Stunde 17–20 | tief, orange | Apricot → Lavendel | warm, schichtet die Kämme |
+| Nacht | Mond kühl-blau, Lampen warm | Tiefblau mit Sternen | kühl |
+
+Offene Ambiente-Arbeit steht in `NEXT_TODO.md` unter «Nächste Arbeitspakete», Punkt 0a.
+
+## Wie alles zusammenhängt
+
+```
+data/daylight.json ──> GameData.Db.Daylight (Records in godot/src/Core/Defs.cs)
+        │
+        ├─ DayLight.cs  (Node "DayLight" in scenes/game/Game.tscn, nur im Spiel)
+        │     ├─ Sonne:      World/Sun            Energie, Farbe, Richtung, Schatten
+        │     ├─ Umgebung:   World/WorldEnvironment (Kopie von evening.tres)
+        │     │                 Umgebungslicht, Dunstfarbe, Dunstdichte
+        │     ├─ Himmel:     assets/shaders/sky_stylized.gdshader
+        │     │                 top_color, horizon_color, cloud_color, stars, cloud_offset
+        │     ├─ Bergketten: Backdrop.SetColors(ridge_color, sky_horizon)
+        │     └─ Lampe:      Punktlicht "CabinLamp" in der Kabine
+        │
+        └─ Backdrop.cs  (Node "Backdrop" in scenes/world/KettleRidge.tscn, auch im Menü)
+              baut die Ringe aus daylight.backdrop, Shader assets/shaders/backdrop.gdshader
+
+godot/assets/env/evening.tres ──> WorldEnvironment in KettleRidge.tscn
+        feste Werte für Menü und Welt-Szene; im Spiel die Grundlage, die DayLight überschreibt
+```
+
+### `data/daylight.json`
+
+| Feld | Bedeutung |
+|---|---|
+| `sunrise_hour`, `sunset_hour` | Dazwischen läuft die Sonne von Ost (90°) über Süd nach West (270°), sonst steht der Mond fest (`moon_elevation_deg`, `moon_azimuth_deg`). Azimut im Uhrzeigersinn ab Nord, Nord = −Z |
+| `sun_max_elevation_deg`, `sun_min_elevation_deg` | Höchststand am Mittag, Untergrenze am Rand (flaches Licht statt Licht von unten) |
+| `update_interval_s` | Wie oft `DayLight` nachführt |
+| `keys[]` | Stützstellen über die Uhrzeit, aufsteigend nach `hour` (0 ≤ hour < 24). Dazwischen linear, über Mitternacht zyklisch |
+| `clouds` | `cover`, `scale`, `drift_per_hour` (Wolken ziehen mit der Spielzeit) |
+| `backdrop` | Form der Bergketten: `seed`, `segments`, `base_y`, `foot_haze`, `default_hour`, `broad_freq`, `peak_freq`, `peak_share`, `min_height_factor`, `layers[]` mit `radius`, `height`, `haze` |
+| `lamp` | Kabinenlampe: `position`, `color`, `energy`, `range_m`, Blendzeiten `fade_in_*` (abends) und `fade_out_*` (morgens) |
+
+Felder einer Stützstelle: `hour`, `sun_energy`, `sun_color`, `ambient_energy`, `sky_top`, `sky_horizon`, `fog_color`, `fog_density`, `cloud_color`, `ridge_color`, `stars`. Farben als RGB 0..1.
+
+Aktuelle Stützstellen: 0.0, 5.0, 5.9, 6.5, 8.5, 13.0, 17.0, 19.0, 20.4, 21.0, 22.0. Die Stellen 0.0 und 22.0 tragen dieselben Werte (die Nacht bleibt von 22 bis 5 Uhr gleich).
+
+`fog_density` ist hier eine **Deckkraft 0..1** (Tiefen-Nebel mit Obergrenze), keine Exponential-Dichte. Der Lint lehnt Werte über 1 ab.
+
+In Arbeit beim Schreiben dieser Anleitung (21.12.2026, noch nicht committet): Abschnitt `fireflies` (Glühwürmchen über der Lichtung, `DayLight.BuildFireflies`).
+
+### `DayLight.cs`
+
+- Läuft nur, wenn `TimeService.Instance.Running` (also in einer Sitzung). Im Menü und in der reinen Welt-Szene gibt es kein `DayLight`.
+- Arbeitet auf einer **Kopie** des Environments, damit `evening.tres` unverändert bleibt.
+- Schaltet den Sonnenschatten ab, wenn die Sonnenenergie praktisch null ist.
+- `cloud_cover` und `cloud_scale` setzt es einmal beim Start aus `daylight.clouds`.
+- Lampe: `DayLight.LampFactor(lamp, hour)` (0 = aus, 1 = voll). Die Lampe ist ein Platzhalter-Zylinder.
+
+### `Backdrop.cs` und `backdrop.gdshader`
+
+- Erzeugt beim Start pro Eintrag in `backdrop.layers` einen Ring aus `segments` Abschnitten; der Kamm kommt aus Rauschen (`broad_freq` grobe Form, `peak_freq` Zacken, `peak_share` Anteil der Zacken, `min_height_factor` tiefste Stelle als Anteil der Höhe).
+- `haze` je Ring (0..1, im Vertex-Rot) mischt die Kettenfarbe zur Horizontfarbe: weiter hinten = heller. `foot_haze` hellt den Fuss auf (Talnebel).
+- Der Shader ist unbeleuchtet und ohne Engine-Dunst; die Farbe kommt allein aus `ridge_color` und `sky_horizon` der Stützstelle.
+- Ohne `DayLight` (Menü) gelten die Farben der Stützstelle `backdrop.default_hour` (aktuell 19.0). Es muss eine Stützstelle mit genau dieser Stunde geben (Lint und Selbsttest prüfen das).
+
+### Shader und Materialien
+
+| Datei | Zweck |
+|---|---|
+| `godot/assets/shaders/sky_stylized.gdshader` | Himmel: Verlauf, Wolkenbänke, Sonnen-/Mondscheibe, Sterne |
+| `godot/assets/shaders/backdrop.gdshader` | Ferne Bergketten als Silhouetten |
+| `godot/assets/shaders/terrain.gdshader` | Kern-Gelände nach Splat-Karte (R Gras, G Erde/Weg, B Nadelstreu, A Fels) |
+| `godot/assets/shaders/terrain_far.gdshader` | Fernwald / Bergzug: Höhenfarbe, Detail aus dem Dunst |
+| `godot/assets/shaders/road.gdshader` | Forstweg |
+| `godot/assets/shaders/smoke_plume.gdshader` | Rauchsäule (4 Stufen) |
+| `godot/assets/env/*.tres` | `evening.tres`, Materialien (`mat_terrain`, `mat_terrain_far`, `mat_road`, `mat_cable`), `noise_tile.tres`, `theme_main.tres` |
+
+### `evening.tres` (Menü und Grundlage)
+
+Hier stehen die Werte, die **nicht** über die Uhrzeit laufen: Tonemapping (AgX, Belichtung 1.05), SSAO, Glow, Art des Nebels (Tiefen-Nebel, `fog_depth_begin` 30 m, `fog_depth_end` 3400 m, `fog_depth_curve`), `fog_sun_scatter`, `fog_aerial_perspective`, `fog_sky_affect`, Sättigung, die Rausch-Textur des Himmels.
+
+- Wer den Abend-Look ändert, ändert **beides von Hand**: die Stützstelle 19.0 in `daylight.json` und die Farbwerte in `evening.tres` (plus `light_color` / `light_energy` am Node `Sun` in `KettleRidge.tscn`). Sonst sieht das Menü anders aus als das Spiel um 19 Uhr.
+- Stand 21.12.2026 weichen sie leicht ab: Dunstfarbe `evening.tres` (0.9, 0.72, 0.6) gegen Stützstelle 19.0 (0.93, 0.72, 0.58); Sonnenfarbe am Node `Sun` (1, 0.78, 0.56) gegen (1, 0.76, 0.52). Ob gewollt, ist offen.
+- `evening.tres` ist eine Textdatei und wird von Hand bearbeitet. **Nicht** über `bake_world.gd --env` oder `--scene` neu schreiben: Das Bake-Werkzeug kennt nur den alten Standard-Himmel mit Exponential-Nebel und würde den Himmel-Shader und den Tiefen-Nebel überschreiben; `--scene` baut zudem `KettleRidge.tscn` ohne `Backdrop` neu auf.
+
+## Stützstellen ändern und kontrollieren
+
+1. **Vorher-Bilder** machen (siehe unten), für die betroffenen Stunden und mindestens zwei Kameras (eine weite, eine am Turm).
+2. `data/daylight.json` ändern. Eine neue Stützstelle braucht alle elf Felder und muss nach `hour` einsortiert sein. Neue Felder zusätzlich in `Defs.cs` (`DaylightKey` bzw. `DaylightFile`), in `DayLight.Apply`, im Lint und im Selbsttest (`TestTuning`).
+3. Prüfen:
+
+```
+python tools/data/lint_data.py
+```
+
+   Der Lint prüft: Reihenfolge der Stunden, RGB 0..1, Energien ≥ 0, `fog_density` ≤ 1, `default_hour` trifft eine Stützstelle, Ringe nach `radius` sortiert, `haze` 0..1, `clouds.cover` zwischen 0 und 1, Blendzeiten der Lampe. **Achtung:** Fehler aus dem Tageslicht-Teil zählen in «Lint: N Fehler» und im Exit-Code mit, ihr Text wird aber nicht ausgegeben (die Ausgabe der Fehlerliste steht im Skript vor diesem Block). Bei «N Fehler» ohne Text also `daylight.json` und `time.phases` von Hand gegen die Regeln oben prüfen.
+
+4. **Nachher-Bilder** mit denselben Aufrufen. Nebeneinander anschauen. Fragen: Bleibt Rauch lesbar? Trennen sich die Waldkämme? Ist die Nacht lesbar? Wirkt der Abend warm, ohne dass Holz orange ausbrennt (bekannte Schwäche mit AgX)?
+5. Die Nachbar-Stunden mitprüfen (Übergänge sind linear: eine geänderte Stelle färbt bis zu den beiden Nachbarn).
+6. `tools/test/run_tests.sh` (der Selbsttest prüft Stützstellen, Bergketten, Lampe), dann Commit, Push, Export. Gute Bilder nach `art/engine/`, Vergleich als `Compare_<Thema>_<Datum>.png`.
+
+Die Sim (`tools/balancing/sim.py`) liest `daylight.json` nicht.
+
+## Bilder aus der Engine: `tools/test/capture.sh`
+
+```
+tools/test/capture.sh <szene> <ausgabe.png> [weitere Argumente]
+```
+
+- Startet Godot über `tools/test/hidden_run.py` auf einem unsichtbaren Windows-Desktop: echter Renderer, kein Fenster, kein Fokuswechsel. Nie Godot von Hand mit Fenster starten.
+- Setzt selbst `--no-steam` und `--settings=user://capture.cfg`.
+- Umgebungsvariablen: `SIZE=1920x1080` (Vorgabe `1280x720`), `TIMEOUT=180` (Sekunden, Vorgabe 120).
+- Ausgabe: je Bild eine Zeile `CAPTURED <pfad>`, dazu Zeilen mit `ERROR` oder `SCRIPT` aus dem Godot-Log. **Das Skript bricht bei einem Absturz nicht ab** («Godot endete mit Code …»): Erfolg heisst, dass die `CAPTURED`-Zeile da ist und die Datei existiert.
+- Ausgabepfad absolut angeben (Windows-Schreibweise mit Schrägstrichen). Wohin ein relativer Pfad zeigt, ist nicht geprüft (Godot wechselt mit `--path` ins Projektverzeichnis).
+
+```
+OUT="$(cygpath -m "$PWD")/art/engine"
+```
+
+### Argumente
+
+Die Aufnahme macht das Autoload `godot/tools/dev_capture.gd`. Es liest nur Argumente der Form `--name=wert`:
+
+| Argument | Wirkung |
+|---|---|
+| `--frames=40` | So viele Frames warten, dann aufnehmen (Vorgabe 4). Für Spielszenen 40 bis 60, damit Himmel, Schatten und Streuung stehen |
+| `--cam=Name` / `--cams=A,B,C` | Diese `Camera3D` (per Name irgendwo in der Szene) aktiv schalten. Mehrere Kameras = mehrere Bilder in einem Lauf |
+| `{cam}` im Ausgabepfad | Wird durch den Kameranamen ersetzt. Bei `--cams` nötig, sonst überschreiben sich die Bilder |
+| `--size=1600x900` | Setzt `capture.sh` aus `SIZE` |
+
+Dazu die Argumente des Spiels:
+
+| Argument | Wirkung |
+|---|---|
+| `--solo` | Startet eine Solo-Sitzung in `Game.tscn` (Uhr läuft, `DayLight` arbeitet) |
+| `--hour=19` | Startzeit. Nur in einer Sitzung wirksam |
+| `--bot --bot-walk-s=0` | Kein Mausfang, die Figur bleibt stehen |
+| `--tp=x,y,z,gier` | Standort und Blickrichtung der Figur (Grad). Kuppe: y ≈ 32.3, Kabinenboden ≈ 41.3 |
+| `--time-scale=60`, `--fire-at=peilung,distanz` | Zeitraffer, Brand setzen (für Rauch-Bilder) |
+| `--menu-view=play` | Nur `MainMenu.tscn`: springt in eine Menü-Ansicht (drückt den Knopf dieses Namens: `play`, `settings`, `credits`) |
+
+### Kameras
+
+In `godot/scenes/world/KettleRidge.tscn` unter `Cameras`:
+
+| Kamera | Standort (x, y, z) | Zweck |
+|---|---|---|
+| `Cam_Game_Road` | −28.6, 31.7, 25.3 | Vom Weg zur Lichtung, Augenhöhe. In der Welt-Szene die aktive Kamera |
+| `Cam_Game_Clearing` | −12.5, 33.6, 6.5 | Auf der Lichtung, Blick zum Turm hinauf |
+| `Cam_Balcony_View` | 0, 42.7, −3.2 | Vom Balkon in die Ferne: Waldkämme, Bergketten, Rauch |
+| `Cam_Hero` | 46, 50, 74 (FOV 30) | Tele auf den Turm, das «Plakat» |
+| `Cam_Menu` | −34, 35.5, 30 (FOV 50) | Menü-Blick |
+
+In `godot/scenes/ui/MainMenu.tscn`: `MenuCam` und die Ziele `Cam_Saves`, `Cam_Settings`, `Cam_Credits` unter `Targets`.
+
+Im Spiel schaltet `GameWorld` die Welt-Kameras ab (aktiv ist die Kamera der Figur). `--cams` schaltet sie für die Aufnahme wieder ein; so sind `art/engine/g_Cam_*.png` entstanden (Spielszene mit Tageslicht), `art/engine/Cam_*.png` zeigen die Welt-Szene.
+
+### Rezepte
+
+Tageszeit prüfen, vier Kameras, im Spiel:
+
+```
+tools/test/capture.sh res://scenes/game/Game.tscn "$OUT/amb19_{cam}.png" --frames=60 --solo --bot --bot-walk-s=0 --hour=19 --cams=Cam_Hero,Cam_Balcony_View,Cam_Game_Road,Cam_Game_Clearing
+```
+
+Tagesverlauf an einer Kamera (ein Godot-Start pro Stunde):
+
+```
+for h in 5.9 6.5 8.5 13 17 19 20.4 21 23; do
+  tools/test/capture.sh res://scenes/game/Game.tscn "$OUT/tag_${h}_{cam}.png" --frames=60 --solo --bot --bot-walk-s=0 --hour=$h --cams=Cam_Balcony_View
+done
+```
+
+Aus Sicht der Figur (ohne `--cams`):
+
+```
+tools/test/capture.sh res://scenes/game/Game.tscn "$OUT/Game_FirstPerson.png" --frames=40 --solo --bot --bot-walk-s=0 --hour=15 --tp=-10,32.3,-11,0
+```
+
+Menü (fester Abend-Look aus `evening.tres`):
+
+```
+tools/test/capture.sh res://scenes/ui/MainMenu.tscn "$OUT/MainMenu.png" --frames=60
+tools/test/capture.sh res://scenes/ui/MainMenu.tscn "$OUT/MainMenu_Play.png" --frames=120 --menu-view=play
+```
+
+Welt-Szene allein (kein `DayLight`, `--hour` wirkt nicht, Demo-Rauch sichtbar):
+
+```
+tools/test/capture.sh res://scenes/world/KettleRidge.tscn "$OUT/{cam}.png" --frames=30 --cams=Cam_Hero,Cam_Game_Road
+```
+
+Die Rezepte folgen dem Code und den vorhandenen Bildern; die genauen Zeilen sind beim Schreiben dieser Anleitung nicht ausgeführt worden. Arbeitsbilder gehören in den Scratch-Ordner, nach `art/engine/` nur, was bleiben soll.
+
+### Stolpersteine
+
+- **`--solo` und `dev_capture.gd`:** Das Skript wartet nur dann auf den Szenenwechsel der Sitzung, wenn `solo`, `host` oder `join` als `--name=wert` übergeben werden (`--solo=1`); das blanke `--solo` erkennt es nicht und wechselt selbst in die Szene, während `NetSession` dasselbe tut. Bisher ging das gut (genug `--frames`). Wenn ein Bild das Menü oder eine halb geladene Szene zeigt: `--solo=1` versuchen und `--frames` erhöhen. Sauber beheben = offen.
+- Sporadisch endete Godot bei Nacht-Aufnahmen **nach** dem Speichern mit «Illegal instruction» (`NEXT_TODO.md`, 0a). Das Bild ist dann trotzdem da. Beobachten.
+- `--tp`, `--time-scale`, `--fire-at` wirken nur in Debug-Builds (der Lauf aus dem Projekt ist einer).
+- Rauch leuchtet nachts hell (Material ohne Tageslicht-Bezug), mittags Moiré in den Schatten auf Tannen, Turmholz zu orange: bekannte Schwächen, nicht mit den Stützstellen «wegdrehen».
+- Vergleichsbilder (`Compare_*.png`) setzt kein Skript zusammen (offen).

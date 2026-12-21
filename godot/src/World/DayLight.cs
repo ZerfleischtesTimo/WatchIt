@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 using SmokeSpotters.Core;
 
@@ -19,6 +20,7 @@ public partial class DayLight : Node
     private Backdrop? _backdrop;
     private OmniLight3D _lamp = null!;
     private StandardMaterial3D _lampGlass = null!;
+    private CpuParticles3D _fireflies = null!;
     private double _timer;
 
     public override void _Ready()
@@ -36,6 +38,7 @@ public partial class DayLight : Node
             _sky.SetShaderParameter("cloud_scale", d.Clouds.Scale);
         }
         BuildLamp(world.GetParent(), d.Lamp);
+        BuildFireflies(world.GetParent(), d.Fireflies);
         // Der Himmel aendert sich laufend: Radiance in kleinen Schritten nachfuehren statt in einem Ruck.
         if (_env.Sky is not null) _env.Sky.ProcessMode = Sky.ProcessModeEnum.Incremental;
     }
@@ -76,6 +79,7 @@ public partial class DayLight : Node
         _lamp.Visible = lamp > 0f;
         _lamp.LightEnergy = d.Lamp.Energy * lamp;
         _lampGlass.EmissionEnergyMultiplier = 0.2f + 3f * lamp;
+        _fireflies.Emitting = lamp > 0.5f;
 
         // Richtung: tagsueber Sonnenbahn von Ost (90 Grad) ueber Sued nach West (270 Grad), nachts fester Mond.
         float elevation, azimuth;
@@ -114,12 +118,51 @@ public partial class DayLight : Node
             LightColor = color, OmniRange = l.RangeM, OmniAttenuation = 1.4f, ShadowEnabled = true, Visible = false,
         };
         _lampGlass = new StandardMaterial3D { AlbedoColor = color, EmissionEnabled = true, Emission = color };
-        _lamp.AddChild(new MeshInstance3D
+        if (ModelLib.Exists(l.Model))
         {
-            Mesh = new CylinderMesh { TopRadius = 0.045f, BottomRadius = 0.06f, Height = 0.16f, RadialSegments = 6, Rings = 1 },
-            MaterialOverride = _lampGlass, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-        });
+            // Modell haengt am Aufhaengepunkt (Pivot oben); der Glaskoerper bekommt das leuchtende Material.
+            var model = GD.Load<PackedScene>(ModelLib.Path(l.Model)).Instantiate<Node3D>();
+            foreach (var mi in model.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>().Append(model as MeshInstance3D).OfType<MeshInstance3D>())
+            {
+                mi.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+                for (var s = 0; s < mi.Mesh.GetSurfaceCount(); s++)
+                    if (mi.Mesh.SurfaceGetMaterial(s)?.ResourceName == l.GlassMaterial) mi.SetSurfaceOverrideMaterial(s, _lampGlass);
+            }
+            // Das Licht sitzt im Glas, nicht am Haken.
+            model.Position = Vector3.Up * l.GlassOffsetM;
+            _lamp.AddChild(model);
+        }
+        else
+        {
+            _lamp.AddChild(new MeshInstance3D
+            {
+                Mesh = new CylinderMesh { TopRadius = 0.045f, BottomRadius = 0.06f, Height = 0.16f, RadialSegments = 6, Rings = 1 },
+                MaterialOverride = _lampGlass, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            });
+        }
         world.AddChild(_lamp);
+    }
+
+    /// <summary>Gluehwuermchen: wenige leuchtende Punkte, die langsam ueber der Lichtung treiben und ein- und ausblenden.</summary>
+    private void BuildFireflies(Node world, FirefliesDef f)
+    {
+        var color = new Color(f.Color[0], f.Color[1], f.Color[2]);
+        var mat = new StandardMaterial3D
+        {
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, AlbedoColor = color * f.Glow, VertexColorUseAsAlbedo = true,
+            BillboardMode = BaseMaterial3D.BillboardModeEnum.Particles, Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+        };
+        var fade = new Gradient { Offsets = new[] { 0f, 0.25f, 0.75f, 1f }, Colors = new[] { new Color(1, 1, 1, 0), Colors.White, Colors.White, new Color(1, 1, 1, 0) } };
+        _fireflies = new CpuParticles3D
+        {
+            Name = "Fireflies", Position = new Vector3(f.Center[0], f.Center[1], f.Center[2]), Emitting = false,
+            Amount = f.Amount, Lifetime = f.LifetimeS, Randomness = 1f, Gravity = Vector3.Zero,
+            EmissionShape = CpuParticles3D.EmissionShapeEnum.Box, EmissionBoxExtents = new Vector3(f.BoxHalfM[0], f.BoxHalfM[1], f.BoxHalfM[2]),
+            Direction = Vector3.Up, Spread = 180f, InitialVelocityMin = f.Speed * 0.4f, InitialVelocityMax = f.Speed,
+            ColorRamp = fade, Mesh = new QuadMesh { Size = Vector2.One * f.SizeM, Material = mat },
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        };
+        world.AddChild(_fireflies);
     }
 
     /// <summary>Die beiden Stuetzstellen um <paramref name="hour"/> und der Mischfaktor, zyklisch ueber Mitternacht.</summary>

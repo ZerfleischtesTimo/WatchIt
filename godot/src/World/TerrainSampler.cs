@@ -54,14 +54,18 @@ public sealed class TerrainSampler
         return (_toWorld * new Vector3(local.X, Mathf.Lerp(near, far, tz), local.Z)).Y;
     }
 
-    /// <summary>Ausserhalb der Hoehenkarte: naechster Stuetzpunkt des Fern-Gelaendes (grobes Raster, reicht fuer Rauchsaeulen).</summary>
+    /// <summary>Ausserhalb der Hoehenkarte: Fern-Gelaende, bilinear zwischen den Stuetzpunkten des groben Rasters.</summary>
     private float FarHeightAt(float x, float z)
     {
         var p = _farToLocal * new Vector3(x, 0f, z);
         var min = _far[0];
         var cell = (_far[^1].X - min.X) / (_farN - 1);
-        var ix = Mathf.Clamp(Mathf.RoundToInt((p.X - min.X) / cell), 0, _farN - 1);
-        var iz = Mathf.Clamp(Mathf.RoundToInt((p.Z - min.Z) / cell), 0, _farN - 1);
-        return _far[iz * _farN + ix].Y;
+        var fx = Mathf.Clamp((p.X - min.X) / cell, 0f, _farN - 1.001f);
+        var fz = Mathf.Clamp((p.Z - min.Z) / cell, 0f, _farN - 1.001f);
+        int ix = (int)fx, iz = (int)fz;
+        float tx = fx - ix, tz = fz - iz;
+        var near = Mathf.Lerp(_far[iz * _farN + ix].Y, _far[iz * _farN + ix + 1].Y, tx);
+        var next = Mathf.Lerp(_far[(iz + 1) * _farN + ix].Y, _far[(iz + 1) * _farN + ix + 1].Y, tx);
+        return Mathf.Lerp(near, next, tz);
     }
 }

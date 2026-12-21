@@ -24,6 +24,7 @@
 [ext_resource type="PackedScene" path="res://scenes/fx/Smoke_Stage2_Fire.tscn" id="smk2"]
 [ext_resource type="MultiMesh" path="res://assets/map/grass.res" id="grass1"]
 [ext_resource type="Script" path="res://src/World/Backdrop.cs" id="backdrop1"]
+[ext_resource type="Script" path="res://src/World/Scatter.cs" id="scatter1"]
 
 [node name="KettleRidge" type="Node3D" unique_id=902225362]
 
@@ -179,3 +180,6 @@ multimesh = ExtResource("grass1")
 
 [node name="Backdrop" type="MeshInstance3D" parent="."]
 script = ExtResource("backdrop1")
+
+[node name="Scatter" type="Node3D" parent="."]
+script = ExtResource("scatter1")

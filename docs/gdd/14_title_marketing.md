@@ -30,6 +30,8 @@ Untertitel-Idee für die Steam-Seite: *„Rebuild the tower. Watch the woods. Do
 
 **Vorbild-Prinzip:** Ein Solo- bzw. Kleinstteam-Entwickler, der regelmässig Fortschritts-Clips postet, die Community nach Ideen fragt und diese sichtbar einbaut. Die Community fühlt sich als Mitbauer. Smoke Spotters ist dafür ideal, weil das Spiel selbst „etwas zusammen aufbauen“ ist. **Der Kanal spiegelt das Spiel.**
 
+**Konkreter Ablauf und die ersten zwölf Shorts:** `docs/marketing/shorts_plan.md`.
+
 ### Kanäle & Rollen
 
 | Kanal | Format | Rolle |

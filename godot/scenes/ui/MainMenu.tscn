@@ -140,8 +140,7 @@ theme_override_constants/shadow_offset_y = 3
 theme_override_constants/line_spacing = -18
 theme_override_fonts/font = SubResource("fv_title")
 theme_override_font_sizes/font_size = 92
-text = "Watch
-It"
+text = "Watch It"
 
 [node name="Rule" type="ColorRect" parent="UI/Root/Menu"]
 custom_minimum_size = Vector2(56, 3)

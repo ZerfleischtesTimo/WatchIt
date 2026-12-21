@@ -61,7 +61,7 @@ public partial class SleepService : Node3D
         var rgb = t.FArr("sleep.start_cot_color");
         StartCot = new Bed();
         StartCot.Setup(this, def.Id, new Vector3(def.Footprint[0], t.F("sleep.start_cot_height_m"), def.Footprint[1]),
-            new Color(rgb[0], rgb[1], rgb[2]));
+            new Color(rgb[0], rgb[1], rgb[2]), t.S("sleep.start_cot_model"));
         StartCot.Position = new Vector3(xz[0], terrain.HeightAt(xz[0], xz[1]), xz[1]);
         StartCot.Rotation = new Vector3(0, Mathf.DegToRad(t.F("sleep.start_cot_yaw_deg")), 0);
         AddChild(StartCot);

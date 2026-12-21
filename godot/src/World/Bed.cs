@@ -16,7 +16,7 @@ public partial class Bed : StaticBody3D, IInteractable
     public bool Available => true;
     public void Interact() => _owner.RequestToggle();
 
-    public void Setup(SleepService owner, string furnitureId, Vector3 size, Color color)
+    public void Setup(SleepService owner, string furnitureId, Vector3 size, Color color, string model)
     {
         _owner = owner;
         _nameKey = $"FURNITURE_{furnitureId}".ToUpperInvariant();
@@ -26,11 +26,6 @@ public partial class Bed : StaticBody3D, IInteractable
         CollisionMask = 0;
         var up = Vector3.Up * (size.Y / 2f);
         AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = size }, Position = up });
-        AddChild(new MeshInstance3D
-        {
-            Mesh = new BoxMesh { Size = size },
-            Position = up,
-            MaterialOverride = new StandardMaterial3D { AlbedoColor = color, Roughness = 0.9f },
-        });
+        AddChild(ModelLib.Visual(model, size, color));
     }
 }

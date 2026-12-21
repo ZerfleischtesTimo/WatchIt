@@ -1,5 +1,5 @@
 {
-  "_doc": "Tageslicht-Verlauf (GDD Kap. 02/11). keys: Stuetzstellen ueber die Uhrzeit (0-24 h), dazwischen linear, ueber Mitternacht zyklisch. Farben als RGB 0..1. Die Stuetzstelle 19.0 entspricht dem abgenommenen Abend-Look (assets/env/evening.tres). Zwischen sunrise_hour und sunset_hour folgt das Licht der Sonnenbahn (Ost -> Sued -> West), sonst steht der Mond fest; an den Uebergaengen ist sun_energy fast 0, damit der Richtungswechsel unsichtbar bleibt. Himmel: assets/shaders/sky_stylized.gdshader (clouds = Wolkendecke, Massstab, Drift je Spielstunde in Texturkoordinaten). backdrop = ferne Bergketten als Ringe (Backdrop.cs), haze = Anteil Horizontfarbe je Kette. lamp = Petrollampe in der Kabine, blendet abends ein und morgens aus. Je Stuetzstelle: cloud_color, ridge_color (Farbe der vordersten Kette), stars (0..1). Dunst: Tiefen-Nebel (Environment fog_mode Depth, Beginn/Ende in evening.tres); fog_density ist die groesste Deckkraft 0..1 am Ende der Sichtweite, damit ferne Ketten ihre Farbe behalten.",
+  "_doc": "Tageslicht-Verlauf (GDD Kap. 02/11). keys: Stuetzstellen ueber die Uhrzeit (0-24 h), dazwischen linear, ueber Mitternacht zyklisch. Farben als RGB 0..1. Die Stuetzstelle 19.0 entspricht dem abgenommenen Abend-Look (assets/env/evening.tres). Zwischen sunrise_hour und sunset_hour folgt das Licht der Sonnenbahn (Ost -> Sued -> West), sonst steht der Mond fest; an den Uebergaengen ist sun_energy fast 0, damit der Richtungswechsel unsichtbar bleibt. Himmel: assets/shaders/sky_stylized.gdshader (clouds = Wolkendecke, Massstab, Drift je Spielstunde in Texturkoordinaten). backdrop = ferne Bergketten als Ringe (Backdrop.cs), haze = Anteil Horizontfarbe je Kette. lamp = Petrollampe in der Kabine, blendet abends ein und morgens aus. Je Stuetzstelle: cloud_color, ridge_color (Farbe der vordersten Kette), stars (0..1). Dunst: Tiefen-Nebel (Environment fog_mode Depth, Beginn/Ende in evening.tres); fog_density ist die groesste Deckkraft 0..1 am Ende der Sichtweite, damit ferne Ketten ihre Farbe behalten. fireflies = Gluehwuermchen ueber der Lichtung, an solange die Lampe brennt.",
   "sunrise_hour": 6.0,
   "sunset_hour": 21.0,
   "sun_max_elevation_deg": 58.0,
@@ -468,6 +468,31 @@
     "fade_in_from_hour": 19.3,
     "fade_in_to_hour": 20.6,
     "fade_out_from_hour": 5.8,
-    "fade_out_to_hour": 6.8
+    "fade_out_to_hour": 6.8,
+    "model": "SM_Prop_OilLantern",
+    "glass_material": "PAL_Glass",
+    "glass_offset_m": 0.2
+  },
+  "fireflies": {
+    "amount": 90,
+    "center": [
+      0.0,
+      33.4,
+      4.0
+    ],
+    "box_half_m": [
+      22.0,
+      1.4,
+      22.0
+    ],
+    "lifetime_s": 7.0,
+    "speed": 0.25,
+    "size_m": 0.035,
+    "color": [
+      0.85,
+      1.0,
+      0.45
+    ],
+    "glow": 1.6
   }
 }
