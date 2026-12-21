@@ -53,6 +53,7 @@ public partial class PlayerController : CharacterBody3D
         GameData.Instance.Reloaded += ReadTuning;
         Settings.Instance.Changed += OnSettingChanged;
 
+        if (IsLocal && OS.IsDebugBuild() && CmdArgs.Has("tp")) ApplyTeleportArg();
         _spawn = NetPosition;
         GlobalPosition = NetPosition;
         Rotation = new Vector3(0, NetYaw, 0);
@@ -133,13 +134,6 @@ public partial class PlayerController : CharacterBody3D
             var pitch = _head.Rotation.X - motion.Relative.Y * sens * invert;
             _head.Rotation = new Vector3(Mathf.Clamp(pitch, -_pitchLimit, _pitchLimit), 0, 0);
         }
-        else if (e.IsActionPressed(InputSetup.Pause))
-        {
-            // Bis das Pausenmenue steht, gibt Esc nur die Maus frei bzw. faengt sie wieder.
-            Input.MouseMode = Input.MouseMode == Input.MouseModeEnum.Captured
-                ? Input.MouseModeEnum.Visible
-                : Input.MouseModeEnum.Captured;
-        }
     }
 
     public override void _PhysicsProcess(double delta)
@@ -202,13 +196,22 @@ public partial class PlayerController : CharacterBody3D
         _head.Rotation = new Vector3(Mathf.Lerp(_head.Rotation.X, NetPitch, k), 0, 0);
     }
 
+    /// <summary>Dev/Test: Startpunkt per <c>--tp=x,y,z[,gierwinkel]</c> setzen.</summary>
+    private void ApplyTeleportArg()
+    {
+        var v = CmdArgs.Get("tp").Split(',');
+        if (v.Length < 3) return;
+        NetPosition = new Vector3(v[0].ToFloat(), v[1].ToFloat(), v[2].ToFloat());
+        if (v.Length > 3) NetYaw = Mathf.DegToRad(v[3].ToFloat());
+    }
+
     /// <summary>Testlauf ohne Eingabe: laeuft ein paar Sekunden einen Bogen und bleibt dann stehen.</summary>
     private Vector2 BotInput(float dt)
     {
         var walkS = CmdArgs.GetFloat("bot-walk-s", 4f);
         _botTime += dt;
         if (_botTime > walkS) return Vector2.Zero;
-        RotateY(Mathf.DegToRad(20f) * dt);
+        RotateY(Mathf.DegToRad(CmdArgs.GetFloat("bot-turn", 20f)) * dt);
         return new Vector2(0, -1);
     }
 }

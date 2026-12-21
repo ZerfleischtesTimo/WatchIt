@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Alle automatischen Pruefungen, headless (kein Fenster):
-#   1. Daten-Lint   2. C#-Build   3. Selbsttest in der Engine   4. Lobbytest (LAN) und Direktverbindung mit je 2 Instanzen
+#   1. Daten-Lint   2. C#-Build   3. Selbsttest in der Engine   4. Turm-Kollision   5. Lobbytest (LAN) und Direktverbindung mit je 2 Instanzen
 # Aufruf: tools/test/run_tests.sh [--skip-net]
 set -euo pipefail
 source "$(dirname "$0")/godot_env.sh"
@@ -18,6 +18,18 @@ step "Selbsttest (headless)"
 grep -E "SELFTEST|SCRIPT ERROR|ERROR:" "$LOG/selftest.log" || true
 grep -q "SELFTEST OK" "$LOG/selftest.log" || { echo "Selbsttest fehlgeschlagen, Log: $LOG/selftest.log"; exit 1; }
 if grep -q -E "SCRIPT ERROR|ERROR:" "$LOG/selftest.log"; then echo "Fehler im Log: $LOG/selftest.log"; exit 1; fi
+
+step "Turm-Kollision (Solo, headless)"
+# Hoehen relativ zur Kuppe (Turmfuss y = 32): Podest 1 = 35.05, Kabinenboden = 41.05.
+walk() { # <bezeichnung> <tp> <laufzeit_s> <y_min> <y_max>
+  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-turn=0 --bot-walk-s="$3" --tp="$2" \
+    --quit-after=6 --settings=user://nettest_host.cfg >"$LOG/walk.log" 2>&1 || true
+  "$PYTHON" "$ROOT/tools/test/check_pos.py" "$LOG/walk.log" "$1" "$4" "$5" || { echo "Log: $LOG/walk.log"; exit 1; }
+}
+walk "Intakte Treppe hinauf"        "-2.4,32.1,0.5,-90" 2.5 34.8 35.3
+walk "Intakte Treppe hinunter"      "2.2,35.2,0.5,90"   1.6 31.9 32.3
+walk "Kaputter Lauf bleibt gesperrt" "1.5,35.2,-0.5,90"  1.5 34.9 35.6
+walk "Kabinenboden traegt"          "0,41.3,0,0"        0   40.9 41.2
 
 if [[ "${1:-}" != "--skip-net" ]]; then
   # Steam bleibt in den Tests aus (--no-steam), sonst erscheint der Benutzer als "spielt Spacewar".

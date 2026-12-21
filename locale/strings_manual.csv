@@ -34,3 +34,6 @@ LOBBY_DEFAULT_NAME,{0}'s tower,Turm von {0}
 LOBBY_VISIBILITY,Visibility,Sichtbarkeit
 LOBBY_PUBLIC,Public,Öffentlich
 LOBBY_FRIENDS,Friends only,Nur Freunde
+PAUSE_TITLE,Paused,Pause
+PAUSE_RESUME,Resume,Weiter
+PAUSE_TO_MENU,Back to main menu,Zurück zum Hauptmenü
