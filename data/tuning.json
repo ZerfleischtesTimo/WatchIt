@@ -251,5 +251,36 @@
     "damage_free": true,
     "respawn_at_hill_foot_if_flipped_s": 10,
     "gather_trip_mult_mid_ring": 1.6
+  },
+  "player": {
+    "_doc": "First-Person-Controller (GDD Kap. 08). Geschwindigkeiten in m/s, Winkel in Grad.",
+    "walk_speed_mps": 4.2,
+    "sprint_speed_mps": 6.5,
+    "crouch_speed_mps": 2.0,
+    "jump_height_m": 1.1,
+    "eye_height_m": 1.62,
+    "capsule_radius_m": 0.35,
+    "capsule_height_m": 1.8,
+    "floor_max_angle_deg": 46.0,
+    "step_height_m": 0.35,
+    "fov_deg": 75.0,
+    "fov_min_deg": 60.0,
+    "fov_max_deg": 100.0,
+    "mouse_sens_deg_per_px": 0.12,
+    "mouse_sens_min": 0.02,
+    "mouse_sens_max": 0.5,
+    "pitch_limit_deg": 88.0,
+    "accel_ground_mps2": 40.0,
+    "accel_air_mps2": 8.0,
+    "spawn_ring_radius_m": 1.5,
+    "respawn_below_y_m": -50.0,
+    "spawn_height_m": 1.0
+  },
+  "net": {
+    "_doc": "Netzwerk (GDD Kap. 09). enet_port nur fuer den Dev-Transport.",
+    "enet_port": 24565,
+    "sync_hz": 20,
+    "interp_ms": 100,
+    "connect_timeout_s": 8.0
   }
 }

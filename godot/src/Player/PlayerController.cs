@@ -1,0 +1,214 @@
+using Godot;
+using SmokeSpotters.Core;
+
+namespace SmokeSpotters.Player;
+
+/// <summary>
+/// First-Person-Spieler. Der Eigentuemer (Peer-Id = Knotenname) simuliert die Bewegung selbst
+/// (client-autoritativ, GDD Kap. 09) und veroeffentlicht <see cref="NetPosition"/>, <see cref="NetYaw"/>, <see cref="NetPitch"/>
+/// ueber den MultiplayerSynchronizer. Alle anderen Peers interpolieren auf diese Werte.
+/// </summary>
+public partial class PlayerController : CharacterBody3D
+{
+    private const uint WorldLayer = 1;
+    private const uint PlayerLayer = 2;
+
+    [Export] public Vector3 NetPosition { get; set; }
+    [Export] public float NetYaw { get; set; }
+    [Export] public float NetPitch { get; set; }
+
+    public long PeerId { get; private set; }
+    public string DisplayName { get; set; } = "";
+    public bool IsLocal => PeerId == Multiplayer.GetUniqueId();
+    public float Stamina { get; private set; }
+
+    private Node3D _head = null!;
+    private Camera3D _camera = null!;
+    private MeshInstance3D _body = null!;
+    private Label3D _nameplate = null!;
+    private Vector3 _spawn;
+
+    // Werte aus tuning.json (bei Hot-Reload neu gelesen)
+    private float _walk, _sprint, _jumpSpeed, _accelGround, _accelAir, _pitchLimit, _respawnBelowY;
+    private float _staminaMax, _staminaDrain, _staminaRegen, _interpS;
+    private float _gravity;
+    private float _botTime;
+
+    public override void _EnterTree()
+    {
+        PeerId = long.Parse(Name);
+        SetMultiplayerAuthority((int)PeerId);
+    }
+
+    public override void _Ready()
+    {
+        _head = GetNode<Node3D>("Head");
+        _camera = GetNode<Camera3D>("Head/Camera");
+        _body = GetNode<MeshInstance3D>("Body");
+        _nameplate = GetNode<Label3D>("Nameplate");
+        _gravity = (float)ProjectSettings.GetSetting("physics/3d/default_gravity");
+
+        ReadTuning();
+        BuildShape();
+        GameData.Instance.Reloaded += ReadTuning;
+        Settings.Instance.Changed += OnSettingChanged;
+
+        _spawn = NetPosition;
+        GlobalPosition = NetPosition;
+        Rotation = new Vector3(0, NetYaw, 0);
+        Stamina = _staminaMax;
+        _nameplate.Text = DisplayName;
+
+        if (IsLocal)
+        {
+            _camera.Current = true;
+            _camera.Fov = Settings.Instance.GetFloat(Settings.Fov);
+            _body.Visible = false;
+            _nameplate.Visible = false;
+            CollisionLayer = PlayerLayer;
+            CollisionMask = WorldLayer;
+            if (DisplayServer.GetName() != "headless" && !CmdArgs.Has("bot"))
+                Input.MouseMode = Input.MouseModeEnum.Captured;
+        }
+        else
+        {
+            _camera.Current = false;
+            // Fremde Spieler sind reine Darstellung: keine Kollision, Position kommt vom Eigentuemer.
+            CollisionLayer = 0;
+            CollisionMask = 0;
+        }
+    }
+
+    public override void _ExitTree()
+    {
+        GameData.Instance.Reloaded -= ReadTuning;
+        Settings.Instance.Changed -= OnSettingChanged;
+    }
+
+    private void ReadTuning()
+    {
+        var t = GameData.Tuning;
+        _walk = t.F("player.walk_speed_mps");
+        _sprint = t.F("player.sprint_speed_mps");
+        _accelGround = t.F("player.accel_ground_mps2");
+        _accelAir = t.F("player.accel_air_mps2");
+        _pitchLimit = Mathf.DegToRad(t.F("player.pitch_limit_deg"));
+        _respawnBelowY = t.F("player.respawn_below_y_m");
+        _staminaMax = t.F("survival.stamina_max");
+        _staminaDrain = t.F("survival.stamina_sprint_drain_per_s");
+        _staminaRegen = t.F("survival.stamina_regen_per_s");
+        _interpS = t.F("net.interp_ms") / 1000f;
+        // Absprunggeschwindigkeit aus der Sprunghoehe: v = sqrt(2 g h)
+        _jumpSpeed = Mathf.Sqrt(2f * _gravity * t.F("player.jump_height_m"));
+        FloorMaxAngle = Mathf.DegToRad(t.F("player.floor_max_angle_deg"));
+        GetNode<MultiplayerSynchronizer>("Sync").ReplicationInterval = 1.0 / t.F("net.sync_hz");
+    }
+
+    private void BuildShape()
+    {
+        var t = GameData.Tuning;
+        var radius = t.F("player.capsule_radius_m");
+        var height = t.F("player.capsule_height_m");
+        GetNode<CollisionShape3D>("Shape").Shape = new CapsuleShape3D { Radius = radius, Height = height };
+        GetNode<CollisionShape3D>("Shape").Position = new Vector3(0, height / 2f, 0);
+        _body.Mesh = new CapsuleMesh { Radius = radius, Height = height };
+        _body.Position = new Vector3(0, height / 2f, 0);
+        _head.Position = new Vector3(0, t.F("player.eye_height_m"), 0);
+        _nameplate.Position = new Vector3(0, height + radius, 0);
+    }
+
+    private void OnSettingChanged(string key)
+    {
+        if (key == Settings.Fov && IsLocal) _camera.Fov = Settings.Instance.GetFloat(Settings.Fov);
+    }
+
+    public override void _UnhandledInput(InputEvent e)
+    {
+        if (!IsLocal) return;
+        if (e is InputEventMouseMotion motion && Input.MouseMode == Input.MouseModeEnum.Captured)
+        {
+            var sens = Mathf.DegToRad(Settings.Instance.GetFloat(Settings.MouseSens));
+            var invert = Settings.Instance.GetBool(Settings.InvertY) ? -1f : 1f;
+            RotateY(-motion.Relative.X * sens);
+            var pitch = _head.Rotation.X - motion.Relative.Y * sens * invert;
+            _head.Rotation = new Vector3(Mathf.Clamp(pitch, -_pitchLimit, _pitchLimit), 0, 0);
+        }
+        else if (e.IsActionPressed(InputSetup.Pause))
+        {
+            // Bis das Pausenmenue steht, gibt Esc nur die Maus frei bzw. faengt sie wieder.
+            Input.MouseMode = Input.MouseMode == Input.MouseModeEnum.Captured
+                ? Input.MouseModeEnum.Visible
+                : Input.MouseModeEnum.Captured;
+        }
+    }
+
+    public override void _PhysicsProcess(double delta)
+    {
+        var dt = (float)delta;
+        if (IsLocal) SimulateLocal(dt);
+        else InterpolateRemote(dt);
+    }
+
+    private void SimulateLocal(float dt)
+    {
+        var input = Vector2.Zero;
+        var wantsSprint = false;
+        var wantsJump = false;
+        if (CmdArgs.Has("bot")) input = BotInput(dt);
+        else if (Input.MouseMode == Input.MouseModeEnum.Captured)
+        {
+            input = Input.GetVector(InputSetup.MoveLeft, InputSetup.MoveRight, InputSetup.MoveForward, InputSetup.MoveBack);
+            wantsSprint = Input.IsActionPressed(InputSetup.Sprint);
+            wantsJump = Input.IsActionJustPressed(InputSetup.Jump);
+        }
+
+        var moving = input.LengthSquared() > 0.0001f;
+        var sprinting = wantsSprint && moving && input.Y < 0f && Stamina > 0f && IsOnFloor();
+        Stamina = Mathf.Clamp(Stamina + (sprinting ? -_staminaDrain : _staminaRegen) * dt, 0f, _staminaMax);
+
+        var wish = (Basis * new Vector3(input.X, 0, input.Y)).Normalized() * (sprinting ? _sprint : _walk);
+        if (!moving) wish = Vector3.Zero;
+
+        var velocity = Velocity;
+        var accel = (IsOnFloor() ? _accelGround : _accelAir) * dt;
+        var horizontal = new Vector3(velocity.X, 0, velocity.Z).MoveToward(wish, accel);
+        velocity.X = horizontal.X;
+        velocity.Z = horizontal.Z;
+        if (IsOnFloor())
+        {
+            if (wantsJump) velocity.Y = _jumpSpeed;
+        }
+        else velocity.Y -= _gravity * dt;
+
+        Velocity = velocity;
+        MoveAndSlide();
+
+        if (GlobalPosition.Y < _respawnBelowY)
+        {
+            GlobalPosition = _spawn;
+            Velocity = Vector3.Zero;
+        }
+
+        NetPosition = GlobalPosition;
+        NetYaw = Rotation.Y;
+        NetPitch = _head.Rotation.X;
+    }
+
+    private void InterpolateRemote(float dt)
+    {
+        var k = 1f - Mathf.Exp(-dt / Mathf.Max(_interpS, 0.001f));
+        GlobalPosition = GlobalPosition.Lerp(NetPosition, k);
+        Rotation = new Vector3(0, Mathf.LerpAngle(Rotation.Y, NetYaw, k), 0);
+        _head.Rotation = new Vector3(Mathf.Lerp(_head.Rotation.X, NetPitch, k), 0, 0);
+    }
+
+    /// <summary>Testlauf ohne Eingabe: laeuft ein paar Sekunden einen Bogen und bleibt dann stehen.</summary>
+    private Vector2 BotInput(float dt)
+    {
+        var walkS = CmdArgs.GetFloat("bot-walk-s", 4f);
+        _botTime += dt;
+        if (_botTime > walkS) return Vector2.Zero;
+        RotateY(Mathf.DegToRad(20f) * dt);
+        return new Vector2(0, -1);
+    }
+}

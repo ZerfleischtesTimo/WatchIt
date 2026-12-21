@@ -1,0 +1,362 @@
+using System.Collections.Generic;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace SmokeSpotters.Core;
+
+// Typisierte Abbilder von data/*.json. JSON-Namen sind snake_case (Naming-Policy in GameDb).
+// Unbekannte Felder sind ein Ladefehler: Wer ein Feld in den Daten ergaenzt, ergaenzt es auch hier.
+
+public sealed record UnlockDef
+{
+    public int? TowerStage { get; init; }
+    public int? Rank { get; init; }
+    public string? Catalog { get; init; }
+    public string? Tape { get; init; }
+}
+
+// ---------- buildparts.json ----------
+public sealed record CategoryDef
+{
+    public required string Id { get; init; }
+    public required string LabelDe { get; init; }
+    public required string LabelEn { get; init; }
+}
+
+public sealed record BuildPartDef
+{
+    public required string Id { get; init; }
+    public required string Category { get; init; }
+    public required string Slot { get; init; }
+    public bool Core { get; init; }
+    public required Dictionary<string, int> Cost { get; init; }
+    public required float PaintM2 { get; init; }
+    public required string LabelDe { get; init; }
+    public required string LabelEn { get; init; }
+    public Dictionary<string, JsonElement>? Effects { get; init; }
+    public UnlockDef? Unlock { get; init; }
+    public string? Opening { get; init; }
+    public string? Fits { get; init; }
+    public int[]? Footprint { get; init; }
+    public string? Requires { get; init; }
+}
+
+public sealed record BuildPartsFile
+{
+    [JsonPropertyName("_doc")] public string? Doc { get; init; }
+    public required List<CategoryDef> Categories { get; init; }
+    public required List<BuildPartDef> Parts { get; init; }
+}
+
+// ---------- equipment.json ----------
+public sealed record ToolDef
+{
+    public required string Id { get; init; }
+    public required string LabelDe { get; init; }
+    public required string LabelEn { get; init; }
+    public float? OpticMult { get; init; }
+    public int? Zoom { get; init; }
+    public bool Start { get; init; }
+    public bool Found { get; init; }
+    public int? Price { get; init; }
+    public int? MinRank { get; init; }
+    public Dictionary<string, JsonElement>? Effects { get; init; }
+    public bool Placeable { get; init; }
+    public Dictionary<string, float>? GatherMult { get; init; }
+    public string? FoundAlt { get; init; }
+}
+
+public sealed record UpgradeDef
+{
+    public required string Id { get; init; }
+    public required string LabelDe { get; init; }
+    public required string LabelEn { get; init; }
+    public required int Price { get; init; }
+    public required int MinRank { get; init; }
+    public required Dictionary<string, JsonElement> Effects { get; init; }
+}
+
+public sealed record TechDef
+{
+    public required string Id { get; init; }
+    public required string LabelDe { get; init; }
+    public required string LabelEn { get; init; }
+    public required int Price { get; init; }
+    public required int MinRank { get; init; }
+    public Dictionary<string, JsonElement>? Effects { get; init; }
+    public int? PowerW { get; init; }
+    public string? RequiresPart { get; init; }
+    public int? CapacityWh { get; init; }
+    public string? Covers { get; init; }
+    public bool PostEnding { get; init; }
+}
+
+public sealed record CatalogItemDef
+{
+    public required string Id { get; init; }
+    public required string LabelDe { get; init; }
+    public required string LabelEn { get; init; }
+    public required int Price { get; init; }
+    public Dictionary<string, int>? Gives { get; init; }
+    public int? MinRank { get; init; }
+    public string[]? Unlocks { get; init; }
+    public string? UnlocksPalette { get; init; }
+}
+
+public sealed record EquipmentFile
+{
+    [JsonPropertyName("_doc")] public string? Doc { get; init; }
+    public required List<ToolDef> Tools { get; init; }
+    public required List<UpgradeDef> Upgrades { get; init; }
+    public required List<TechDef> Tech { get; init; }
+    public required List<CatalogItemDef> ConsumablesCatalog { get; init; }
+    public required int HotbarSlots { get; init; }
+    public required JsonElement Vehicle { get; init; }
+}
+
+// ---------- fires.json ----------
+public sealed record FireStageDef
+{
+    public required int Stage { get; init; }
+    public required string Id { get; init; }
+    public required string NameKey { get; init; }
+    public required string LabelDe { get; init; }
+    public required string LabelEn { get; init; }
+    public required float DurationS { get; init; }
+    public required float SmokeHeightM { get; init; }
+    public required Dictionary<string, float> Vis { get; init; }
+}
+
+public sealed record FireCauseDef
+{
+    public required string Id { get; init; }
+    public required float Weight { get; init; }
+    public required string LabelDe { get; init; }
+    public required string LabelEn { get; init; }
+    public Dictionary<string, float>? WeatherBonus { get; init; }
+    public Dictionary<string, float>? HourBonus { get; init; }
+}
+
+public sealed record FiresFile
+{
+    [JsonPropertyName("_doc")] public string? Doc { get; init; }
+    public required List<FireStageDef> Stages { get; init; }
+    public required List<FireCauseDef> Causes { get; init; }
+    public required JsonElement FalseSmoke { get; init; }
+}
+
+// ---------- furniture.json ----------
+public sealed record FurnitureDef
+{
+    public required string Id { get; init; }
+    public required string[] Tags { get; init; }
+    public required float[] Footprint { get; init; }
+    public required Dictionary<string, int> Cost { get; init; }
+    public required int Comfort { get; init; }
+    public required float PaintM2 { get; init; }
+    public required string LabelDe { get; init; }
+    public required string LabelEn { get; init; }
+    public string? Function { get; init; }
+    public UnlockDef? Unlock { get; init; }
+    public string? RepairFrom { get; init; }
+    public bool Unique { get; init; }
+    public bool OutdoorOk { get; init; }
+    public int? StorageSlots { get; init; }
+    public bool WallMounted { get; init; }
+    public bool Fireproof { get; init; }
+    public bool RequiresPower { get; init; }
+    public bool Found { get; init; }
+    public string? FromEquipment { get; init; }
+}
+
+public sealed record FurnitureFile
+{
+    [JsonPropertyName("_doc")] public string? Doc { get; init; }
+    public required List<FurnitureDef> Furniture { get; init; }
+}
+
+// ---------- materials.json ----------
+public sealed record MaterialDef
+{
+    public required string Id { get; init; }
+    public required string NameKey { get; init; }
+    public required string LabelDe { get; init; }
+    public required string LabelEn { get; init; }
+    public required float Weight { get; init; }
+    public required int Stack { get; init; }
+    public required string[] Source { get; init; }
+}
+
+public sealed record FoodDef
+{
+    public required string Id { get; init; }
+    public required string NameKey { get; init; }
+    public required string LabelDe { get; init; }
+    public required string LabelEn { get; init; }
+    public required float Weight { get; init; }
+    public required int Stack { get; init; }
+    public required int Satiety { get; init; }
+    public required int SpoilDays { get; init; }
+    public string? CookTo { get; init; }
+    public Dictionary<string, int>? Recipe { get; init; }
+    public string? Unlock { get; init; }
+}
+
+public sealed record CraftingDef
+{
+    public required string Id { get; init; }
+    public required string Station { get; init; }
+    [JsonPropertyName("in")] public required Dictionary<string, int> Inputs { get; init; }
+    [JsonPropertyName("out")] public required Dictionary<string, int> Outputs { get; init; }
+    public required float TimeS { get; init; }
+}
+
+public sealed record MaterialsFile
+{
+    [JsonPropertyName("_doc")] public string? Doc { get; init; }
+    public required List<MaterialDef> Materials { get; init; }
+    public required List<FoodDef> Food { get; init; }
+    public required List<CraftingDef> Crafting { get; init; }
+}
+
+// ---------- progression.json ----------
+public sealed record RankDef
+{
+    public required int Rank { get; init; }
+    public required string Id { get; init; }
+    public required int TrustMin { get; init; }
+    public required string LabelDe { get; init; }
+    public required string LabelEn { get; init; }
+}
+
+public sealed record QuestDef
+{
+    public required string Id { get; init; }
+    public required string Giver { get; init; }
+    public required string Trigger { get; init; }
+    public required Dictionary<string, JsonElement> Goal { get; init; }
+    public required Dictionary<string, int> Reward { get; init; }
+    public required string LabelDe { get; init; }
+    public int? RepeatableEveryDays { get; init; }
+}
+
+public sealed record DailyEventDef
+{
+    public required string Id { get; init; }
+    public required float Chance { get; init; }
+    public string? RequiresWeather { get; init; }
+    public required string LabelDe { get; init; }
+    public int? MinRank { get; init; }
+}
+
+public sealed record EndingDef
+{
+    public required string Id { get; init; }
+    public required int Order { get; init; }
+    public required string LabelDe { get; init; }
+    public required string LabelEn { get; init; }
+    public required Dictionary<string, JsonElement> Conditions { get; init; }
+    public required string Trigger { get; init; }
+    public required float TargetHours { get; init; }
+    public bool Secret { get; init; }
+}
+
+public sealed record ProgressionFile
+{
+    [JsonPropertyName("_doc")] public string? Doc { get; init; }
+    public required List<RankDef> Ranks { get; init; }
+    public required List<QuestDef> Quests { get; init; }
+    public required List<DailyEventDef> DailyEvents { get; init; }
+    public required JsonElement Tapes { get; init; }
+    public required List<EndingDef> Endings { get; init; }
+    public required JsonElement PostEnding { get; init; }
+}
+
+// ---------- tower.json ----------
+public sealed record TowerLevelDef
+{
+    public required int Level { get; init; }
+    public required float HeightM { get; init; }
+    public required int[] Grid { get; init; }
+    public required int BuildableCells { get; init; }
+    public required string LabelDe { get; init; }
+    public int[]? ExpandableTo { get; init; }
+    public string? RequiresPart { get; init; }
+}
+
+public sealed record TowerStageDef
+{
+    public required int Stage { get; init; }
+    public required string Id { get; init; }
+    public required string LabelDe { get; init; }
+    public required string LabelEn { get; init; }
+    public required List<JsonElement> Requirements { get; init; }
+    public required Dictionary<string, JsonElement> Effects { get; init; }
+}
+
+public sealed record TowerFile
+{
+    [JsonPropertyName("_doc")] public string? Doc { get; init; }
+    public required List<TowerLevelDef> Levels { get; init; }
+    public required JsonElement RuinStart { get; init; }
+    public required List<TowerStageDef> Stages { get; init; }
+}
+
+// ---------- world.json ----------
+public sealed record RingDef
+{
+    public required string Id { get; init; }
+    public required float FromM { get; init; }
+    public required float ToM { get; init; }
+    public required bool Walkable { get; init; }
+    public required string LabelDe { get; init; }
+    public required string LabelEn { get; init; }
+}
+
+public sealed record SectorDef
+{
+    public required string Id { get; init; }
+    public required float BearingFrom { get; init; }
+    public required float BearingTo { get; init; }
+    public required string Biome { get; init; }
+    public required float FireWeight { get; init; }
+    public required string LabelDe { get; init; }
+}
+
+public sealed record PoiDef
+{
+    public required string Id { get; init; }
+    public required string Ring { get; init; }
+    public required string Sector { get; init; }
+    public required string LabelDe { get; init; }
+    public float? DistanceM { get; init; }
+    public string? HiddenUntil { get; init; }
+}
+
+public sealed record ResourceNodeDef
+{
+    public required string Id { get; init; }
+    public required string Material { get; init; }
+    public required int[] Yield { get; init; }
+    public required float TimeS { get; init; }
+    public string? Tool { get; init; }
+    public required int RespawnDays { get; init; }
+    public required int DensityNear { get; init; }
+    public required int DensityMid { get; init; }
+    public required string LabelDe { get; init; }
+}
+
+public sealed record WorldFile
+{
+    [JsonPropertyName("_doc")] public string? Doc { get; init; }
+    public required float[] TowerPosition { get; init; }
+    public required float TowerGroundElevationM { get; init; }
+    public required List<RingDef> Rings { get; init; }
+    public required List<SectorDef> Sectors { get; init; }
+    public required Dictionary<string, float> RingFireWeight { get; init; }
+    public required List<PoiDef> Pois { get; init; }
+    public required List<ResourceNodeDef> ResourceNodes { get; init; }
+    public required JsonElement Weather { get; init; }
+    public required JsonElement Terrain { get; init; }
+    public required JsonElement SeedScope { get; init; }
+}

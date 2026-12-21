@@ -1,0 +1,94 @@
+using System.Linq;
+using Godot;
+using SmokeSpotters.Core;
+using SmokeSpotters.Net;
+using SmokeSpotters.Player;
+
+namespace SmokeSpotters.World;
+
+/// <summary>
+/// Wurzel der Spielszene: die fixe Welt plus die Spieler. Nur der Host spawnt Spieler,
+/// der MultiplayerSpawner verteilt sie an alle Clients.
+/// </summary>
+public partial class GameWorld : Node3D
+{
+    private const string PlayerScene = "res://scenes/player/Player.tscn";
+    private const string SpawnPoi = "World/POIs/landing_zone";
+
+    private Node3D _players = null!;
+    private MultiplayerSpawner _spawner = null!;
+    private PackedScene _playerScene = null!;
+
+    public override void _Ready()
+    {
+        _players = GetNode<Node3D>("Players");
+        _spawner = GetNode<MultiplayerSpawner>("Spawner");
+        _playerScene = GD.Load<PackedScene>(PlayerScene);
+        _spawner.SpawnFunction = Callable.From<Variant, Node>(CreatePlayer);
+
+        // Die Schau-Kameras der Welt gehoeren zum Menue und zu Screenshots, nicht ins Spiel.
+        foreach (var cam in GetNode("World/Cameras").GetChildren().OfType<Camera3D>()) cam.Current = false;
+
+        var session = NetSession.Instance;
+        if (session.IsHost)
+        {
+            session.PlayerJoined += SpawnPlayer;
+            session.PlayerLeft += DespawnPlayer;
+            foreach (var id in session.Players.Keys) SpawnPlayer(id);
+        }
+
+        if (CmdArgs.Has("quit-after"))
+            GetTree().CreateTimer(CmdArgs.GetFloat("quit-after", 10f)).Timeout += ReportAndQuit;
+    }
+
+    public override void _ExitTree()
+    {
+        NetSession.Instance.PlayerJoined -= SpawnPlayer;
+        NetSession.Instance.PlayerLeft -= DespawnPlayer;
+    }
+
+    private void SpawnPlayer(long id)
+    {
+        if (_players.HasNode(id.ToString())) return;
+        var index = _players.GetChildCount();
+        var max = GameData.Tuning.I("coop.max_players");
+        var radius = GameData.Tuning.F("player.spawn_ring_radius_m");
+        var angle = Mathf.Tau * index / max;
+        var origin = GetNode<Node3D>(SpawnPoi).GlobalPosition + Vector3.Up * GameData.Tuning.F("player.spawn_height_m");
+        var pos = origin + new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * radius;
+
+        _spawner.Spawn(new Godot.Collections.Dictionary
+        {
+            ["id"] = id,
+            ["name"] = NetSession.Instance.Players[id],
+            ["pos"] = pos,
+            // Blick zum Turm
+            ["yaw"] = Mathf.Atan2(pos.X, pos.Z),
+        });
+    }
+
+    /// <summary>Laeuft auf allen Peers mit denselben Daten (Spawn-Funktion des MultiplayerSpawners).</summary>
+    private Node CreatePlayer(Variant data)
+    {
+        var d = data.AsGodotDictionary();
+        var player = _playerScene.Instantiate<PlayerController>();
+        player.Name = d["id"].AsInt64().ToString();
+        player.DisplayName = d["name"].AsString();
+        player.NetPosition = d["pos"].AsVector3();
+        player.NetYaw = d["yaw"].AsSingle();
+        return player;
+    }
+
+    private void DespawnPlayer(long id) => _players.GetNodeOrNull(id.ToString())?.QueueFree();
+
+    /// <summary>Automatisierter Lauf: Zustand ausgeben, damit ein Skript Host und Client vergleichen kann.</summary>
+    private void ReportAndQuit()
+    {
+        var players = _players.GetChildren().OfType<PlayerController>().OrderBy(p => p.PeerId).ToList();
+        var parts = players.Select(p =>
+            $"{p.PeerId}:{p.GlobalPosition.X:F1},{p.GlobalPosition.Y:F1},{p.GlobalPosition.Z:F1}:{p.DisplayName}");
+        GD.Print($"NETSTATE role={NetSession.Instance.Role} me={Multiplayer.GetUniqueId()} " +
+                 $"build={BuildInfo.Build} players={players.Count} {string.Join(" ", parts)}");
+        GetTree().Quit();
+    }
+}
