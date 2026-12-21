@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/road.gdshader" id="1_mi28m"]
+[ext_resource type="Texture2D" path="res://assets/env/noise_tile.tres" id="2_goxyd"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_mi28m")
+shader_parameter/noise_tex = ExtResource("2_goxyd")

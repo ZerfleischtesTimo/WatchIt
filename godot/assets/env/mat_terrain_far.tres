@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/terrain_far.gdshader" id="1_126g5"]
+[ext_resource type="Texture2D" path="res://assets/env/noise_tile.tres" id="2_ha0gj"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_126g5")
+shader_parameter/noise_tex = ExtResource("2_ha0gj")
+shader_parameter/c_canopy = Color(0.2, 0.3, 0.2, 1)
+shader_parameter/c_canopy2 = Color(0.27, 0.37, 0.24, 1)
+shader_parameter/c_rock = Color(0.52, 0.48, 0.45, 1)
+shader_parameter/rock_from = 180.0

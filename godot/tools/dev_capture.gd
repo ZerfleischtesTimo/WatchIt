@@ -18,13 +18,17 @@ func _ready() -> void:
 		get_tree().change_scene_to_file.call_deferred(args["capture"])
 		await get_tree().process_frame
 	await get_tree().process_frame
-	if args.has("cam"):
-		var cam := get_tree().current_scene.find_child(args["cam"], true, false)
-		if cam is Camera3D:
-			(cam as Camera3D).make_current()
-	for i in int(args.get("frames", "90")):
-		await get_tree().process_frame
-	var img := get_viewport().get_texture().get_image()
-	img.save_png(args.get("out", "/tmp/capture.png"))
-	print("CAPTURED ", args.get("out", "/tmp/capture.png"))
+	var cams: Array = str(args.get("cams", args.get("cam", ""))).split(",", false)
+	if cams.is_empty():
+		cams = [""]
+	for cn in cams:
+		if cn != "":
+			var cam := get_tree().current_scene.find_child(cn, true, false)
+			if cam is Camera3D:
+				(cam as Camera3D).make_current()
+		for i in int(args.get("frames", "4")):
+			await get_tree().process_frame
+		var out := str(args.get("out", "/tmp/capture.png")).replace("{cam}", cn)
+		get_viewport().get_texture().get_image().save_png(out)
+		print("CAPTURED ", out)
 	get_tree().quit()

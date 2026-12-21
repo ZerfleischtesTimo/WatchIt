@@ -116,8 +116,8 @@ def forest(a):
     return n
 
 # ------------------------------------------------------------------ Turm
-def tower(a, state):
-    Z0 = SUMMIT; ruin = state == "ruin"
+def tower(a, state, z0=None, with_pole=True):
+    Z0 = SUMMIT if z0 is None else z0; ruin = state == "ruin"
     if ruin:
         A_ = sk.material("PAINT_A.faded_red", "#8C5446"); B_ = sk.material("PAINT_B.faded_cream", "#CFC3AA")
     else:
@@ -166,6 +166,7 @@ def tower(a, state):
         inst(a["SM_Bld_AntennaMast"], "AntennaFallen", (2.7, -3.0, Z + 0.05), rot=(0, math.radians(84), math.radians(10)))
     else:
         inst(a["SM_Bld_AntennaMast"], "Antenna", (-2.6, 2.6, Z0 + 9.0 + 2.445 + 0.14 + 0.2))
+    if not with_pole: return
     px, py = 16.0, -9.0; pz = height(px, py)
     inst(a["SM_Env_UtilityPole"], "Pole", (px, py, pz - 0.2), rot_z=-30)
     cable(Vector((px - 0.48, py + 0.28, pz + 7.3)), Vector((3.45, -2.2, Z + 1.9)), sag=1.6, broken=ruin)
