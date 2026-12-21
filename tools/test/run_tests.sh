@@ -18,13 +18,13 @@
 # Aufruf: tools/test/run_tests.sh [--skip-net] [--only=<schritt>[,<schritt>...]] [--list]
 #   --skip-net   Schritte 10-14 auslassen
 #   --only=...   nur die genannten Schritte, in der gewohnten Reihenfolge (zum Wiederholen eines einzelnen Schritts).
-#                Namen: lint build selftest tower forest gather sleep fire report repair store save duty orders craft tools quests | lobby direct net-gather net-sleep net-report net-repair net-store
+#                Namen: lint build selftest tower forest gather sleep fire report repair store save duty orders craft tools quests | lobby direct net-gather net-sleep net-report net-repair net-store net-state
 #                Die letzte Zeile lautet dann "NUR ... OK", NICHT "ALLE TESTS OK": Vor einem Commit zaehlt nur der volle Lauf.
 #                --only baut nicht von selbst: nach C#-Aenderungen "build" mit angeben (--only=build,selftest).
 #   --list       Schrittnamen ausgeben und beenden
 set -euo pipefail
 STEPS_SOLO=(lint build selftest tower forest gather sleep fire report repair store save duty orders craft tools quests)
-STEPS_NET=(lobby direct net-gather net-sleep net-report net-repair net-store)
+STEPS_NET=(lobby direct net-gather net-sleep net-report net-repair net-store net-state)
 SKIP_NET=0; ONLY=""
 for arg in "$@"; do
   case "$arg" in
@@ -130,10 +130,12 @@ fi
 
 if step save "Speichern und Laden (Solo, headless)"; then
   # Lauf 1 sammelt, repariert und hat einen Brand; beim Testende wird in einen eigenen Ordner gespeichert.
-  # Lauf 2 laedt den Stand: Lage, Rucksack, geleerte Stellen, Braende, Wirtschaft und Turm muessen gleich sein.
+  # Lauf 2 laedt den Stand: Lage, Rucksack, geleerte Stellen, Braende, Wirtschaft und Turm muessen gleich sein,
+  # ebenso Werkzeuge im Besitz, Auftrag, Lager, Stationen, Bestellungen und Tageszaehler.
   SAVE_DIR="$(cygpath -m "$LOG" 2>/dev/null || echo "$LOG")/save_test"; rm -rf "$SAVE_DIR"
   "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-gather --hour=15 --fire-at=120,900 \
-    --repaired=stair_2 --save-dir="$SAVE_DIR" --quit-after=14 --settings=user://nettest_host.cfg >"$LOG/save1.log" 2>&1 || true
+    --repaired=stair_2 --stock=wood:6,plank:2 --sawhorse --workbench --order=binoculars_8x --delivered=camera_photo --tools=axe \
+    --save-dir="$SAVE_DIR" --quit-after=14 --settings=user://nettest_host.cfg >"$LOG/save1.log" 2>&1 || true
   "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-walk-s=0 --bot-turn=0 --load \
     --save-dir="$SAVE_DIR" --quit-after=4 --settings=user://nettest_host.cfg >"$LOG/save2.log" 2>&1 || true
   if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/save1.log" "$LOG/save2.log"; then echo "Fehler im Log: $LOG/save1.log, save2.log"; exit 1; fi
@@ -141,16 +143,18 @@ if step save "Speichern und Laden (Solo, headless)"; then
   "$PYTHON" - "$LOG/save1.log" "$LOG/save2.log" <<'PY' || { echo "Logs: $LOG/save1.log, save2.log"; exit 1; }
 import re, sys
 def state(path):
-    m = re.search(r"NETSTATE .* 1:(-?[\d.]+),(-?[\d.]+),(-?[\d.]+):\S+ .*inv=(\S+) .*nodes=(\S+) .*fires=(\S+) eco=(\S+) .*tower=(\S+) .*time=\w+/(\d+)/",
+    m = re.search(r"NETSTATE .* 1:(-?[\d.]+),(-?[\d.]+),(-?[\d.]+):\S+ .*inv=(\S+) .*nodes=(\S+) .*fires=(\S+) eco=(\S+) tool=[a-z_]+:(\S+) tower=(\S+) quest=(\S+) store=(\S+) craft=(\S+) orders=(\S+) duty=(\S+) time=\w+/(\d+)/",
                   open(path, encoding="utf-8", errors="replace").read())
     if not m: sys.exit(f"FEHLER keine NETSTATE-Zeile in {path}")
     return [float(v) for v in m.groups()[:3]], m.groups()[3:]
 (p1, s1), (p2, s2) = state(sys.argv[1]), state(sys.argv[2])
 if s1 != s2: sys.exit(f"FEHLER Stand nach dem Laden anders: {s1} -> {s2}")
-if s1[0] == "-" or s1[1].startswith("0/") or s1[2] == "-" or not s1[4].endswith("1/" + s1[4].split("/")[1]):
+if s1[0] == "-" or s1[1].startswith("0/") or s1[2] == "-" or not s1[5].endswith("1/" + s1[5].split("/")[1]):
     sys.exit(f"FEHLER Lauf 1 hat nichts Pruefbares gespeichert: {s1}")
+if "axe" not in s1[4] or "-" in (s1[7], s1[8]) or s1[9] != "binoculars_8x/camera_photo":
+    sys.exit(f"FEHLER Lauf 1 hat Werkzeug, Lager, Stationen oder Bestellung nicht gesetzt: {s1}")
 if max(abs(a - b) for a, b in zip(p1, p2)) > 0.6: sys.exit(f"FEHLER Lage nach dem Laden anders: {p1} -> {p2}")
-print(f"SPEICHERTEST OK  Rucksack {s1[0]}  Stellen {s1[1]}  Braende {s1[2]}  Turm {s1[4]}  Lage {p2}")
+print(f"SPEICHERTEST OK  Rucksack {s1[0]}  Stellen {s1[1]}  Braende {s1[2]}  Turm {s1[5]}  Auftrag {s1[6]}  Lager {s1[7]}  Stationen {s1[8]}  Bestellt {s1[9]}  Lage {p2}")
 PY
 fi
 
@@ -434,6 +438,29 @@ if [[ $SKIP_NET -eq 0 ]]; then
     grep -o -E "inv=- .*store=plank=2,wood=11 " "$LOG/client7.log" \
       || { echo "Client: Rucksack oder Lagerbestand falsch, Log: $LOG/client7.log"; exit 1; }
     grep -o -E "store=plank=2,wood=11 " "$LOG/host7.log" || { echo "Host: Lagerbestand falsch, Log: $LOG/host7.log"; exit 1; }
+  fi
+
+  if step net-state "Nachzuegler bekommt den Stand (Lager, Stationen, Lieferung, Auftrag, Turm)"; then
+    # Der Host startet mit gesetztem Stand; der Client tritt spaeter bei und muss in seiner NETSTATE-Zeile dieselben Felder zeigen.
+    "$GODOT" "${COMMON[@]}" --bot-walk-s=0 --stock=wood:6,plank:2 --sawhorse --workbench --delivered=camera_photo --order=binoculars_8x \
+      --repaired=stair_2 --quest=first_report --host --quit-after=22 --settings=user://nettest_host.cfg >"$LOG/host8.log" 2>&1 &
+    HOST_PID=$!
+    sleep 5
+    "$GODOT" "${COMMON[@]}" --bot-walk-s=0 --join=127.0.0.1 --quit-after=10 --settings=user://nettest_client.cfg >"$LOG/client8.log" 2>&1 || true
+    wait $HOST_PID || true
+    if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/host8.log" "$LOG/client8.log"; then echo "Fehler in den Logs: $LOG"; exit 1; fi
+    "$PYTHON" - "$LOG/host8.log" "$LOG/client8.log" <<'PY' || { echo "Logs: $LOG/host8.log, client8.log"; exit 1; }
+import re, sys
+def fields(path):
+    m = re.search(r"NETSTATE .*", open(path, encoding="utf-8", errors="replace").read())
+    if not m: sys.exit(f"FEHLER keine NETSTATE-Zeile in {path}")
+    return {k: re.search(rf" {k}=(\S+)", m.group(0)).group(1) for k in ("tower", "quest", "store", "craft", "orders")}
+host, client = fields(sys.argv[1]), fields(sys.argv[2])
+if host != client: sys.exit(f"FEHLER Client-Stand weicht ab: Host {host} Client {client}")
+if "-" in (host["store"], host["craft"]) or host["orders"] == "-/-" or not host["tower"].startswith("0:1/"):
+    sys.exit(f"FEHLER Host hat den Startstand nicht gesetzt: {host}")
+print(f"NACHZUEGLERTEST OK  {host}")
+PY
   fi
 fi
 
