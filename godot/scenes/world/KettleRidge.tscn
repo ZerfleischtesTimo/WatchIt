@@ -20,7 +20,8 @@
 [ext_resource type="PackedScene" path="res://assets/models/SM_Env_UtilityPole.glb" id="18_lwmk1"]
 [ext_resource type="Material" path="res://assets/env/mat_cable.tres" id="19_5un36"]
 [ext_resource type="ArrayMesh" path="res://assets/map/cables.res" id="20_1o1d1"]
-[ext_resource type="PackedScene" path="res://scenes/fx/Smoke_Plume.tscn" id="21_ab5ki"]
+[ext_resource type="PackedScene" path="res://scenes/fx/Smoke_Stage1_Plume.tscn" id="21_ab5ki"]
+[ext_resource type="PackedScene" path="res://scenes/fx/Smoke_Stage2_Fire.tscn" id="smk2"]
 
 [node name="KettleRidge" type="Node3D" unique_id=902225362]
 
@@ -129,7 +130,7 @@ mesh = ExtResource("20_1o1d1")
 [node name="FX" type="Node3D" parent="." unique_id=399629043]
 
 [node name="DemoSmoke" type="Node3D" parent="FX" unique_id=636165813 instance=ExtResource("21_ab5ki")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -520, 72.06338, -1100)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -330.0, 15.0, -720.0)
 
 [node name="Cameras" type="Node3D" parent="." unique_id=841795273]
 
@@ -138,7 +139,8 @@ transform = Transform3D(0.6624783, -0.14041775, -0.73580253, 0, 0.9822735, -0.18
 current = true
 
 [node name="Cam_Game_Clearing" type="Camera3D" parent="Cameras" unique_id=1733900180]
-transform = Transform3D(0.7840458, -0.18855572, -0.5913704, 0, 0.95274293, -0.3037777, 0.620703, 0.23817563, 0.74699414, -9.5, 33.62, 12)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.5, 33.62, 6.5)
+rotation_degrees = Vector3(20.0, -62.5, 0)
 
 [node name="Cam_Balcony_View" type="Camera3D" parent="Cameras" unique_id=1784571502]
 transform = Transform3D(0.9887602, -0.0032292942, 0.14947523, 0, 0.9997667, 0.021599168, -0.14951012, -0.021356396, 0.9885295, 0, 42.67, -3.2)
@@ -164,3 +166,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 32, -8)
 
 [node name="fire_demo" type="Marker3D" parent="POIs" unique_id=1117406779]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -520, 72.06338, -1100)
+
+[node name="DemoSmoke2" parent="FX" instance=ExtResource("smk2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 260.0, 13.8, -950.0)

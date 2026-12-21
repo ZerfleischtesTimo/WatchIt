@@ -252,7 +252,7 @@ func _build_world_scene() -> void:
 		var po := pole_ps.instantiate(); po.position = Vector3(p[0], p[1], p[2]); po.rotation.y = p[3]; _add(poles, po, "Pole%d" % pi); pi += 1
 	var cab := MeshInstance3D.new(); cab.mesh = load(MAP + "cables.res"); cab.material_override = load("res://assets/env/mat_cable.tres"); _add(poles, cab, "Cables")
 	var fx := _add(root, Node3D.new(), "FX")
-	var smoke: PackedScene = load("res://scenes/fx/Smoke_Plume.tscn")
+	var smoke: PackedScene = load("res://scenes/fx/Smoke_Stage1_Plume.tscn")
 	var sm := smoke.instantiate(); sm.position = _v3(meta["pois"]["fire_demo"]); _add(fx, sm, "DemoSmoke")
 	var cams := _add(root, Node3D.new(), "Cameras")
 	for cn in meta["cameras"].keys():

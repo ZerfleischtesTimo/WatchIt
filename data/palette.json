@@ -34,11 +34,11 @@
       "roughness": 0.95
     },
     "Rock": {
-      "hex": "#8A8A82",
+      "hex": "#727069",
       "roughness": 0.95
     },
     "RockDark": {
-      "hex": "#64645E",
+      "hex": "#57564F",
       "roughness": 0.95
     },
     "Grass": {
