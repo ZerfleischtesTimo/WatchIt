@@ -28,12 +28,16 @@ public partial class TowerRepair : Node3D
     [Export] public NodePath InventoryPath = "../Inventory";
 
     public event Action? Changed;
+    /// <summary>Host: Eine Turmstufe wurde durch eine Reparatur erreicht (nicht beim Laden oder Setzen des Stands).</summary>
+    public event Action<int>? StageReached;
 
     /// <summary>Ein getauschter Knoten: das Ruinenteil (null = fehlte) liegt ausgehaengt bereit, falls der Stand zurueckgesetzt wird.</summary>
     private sealed record Swapped(Node3D? Ruin, Node? RuinParent, Node3D Fresh);
 
     private readonly List<RepairSpot> _spots = new();
     private readonly Dictionary<int, List<Swapped>> _swaps = new();
+    /// <summary>Aufgestellte Geraete (mode place): Stellen-Index -> sichtbares Modell.</summary>
+    private readonly Dictionary<int, Node3D> _placed = new();
     private IReadOnlyList<RepairSpotDef> _defs = Array.Empty<RepairSpotDef>();
     private InventoryService _inventory = null!;
     private Node _players = null!;
@@ -170,10 +174,24 @@ public partial class TowerRepair : Node3D
             return;
         }
 
+        var before = Stage;
         Publish(_spots.Where(s => s.Done).Select(s => s.Index).Append(index));
         _inventory.Tell(peer, "HUD_REPAIR_DONE");
         GD.Print($"[Reparatur] Peer {peer} repariert {spot.Def.Id}, Turmstufe {Stage}");
+        // Jede neu erreichte Stufe einzeln melden (eine Reparatur kann theoretisch zwei Stufen schliessen).
+        for (var stage = before + 1; stage <= Stage; stage++)
+        {
+            GD.Print($"[Turm] Stufe {stage} erreicht");
+            AnnounceStage(stage);
+            if (!NetSession.Instance.IsSolo) Rpc(MethodName.AnnounceStage, stage);
+            StageReached?.Invoke(stage);
+        }
     }
+
+    /// <summary>HUD-Meldung an alle: «Turmstufe 1: Begehbar».</summary>
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void AnnounceStage(int stage) =>
+        _inventory.ShowLocal(string.Format(Tr("HUD_TOWER_STAGE"), stage, Tr(TowerRules.StageKey(GameData.Db, stage))));
 
     private static float DistanceToBox(RepairSpot spot, Vector3 point)
     {
@@ -224,6 +242,11 @@ public partial class TowerRepair : Node3D
     /// <summary>Tauscht die Knoten einer Stelle zwischen Ruine und ausgebautem Modell.</summary>
     private void Swap(RepairSpot spot, bool repaired)
     {
+        if (spot.Def.Mode == TowerRules.ModePlace)
+        {
+            ShowPlaced(spot, repaired);
+            return;
+        }
         if (_model is null || _restored is null || repaired == _swaps.ContainsKey(spot.Index)) return;
         if (!repaired)
         {
@@ -251,6 +274,29 @@ public partial class TowerRepair : Node3D
             list.Add(new Swapped(ruin, ruinParent, fresh));
         }
         _swaps[spot.Index] = list;
+    }
+
+    /// <summary>
+    /// Stelle mit <c>mode place</c>: nichts tauschen, nur das Geraet zeigen oder wegnehmen. Es steht nicht im Weg (keine Kollision).
+    /// Die Lage rechnet vom Quader zurueck auf den Anker, damit sie auch stimmt, wenn der Turm verschoben wird.
+    /// </summary>
+    private void ShowPlaced(RepairSpot spot, bool show)
+    {
+        if (show == _placed.ContainsKey(spot.Index)) return;
+        if (!show)
+        {
+            _placed.Remove(spot.Index, out var old);
+            old?.QueueFree();
+            return;
+        }
+        var def = spot.Def;
+        if (!ModelLib.Exists(def.Model)) return; // vom Selbsttest abgefangen
+        var visual = GD.Load<PackedScene>(ModelLib.Path(def.Model)).Instantiate<Node3D>();
+        visual.Name = $"{def.Id}_placed";
+        AddChild(visual);
+        var anchor = spot.GlobalTransform * new Transform3D(Basis.Identity, -def.BoxCenter);
+        visual.GlobalTransform = anchor * new Transform3D(new Basis(Vector3.Up, Mathf.DegToRad(def.ModelYawDeg)), def.ModelOffset);
+        _placed[spot.Index] = visual;
     }
 
     /// <summary>Wer spaeter beitritt, bekommt die Liste der erledigten Stellen.</summary>

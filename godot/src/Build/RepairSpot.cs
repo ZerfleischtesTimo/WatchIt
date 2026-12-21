@@ -12,7 +12,7 @@ namespace SmokeSpotters.Build;
 /// Der Quader steht nicht im Weg (nur Interaktions-Layer) und ragt ueber die Turm-Geometrie hinaus,
 /// damit der Blickstrahl ihn vor dem Turm trifft. Zustand kommt vom Host (<see cref="TowerRepair"/>).
 /// </summary>
-public partial class RepairSpot : StaticBody3D, IInteractable
+public partial class RepairSpot : StaticBody3D, IInteractable, IToolUser
 {
     public int Index { get; private set; }
     public RepairSpotDef Def { get; private set; } = null!;
@@ -25,6 +25,7 @@ public partial class RepairSpot : StaticBody3D, IInteractable
     public string PromptText => string.Format(Tr("HUD_REPAIR_PROMPT"), Tr(Def.Label), CostText());
     public float HoldTimeS => GameData.Tuning.F("repair.hold_time_s");
     public bool Available => !Done;
+    public string? ToolId => "hammer";
     public void Interact() => _owner.RequestRepair(Index);
 
     public void Setup(TowerRepair owner, int index, RepairSpotDef def, IReadOnlyDictionary<string, int> cost)

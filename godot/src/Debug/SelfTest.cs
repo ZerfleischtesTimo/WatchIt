@@ -37,7 +37,9 @@ public partial class SelfTest : Node
         Section("Ton", TestAudio);
         Section("Speichern", TestSave);
         Section("Dienst", TestDuty);
+        Section("Auftraege", TestQuests);
         Section("Werkzeuge", TestTools);
+        Section("Bestellen", TestOrders);
         Section("Einstellungen", TestSettings);
         Section("Konsole", TestConsole);
         Section("Szenen", TestScenes);
@@ -385,7 +387,7 @@ public partial class SelfTest : Node
         var t = GameData.Tuning;
         Check(t.Has("repair.hold_time_s") && t.F("repair.hold_time_s") >= 0f, "tuning 'repair.hold_time_s' vorhanden");
         Check(ModelLib.Exists(t.S("repair.restored_model")), "Ausgebautes Turmmodell fuer die Reparatur vorhanden");
-        foreach (var key in new[] { "HUD_REPAIR_PROMPT", "HUD_REPAIR_MISSING", "HUD_REPAIR_LOCKED", "HUD_REPAIR_DONE", "HUD_TOWER_GOAL" })
+        foreach (var key in new[] { "HUD_REPAIR_PROMPT", "HUD_REPAIR_MISSING", "HUD_REPAIR_LOCKED", "HUD_REPAIR_DONE", "HUD_TOWER_GOAL", "HUD_TOWER_STAGE" })
             Check(Tr(key) != key, $"Text {key} vorhanden");
 
         // Kosten: Bauteilkosten, beim Flicken mal Anteil und aufgerundet
@@ -413,9 +415,10 @@ public partial class SelfTest : Node
         var ruin = GD.Load<PackedScene>("res://scenes/tower/Tower_Ruin.tscn").Instantiate();
         foreach (var s in spots)
         {
-            var known = db.PartById.ContainsKey(s.Part);
-            Check(known, $"Reparaturstelle {s.Id}: Bauteil {s.Part} bekannt");
-            Check(s.Mode is Build.TowerRules.ModeRepair or Build.TowerRules.ModeBuild, $"Reparaturstelle {s.Id}: mode ist repair oder build");
+            var known = Build.TowerRules.PartCost(db, s) is not null;
+            Check(known, $"Reparaturstelle {s.Id}: Bauteil bzw. Moebel {s.Part} bekannt");
+            Check(s.Mode is Build.TowerRules.ModeRepair or Build.TowerRules.ModeBuild or Build.TowerRules.ModePlace, $"Reparaturstelle {s.Id}: mode ist repair, build oder place");
+            Check(s.Mode != Build.TowerRules.ModePlace || ModelLib.Exists(s.Model), $"Reparaturstelle {s.Id}: Modell '{s.Model}' zum Aufstellen vorhanden");
             Check(s.Nodes.Length > 0 && s.Nodes.All(n => restored.FindChild(n, true, false) is Node3D), $"Reparaturstelle {s.Id}: Knoten im ausgebauten Modell vorhanden");
             Check(s.Mode != Build.TowerRules.ModeRepair || s.Nodes.All(n => ruin.FindChild(n, true, false) is Node3D), $"Reparaturstelle {s.Id}: zu flickende Knoten stehen in der Ruine");
             Check(s.Requires.All(r => r != s.Id && ids.Contains(r)), $"Reparaturstelle {s.Id}: Voraussetzungen sind andere bekannte Stellen");
@@ -434,12 +437,19 @@ public partial class SelfTest : Node
         var stair3 = spots.First(s => s.Id == "stair_3");
         Check(!Build.TowerRules.RequiresMet(stair3, none) && Build.TowerRules.RequiresMet(stair3, new HashSet<string> { "stair_2" }), "Lauf 3 erst nach Lauf 2");
         Check(Build.TowerRules.Stage(db, spots, none) == 0, "Ohne Reparatur ist der Turm auf Stufe 0");
-        // Die Funkstation folgt mit Paket 5; hier als gedachte Stelle, damit Stufe 1 pruefbar ist.
-        var withRadio = spots.Append(new Build.RepairSpotDef("radio_station", "core_antenna_mast", Build.TowerRules.ModeRepair,
-            System.Array.Empty<string>(), System.Array.Empty<string>(), 1, "", Vector3.Zero, Vector3.One)).ToList();
-        var all = withRadio.Select(s => s.Id).ToHashSet();
-        Check(Build.TowerRules.Stage(db, spots, ids) == 0, "Ohne Funkstation bleibt es bei Stufe 0 (item_repaired)");
-        Check(Build.TowerRules.Stage(db, withRadio, all) == 1, "Treppen, Strebe, Dielen und Funkstation ergeben Stufe 1");
+        // Die Funkstation ist eine echte Stelle (mode place); sie verlangt alles andere, was Stufe 1 braucht.
+        var withRadio = spots;
+        var all = ids;
+        var radio = spots.FirstOrDefault(s => s.Id == "radio_station");
+        Check(radio is { Mode: Build.TowerRules.ModePlace }, "Die Funkstation ist eine Reparaturstelle zum Aufstellen");
+        Check(radio is not null && Build.TowerRules.Cost(db, radio).OrderBy(kv => kv.Key).SequenceEqual(db.FurnitureById["radio_station"].Cost.OrderBy(kv => kv.Key)),
+            "Die Funkstation kostet, was das Moebel kostet");
+        Check(radio is not null && Build.TowerRules.Stage(db, spots, radio.Requires.ToHashSet()) == 0 &&
+              Build.TowerRules.Stage(db, spots, radio.Requires.Append(radio.Id).ToHashSet()) == 1,
+            "Die Voraussetzungen der Funkstation und sie selbst ergeben genau Stufe 1");
+        Check(Build.TowerRules.Stage(db, spots, ids.Where(i => i != "radio_station").ToHashSet()) == 0, "Ohne Funkstation bleibt es bei Stufe 0 (item_repaired)");
+        Check(Build.TowerRules.Stage(db, withRadio, all) >= 1, "Treppen, Strebe, Dielen und Funkstation ergeben Stufe 1");
+        Check(Tr(Build.TowerRules.StageKey(db, 1)) != Build.TowerRules.StageKey(db, 1) && Build.TowerRules.StageKey(db, 1).Length > 0, "Name der Turmstufe 1 vorhanden");
         Check(Build.TowerRules.Stage(db, withRadio, all.Where(i => i != "stair_3").ToHashSet()) == 0, "Ein offener Treppenlauf haelt Stufe 0 (core_complete)");
         Check(Build.TowerRules.Stage(db, withRadio, all.Where(i => i != "floor_1").ToHashSet()) == 0, "Zu viele morsche Dielen halten Stufe 0 (damage_max)");
         using var unknown = System.Text.Json.JsonDocument.Parse("{\"type\":\"gibt_es_nicht\",\"min\":0}");

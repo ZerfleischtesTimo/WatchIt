@@ -17,7 +17,7 @@ public sealed class GameDb
     public static readonly string[] FileNames =
     {
         "tuning", "buildparts", "equipment", "fires", "furniture",
-        "materials", "palette", "progression", "tower", "world", "daylight",
+        "materials", "palette", "progression", "tower", "world", "daylight", "quests",
     };
 
     private static readonly JsonSerializerOptions Options = new()
@@ -38,6 +38,8 @@ public sealed class GameDb
     public required TowerFile Tower { get; init; }
     public required WorldFile World { get; init; }
     public required DaylightFile Daylight { get; init; }
+    /// <summary>Feste Auftragsreihe aus <c>quests.json</c> (QuestService).</summary>
+    public required QuestsFile QuestLine { get; init; }
 
     // Nachschlagen per Id
     public required IReadOnlyDictionary<string, BuildPartDef> PartById { get; init; }
@@ -82,6 +84,7 @@ public sealed class GameDb
             Tower = Parse<TowerFile>("tower"),
             World = Parse<WorldFile>("world"),
             Daylight = Parse<DaylightFile>("daylight"),
+            QuestLine = Parse<QuestsFile>("quests"),
             PartById = parts.Parts.ToDictionary(p => p.Id),
             FurnitureById = furniture.Furniture.ToDictionary(f => f.Id),
             MaterialById = materials.Materials.ToDictionary(m => m.Id),

@@ -145,6 +145,8 @@ public partial class SaveService : Node
         Build.TowerRepair.Current?.Restore(data.Tower.Repaired);
         Stockpile.Current?.Restore(data.Storage.Items); Build.CraftService.Current?.Restore(data.Storage.SawhorseBuilt);
         DutyService.Current?.Restore(data.Duty);
+        OrderService.Current?.Restore(data.Orders);
+        QuestService.Current?.Restore(data.Quests);
         foreach (var peer in NetSession.Instance.Players.Keys.ToList()) OnPlayerJoined(peer);
         _applying = false;
         GD.Print($"[Speichern] Geladen: Tag {data.World.Day} {TimeService.Instance.ClockText}, " +
@@ -200,6 +202,8 @@ public partial class SaveService : Node
             Tower = new TowerSave { Repaired = Build.TowerRepair.Current?.DoneIds.ToList() ?? new List<string>() },
             Storage = new StorageSave { Items = Stockpile.Current?.Snapshot() ?? new Dictionary<string, int>(), SawhorseBuilt = Build.CraftService.Current?.Built ?? false },
             Duty = DutyService.Current?.Snapshot() ?? new DutySave(),
+            Orders = OrderService.Current?.Snapshot() ?? new OrdersSave(),
+            Quests = QuestService.Current?.Snapshot() ?? new QuestSave(),
         };
         foreach (var (name, p) in _absent) data.Players[name] = p;
         foreach (var (peer, name) in NetSession.Instance.Players)

@@ -10,10 +10,13 @@ using SmokeSpotters.Player;
 namespace SmokeSpotters.Items;
 
 /// <summary>
-/// Werkzeuge der Spieler (GDD Kap. 04/08, <c>equipment.json</c> → <c>tools</c>). Der Host fuehrt, wer was besitzt,
-/// und schickt jedem seine Liste. Welches Werkzeug jemand in der Hand hat, veroeffentlicht der Spieler selbst
-/// (<see cref="PlayerController.NetTool"/>, wie die Bewegung); der Host prueft beim Benutzen nur den Besitz.
-/// Startwerkzeuge haben <c>start: true</c>; weitere kommen ueber <see cref="Grant"/> (Lieferung, Fund, Konsole).
+/// Werkzeuge und Hotbar (GDD Kap. 04/08, <c>equipment.json</c> → <c>tools</c>). Der Host fuehrt, wer was besitzt,
+/// und schickt jedem seine Liste. <b>Arbeitswerkzeuge</b> (Axt, Spitzhacke, Hammer …) belegen keinen Platz:
+/// Wer eines besitzt, benutzt es von selbst, sobald er eine Stelle anschaut, die es braucht; der Host rechnet mit
+/// dem besten Werkzeug im Besitz. Die <b>Hotbar</b> (Tasten 1–5, Mausrad) zeigt, was man sonst in die Hand nehmen
+/// kann: Handgeraete (<c>hand: true</c>, z. B. Taschenlampe) und die Dinge aus dem Rucksack.
+/// Was jemand gerade haelt, veroeffentlicht der Spieler selbst (<see cref="PlayerController.NetTool"/>).
+/// Startwerkzeuge haben <c>start: true</c>; weitere kommen ueber <see cref="Grant"/> (Werkbank, Lieferung, Konsole).
 /// </summary>
 public partial class ToolService : Node
 {
@@ -25,12 +28,19 @@ public partial class ToolService : Node
     [Export] public NodePath PlayersPath = "../Players";
     [Export] public NodePath InventoryPath = "../Inventory";
 
-    /// <summary>Werkzeuge des lokalen Spielers in Hotbar-Reihenfolge (ohne die leere Hand).</summary>
+    /// <summary>Alles, was der lokale Spieler besitzt (Arbeitswerkzeuge und Handgeraete, ohne die leere Hand).</summary>
     public IReadOnlyList<string> Local => _local;
+    /// <summary>Hotbar des lokalen Spielers: Handgeraete, dann die Dinge im Rucksack, hoechstens <c>hotbar_slots</c>.</summary>
+    public IReadOnlyList<string> Slots => _slots;
+    /// <summary>Gewaehlter Hotbar-Eintrag (leer = nichts in der Hand).</summary>
+    public string Selected { get; private set; } = "";
     public event Action? Changed;
+    /// <summary>Host: Die Werkzeugliste eines Spielers hat sich geaendert (fuer Auftraege).</summary>
+    public event Action? OwnedChanged;
 
     private readonly Dictionary<long, List<string>> _byPeer = new();
     private readonly List<string> _local = new();
+    private readonly List<string> _slots = new();
     private Node _players = null!;
     private InventoryService _inventory = null!;
     private Label _hotbar = null!;
@@ -43,6 +53,7 @@ public partial class ToolService : Node
         _inventory = GetNode<InventoryService>(InventoryPath);
         BuildHotbar();
         Changed += RefreshHotbar;
+        _inventory.Changed += OnInventoryChanged;
         var session = NetSession.Instance;
         session.PlayerJoined += OnPlayerJoined;
         session.PlayerLeft += OnPlayerLeft;
@@ -60,6 +71,7 @@ public partial class ToolService : Node
     {
         NetSession.Instance.PlayerJoined -= OnPlayerJoined;
         NetSession.Instance.PlayerLeft -= OnPlayerLeft;
+        _inventory.Changed -= OnInventoryChanged;
         if (Current == this) Current = null;
     }
 
@@ -69,6 +81,28 @@ public partial class ToolService : Node
     public static bool IsCarried(GameDb db, string id) =>
         id != Hands && db.ToolById.TryGetValue(id, out var def) && def.Placeable != true;
 
+    /// <summary>Handgeraete nimmt man ueber die Hotbar in die Hand; alles andere Tragbare ist Arbeitswerkzeug.</summary>
+    public static bool IsHandheld(GameDb db, string id) => IsCarried(db, id) && db.ToolById[id].Hand;
+
+    /// <summary>Bestes Werkzeug aus <paramref name="owned"/> fuer ein Material und sein Ertragsfaktor (leer und 0 = keines taugt).</summary>
+    public static (string Tool, float Mult) BestFor(GameDb db, IEnumerable<string> owned, string material)
+    {
+        var best = (Tool: "", Mult: 0f);
+        foreach (var id in owned)
+            if (GatherMult(db, id, material) is var m && m > best.Mult) best = (id, m);
+        return best;
+    }
+
+    /// <summary>Hotbar-Inhalt: erst die Handgeraete in Besitz-Reihenfolge, dann die Dinge im Rucksack nach Kennung.</summary>
+    public static List<string> HotbarEntries(GameDb db, IEnumerable<string> owned, IEnumerable<string> carried, int slots) =>
+        owned.Where(id => IsHandheld(db, id)).Concat(carried.OrderBy(id => id, StringComparer.Ordinal)).Distinct().Take(slots).ToList();
+
+    /// <summary>Modell fuer das, was jemand haelt: Werkzeug → <c>SM_Tool_…</c>, Gegenstand aus dem Rucksack → <c>SM_Item_…</c>.</summary>
+    public static string HeldModel(GameDb db, string id) => (db.ToolById.ContainsKey(id) ? "SM_Tool_" : "SM_Item_") + Pascal(id);
+
+    private static string Pascal(string id) =>
+        string.Concat(id.Split('_', StringSplitOptions.RemoveEmptyEntries).Select(p => char.ToUpperInvariant(p[0]) + p[1..]));
+
     public static IEnumerable<string> StartTools(GameDb db) =>
         db.Equipment.Tools.Where(t => t.Start == true && IsCarried(db, t.Id)).Select(t => t.Id);
 
@@ -77,8 +111,7 @@ public partial class ToolService : Node
         db.ToolById.TryGetValue(tool, out var def) && def.GatherMult is { } m && m.TryGetValue(material, out var f) ? f : 0f;
 
     /// <summary>Modellname eines Werkzeugs: <c>saw_bow</c> → <c>SM_Tool_SawBow</c>.</summary>
-    public static string ModelName(string id) =>
-        "SM_Tool_" + string.Concat(id.Split('_', StringSplitOptions.RemoveEmptyEntries).Select(p => char.ToUpperInvariant(p[0]) + p[1..]));
+    public static string ModelName(string id) => "SM_Tool_" + Pascal(id);
 
     // ------------------------------------------------------------------ Host
 
@@ -87,16 +120,18 @@ public partial class ToolService : Node
 
     public bool Owns(long peer, string id) => id == Hands || List(peer).Contains(id);
 
-    /// <summary>Host: Was der Spieler in der Hand hat; nicht Besessenes zaehlt als leere Hand.</summary>
-    public string EquippedOf(long peer) =>
-        _players.GetNodeOrNull<PlayerController>(peer.ToString()) is { } p && Owns(peer, p.NetTool) && p.NetTool.Length > 0 ? p.NetTool : Hands;
+    /// <summary>Host: Ertragsfaktor des besten Werkzeugs, das der Spieler fuer dieses Material besitzt (0 = keines).</summary>
+    public float BestMult(long peer, string material) => BestFor(GameData.Db, List(peer), material).Mult;
 
-    /// <summary>Host: gibt einem Spieler ein Werkzeug. Falsch, wenn er es schon hat oder die Hotbar voll ist.</summary>
+    /// <summary>Lokal: bestes eigenes Werkzeug fuer ein Material (leer = keines).</summary>
+    public string LocalBest(string material) => BestFor(GameData.Db, _local, material).Tool;
+
+    /// <summary>Host: gibt einem Spieler ein Werkzeug. Falsch, wenn er es schon hat.</summary>
     public bool Grant(long peer, string id, bool notify = true)
     {
         if (!NetSession.Instance.IsHost || !IsCarried(GameData.Db, id)) return false;
         var list = List(peer);
-        if (list.Contains(id) || list.Count >= GameData.Db.Equipment.HotbarSlots) return false;
+        if (list.Contains(id)) return false;
         list.Add(id);
         Push(peer);
         if (notify) Send(peer, MethodName.NotifyTool, id);
@@ -110,7 +145,7 @@ public partial class ToolService : Node
         if (!NetSession.Instance.IsHost) return;
         var list = List(peer);
         foreach (var id in ids)
-            if (IsCarried(GameData.Db, id) && !list.Contains(id) && list.Count < GameData.Db.Equipment.HotbarSlots) list.Add(id);
+            if (IsCarried(GameData.Db, id) && !list.Contains(id)) list.Add(id);
         Push(peer);
     }
 
@@ -135,7 +170,11 @@ public partial class ToolService : Node
 
     private void OnPlayerLeft(long peer) => _byPeer.Remove(peer);
 
-    private void Push(long peer) => Send(peer, MethodName.SyncTools, List(peer).ToArray());
+    private void Push(long peer)
+    {
+        Send(peer, MethodName.SyncTools, List(peer).ToArray());
+        OwnedChanged?.Invoke();
+    }
 
     private void Send(long peer, StringName method, params Variant[] args)
     {
@@ -148,9 +187,7 @@ public partial class ToolService : Node
     {
         _local.Clear();
         _local.AddRange(ids.Where(id => IsCarried(GameData.Db, id)));
-        // Was man nicht mehr hat, legt man weg.
-        if (LocalPlayer is { } me && me.NetTool != Hands && !_local.Contains(me.NetTool)) me.NetTool = Hands;
-        Changed?.Invoke();
+        RebuildSlots();
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
@@ -161,31 +198,40 @@ public partial class ToolService : Node
 
     private PlayerController? LocalPlayer => _players.GetNodeOrNull<PlayerController>(Multiplayer.GetUniqueId().ToString());
 
-    /// <summary>Werkzeug in der Hand des lokalen Spielers.</summary>
+    /// <summary>Was der lokale Spieler gerade haelt (Werkzeug oder Gegenstand), sonst <see cref="Hands"/>.</summary>
     public string LocalEquipped => LocalPlayer is { NetTool.Length: > 0 } p ? p.NetTool : Hands;
 
-    /// <summary>Hotbar-Platz waehlen: 0 = leere Hand, 1.. = Werkzeug. Derselbe Platz noch einmal legt das Werkzeug weg.</summary>
-    public void EquipSlot(int slot)
+    private void OnInventoryChanged() => RebuildSlots();
+
+    private void RebuildSlots()
     {
-        if (LocalPlayer is not { } me) return;
-        var id = slot >= 1 && slot <= _local.Count ? _local[slot - 1] : Hands;
-        me.NetTool = id == me.NetTool ? Hands : id;
+        var next = HotbarEntries(GameData.Db, _local, _inventory.Local.Items.Where(kv => kv.Value > 0).Select(kv => kv.Key), GameData.Db.Equipment.HotbarSlots);
+        _slots.Clear();
+        _slots.AddRange(next);
+        // Was man nicht mehr hat, legt man weg.
+        if (Selected.Length > 0 && !_slots.Contains(Selected)) Selected = "";
         Changed?.Invoke();
     }
 
-    /// <summary>Zum naechsten oder vorherigen Werkzeug wechseln (die leere Hand ist Platz 0).</summary>
+    /// <summary>Hotbar-Platz waehlen (1..). Derselbe Platz noch einmal oder ein leerer Platz legt weg.</summary>
+    public void EquipSlot(int slot)
+    {
+        var id = slot >= 1 && slot <= _slots.Count ? _slots[slot - 1] : "";
+        Selected = id == Selected ? "" : id;
+        Changed?.Invoke();
+    }
+
+    /// <summary>Zum naechsten oder vorherigen Hotbar-Platz wechseln (die leere Hand ist Platz 0).</summary>
     public void Cycle(int dir)
     {
-        if (LocalPlayer is not { } me) return;
-        var slots = _local.Count + 1;
-        var now = _local.IndexOf(me.NetTool) + 1;
-        var next = Mathf.PosMod(now + dir, slots);
-        me.NetTool = next == 0 ? Hands : _local[next - 1];
+        var next = Mathf.PosMod(_slots.IndexOf(Selected) + 1 + dir, _slots.Count + 1);
+        Selected = next == 0 ? "" : _slots[next - 1];
         Changed?.Invoke();
     }
 
     public override void _UnhandledInput(InputEvent e)
     {
+        if (OrderService.Current?.MenuOpen == true) return;
         if (Input.MouseMode != Input.MouseModeEnum.Captured || World.SleepService.Current?.LocalSleeping == true) return;
         if (e.IsActionPressed(InputSetup.ToolNext)) Cycle(1);
         else if (e.IsActionPressed(InputSetup.ToolPrev)) Cycle(-1);
@@ -196,15 +242,24 @@ public partial class ToolService : Node
 
     public override void _Process(double delta)
     {
-        // Test-Bot: --bot-tool=axe nimmt das Werkzeug in die Hand, sobald er es hat.
-        if (!CmdArgs.Has("bot-tool") || LocalPlayer is not { } me) return;
-        var want = CmdArgs.Get("bot-tool");
-        if (me.NetTool != want && _local.Contains(want)) { me.NetTool = want; Changed?.Invoke(); }
+        if (LocalPlayer is not { } me) return;
+        // Test-Bot: --bot-hold=<kennung> waehlt den Hotbar-Eintrag, sobald er da ist.
+        if (CmdArgs.Has("bot-hold") && Selected != CmdArgs.Get("bot-hold") && _slots.Contains(CmdArgs.Get("bot-hold")))
+        {
+            Selected = CmdArgs.Get("bot-hold");
+            Changed?.Invoke();
+        }
+        // Wer eine Stelle anschaut, die ein Werkzeug braucht, hat es von selbst in der Hand; sonst den Hotbar-Eintrag.
+        var work = me.GetNodeOrNull<Interactor>("Interactor")?.Target is IToolUser user ? user.ToolId : null;
+        var held = work is { Length: > 0 } && _local.Contains(work) ? work : Selected.Length > 0 ? Selected : Hands;
+        if (me.NetTool == held) return;
+        me.NetTool = held;
+        RefreshHotbar();
     }
 
     // ------------------------------------------------------------------ Anzeige
 
-    /// <summary>Kleine Hotbar unten rechts: Platznummer und Name, das Werkzeug in der Hand in eckigen Klammern.</summary>
+    /// <summary>Kleine Hotbar unten rechts: Platznummer, Menge und Name; der gewaehlte Eintrag in eckigen Klammern.</summary>
     private void BuildHotbar()
     {
         var t = GameData.Tuning;
@@ -225,11 +280,17 @@ public partial class ToolService : Node
     private void RefreshHotbar()
     {
         var held = LocalEquipped;
-        _hotbar.Text = string.Join("   ", _local.Select((id, i) =>
+        var db = GameData.Db;
+        var line = string.Join("   ", _slots.Select((id, i) =>
         {
-            var name = Tr($"EQUIPMENT_{id}".ToUpperInvariant());
-            return id == held ? $"[{i + 1} {name}]" : $"{i + 1} {name}";
+            var tool = db.ToolById.ContainsKey(id);
+            var name = Tr(tool ? $"EQUIPMENT_{id}".ToUpperInvariant() : Inventory.Info(db, id).NameKey);
+            if (!tool) name = $"{_inventory.Local.Items.GetValueOrDefault(id)} {name}";
+            return id == Selected ? $"[{i + 1} {name}]" : $"{i + 1} {name}";
         }));
+        // Arbeitswerkzeug, das gerade von selbst in der Hand liegt, steht als eigene Zeile darueber.
+        _hotbar.Text = held != Hands && held != Selected && db.ToolById.ContainsKey(held)
+            ? Tr($"EQUIPMENT_{held}".ToUpperInvariant()) + "\n" + line : line;
     }
 
     public string Describe() => $"{LocalEquipped}:{(_local.Count == 0 ? "-" : string.Join(",", _local))}";

@@ -613,12 +613,18 @@
       [6.0, 9.0, 1.6],
       [3.0, 9.5, 1.0],
       [-5.0, 3.0, 1.2],
-      [-6.5, 5.5, 1.4]
+      [-6.5, 5.5, 1.4],
+      [4.5, 4.0, 1.2],
+      [9.0, 2.0, 1.2]
     ]
   },
   "tools": {
-    "_doc": "Werkzeuge in der Hand (ToolService, PlayerController.ShowTool). view_* = Lage und Drehung vor der Kamera des eigenen Spielers, remote_* = am Kopf-Knoten fremder Spieler. Modellname = SM_Tool_<Kennung in PascalCase>. hud_* = Hotbar-Zeile unten rechts.",
-    "view_offset_m": [0.42, -0.62, -0.8],
+    "_doc": "Was man in der Hand haelt (ToolService, PlayerController.ShowTool): Arbeitswerkzeuge von selbst an der passenden Stelle, sonst der Hotbar-Eintrag (Handgeraet oder Gegenstand aus dem Rucksack). view_* = Lage, Drehung und Massstab vor der Kamera des eigenen Spielers (bewusst groesser als echt, sonst wirkt es winzig), remote_* = am Kopf-Knoten fremder Spieler. *_item_scale gilt fuer Gegenstaende (SM_Item_…), *_scale fuer Werkzeuge (SM_Tool_…). hud_* = Hotbar-Zeile unten rechts.",
+    "view_offset_m": [0.42, -0.5, -0.75],
+    "view_scale": 1.8,
+    "view_item_scale": 0.55,
+    "remote_scale": 1.0,
+    "remote_item_scale": 1.0,
     "view_rotation_deg": [-12.0, 195.0, 4.0],
     "remote_offset_m": [0.32, -0.55, -0.25],
     "remote_rotation_deg": [-10.0, 180.0, 0.0],
@@ -631,6 +637,24 @@
     "_doc": "Speichern (SaveService): ein Spielstand unter user://saves/<slot>/save.json. Der Host speichert beim Aufwachen, beim Verlassen und alle autosave_interval_s Echtsekunden.",
     "slot": "slot1",
     "autosave_interval_s": 300.0
+  },
+  "orders": {
+    "_doc": "Bestellen und Lieferung (OrderService.cs, GDD Kap. 02/04, docs/plan_kernloop.md Paket 4): Am Anschlagbrett beim Turm bestellt man Werkzeuge (equipment.tools mit price) und Verbrauchsgueter (equipment.consumables_catalog mit gives) gegen Gutschriften; beim naechsten Tageswechsel liegt alles in der Abwurfkiste. max_pending = offene Bestellungen der Gruppe. preview_ranks = so viele Raenge ueber dem eigenen zeigt die Liste gesperrt an, der Rest bleibt verborgen. menu_radius_m = wer weiter vom Brett weggeht, schliesst die Liste. menu_font_size = Schrift der Liste. board_* / drop_*: position_xz in Weltmetern (Hoehe aus dem Gelaende), yaw_deg (Brett: Tafel zeigt vom Turm weg zum Lagerplatz, wer liest, schaut zum Turm), size_m (Breite, Hoehe, Tiefe) und color = Kollision und Platzhalter-Quader, model aus assets/models. drop_hold_time_s = Haltezeit zum Oeffnen der Kiste. Reichweite wie ueberall interact.range_m. Beide Lagen stehen als Kreise in scatter.clearings.",
+    "max_pending": 6,
+    "preview_ranks": 1,
+    "menu_radius_m": 4.0,
+    "menu_font_size": 20,
+    "board_position_xz": [4.5, 4.0],
+    "board_yaw_deg": 48.0,
+    "board_size_m": [1.26, 1.87, 0.2],
+    "board_color": [0.5, 0.38, 0.24],
+    "board_model": "SM_Prop_NoticeBoard",
+    "drop_position_xz": [9.0, 2.0],
+    "drop_yaw_deg": 20.0,
+    "drop_size_m": [0.9, 0.6, 0.85],
+    "drop_color": [0.38, 0.42, 0.26],
+    "drop_model": "SM_Prop_DropCrate",
+    "drop_hold_time_s": 2.0
   },
   "camp": {
     "_doc": "Lagerplatz beim Turm (Camp.cs): Feuerstelle und Sitzstaemme, reine Stimmung. Feuer brennt, solange die Kabinenlampe brennt (daylight.lamp). seats: x, z, Drehung in Grad. flicker_share = Anteil der Helligkeit, der flackert. flame_tongues: x, z, Hoehe, Radius, Phase je Flammenzunge (Shader fire_flame).",
@@ -821,7 +845,7 @@
     "setup_hold_time_s": 2.0
   },
   "repair": {
-    "_doc": "Turm-Reparatur an festen Stellen (GDD Kap. 04/05, docs/plan_kernloop.md Paket 1), bis das freie Bausystem steht. restored_model = ausgebautes Turmmodell (assets/models), aus dem die reparierten Teile kommen. spots: id = Kennung (Spielstand, Tests), part = Bauteil aus buildparts.json (Kosten), mode repair = Teil steht und wird geflickt (Kosten x tower.ruin_start.repair_cost_share, aufgerundet) oder build = Teil fehlt (volle Kosten), nodes = Knotennamen, die Tower_Ruin.glb und Tower_Restored.glb gemeinsam haben (werden getauscht bzw. ergaenzt), requires = Ids der Stellen, die vorher gemacht sein muessen, count = Stueckzahl (Kosten x count; zaehlt fuer core_complete und damage_max der Turmstufen), label = Textschluessel fuer den Hinweis, box_center_m / box_size_m = Interaktions-Quader im Koordinatensystem des ersten Knotens (Godot: Y oben; Treppenlauf: Lauf +X; Wand: Dicke Z). Der Quader muss ueber die Turm-Geometrie hinausragen, damit der Blickstrahl ihn zuerst trifft. Die Reihenfolge der Liste ist die Netz-Kennung: neue Stellen hinten anfuegen.",
+    "_doc": "Turm-Reparatur an festen Stellen (GDD Kap. 04/05, docs/plan_kernloop.md Paket 1), bis das freie Bausystem steht. restored_model = ausgebautes Turmmodell (assets/models), aus dem die reparierten Teile kommen. spots: id = Kennung (Spielstand, Tests), part = Bauteil aus buildparts.json (Kosten), mode repair = Teil steht und wird geflickt (Kosten x tower.ruin_start.repair_cost_share, aufgerundet), build = Teil fehlt (volle Kosten) oder place = Geraet wird aufgestellt (part ist dann ein Moebel aus furniture.json, volle Kosten; nodes[0] ist nur der Ankerpunkt und wird nicht getauscht; sichtbar wird model an model_offset_m mit model_yaw_deg, im Koordinatensystem des Ankers; die Id der Stelle erfuellt item_repaired der Turmstufen), nodes = Knotennamen, die Tower_Ruin.glb und Tower_Restored.glb gemeinsam haben (werden getauscht bzw. ergaenzt), requires = Ids der Stellen, die vorher gemacht sein muessen, count = Stueckzahl (Kosten x count; zaehlt fuer core_complete und damage_max der Turmstufen), label = Textschluessel fuer den Hinweis, box_center_m / box_size_m = Interaktions-Quader im Koordinatensystem des ersten Knotens (Godot: Y oben; Treppenlauf: Lauf +X; Wand: Dicke Z). Der Quader muss ueber die Turm-Geometrie hinausragen, damit der Blickstrahl ihn zuerst trifft. Die Reihenfolge der Liste ist die Netz-Kennung: neue Stellen hinten anfuegen.",
     "hold_time_s": 3.0,
     "restored_model": "Tower_Restored",
     "spots": [
@@ -844,7 +868,11 @@
       { "id": "wall_3", "part": "wall_window_large", "mode": "repair", "nodes": ["Wall19"], "requires": [], "count": 1, "label": "REPAIR_WALL",
         "box_center_m": [0.0, 1.2, 0.0], "box_size_m": [1.0, 2.4, 0.3] },
       { "id": "roof", "part": "roof_patch", "mode": "build", "nodes": ["Roof"], "requires": [], "count": 6, "label": "REPAIR_ROOF",
-        "box_center_m": [0.0, 0.1, 0.0], "box_size_m": [4.4, 0.2, 4.4] }
+        "box_center_m": [0.0, 0.1, 0.0], "box_size_m": [4.4, 0.2, 4.4] },
+      { "id": "radio_station", "part": "radio_station", "mode": "place", "nodes": ["Deck_1_2"],
+        "requires": ["stair_2", "stair_3", "brace_1", "floor_1", "floor_2", "floor_3"], "count": 1, "label": "REPAIR_RADIO",
+        "box_center_m": [0.0, 0.45, -0.15], "box_size_m": [0.7, 0.9, 0.6],
+        "model": "SM_Prop_FieldRadio", "model_offset_m": [0.0, 0.0, -0.15], "model_yaw_deg": 0.0 }
     ]
   }
 }

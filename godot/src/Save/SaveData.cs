@@ -21,8 +21,12 @@ public sealed class SaveData
     public TowerSave Tower { get; set; } = new();
     /// <summary>Lager am Turm und Werkplatz. Fehlt in aelteren Staenden: dann leer und nicht aufgestellt.</summary>
     public StorageSave Storage { get; set; } = new();
+    /// <summary>Auftraege (QuestService). Fehlt in aelteren Staenden: die Reihe beginnt dann vorne.</summary>
+    public QuestSave Quests { get; set; } = new();
     /// <summary>Zaehler des laufenden Tages (DutyService). Fehlt in aelteren Staenden: der Tag beginnt dann frisch.</summary>
     public DutySave Duty { get; set; } = new();
+    /// <summary>Warteliste und Abwurfkiste (OrderService). Fehlt in aelteren Staenden: dann leer.</summary>
+    public OrdersSave Orders { get; set; } = new();
     /// <summary>Je Spielername (bis zur eigenen Steam-AppID gibt es keine feste Kennung).</summary>
     public Dictionary<string, PlayerSave> Players { get; set; } = new();
 }

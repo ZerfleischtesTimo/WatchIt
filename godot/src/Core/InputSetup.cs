@@ -20,7 +20,7 @@ public static class InputSetup
     public const string ToolNext = "tool_next";
     public const string ToolPrev = "tool_prev";
     /// <summary>Zifferntasten 1.. fuer die Hotbar-Plaetze.</summary>
-    public const int HotbarKeys = 6;
+    public const int HotbarKeys = 5;
     public static string Hotbar(int index) => $"hotbar_{index + 1}";
     public const string Pause = "pause";
     public const string Console = "console";

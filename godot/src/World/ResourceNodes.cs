@@ -27,6 +27,8 @@ public partial class ResourceNodes : Node3D
     private Node _players = null!;
 
     public IReadOnlyList<ResourceNode> Nodes => _nodes;
+    /// <summary>Host: An einer Sammelstelle wurde gesammelt (Material, Menge). Fuer Auftraege.</summary>
+    public event System.Action<string, int>? Gathered;
 
     public override void _Ready()
     {
@@ -59,9 +61,11 @@ public partial class ResourceNodes : Node3D
     public static bool ToolFits(GameDb db, ResourceNodeDef def, string tool) =>
         def.Tool is null || ToolService.GatherMult(db, tool, def.Material) > 0f;
 
-    /// <summary>Hat der lokale Spieler ein passendes Werkzeug in der Hand?</summary>
-    public bool LocalToolFits(ResourceNodeDef def) =>
-        ToolFits(GameData.Db, def, GetNodeOrNull<ToolService>(ToolsPath)?.LocalEquipped ?? ToolService.Hands);
+    /// <summary>Bestes Werkzeug des lokalen Spielers fuer diese Stelle (leer = keines).</summary>
+    public string LocalBestTool(ResourceNodeDef def) => GetNodeOrNull<ToolService>(ToolsPath)?.LocalBest(def.Material) ?? "";
+
+    /// <summary>Besitzt der lokale Spieler ein passendes Werkzeug? Stellen ohne Werkzeug gehen immer.</summary>
+    public bool LocalToolFits(ResourceNodeDef def) => def.Tool is null || LocalBestTool(def).Length > 0;
 
     private void Place()
     {
@@ -149,12 +153,11 @@ public partial class ResourceNodes : Node3D
             return;
         }
 
-        // Stellen mit Werkzeug: Der Host prueft, was der Spieler in der Hand hat und besitzt; das Werkzeug bestimmt den Ertrag.
+        // Stellen mit Werkzeug: Der Host rechnet mit dem besten Werkzeug, das der Spieler besitzt; es bestimmt den Ertrag.
         var mult = 1f;
         if (node.Def.Tool is not null)
         {
-            var tool = GetNodeOrNull<ToolService>(ToolsPath)?.EquippedOf(peer) ?? ToolService.Hands;
-            mult = ToolService.GatherMult(GameData.Db, tool, node.Def.Material);
+            mult = GetNodeOrNull<ToolService>(ToolsPath)?.BestMult(peer, node.Def.Material) ?? 0f;
             if (mult <= 0f)
             {
                 _inventory.Tell(peer, $"HUD_NEED_{node.Def.Tool}".ToUpperInvariant());
@@ -170,6 +173,7 @@ public partial class ResourceNodes : Node3D
             return;
         }
         GD.Print($"[Sammeln] Peer {peer} +{given} {node.Def.Material} Stelle {index}");
+        Gathered?.Invoke(node.Def.Material, given);
         node.DepletedDay = TimeService.Instance.Day;
         SetState(index, true);
     }

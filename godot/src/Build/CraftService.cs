@@ -27,6 +27,8 @@ public partial class CraftService : Node3D
     [Export] public NodePath StoragePath = "../Storage";
 
     public event Action? Changed;
+    /// <summary>Host: Ein Rezept wurde einmal hergestellt (Rezept-Id). Fuer Auftraege.</summary>
+    public event Action<string>? Crafted;
 
     private InventoryService _inventory = null!;
     private Stockpile _storage = null!;
@@ -199,6 +201,7 @@ public partial class CraftService : Node3D
         if (stored > 0) _inventory.Tell(peer, "HUD_CRAFT_TO_STORAGE");
         GD.Print($"[Werkplatz] Peer {peer} {recipe.Id}: {Stockpile.Describe(recipe.Inputs)} -> {Stockpile.Describe(recipe.Outputs)}" +
                  (stored > 0 ? $" ({stored} ins Lager)" : ""));
+        Crafted?.Invoke(recipe.Id);
     }
 
     // ------------------------------------------------------------------ Stand

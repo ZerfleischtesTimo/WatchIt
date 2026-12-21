@@ -13,7 +13,7 @@ namespace SmokeSpotters.Build;
 /// </summary>
 public sealed record RepairSpotDef(
     string Id, string Part, string Mode, string[] Nodes, string[] Requires, int Count, string Label,
-    Vector3 BoxCenter, Vector3 BoxSize);
+    Vector3 BoxCenter, Vector3 BoxSize, string Model = "", Vector3 ModelOffset = default, float ModelYawDeg = 0f);
 
 /// <summary>
 /// Reine Regeln der Turm-Reparatur (GDD Kap. 04/05), ohne Szenenbaum und damit im Selbsttest pruefbar:
@@ -25,6 +25,11 @@ public static class TowerRules
     public const string ModeRepair = "repair";
     /// <summary>Das Teil fehlt und wird neu gesetzt: volle Kosten.</summary>
     public const string ModeBuild = "build";
+    /// <summary>
+    /// Ein Geraet wird aufgestellt (Funkstation): <c>part</c> ist ein Moebel aus <c>furniture.json</c>, volle Kosten.
+    /// Der erste Knoten ist nur der Ankerpunkt; sichtbar wird <see cref="RepairSpotDef.Model"/>.
+    /// </summary>
+    public const string ModePlace = "place";
 
     /// <summary>Faengt Rundungsreste der Gleitkomma-Multiplikation ab, bevor aufgerundet wird.</summary>
     private const double CeilSlack = 1e-4;
@@ -37,7 +42,10 @@ public static class TowerRules
             var p = $"repair.spots.{i}";
             list.Add(new RepairSpotDef(
                 t.S($"{p}.id"), t.S($"{p}.part"), t.S($"{p}.mode"), Strings(t, $"{p}.nodes"), Strings(t, $"{p}.requires"),
-                t.I($"{p}.count"), t.S($"{p}.label"), Vec(t.FArr($"{p}.box_center_m")), Vec(t.FArr($"{p}.box_size_m"))));
+                t.I($"{p}.count"), t.S($"{p}.label"), Vec(t.FArr($"{p}.box_center_m")), Vec(t.FArr($"{p}.box_size_m")),
+                t.Has($"{p}.model") ? t.S($"{p}.model") : "",
+                t.Has($"{p}.model_offset_m") ? Vec(t.FArr($"{p}.model_offset_m")) : Vector3.Zero,
+                t.Has($"{p}.model_yaw_deg") ? t.F($"{p}.model_yaw_deg") : 0f));
         }
         return list;
     }
@@ -62,9 +70,20 @@ public static class TowerRules
         return cost;
     }
 
-    /// <summary>Kosten einer Stelle. Unbekanntes Bauteil wirft (Datenfehler, der Selbsttest prueft jede Stelle).</summary>
+    /// <summary>Stueckkosten des Teils einer Stelle: Bauteil aus <c>buildparts.json</c>, beim Aufstellen Moebel aus <c>furniture.json</c>. Null = unbekannt.</summary>
+    public static IReadOnlyDictionary<string, int>? PartCost(GameDb db, RepairSpotDef spot) =>
+        spot.Mode == ModePlace
+            ? db.FurnitureById.TryGetValue(spot.Part, out var furniture) ? furniture.Cost : null
+            : db.PartById.TryGetValue(spot.Part, out var part) ? part.Cost : null;
+
+    /// <summary>Kosten einer Stelle. Unbekanntes Teil wirft (Datenfehler, der Selbsttest prueft jede Stelle).</summary>
     public static Dictionary<string, int> Cost(GameDb db, RepairSpotDef spot) =>
-        Cost(db.PartById[spot.Part].Cost, spot.Mode, RepairShare(db), spot.Count);
+        Cost(PartCost(db, spot) ?? throw new KeyNotFoundException($"Reparaturstelle {spot.Id}: Teil '{spot.Part}' unbekannt"),
+            spot.Mode, RepairShare(db), spot.Count);
+
+    /// <summary>Anzeigename einer Turmstufe als Textschluessel (aus <c>tower.stages</c>, von gen_strings.py erzeugt).</summary>
+    public static string StageKey(GameDb db, int stage) =>
+        db.Tower.Stages.FirstOrDefault(s => s.Stage == stage) is { } def ? $"TOWER_{def.Id}".ToUpperInvariant() : "";
 
     public static bool RequiresMet(RepairSpotDef spot, IReadOnlySet<string> done) => spot.Requires.All(done.Contains);
 

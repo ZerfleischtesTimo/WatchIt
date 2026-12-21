@@ -116,6 +116,8 @@ public partial class DebugHud : CanvasLayer
         _inventory.Notice += ShowNotice;
         RefreshBackpack();
         SetupDuty(root);
+        SetupOrders(root);
+        SetupQuests(root);
     }
 
     private static Label Text(Control parent, int size)
@@ -145,6 +147,7 @@ public partial class DebugHud : CanvasLayer
         var lines = _inventory.Local.Items.OrderBy(kv => kv.Key).Select(kv => $"{kv.Value} {Tr(Inventory.Info(db, kv.Key).NameKey)}");
         _backpack.Text = string.Join("\n", lines.Prepend(string.Format(Tr("HUD_BACKPACK"), $"{_inventory.LocalWeight:0.#}", $"{_inventory.Capacity:0.#}")));
         _backpack.Text += StorageLine();
+        _backpack.Text += OrdersLine();
     }
 
     /// <summary>Lagerzeile unter dem Rucksack, nur in der Naehe des Lagers: «Lager 2/8: 6 Holz · 3 Bretter».</summary>
@@ -184,6 +187,7 @@ public partial class DebugHud : CanvasLayer
     {
         RefreshInteraction(delta);
         RefreshDuty(delta);
+        RefreshQuests(delta);
         _timer -= (float)delta;
         if (_timer > 0f || !_label.Visible) return;
         _timer = RefreshS;

@@ -10,7 +10,7 @@
       "start": true
     },
     {
-      "id": "binoculars_old",
+      "id": "binoculars_old", "hand": true,
       "label_de": "Abes altes Fernglas",
       "label_en": "Abe's old binoculars",
       "optic_mult": 1.5,
@@ -18,7 +18,7 @@
       "found": true
     },
     {
-      "id": "binoculars_8x",
+      "id": "binoculars_8x", "hand": true,
       "label_de": "Fernglas 8x mit Strichplatte",
       "label_en": "8x binoculars with reticle",
       "optic_mult": 2.0,
@@ -116,13 +116,13 @@
       "min_rank": 0
     },
     {
-      "id": "flashlight",
+      "id": "flashlight", "hand": true,
       "label_de": "Taschenlampe",
       "label_en": "Flashlight",
       "start": true
     },
     {
-      "id": "handheld_radio",
+      "id": "handheld_radio", "hand": true,
       "label_de": "Handfunkgerät",
       "label_en": "Handheld radio",
       "price": 140,
@@ -133,7 +133,7 @@
       }
     },
     {
-      "id": "camera_photo",
+      "id": "camera_photo", "hand": true,
       "label_de": "Fotokamera",
       "label_en": "Photo camera",
       "price": 30,
@@ -396,7 +396,7 @@
       "min_rank": 1
     }
   ],
-  "hotbar_slots": 6,
+  "hotbar_slots": 5,
   "vehicle": {
     "_doc": "Abes Pickup. Reparatur in 4 Schritten am Fundort (Interaktion), danach fahrbar. Kosten in Material/CR, Werte fuer Fahren in tuning.vehicle.",
     "id": "pickup",

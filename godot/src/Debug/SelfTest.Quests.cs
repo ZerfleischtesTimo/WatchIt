@@ -1,0 +1,142 @@
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using SmokeSpotters.Build;
+using SmokeSpotters.Core;
+using SmokeSpotters.Items;
+
+namespace SmokeSpotters.Debug;
+
+/// <summary>Selbsttest fuer die Auftraege (<see cref="QuestService"/>): Daten und Verweise, Reihenfolge, Fortschritt als reine Funktion, Texte, Spielstand.</summary>
+public partial class SelfTest
+{
+    private void TestQuests()
+    {
+        var db = GameData.Db;
+        var t = GameData.Tuning;
+        var quests = db.QuestLine.Quests;
+        Check(quests.Count is >= 8 and <= 10, $"8 bis 10 Auftraege geladen (sind {quests.Count})");
+        Check(quests.Select(q => q.Id).Distinct().Count() == quests.Count, "Auftrags-Ids sind eindeutig");
+        Check(db.QuestLine.DoneNoticeS > 0f, "quests.done_notice_s ist positiv");
+
+        // Jede Bedingung verweist auf etwas, das es gibt
+        var spots = TowerRules.Spots(t);
+        var spotIds = spots.Select(s => s.Id).ToHashSet();
+        var nodeMaterials = db.World.ResourceNodes.Select(n => n.Material).ToHashSet();
+        foreach (var q in quests)
+        {
+            var g = q.Goal;
+            var target = g.Target ?? "";
+            Check(QuestRules.Types.Contains(g.Type), $"Auftrag {q.Id}: Zielart '{g.Type}' bekannt");
+            Check(g.Count >= 1 && q.Reward.Trust >= 0 && q.Reward.Credits >= 0, $"Auftrag {q.Id}: Ziel und Belohnung gueltig");
+            var ok = g.Type switch
+            {
+                QuestRules.Gathered => db.MaterialById.ContainsKey(target) && nodeMaterials.Contains(target),
+                QuestRules.Stored => Stockpile.IsStorable(db, target),
+                QuestRules.StationBuilt => target == t.S("craft.station_furniture") && db.FurnitureById.ContainsKey(target),
+                QuestRules.Crafted => db.Materials.Crafting.Any(r => r.Id == target && r.Station == t.S("craft.station_furniture")),
+                QuestRules.Repaired => spotIds.Contains(target),
+                QuestRules.OwnsTool => ToolService.IsCarried(db, target),
+                QuestRules.TowerStage => db.Tower.Stages.Any(s => s.Stage == g.Count),
+                _ => g.Target is null,
+            };
+            Check(ok, $"Auftrag {q.Id}: Ziel '{target}' gibt es fuer '{g.Type}'");
+            Check(Tr(QuestRules.LabelKey(q)) != QuestRules.LabelKey(q), $"Text {QuestRules.LabelKey(q)} vorhanden");
+        }
+        foreach (var key in new[] { "HUD_QUEST", "HUD_QUEST_COUNT", "HUD_QUEST_DONE" })
+            Check(Tr(key) != key, $"Text {key} vorhanden");
+
+        // Belohnung vorsichtig: zusammen hoechstens zwei Tagesdienste (die Sim kennt diese Auftraege nicht)
+        var (trust, credits) = (quests.Sum(q => q.Reward.Trust), quests.Sum(q => q.Reward.Credits));
+        Check(trust <= 2 * t.I("economy.daily_duty_trust") && credits <= 2 * t.I("economy.daily_duty_credits"),
+            $"Auftraege geben zusammen hoechstens zwei Tagesdienste (sind {trust} V / {credits} CR)");
+
+        // Reihenfolge erfuellbar: Jeder Auftrag ist offen, solange nur die davor erfuellt sind, und danach erledigt.
+        var world = new FakeWorld();
+        Check(QuestRules.Advance(quests, 0, world.State()) == 0, "Am Anfang ist der erste Auftrag offen");
+        for (var i = 0; i < quests.Count; i++)
+        {
+            var before = QuestRules.Advance(quests, 0, world.State());
+            world.Fulfil(quests[i].Goal, spots, db);
+            var after = QuestRules.Advance(quests, 0, world.State());
+            Check(before == i && after > i, $"Auftrag {quests[i].Id} ist an der Reihe und erfuellbar (vorher {before}, nachher {after})");
+        }
+        Check(QuestRules.Advance(quests, 0, world.State()) == quests.Count, "Nach allen Zielen ist die Reihe erledigt");
+        Check(QuestRules.Advance(quests, quests.Count, new FakeWorld().State()) == quests.Count, "Hinter dem letzten Auftrag bleibt es dabei");
+
+        // Fortschritt als reine Funktion
+        var w = new FakeWorld();
+        var saw = new QuestGoalDef { Type = QuestRules.Crafted, Target = "saw_planks", Count = 4 };
+        Check(QuestRules.Progress(saw, w.State()) == 0 && !QuestRules.Done(saw, w.State()), "Ohne Ereignis ist der Fortschritt 0");
+        w.Counters[QuestRules.CounterKey(QuestRules.Crafted, "saw_planks")!] = 1;
+        Check(QuestRules.Progress(saw, w.State()) == 1, "Ein Brett gesaegt: 1/4");
+        w.Counters[QuestRules.CounterKey(QuestRules.Crafted, "saw_planks")!] = 9;
+        Check(QuestRules.Progress(saw, w.State()) == 4 && QuestRules.Done(saw, w.State()), "Mehr als das Ziel zaehlt als Ziel (4/4)");
+        var other = new QuestGoalDef { Type = QuestRules.Gathered, Target = "wood", Count = 2 };
+        Check(QuestRules.Progress(other, w.State()) == 0, "Zaehler sind je Art und Ziel getrennt");
+        var stage = new QuestGoalDef { Type = QuestRules.TowerStage, Count = 2 };
+        w.Stage = 1;
+        Check(QuestRules.Progress(stage, w.State()) == 0, "Turmstufe 1 ist kein Teilfortschritt fuer Stufe 2");
+        w.Stage = 3;
+        Check(QuestRules.Done(stage, w.State()), "Eine hoehere Turmstufe erfuellt das Ziel");
+        var stored = new QuestGoalDef { Type = QuestRules.Stored, Target = "wood", Count = 6 };
+        w.Stock["wood"] = 4;
+        Check(QuestRules.Progress(stored, w.State()) == 4, "Eingelagert zaehlt der Bestand jetzt (4/6)");
+        Check(QuestRules.Progress(new QuestGoalDef { Type = "gibt_es_nicht" }, w.State()) == 0, "Unbekannte Zielart bleibt offen");
+        Check(QuestRules.CounterKey(QuestRules.Repaired, "stair_2") is null && QuestRules.CounterKey(QuestRules.Reported) == "reported",
+            "Zustandsziele haben keinen Zaehler, Ereignisziele schon");
+
+        // Schon Erfuelltes zaehlt sofort: steht der Saegebock, wird sein Auftrag beim Aktivieren uebersprungen.
+        var sawhorseAt = quests.ToList().FindIndex(q => q.Goal.Type == QuestRules.StationBuilt);
+        if (sawhorseAt >= 0)
+        {
+            var built = new FakeWorld();
+            built.Stations.Add(quests[sawhorseAt].Goal.Target!);
+            Check(QuestRules.Advance(quests, sawhorseAt, built.State()) > sawhorseAt, "Ein schon aufgestellter Saegebock zaehlt sofort");
+        }
+
+        Check(UI.DebugHud.QuestLine("A: {0}", "A: {0} ({1}/{2})", "Saege", 1, 4) == "A: Saege (1/4)" &&
+              UI.DebugHud.QuestLine("A: {0}", "A: {0} ({1}/{2})", "Saegebock", 0, 1) == "A: Saegebock", "HUD-Zeile zeigt den Zaehler nur bei Zaehlzielen");
+
+        var save = new Save.SaveData
+        {
+            Quests = new Save.QuestSave { Active = "saw_planks", Progress = 2, Done = { "gather_wood" }, Counters = { ["crafted:saw_planks"] = 2 } },
+        };
+        var back = Save.SaveService.RoundTrip(save);
+        Check(back is { Quests: { Active: "saw_planks", Progress: 2 } } && back.Quests.Done.Single() == "gather_wood" &&
+              back.Quests.Counters["crafted:saw_planks"] == 2, "Auftraege bleiben im Spielstand erhalten");
+    }
+
+    /// <summary>Gedachte Welt fuer die Auftragsregeln: Zaehler und Zustand von Hand gesetzt.</summary>
+    private sealed class FakeWorld
+    {
+        public readonly Dictionary<string, int> Counters = new();
+        public readonly Dictionary<string, int> Stock = new();
+        public readonly HashSet<string> Stations = new(), Repaired = new(), Tools = new();
+        public int Stage;
+
+        public QuestRules.State State() =>
+            new(Counters, id => Stock.GetValueOrDefault(id), Stations.Contains, Repaired.Contains, Tools.Contains, Stage);
+
+        /// <summary>Erfuellt genau dieses Ziel, so wie es im Spiel geschaehe (eine Reparatur zieht ihre Voraussetzungen nicht mit).</summary>
+        public void Fulfil(QuestGoalDef goal, IReadOnlyList<RepairSpotDef> spots, GameDb db)
+        {
+            var target = goal.Target ?? "";
+            switch (goal.Type)
+            {
+                case QuestRules.Stored: Stock[target] = goal.Count; break;
+                case QuestRules.StationBuilt: Stations.Add(target); break;
+                case QuestRules.Repaired: Repaired.Add(target); break;
+                case QuestRules.OwnsTool: Tools.Add(target); break;
+                case QuestRules.TowerStage:
+                    // Der Weg zur Stufe: alle Stellen reparieren, die Stufe folgt aus den Turmregeln.
+                    foreach (var s in spots) Repaired.Add(s.Id);
+                    Stage = TowerRules.Stage(db, spots, Repaired);
+                    break;
+                default:
+                    if (QuestRules.CounterKey(goal.Type, goal.Target) is { } key) Counters[key] = goal.Count;
+                    break;
+            }
+        }
+    }
+}

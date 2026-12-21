@@ -193,6 +193,16 @@ PROGRESSION_TAPE_09,"Spuren, so gross wie Teller","Spuren, so gross wie Teller"
 PROGRESSION_TAPE_10,Ein Paket ohne Absender,Ein Paket ohne Absender
 PROGRESSION_TAPE_11,Die Hand zittert,Die Hand zittert
 PROGRESSION_TAPE_12,"Peilung 012, zwei Meilen","Peilung 012, zwei Meilen"
+QUESTS_AXE,Get an axe,Besorg eine Axt
+QUESTS_CHECKIN,Do the morning check-in at the radio,Mach die Morgenmeldung am Funkgerät
+QUESTS_FIRST_REPORT,Report a smoke by radio,Melde einen Rauch per Funk
+QUESTS_GATHER_WOOD,Gather 8 wood,Sammle 8 Holz
+QUESTS_REPAIR_STAIR,Repair the second stair flight,Repariere den zweiten Treppenlauf
+QUESTS_SAWHORSE,Set up the sawhorse,Stell den Sägebock auf
+QUESTS_SAW_PLANKS,Saw 4 planks,Säge 4 Bretter
+QUESTS_SLEEP,Sleep through a night,Schlaf eine Nacht durch
+QUESTS_STORE_WOOD,Store 6 wood at the tower,Lagere 6 Holz am Turm ein
+QUESTS_TOWER_STAGE_1,Bring the tower to stage 1,Bring den Turm auf Stufe 1
 TOWER_,Dachausguck,Dachausguck
 TOWER_BROKEN_WINDOWS,Kaputte Fenster (Glas gebrochen),Kaputte Fenster (Glas gebrochen)
 TOWER_DAMAGED_WALLS,Wände mit losen/fehlenden Brettern,Wände mit losen/fehlenden Brettern
@@ -264,9 +274,9 @@ LOBBY_LOAD_SAVE,Host saved game,Mit Spielstand hosten
 HUD_SAVED,Game saved,Spiel gespeichert
 HUD_TOOL_GAINED,New tool: {0},Neues Werkzeug: {0}
 HUD_NEEDS_TOOL,{0} · needs {1},{0} · braucht {1}
-HUD_NEED_AXE,You need an axe in hand,Dafür brauchst du die Axt in der Hand
-HUD_NEED_PICKAXE,You need a pickaxe in hand,Dafür brauchst du die Spitzhacke in der Hand
-HUD_NEED_ROD,You need a fishing rod in hand,Dafür brauchst du die Angel in der Hand
+HUD_NEED_AXE,You need an axe,Dafür brauchst du eine Axt
+HUD_NEED_PICKAXE,You need a pickaxe,Dafür brauchst du eine Spitzhacke
+HUD_NEED_ROD,You need a fishing rod,Dafür brauchst du eine Angel
 MENU_BACK,‹  Back,‹  Zurück
 SET_TITLE,Settings,Einstellungen
 SET_NAME,Name,Name
@@ -356,3 +366,27 @@ CRAFT_SAW_PLANKS,Saw,Sägen
 HUD_CRAFT_BUILT,Set up,Aufgestellt
 HUD_CRAFT_NO_ROOM,No room for the result,Kein Platz für das Ergebnis
 HUD_CRAFT_TO_STORAGE,Backpack full: put into storage,Rucksack voll: ins Lager gelegt
+ORDER_BOARD_PROMPT,Order supplies,Bestellen
+ORDER_DROP_PROMPT,Open delivery,Lieferung öffnen
+ORDER_TITLE,Supply catalog · {0} credits,Bestellkatalog · {0} Gutschriften
+ORDER_ROW,{0} {1} · {2} CR,{0} {1} · {2} CR
+ORDER_ROW_LOCKED,{0} {1} · {2} CR · {3},{0} {1} · {2} CR · {3}
+ORDER_BLOCK_RANK,from {0},ab {0}
+ORDER_BLOCK_CREDITS,too expensive,zu teuer
+ORDER_BLOCK_OWNED,already owned,schon vorhanden
+ORDER_BLOCK_ORDERED,already ordered,schon bestellt
+ORDER_BLOCK_FULL,order list full,Liste voll
+ORDER_HINT,[1–6] or wheel + [{0}] order · [{1}] close,[1–6] oder Mausrad + [{0}] bestellen · [{1}] schliessen
+HUD_ORDER_PLACED,Ordered. Arrives tomorrow morning.,Bestellt. Kommt morgen früh.
+HUD_ORDER_RANK,Rank too low,Rang zu niedrig
+HUD_ORDERED,Ordered: {0} (tomorrow morning),Bestellt: {0} (morgen früh)
+HUD_DELIVERY_WAITING,Delivery waiting at the drop point,Lieferung liegt an der Abwurfstelle
+HUD_DELIVERY_ARRIVED,The supply drop has landed,Die Lieferung ist da
+HUD_DROP_OPENED,Delivery unpacked,Lieferung ausgepackt
+HUD_DROP_REST,No room: the rest stays in the crate,Kein Platz: der Rest bleibt in der Kiste
+HUD_DROP_REFUND,Tool not needed: credits refunded,Werkzeug nicht gebraucht: Gutschriften zurück
+REPAIR_RADIO,Set up radio station,Funkstation aufstellen
+HUD_TOWER_STAGE,Tower stage {0}: {1},Turmstufe {0}: {1}
+HUD_QUEST,Task: {0},Auftrag: {0}
+HUD_QUEST_COUNT,Task: {0} ({1}/{2}),Auftrag: {0} ({1}/{2})
+HUD_QUEST_DONE,Done: {0} · +{1} trust · +{2} credits,Erledigt: {0} · +{1} Vertrauen · +{2} Gutschriften

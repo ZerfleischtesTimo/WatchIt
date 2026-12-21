@@ -24,6 +24,7 @@ public partial class Interactor : Node
     public override void _Ready() => _player = GetParent<PlayerController>();
 
     private float _botMarkWait;
+    private float _botRetry;
 
     /// <summary>Test-Bot: solange ein unmarkierter Rauch bekannt ist und er hinschaut, jede Sekunde einmal markieren.</summary>
     private bool BotShouldMark(Fires.FireSystem fires, float dt)
@@ -52,7 +53,7 @@ public partial class Interactor : Node
 
         var bot = CmdArgs.Has("bot");
         var holding = bot
-            ? CmdArgs.Has("bot-gather") || CmdArgs.Has("bot-sleep") || CmdArgs.Has("bot-repair") || CmdArgs.Has("bot-store") || CmdArgs.Has("bot-saw") || CmdArgs.Has("bot-checkin") || (CmdArgs.Has("bot-report") && fires is not null && fires.Fires.Any(f => f.Marked && !f.Reported))
+            ? CmdArgs.Has("bot-gather") || CmdArgs.Has("bot-sleep") || CmdArgs.Has("bot-repair") || CmdArgs.Has("bot-store") || CmdArgs.Has("bot-saw") || CmdArgs.Has("bot-checkin") || CmdArgs.Has("bot-order") || CmdArgs.Has("bot-open-drop") || (CmdArgs.Has("bot-report") && fires is not null && fires.Fires.Any(f => f.Marked && !f.Reported))
             : Input.MouseMode == Input.MouseModeEnum.Captured && Input.IsActionPressed(InputSetup.Interact);
         if (Target is null || !holding)
         {
@@ -60,7 +61,13 @@ public partial class Interactor : Node
             if (!bot || Target is null) Reset();
             return;
         }
-        if (_fired) return;
+        if (_fired)
+        {
+            // Test-Bot am Lager: Der Host kann die erste Anfrage ablehnen (seine Kopie der Position hinkt nach dem
+            // Beitritt kurz nach). Darum alle zwei Sekunden noch einmal, solange noch etwas im Rucksack liegt.
+            if (bot && CmdArgs.Has("bot-store") && (_botRetry += (float)delta) > 2f) { _botRetry = 0f; Reset(); }
+            return;
+        }
 
         // Tests duerfen lange Halte-Aktionen abkuerzen (der Host prueft die Dauer noch nicht).
         _held += (float)delta / (bot ? CmdArgs.GetFloat("bot-hold-scale", 1f) : 1f);

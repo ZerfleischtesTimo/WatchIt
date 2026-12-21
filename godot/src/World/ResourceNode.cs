@@ -5,7 +5,7 @@ using SmokeSpotters.Player;
 namespace SmokeSpotters.World;
 
 /// <summary>Eine Sammelstelle (Asthaufen, lose Steine …). Darstellung vorlaeufig als Quader, Zustand kommt vom Host.</summary>
-public partial class ResourceNode : StaticBody3D, IInteractable
+public partial class ResourceNode : StaticBody3D, IInteractable, IToolUser
 {
     public int Index { get; private set; }
     public ResourceNodeDef Def { get; private set; } = null!;
@@ -28,6 +28,7 @@ public partial class ResourceNode : StaticBody3D, IInteractable
         }
     }
     public float HoldTimeS => Def.TimeS;
+    public string? ToolId => Def.Tool is null ? null : _owner.LocalBestTool(Def);
     public bool Available => !Depleted;
     public void Interact() => _owner.RequestGather(Index);
 

@@ -160,7 +160,9 @@ public partial class PlayerController : CharacterBody3D
         _shownTool = id;
         _toolView?.QueueFree();
         _toolView = null;
-        if (id.Length == 0 || id == Items.ToolService.Hands || !Items.ToolService.IsCarried(GameData.Db, id)) return;
+        var db = GameData.Db;
+        var isTool = Items.ToolService.IsCarried(db, id);
+        if (id.Length == 0 || id == Items.ToolService.Hands || (!isTool && !Items.Inventory.IsKnown(db, id))) return;
         var t = GameData.Tuning;
         var key = IsLocal ? "view" : "remote";
         var pos = t.FArr($"tools.{key}_offset_m");
@@ -170,8 +172,9 @@ public partial class PlayerController : CharacterBody3D
         {
             Name = "Tool", Position = new Vector3(pos[0], pos[1], pos[2]),
             RotationDegrees = new Vector3(rot[0], rot[1], rot[2]),
+            Scale = Vector3.One * t.F(isTool ? $"tools.{key}_scale" : $"tools.{key}_item_scale"),
         };
-        _toolView.AddChild(World.ModelLib.Visual(Items.ToolService.ModelName(id), new Vector3(size[0], size[1], size[2]), new Color(0.5f, 0.4f, 0.3f)));
+        _toolView.AddChild(World.ModelLib.Visual(Items.ToolService.HeldModel(db, id), new Vector3(size[0], size[1], size[2]), new Color(0.5f, 0.4f, 0.3f)));
         (IsLocal ? (Node)_camera : _head).AddChild(_toolView);
     }
 
@@ -270,6 +273,10 @@ public partial class PlayerController : CharacterBody3D
             return Items.Stockpile.Current?.Crate is { } crate ? BotApproach(crate.AimPoint) : Vector2.Zero;
         if (CmdArgs.Has("bot-saw"))
             return Build.CraftService.Current?.BotAim is { } saw ? BotApproach(saw) : Vector2.Zero;
+        if (CmdArgs.Has("bot-order"))
+            return Items.OrderService.Current?.Board is { } board ? BotApproach(board.AimPoint) : Vector2.Zero;
+        if (CmdArgs.Has("bot-open-drop"))
+            return Items.OrderService.Current?.Crate is { } drop ? BotApproach(drop.AimPoint) : Vector2.Zero;
         if (CmdArgs.Has("bot-sleep"))
             return World.SleepService.Current?.StartCot is { } cot ? BotApproach(cot.GlobalPosition) : Vector2.Zero;
         if (_botTime > walkS) return Vector2.Zero;

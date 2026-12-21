@@ -1,0 +1,76 @@
+{
+  "_doc": "Auftraege, die durch den Kern-Loop fuehren (QuestService, docs/plan_kernloop.md Paket 5). Feste Reihenfolge: immer genau einer ist aktiv, das Team teilt den Fortschritt, der Host zaehlt. goal.type: gathered = an Sammelstellen gesammeltes Material (target = Material, zaehlt seit Spielbeginn), stored = Material liegt jetzt im Lager (target = Material), station_built = Werkplatz steht (target = Moebel aus tuning.craft.station_furniture), crafted = Rezept hergestellt (target = Rezept aus materials.crafting, zaehlt seit Spielbeginn), repaired = Reparaturstelle erledigt (target = Id aus tuning.repair.spots), reported = Braende per Funk gemeldet, checkin = Morgenmeldungen, slept = durchgeschlafene Naechte (alle seit Spielbeginn), owns_tool = jemand im Team besitzt das Werkzeug (target = Werkzeug aus equipment.tools), tower_stage = Turmstufe mindestens count. count = Ziel (ohne Angabe 1). Was beim Aktivieren schon erfuellt ist, zaehlt sofort. reward geht ueber EconomyService an die Gruppe; Summe aller Auftraege hoechstens etwa zwei Tagesdienste (tuning.economy.daily_duty_*), tools/balancing/sim.py kennt diese Auftraege nicht. label_de / label_en werden zu Textschluesseln QUESTS_<ID>. done_notice_s = wie lange die Zeile im HUD den erledigten Auftrag zeigt. Die laengerfristigen Funkauftraege der Zentrale stehen weiter in progression.json (quests) und sind noch nicht im Spiel.",
+  "done_notice_s": 4.0,
+  "quests": [
+    {
+      "id": "gather_wood",
+      "goal": { "type": "gathered", "target": "wood", "count": 8 },
+      "reward": { "trust": 0, "credits": 1 },
+      "label_de": "Sammle 8 Holz",
+      "label_en": "Gather 8 wood"
+    },
+    {
+      "id": "store_wood",
+      "goal": { "type": "stored", "target": "wood", "count": 6 },
+      "reward": { "trust": 0, "credits": 1 },
+      "label_de": "Lagere 6 Holz am Turm ein",
+      "label_en": "Store 6 wood at the tower"
+    },
+    {
+      "id": "sawhorse",
+      "goal": { "type": "station_built", "target": "sawhorse" },
+      "reward": { "trust": 0, "credits": 2 },
+      "label_de": "Stell den Sägebock auf",
+      "label_en": "Set up the sawhorse"
+    },
+    {
+      "id": "saw_planks",
+      "goal": { "type": "crafted", "target": "saw_planks", "count": 4 },
+      "reward": { "trust": 0, "credits": 2 },
+      "label_de": "Säge 4 Bretter",
+      "label_en": "Saw 4 planks"
+    },
+    {
+      "id": "repair_stair",
+      "goal": { "type": "repaired", "target": "stair_2" },
+      "reward": { "trust": 1, "credits": 2 },
+      "label_de": "Repariere den zweiten Treppenlauf",
+      "label_en": "Repair the second stair flight"
+    },
+    {
+      "id": "first_report",
+      "goal": { "type": "reported", "count": 1 },
+      "reward": { "trust": 1, "credits": 2 },
+      "label_de": "Melde einen Rauch per Funk",
+      "label_en": "Report a smoke by radio"
+    },
+    {
+      "id": "checkin",
+      "goal": { "type": "checkin", "count": 1 },
+      "reward": { "trust": 0, "credits": 2 },
+      "label_de": "Mach die Morgenmeldung am Funkgerät",
+      "label_en": "Do the morning check-in at the radio"
+    },
+    {
+      "id": "sleep",
+      "goal": { "type": "slept", "count": 1 },
+      "reward": { "trust": 0, "credits": 2 },
+      "label_de": "Schlaf eine Nacht durch",
+      "label_en": "Sleep through a night"
+    },
+    {
+      "id": "axe",
+      "goal": { "type": "owns_tool", "target": "axe" },
+      "reward": { "trust": 0, "credits": 2 },
+      "label_de": "Besorg eine Axt",
+      "label_en": "Get an axe"
+    },
+    {
+      "id": "tower_stage_1",
+      "goal": { "type": "tower_stage", "count": 1 },
+      "reward": { "trust": 2, "credits": 4 },
+      "label_de": "Bring den Turm auf Stufe 1",
+      "label_en": "Bring the tower to stage 1"
+    }
+  ]
+}

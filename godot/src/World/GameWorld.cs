@@ -103,7 +103,9 @@ public partial class GameWorld : Node3D
                  $"fires={GetNode<Fires.FireSystem>("Fires").Describe()} eco={GetNode<Fires.EconomyService>("Economy").Describe()} " +
                  $"tool={Items.ToolService.Current?.Describe() ?? "?"} " +
                  $"tower={GetNode<Build.TowerRepair>("Repair").Describe()} " +
+                 $"quest={QuestService.Current?.Describe() ?? "?"} " +
                  $"store={GetNode<Items.Stockpile>("Storage").Describe()} " +
+                 $"orders={Items.OrderService.Current?.Describe() ?? "?"} " +
                  $"duty={DutyService.Current?.Describe() ?? "?"} " +
                  $"time={(TimeService.Instance.Running ? "running" : "stopped")}/{TimeService.Instance.Day}/{TimeService.Instance.ClockText}/{TimeService.Instance.Phase}");
         GetTree().Quit();

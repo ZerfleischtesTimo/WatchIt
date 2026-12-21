@@ -143,6 +143,7 @@ def tower_frame(name="SM_Bld_TowerFrame", restored=False, seed=11):
             mb.beam((sx * hb, sy * hb, 0.3), (sx * hw(LEG_TOP), sy * hw(LEG_TOP), LEG_TOP), post, post, mat="PAL_WoodWeathered", bevel=0.025)
     off = post / 2 + 0.03
     broken = set() if restored else {("y-", 2)}
+    ENTRY = ("x-", 0); ENTRY_CLEAR = 2.0
     def side_pt(side, t, z, d):
         s = 1 if side[1] == "+" else -1; h = hw(z) + d
         return (s * h, t * hw(z), z) if side[0] == "x" else (t * hw(z), s * h, z)
@@ -153,6 +154,12 @@ def tower_frame(name="SM_Bld_TowerFrame", restored=False, seed=11):
                 mb.beam(side_pt(side, -0.96, zg, -(post / 2 + 0.04)), side_pt(side, 0.96, zg, -(post / 2 + 0.04)), 0.08, 0.16, mat="PAL_WoodWeathered")
             if (side, lvl) in broken:
                 mb.beam(side_pt(side, -1, z0, off), side_pt(side, -0.25, z0 + (z1 - z0) * 0.38, off), 0.05, 0.18, mat="PAL_WoodWeathered")
+                continue
+            if (side, lvl) == ENTRY:
+                # Einstieg zur Treppe (Antritt bei x = -1.5, Lauf nach +X): kein Kreuz, nur zwei Kopfbaender oben
+                # in den Ecken. Lichte Hoehe am Bein 2.0 m, in der Mitte bis unter den Riegel frei.
+                for s_ in (-1, 1):
+                    mb.beam(side_pt(side, s_ * 1.0, ENTRY_CLEAR, off), side_pt(side, s_ * 0.62, z1 - 0.3, off), 0.05, 0.18, mat="PAL_WoodWeathered")
                 continue
             mb.beam(side_pt(side, -1, z0, off), side_pt(side, 1, z1, off), 0.05, 0.18, mat="PAL_WoodWeathered")
             mb.beam(side_pt(side, 1, z0, off + 0.05), side_pt(side, -1, z1, off + 0.05), 0.05, 0.18, mat="PAL_WoodWeathered")

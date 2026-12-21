@@ -35,6 +35,8 @@ public partial class DutyService : Node
     public event Action? Changed;
     /// <summary>Ein Tag ist abgeschlossen (alle Peers). Fuer die Tafel im HUD.</summary>
     public event Action<Summary>? SummaryReady;
+    /// <summary>Host: Die Morgenmeldung wurde gemacht (fuer Auftraege).</summary>
+    public event Action? CheckinMade;
 
     private EconomyService _economy = null!;
     private InventoryService _inventory = null!;
@@ -236,6 +238,7 @@ public partial class DutyService : Node
         _economy.Add(trust, 0);
         GD.Print($"[Dienst] Morgenmeldung von Peer {peer}: +{trust} V");
         Publish();
+        CheckinMade?.Invoke();
         if (peer == Multiplayer.GetUniqueId()) CheckedIn(trust);
         else RpcId(peer, MethodName.CheckedIn, trust);
     }

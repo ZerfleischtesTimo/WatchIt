@@ -30,6 +30,8 @@ public partial class SleepService : Node3D
     public Bed? StartCot { get; private set; }
 
     public event Action? Changed;
+    /// <summary>Host: Die Gruppe hat bis zum Wecken geschlafen (Tag, der beginnt). Fuer Auftraege.</summary>
+    public event Action<int>? NightSlept;
 
     public override void _EnterTree() => Current = this;
 
@@ -146,6 +148,7 @@ public partial class SleepService : Node3D
         _sleepers.Clear();
         GD.Print($"[Schlaf] Alle wach, Tag {day}");
         Publish();
+        NightSlept?.Invoke(day);
     }
 
     public string Describe() => $"{Sleeping}/{Total}";

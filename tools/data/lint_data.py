@@ -167,6 +167,68 @@ if not (lamp["fade_in_from_hour"] < lamp["fade_in_to_hour"] and lamp["fade_out_f
 
 if any(k["fog_density"] > 1 for k in dkeys): err("daylight.keys: fog_density ist eine Deckkraft 0..1")
 
+# --- Reparaturstellen (tuning.repair.spots) ---
+spot_ids = unique(tuning["repair"]["spots"], "repair.spots")
+for s_ in tuning["repair"]["spots"]:
+    w = f"repair.spots.{s_.get('id')}"
+    for k in ("part", "mode", "nodes", "requires", "count", "label", "box_center_m", "box_size_m"):
+        if k not in s_: err(f"{w}: Pflichtfeld '{k}' fehlt")
+    if s_.get("mode") not in ("repair", "build", "place"): err(f"{w}: mode '{s_.get('mode')}' unbekannt")
+    if s_.get("mode") == "place":
+        if s_.get("part") not in furn_ids: err(f"{w}: part '{s_.get('part')}' ist kein Moebel (mode place)")
+        if not s_.get("model"): err(f"{w}: mode place braucht 'model'")
+    elif s_.get("part") not in part_ids: err(f"{w}: part '{s_.get('part')}' ist kein Bauteil")
+    if not s_.get("nodes"): err(f"{w}: nodes ist leer")
+    for r in s_.get("requires", []):
+        if r not in spot_ids or r == s_.get("id"): err(f"{w}: requires '{r}' unbekannt")
+for s in tower["stages"]:
+    for r in s["requirements"]:
+        if r["type"] == "item_repaired" and s["stage"] <= 1 and r["item"] not in spot_ids:
+            err(f"tower.stage{s['stage']}: item_repaired '{r['item']}' hat keine Reparaturstelle")
+
+# --- quests.json ---
+quests = load("quests.json")
+if not (isinstance(quests.get("done_notice_s"), (int, float)) and quests["done_notice_s"] > 0): err("quests.done_notice_s muss > 0 sein")
+recipe_ids = {c["id"] for c in mats["crafting"]}
+QUEST_TARGETS = {  # goal.type -> erlaubte Ziele (None = kein target)
+    "gathered": {m["id"] for m in mats["materials"]} | {f["id"] for f in mats["food"]},
+    "stored": {m["id"] for m in mats["materials"]},
+    "station_built": {tuning["craft"]["station_furniture"]},
+    "crafted": recipe_ids, "repaired": spot_ids, "owns_tool": tool_ids,
+    "reported": None, "checkin": None, "slept": None, "tower_stage": None,
+}
+unique(quests["quests"], "quests")
+if not quests["quests"]: err("quests: keine Auftraege")
+node_mats = {n["material"] for n in world["resource_nodes"]}
+q_trust = q_credits = 0
+for q in quests["quests"]:
+    w = f"quests.{q.get('id')}"
+    for k in ("goal", "reward", "label_de", "label_en"):
+        if k not in q: err(f"{w}: Pflichtfeld '{k}' fehlt")
+    for k in q:
+        if k not in ("id", "goal", "reward", "label_de", "label_en"): err(f"{w}: unbekanntes Feld '{k}'")
+    g = q.get("goal", {}); typ = g.get("type")
+    if typ not in QUEST_TARGETS: err(f"{w}: goal.type '{typ}' unbekannt"); continue
+    allowed = QUEST_TARGETS[typ]
+    if allowed is None:
+        if "target" in g: err(f"{w}: goal.type '{typ}' hat kein target")
+    elif g.get("target") not in allowed: err(f"{w}: goal.target '{g.get('target')}' unbekannt fuer '{typ}'")
+    n = g.get("count", 1)
+    if not isinstance(n, int) or n < 1: err(f"{w}: goal.count muss int >= 1 sein")
+    if typ in ("station_built", "repaired", "owns_tool") and n != 1: err(f"{w}: goal.count muss bei '{typ}' 1 sein")
+    if typ == "tower_stage" and not any(s["stage"] == n for s in tower["stages"]): err(f"{w}: Turmstufe {n} gibt es nicht")
+    if typ == "gathered" and g.get("target") not in node_mats: err(f"{w}: '{g.get('target')}' liegt an keiner Sammelstelle")
+    for k in g:
+        if k not in ("type", "target", "count"): err(f"{w}: goal: unbekanntes Feld '{k}'")
+    rw = q.get("reward", {})
+    for k, v in rw.items():
+        if k not in ("trust", "credits"): err(f"{w}: reward: unbekanntes Feld '{k}'")
+        elif not isinstance(v, int) or v < 0: err(f"{w}: reward.{k} muss int >= 0 sein")
+    q_trust += rw.get("trust", 0); q_credits += rw.get("credits", 0)
+eco = tuning["economy"]
+if q_trust > 2 * eco["daily_duty_trust"] or q_credits > 2 * eco["daily_duty_credits"]:
+    err(f"quests: Belohnungssumme {q_trust} V / {q_credits} CR ist mehr als zwei Tagesdienste")
+
 # --- Tagesphasen decken den ganzen Tag ab (06 bis 30 Uhr) ---
 ph = tuning["time"]["phases"]
 for a_, b_ in zip(ph, ph[1:]):

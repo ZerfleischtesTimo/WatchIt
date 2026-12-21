@@ -17,9 +17,20 @@ public partial class SelfTest
         Check(t.I("tools.hud_font_size") > 0 && t.I("tools.hud_margin_px") >= 0, "Hotbar-Schrift und Rand gesetzt");
 
         var start = ToolService.StartTools(db).ToList();
-        Check(start.Contains("hammer") && !start.Contains(ToolService.Hands), "Hammer ist Startwerkzeug, die leere Hand kein Hotbar-Platz");
-        Check(start.Count <= db.Equipment.HotbarSlots, "Startwerkzeuge passen in die Hotbar");
+        Check(start.Contains("hammer") && !start.Contains(ToolService.Hands), "Hammer ist Startwerkzeug, die leere Hand kein Werkzeug");
         Check(db.Equipment.HotbarSlots <= InputSetup.HotbarKeys, "Jeder Hotbar-Platz hat eine Zifferntaste");
+        foreach (var path in new[] { "tools.view_scale", "tools.view_item_scale", "tools.remote_scale", "tools.remote_item_scale" })
+            Check(t.Has(path) && t.F(path) > 0f, $"tuning '{path}' positiv");
+        // Arbeitswerkzeuge belegen keinen Platz: Die Hotbar zeigt Handgeraete und den Rucksack.
+        Check(ToolService.IsHandheld(db, "flashlight") && !ToolService.IsHandheld(db, "axe") && !ToolService.IsHandheld(db, "hammer"), "Taschenlampe ist Handgeraet, Axt und Hammer nicht");
+        var bar = ToolService.HotbarEntries(db, new[] { "hammer", "axe", "flashlight" }, new[] { "wood", "berries" }, 5);
+        Check(bar.SequenceEqual(new[] { "flashlight", "berries", "wood" }), "Hotbar: Handgeraete, dann Rucksack nach Kennung, keine Arbeitswerkzeuge");
+        Check(ToolService.HotbarEntries(db, new[] { "flashlight" }, new[] { "a", "b", "c", "d", "e", "f" }, 5).Count == 5, "Hotbar ist auf die Platzzahl begrenzt");
+        Check(ToolService.BestFor(db, new[] { "hammer", "axe", "saw_bow" }, "wood").Tool == "saw_bow", "Bestes Werkzeug fuer Holz ist die Buegelsaege");
+        Check(ToolService.BestFor(db, new[] { "hammer", "axe" }, "stone") is { Tool: "", Mult: 0f }, "Ohne Spitzhacke kein Werkzeug fuer Stein");
+        Check(ToolService.HeldModel(db, "axe") == "SM_Tool_Axe" && ToolService.HeldModel(db, "small_parts") == "SM_Item_SmallParts", "Modellname fuer Werkzeug und Gegenstand");
+        foreach (var id in db.Materials.Materials.Select(m => m.Id))
+            Check(Godot.ResourceLoader.Exists($"res://assets/models/{ToolService.HeldModel(db, id)}.glb"), $"Modell fuer Gegenstand '{id}' vorhanden");
         Check(!ToolService.IsCarried(db, "spotting_scope") && !ToolService.IsCarried(db, "gibt_es_nicht"), "Aufgestelltes und Unbekanntes nimmt man nicht in die Hand");
 
         Check(ToolService.GatherMult(db, "axe", "wood") > 0f && ToolService.GatherMult(db, "axe", "stone") == 0f, "Axt taugt fuer Holz, nicht fuer Stein");

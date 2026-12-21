@@ -20,6 +20,8 @@ public partial class EconomyService : Node
     public override void _Ready()
     {
         Credits = GameData.Tuning.I("economy.credits_start");
+        // Test: --credits=200 startet mit so vielen Gutschriften.
+        if (OS.IsDebugBuild() && CmdArgs.Has("credits")) Credits = (int)CmdArgs.GetFloat("credits", Credits);
         NetSession.Instance.PlayerJoined += OnPlayerJoined;
     }
 
@@ -38,6 +40,14 @@ public partial class EconomyService : Node
         if (!NetSession.Instance.IsHost) return;
         Set(Math.Max(GameData.Tuning.I("penalties.guardrails.min_trust"), Trust + trust), Math.Max(0, Credits + credits), _bestRank);
         if (!NetSession.Instance.IsSolo) Rpc(MethodName.Set, Trust, Credits, _bestRank);
+    }
+
+    /// <summary>Host: Gutschriften ausgeben (Bestellung). Falsch, wenn es nicht reicht; dann wird nichts abgezogen.</summary>
+    public bool TrySpend(int credits)
+    {
+        if (!NetSession.Instance.IsHost || credits < 0 || Credits < credits) return false;
+        Add(0, -credits);
+        return true;
     }
 
     public int BestRank => _bestRank;

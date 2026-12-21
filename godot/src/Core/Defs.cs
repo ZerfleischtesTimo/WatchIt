@@ -62,6 +62,8 @@ public sealed record ToolDef
     public int? MinRank { get; init; }
     public Dictionary<string, JsonElement>? Effects { get; init; }
     public bool Placeable { get; init; }
+    /// <summary>Handgeraet: liegt in der Hotbar und wird bewusst in die Hand genommen (Fernglas, Taschenlampe …).</summary>
+    public bool Hand { get; init; }
     public Dictionary<string, float>? GatherMult { get; init; }
     public string? FoundAlt { get; init; }
 }
@@ -449,4 +451,36 @@ public sealed record LampDef
     public required float FadeInToHour { get; init; }
     public required float FadeOutFromHour { get; init; }
     public required float FadeOutToHour { get; init; }
+}
+
+// ---------- quests.json ----------
+/// <summary>Ziel eines Auftrags. Die Arten stehen in <c>QuestRules</c>; <see cref="Target"/> je nach Art Material, Rezept, Stelle, Moebel oder Werkzeug.</summary>
+public sealed record QuestGoalDef
+{
+    public required string Type { get; init; }
+    public string? Target { get; init; }
+    public int Count { get; init; } = 1;
+}
+
+public sealed record QuestRewardDef
+{
+    public int Trust { get; init; }
+    public int Credits { get; init; }
+}
+
+/// <summary>Ein Auftrag der festen Reihe aus <c>quests.json</c> (nicht zu verwechseln mit <see cref="QuestDef"/> aus progression.json).</summary>
+public sealed record QuestStepDef
+{
+    public required string Id { get; init; }
+    public required QuestGoalDef Goal { get; init; }
+    public required QuestRewardDef Reward { get; init; }
+    public required string LabelDe { get; init; }
+    public required string LabelEn { get; init; }
+}
+
+public sealed record QuestsFile
+{
+    [JsonPropertyName("_doc")] public string? Doc { get; init; }
+    public required float DoneNoticeS { get; init; }
+    public required List<QuestStepDef> Quests { get; init; }
 }

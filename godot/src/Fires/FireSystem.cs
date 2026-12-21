@@ -59,6 +59,8 @@ public partial class FireSystem : Node3D
     public IReadOnlyCollection<Fire> Fires => _fires.Values;
     public Radio RadioNode { get; private set; } = null!;
     public event Action? Changed;
+    /// <summary>Host: Ein Brand wurde per Funk gemeldet (fuer Auftraege).</summary>
+    public event Action? Reported;
 
     public override void _EnterTree() => Current = this;
 
@@ -354,6 +356,7 @@ public partial class FireSystem : Node3D
         DutyService.Current?.NoteReport();
         GD.Print($"[Brand] {fire.Id} gemeldet von Peer {peer}: Stufe {fire.Stage}, +{credits} CR, +{trust} V");
         Publish(fire);
+        Reported?.Invoke();
         if (peer == Multiplayer.GetUniqueId()) Rewarded(credits, trust);
         else RpcId(peer, MethodName.Rewarded, credits, trust);
     }
