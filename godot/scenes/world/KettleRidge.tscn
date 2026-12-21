@@ -22,6 +22,7 @@
 [ext_resource type="ArrayMesh" path="res://assets/map/cables.res" id="20_1o1d1"]
 [ext_resource type="PackedScene" path="res://scenes/fx/Smoke_Stage1_Plume.tscn" id="21_ab5ki"]
 [ext_resource type="PackedScene" path="res://scenes/fx/Smoke_Stage2_Fire.tscn" id="smk2"]
+[ext_resource type="MultiMesh" path="res://assets/map/grass.res" id="grass1"]
 
 [node name="KettleRidge" type="Node3D" unique_id=902225362]
 
@@ -169,3 +170,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -520, 72.06338, -1100)
 
 [node name="DemoSmoke2" parent="FX" instance=ExtResource("smk2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 260.0, 13.8, -950.0)
+
+[node name="GrassTufts" type="MultiMeshInstance3D" parent="Vegetation"]
+cast_shadow = 0
+visibility_range_end = 120.0
+multimesh = ExtResource("grass1")

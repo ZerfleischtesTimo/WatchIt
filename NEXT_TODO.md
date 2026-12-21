@@ -1,48 +1,57 @@
 # NEXT_TODO · Smoke Spotters
 
-**Stand:** 21.12.2026 · GDD v0.1 komplett, Daten + Sim + Stil-Szene + UI-Stilprobe vorhanden. Noch kein Godot-Code.
+**Stand:** 21.12.2026, 12:45 · Repo: github.com/ZerfleischtesTimo/WatchIt (Branch `main`) · GDD v0.2
+
+## Übergabe (für Weiterarbeit auf einem anderen Account / in einer neuen Session)
+1. Repo klonen oder das letzte ZIP entpacken. Alles Relevante ist committet.
+2. Regeln: `CLAUDE.md`. Design: `docs/gdd/00_index.md`. Daten: `data/*.json`.
+3. Werkzeuge im Linux-Workspace einrichten (alles hier verifiziert):
+   - Python-Pakete: `pip install bpy numpy pillow scipy --break-system-packages` (bpy = Blender 5.3 als Modul)
+   - Godot 4.8: `curl -L -o g.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip && unzip g.zip`
+   - Software-Grafik für Screenshots: `apt-get update && apt-get install -y xvfb mesa-vulkan-drivers libvulkan1`
+   - Import: `godot --headless --path godot --import`
+   - Screenshot: `xvfb-run -a godot --path godot res://scenes/world/KettleRidge.tscn -- --capture=res://scenes/world/KettleRidge.tscn --cams=Cam_Hero --out=/tmp/{cam}.png --frames=3 --size=1280x720` (ca. 1 min pro Lauf)
+   - **Bake immer mit Xvfb (nicht `--headless`)**, sonst bleiben die MultiMesh-Transformationen leer.
+4. Weiter mit „Nächste Arbeitspakete“ unten.
 
 ## Entscheide
-
 | Thema | Entscheid | Quelle |
 |---|---|---|
 | Spieler / Kamera | 1–4 Coop, First-Person | User |
-| Rückschläge | Ohnmacht + Item-Verlust (Hunger), Turmschaden + Materialverlust (Waldbrand); Rang sinkt nie | User |
-| UI-Stil | Ranger-Logbuch (Papier, Stempel, Courier Prime / Alfa Slab One / Caveat) | User |
-| Arbeitstitel | Smoke Spotters (Kürzel `smsp`) | Claude (Vorschlag, User bestätigt noch) |
-| Engine | Godot 4.8 stable .NET, .NET 10 | Standard + Recherche |
-| Karte | **Fix, handgebaut** (Kettle Ridge), nur Inhalte per Seed | User-Frage → Claude-Empfehlung (Kap. 06) |
-| Turm-Ort | Auf felsiger Kuppe (+32 m), dichter Tannenwald rundum | User |
-| Startzustand Turm | Heruntergekommen, nicht zerstört (Fenster kaputt, Dachlöcher, Stufen fehlen) → erst reparieren, dann ausbauen | User |
-| Turm-Stil | Klassischer Lookout: verjüngter Holzturm, Kabine mit Fensterband, Zeltdach mit Vorsprung, Rundum-Balkon | User (Referenzbild) |
-| Vibe | Cozy, Ambiente zuerst (Abendlicht, Dunst, Silhouetten) | User |
-| Fahrzeug | Abes Pickup, reparierbar ab Rang 1, fährt auf festen Forstwegen | User-Idee, ausgearbeitet |
-| Erstes Ende | Ablösung per Helikopter (Rang 3 + Turmstufe 4), ~10 h, danach weiterspielen | User + Sim |
+| Rückschläge | Ohnmacht + Item-Verlust, Turmschaden + Materialverlust; Rang sinkt nie | User |
+| Karte | **Komplett fix** (Terrain, Wege, Wald, POIs, Rohstoffe, Kassetten). Zufall nur für Brände, Wetter, Ereignisse | User |
+| Welt als Szenen | `KettleRidge.tscn` ist die Quelle der Wahrheit, im Editor bearbeitbar; Bake-Tool nur für Ressourcen | User |
+| Turm | Auf Kuppe (+32 m), klassischer Lookout, Start heruntergekommen (nicht zerstört) | User |
+| Vibe | Cozy, Ambiente zuerst | User |
+| Hauptmenü | Reduziert: Szene + Wortmarke + 4 Textknöpfe (Fraunces), keine Zettel/Stempel | User-Feedback |
+| Rauch | Shader-Säule (deterministisch, 4 Stufen), eigener Dunst für Lesbarkeit | Claude, nach Feedback |
+| Fahrzeug | Abes Pickup, reparierbar ab Rang 1, feste Forstwege (max. 11 %) | User-Idee |
+| Engine | Godot 4.8 stable (.NET 10 für C#) | Standard |
+| Arbeitstitel | Smoke Spotters (Repo heisst WatchIt) | offen |
 
 ## Fertig
-- GDD Kapitel 00–14 (`docs/gdd/`)
-- Daten `data/*.json` + Lint + Lokalisierung (`locale/strings.csv`, EN/DE)
-- Balancing-Sim (`tools/balancing/sim.py`), alle Ziele OK (`docs/balancing/sim_report.md`)
-- Blender-Stylekit, 27 Stil-Assets (.blend + .glb), Validator, Stil-Szene (Spielkamera Ruine, Hero Ruine/Ausgebaut)
-- UI-Stilprobe (`art/ui/ui_style_sample.png`), OFL-Fonts mit Lizenzen
-- Build-Skript `tools/build/export_build.sh`
+- GDD 00–14 (v0.2), Daten + Lint + Lokalisierung, Balancing-Sim (alle Ziele OK)
+- Blender-Pipeline: Stylekit, Assets (Turm-Zustände, Tannen, Felsen, Büsche, Grasbüschel, Pickup, Kiste, Masten), Validator grün
+- **Godot-Projekt:** MainMenu.tscn, KettleRidge.tscn (Terrain 640 m + Fernkulisse 6 km, Kollision, Serpentine, ~25 800 Tannen, Gras, Büsche, Felsen, 9 Strommasten + Leitungen, Turm, Pickup, Kisten, Rauch-Demos, 5 Kameras, POI-Marker), Turm-Szenen, Rauch-Szenen (4 Stufen), Shader (Terrain, Fern, Weg, Rauch), Environment „Abend“
+- Engine-Screenshots: `art/engine/`
 
 ## Offene Entscheide des Users
-1. **GitHub-Repo anlegen** (privat), Namen nennen → ich pushe alles (`add_repo` mit Push-Zugriff).
-2. **Titel** bestätigen (Smoke Spotters) → danach Marken-/Handle-Prüfung (Kap. 14).
-3. **Stil-Szene abnehmen:** Turm-Look, Licht/Dunst, Farbwahl (Scheunenrot/Creme).
-4. **Vegetations-Stil** wählen: A facettiert / B weich / C rundlich (`art/style_scene/vegetation_style_variants.png`).
-5. **UI-Stilprobe abnehmen.**
-6. **Figur:** 2–3 Referenzbilder für die Spielfigur (Look/Proportionen).
-7. Optional: Soll der Pickup auch kaputtgehen können (z. B. Reifenpanne) oder bewusst schadensfrei bleiben (aktuell: schadensfrei)?
+1. Engine-Screenshots abnehmen (`art/engine/MainMenu.png`, `Cam_Hero.png`, `Cam_Game_Clearing.png`, `Cam_Balcony_View.png`, `Cam_Game_Road.png`, `SmokeStages.png`).
+2. Titel: „Smoke Spotters“ behalten oder an den Repo-Namen „WatchIt“ anlehnen?
+3. Vegetations-Stil: facettiert (aktuell) beibehalten?
+4. 2–3 Referenzbilder für die Spielfigur.
+5. Pickup schadensfrei (aktuell) oder mit Pannen?
 
-## Risiken
-- GodotSteam-C#-Bindings sind Open Beta und auf ältere GodotSteam-Versionen ausgelegt → in M0 mit Godot 4.8/.NET 10 prüfen, sonst eigener dünner Wrapper (Kap. 09).
-- Dichter Wald (≈ 400 Bäume/ha) braucht frühe Performance-Arbeit (MultiMesh, Impostors) → M1-Prototyp mit 3 km Sichtweite messen.
-- „Lookout“-Nische auf Steam ist voll von Horror-Spielen → Marketing klar „cozy coop builder“ positionieren.
+## Bekannte Schwächen (ehrlich)
+- Fernberge: noch eine Dunst-Silhouette ohne Wald/Fels-Detail. Nächster Schritt: Fernwald-Impostors + 2. Kammschicht.
+- Weg: Fahrspuren gut, aber noch ohne Steine/Pfützen am Rand. Die Kurven der Kehren könnten weiter ausholen.
+- Turmholz ist zu hell/orange im Engine-Licht → Holzfarben für Godot nachkalibrieren (AgX).
+- Kein Wasser (See im Osten fehlt noch), keine Tiere, keine Wind-Animation für Bäume/Gras.
+- Rauch: in der Nähe (< 150 m) noch ohne Funken/Partikel. Säulenform könnte sich oben mehr zum Schirm verbreitern.
+- Software-Rendering: ca. 1 min pro Screenshot-Lauf. Performance auf echter Hardware noch nicht gemessen (25 k Tannen-Instanzen).
 
 ## Nächste Arbeitspakete
-1. **M0 Fundament** (Kap. 13): Godot-4.8-.NET-Projekt, GameData-Loader, Transport ENet/Steam, Menü-Gerüst, CI.
-2. Stil nach User-Feedback nachziehen (Vegetation, Farben), Validator-Turntables + Kontaktbogen.
-3. Terrain-Prototyp Kettle Ridge (Heightmap, Kuppe, Serpentine, Wald-Chunks) als Graubox.
-4. Social: Kanal-Handles sichern, erster Short „Ich baue einen Feuerturm-Simulator“ mit Vorher/Nachher-Render (Kap. 14).
+1. Feedback zu den Engine-Screenshots einarbeiten (Holzfarben, Fernberge, Wind-Shader für Tannen/Gras).
+2. **M0 Fundament:** C#-Setup (.NET 10), GameData-Loader, ENet/Steam-Transport, Menü-Logik (Buttons → Untermenüs), Dev-Konsole.
+3. Spieler-Controller (First-Person) auf der Welt-Kollision, Turm begehbar (Treppen-Kollision).
+4. Fernwald-Impostors, See, Wind, Tageszeit-Kurve (Environment pro Phase).

@@ -329,3 +329,13 @@ def bush(name="SM_Env_BushA", seed=4):
     for i, (x, y, r) in enumerate(((0, 0, 0.55), (0.45, 0.15, 0.4), (-0.4, 0.2, 0.38))):
         mb.lump(r, scale=(1, 1, 0.75), loc=(x, y, r * 0.75 * 0.55), mat="PAL_PinNeedleLite" if i else "PAL_PinNeedle", subdiv=1, jitter=0.12, rng=rng, flat=True)
     return mb.build_object(name)
+
+def grass_tuft(name="SM_Env_GrassTuft", seed=6):
+    """Grasbueschel: 7 schmale, leicht gebogene Halm-Keile (geschlossene Prismen), 0.35-0.6 m. Pivot Boden-Mitte."""
+    rng = random.Random(seed); mb = MeshBuilder()
+    for i in range(7):
+        a = i / 7 * math.tau + rng.uniform(-0.3, 0.3); r = rng.uniform(0.02, 0.12); h = rng.uniform(0.35, 0.6)
+        tilt = Matrix.Rotation(rng.uniform(0.15, 0.45), 3, "X"); yaw = Matrix.Rotation(a, 3, "Z")
+        mb.cone(0.035, 0.004, h, loc=(math.cos(a) * r, math.sin(a) * r, 0), mat="PAL_GrassDry" if i % 3 == 0 else "PAL_Grass",
+                segs=3, flat=True, rot=yaw @ tilt)
+    return mb.build_object(name)

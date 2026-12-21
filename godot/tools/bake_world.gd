@@ -169,6 +169,7 @@ func _bake_multimeshes() -> void:
 	for k in trees.keys():
 		ResourceSaver.save(_mm(_mesh_from_glb("res://assets/models/SM_Env_%s.glb" % k), trees[k], "xyzrs"), MAP + "forest_%s.res" % k)
 	ResourceSaver.save(_mm(_mesh_from_glb("res://assets/models/SM_Env_BushA.glb"), meta["bushes"], "xyzrs"), MAP + "bushes.res")
+	ResourceSaver.save(_mm(_mesh_from_glb("res://assets/models/SM_Env_GrassTuft.glb"), meta["grass"], "xyzrs"), MAP + "grass.res")
 	for rk in ["RockA", "RockB"]:
 		var items := []
 		for r in meta["rocks"]:
@@ -238,6 +239,7 @@ func _build_world_scene() -> void:
 	for k in ["FirA", "FirB", "FirC"]:
 		var mmi := MultiMeshInstance3D.new(); mmi.multimesh = load(MAP + "forest_%s.res" % k); mmi.visibility_range_end = 700.0; _add(veg, mmi, "Forest_" + k)
 	var bu := MultiMeshInstance3D.new(); bu.multimesh = load(MAP + "bushes.res"); _add(veg, bu, "Bushes")
+	var gr := MultiMeshInstance3D.new(); gr.multimesh = load(MAP + "grass.res"); gr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; gr.visibility_range_end = 120.0; _add(veg, gr, "GrassTufts")
 	for rk in ["RockA", "RockB"]:
 		var rm := MultiMeshInstance3D.new(); rm.multimesh = load(MAP + "rocks_%s.res" % rk); _add(veg, rm, "Rocks_" + rk)
 	var tower_ps: PackedScene = load("res://scenes/tower/Tower_Ruin.tscn")

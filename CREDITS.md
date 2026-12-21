@@ -3,9 +3,10 @@
 ## Schriften (SIL Open Font License 1.1)
 | Schrift | Quelle | Lizenzdatei |
 |---|---|---|
-| Alfa Slab One (JM Solé) | github.com/google/fonts/tree/main/ofl/alfaslabone | `assets/fonts/licenses/OFL_AlfaSlabOne.txt` |
+| Alfa Slab One (JM Solé, nicht mehr im UI-Konzept) | github.com/google/fonts/tree/main/ofl/alfaslabone | `assets/fonts/licenses/OFL_AlfaSlabOne.txt` |
 | Courier Prime (Alan Dague-Greene / Quote-Unquote Apps) | github.com/google/fonts/tree/main/ofl/courierprime | `assets/fonts/licenses/OFL_CourierPrime.txt` |
 | Caveat (Impallari Type) | github.com/google/fonts/tree/main/ofl/caveat | `assets/fonts/licenses/OFL_Caveat.txt` |
+| Fraunces (Undercase Type) | github.com/google/fonts/tree/main/ofl/fraunces | `assets/fonts/licenses/OFL_Fraunces.txt` |
 
 ## Geplant (noch nicht im Repo)
 | Asset | Lizenz | Quelle |

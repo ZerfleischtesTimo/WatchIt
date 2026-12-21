@@ -17,8 +17,10 @@ def export_sel(objs, path):
     bpy.ops.export_scene.gltf(filepath=str(path), use_selection=True, export_format="GLB", export_yup=True, export_apply=True)
 
 a = B.make_assets(export=False)
+import assets_style as AS
+g = AS.grass_tuft(); g.location.x += 5000; a[g.name] = g
 singles = ["SM_Env_FirA", "SM_Env_FirB", "SM_Env_FirC", "SM_Env_RockA", "SM_Env_RockB", "SM_Env_BushA", "SM_Prop_SupplyCrate",
-           "SM_Env_UtilityPole", "SM_Veh_Pickup"]
+           "SM_Env_UtilityPole", "SM_Veh_Pickup", "SM_Env_GrassTuft"]
 for n in singles:
     ob = a[n]; ob.location.x -= 5000
     export_sel([ob], OUT / f"{n}.glb"); ob.location.x += 5000

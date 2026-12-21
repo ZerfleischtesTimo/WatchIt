@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "godot/assets/map"; OUT.mkdir(parents=True, exist_ok=True)
 rng = np.random.default_rng(1971)   # fester Seed -> deterministisch, Ergebnis wird eingecheckt
 SUMMIT = 32.0
-CORE = 640.0; CORE_N = 513; FAR = 6000.0; FAR_N = 161
+CORE = 640.0; CORE_N = 513; FAR = 6000.0; FAR_N = 321
 
 def value_noise(x, z, freq, seed):
     """Glatter 2D-Value-Noise (vektorisiert)."""
@@ -114,7 +114,8 @@ Image.fromarray((np.clip(S, 0, 1) * 255).astype(np.uint8), "RGBA").save(OUT / "s
 
 # ---------------------------------------------------------------- Fern-Heightmap (Kronendach-Look: +12 m Waldhoehe ab 360 m)
 flin = np.linspace(-FAR / 2, FAR / 2, FAR_N); FX, FZ = np.meshgrid(flin, flin)
-ridge = smooth((-FZ - 1300) / 1500.0) * (260 + fbm(FX, FZ, 1 / 700.0, 4, 91) * 180)          # Bergkette im Norden mit Gipfeln
+rid = 1 - np.abs(fbm(FX, FZ, 1 / 650.0, 5, 91))                        # Grat-Noise (scharfe Kaemme)
+ridge = smooth((-FZ - 1300) / 1500.0) * (120 + rid ** 2.2 * 420)          # Bergkette im Norden mit Gipfeln und Graten
 side = smooth((np.abs(FX) - 1400) / 1300.0) * (90 + fbm(FX, FZ, 1 / 500.0, 3, 92) * 70)      # Huegelzuege Ost/West
 FH = base_height(FX, FZ) - np.clip(-FZ - 350, 0, None) * 0.09 + fbm(FX, FZ, 1 / 600.0, 3, 90) * 25 + ridge + side
 mask = np.hypot(FX, FZ) > CORE / 2 - 20
@@ -169,7 +170,15 @@ cams = {
 }
 pois = {"tower": [0, SUMMIT, 0], "pickup_wreck": [float(road[180][0] + 4.5), h_at(road[180][0] + 4.5, road[180][1]), float(road[180][1])],
         "landing_zone": [6.0, SUMMIT, -8.0], "fire_demo": [-520.0, float(base_height(np.array([-520.0]), np.array([-1100.0]))[0]), -1100.0]}
-meta = {"summit": SUMMIT, "core_size": CORE, "core_n": CORE_N, "far_size": FAR, "far_n": FAR_N,
+grass = []
+for i in range(9000):
+    a = rng.uniform(0, math.tau); rr = rng.uniform(5.5, 70); x, z = math.cos(a) * rr, math.sin(a) * rr
+    d = road_tree.query((x, z))[0]
+    near_edge = 2.4 < d < 5.5
+    if rr > 18 and not near_edge: continue
+    if rr < 6.5 or d < 2.4: continue
+    grass.append([round(x, 2), round(h_at(x, z) - 0.03, 2), round(z, 2), round(float(rng.uniform(0, 6.28)), 2), round(float(rng.uniform(0.45, 0.95)), 2)])
+meta = {"grass": grass, "summit": SUMMIT, "core_size": CORE, "core_n": CORE_N, "far_size": FAR, "far_n": FAR_N,
         "road": [[round(float(a), 2), round(float(h) + 0.06, 2), round(float(b), 2)] for (a, b), h in zip(road, rh)],
         "road_width": 4.6, "road_max_grade": round(float(grade.max()), 3),
         "trees": trees, "rocks": rocks, "bushes": bushes, "poles": poles, "cameras": cams, "pois": pois}

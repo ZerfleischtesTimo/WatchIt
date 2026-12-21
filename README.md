@@ -7,6 +7,11 @@ Gemütliches 3D-Coop-Spiel (1–4 Spieler, First-Person): Ihr repariert einen he
 - **Daten (Single Source of Truth):** `data/*.json`
 - **Stand & nächste Schritte:** `NEXT_TODO.md`
 
+## Projekt öffnen
+1. Godot **4.8 .NET** installieren (für die Szenen reicht auch die Standard-Edition).
+2. `godot/project.godot` öffnen → Hauptszene `scenes/ui/MainMenu.tscn`, Welt `scenes/world/KettleRidge.tscn`.
+3. Die Welt ist **fix und im Editor bearbeitbar**. Die gebackenen Ressourcen liegen in `godot/assets/map/`.
+
 ## Werkzeuge
 
 | Befehl | Zweck |
@@ -17,4 +22,7 @@ Gemütliches 3D-Coop-Spiel (1–4 Spieler, First-Person): Ihr repariert einen he
 | `python3 tools/blender/build_style_scene.py` | Stil-Assets bauen, exportieren (.blend/.glb), Stil-Szene rendern (braucht `pip install bpy`) |
 | `python3 tools/blender/validate_models.py` | Modell-Validator T1–T7/S1–S2 + Turntables → `art/style_scene/validation/` |
 | `python3 tools/ui/ui_style_sample.py` | UI-Stilprobe → `art/ui/ui_style_sample.png` |
+| `python3 tools/world/gen_map_source.py` | Quelldaten der fixen Karte (nur bei Neuanlage!) |
+| `godot --path godot --script res://tools/bake_world.gd` | Gelände/Weg/Wald-Ressourcen backen (Szene bleibt unberührt; `--scene` baut sie neu, `--env` schreibt Licht/Materialien neu) |
+| `python3 tools/blender/export_godot_assets.py` | Modelle + Turm-Zustände als .glb nach `godot/assets/models/` |
 | `tools/build/export_build.sh` | Godot-Build exportieren nach `builds/` (ab M0) |
