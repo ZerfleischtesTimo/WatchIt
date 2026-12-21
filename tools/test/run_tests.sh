@@ -21,15 +21,19 @@ if grep -q -E "SCRIPT ERROR|ERROR:" "$LOG/selftest.log"; then echo "Fehler im Lo
 
 step "Turm-Kollision (Solo, headless)"
 # Hoehen relativ zur Kuppe (Turmfuss y = 32): Podest 1 = 35.05, Kabinenboden = 41.05.
-walk() { # <bezeichnung> <tp> <laufzeit_s> <y_min> <y_max>
+walk() { # <bezeichnung> <tp> <laufzeit_s> <min> <max> [achse]
   "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-turn=0 --bot-walk-s="$3" --tp="$2" \
     --quit-after=6 --settings=user://nettest_host.cfg >"$LOG/walk.log" 2>&1 || true
-  "$PYTHON" "$ROOT/tools/test/check_pos.py" "$LOG/walk.log" "$1" "$4" "$5" || { echo "Log: $LOG/walk.log"; exit 1; }
+  "$PYTHON" "$ROOT/tools/test/check_pos.py" "$LOG/walk.log" "$1" "$4" "$5" "${6:-y}" || { echo "Log: $LOG/walk.log"; exit 1; }
 }
 walk "Intakte Treppe hinauf"        "-2.4,32.1,0.5,-90" 2.5 34.8 35.3
 walk "Intakte Treppe hinunter"      "2.2,35.2,0.5,90"   1.6 31.9 32.3
 walk "Kaputter Lauf bleibt gesperrt" "1.5,35.2,-0.5,90"  1.5 34.9 35.6
 walk "Kabinenboden traegt"          "0,41.3,0,0"        0   40.9 41.2
+
+step "Wald-Kollision (Solo, headless)"
+# Tanne bei (-10.20, -14.23) mit freier Anlaufstrecke; ohne Stamm kaeme der Bot bis etwa z = -15.6.
+walk "Tanne haelt den Spieler auf"  "-10.2,32.3,-11.2,0" 3 -14.1 -13.5 z
 
 if [[ "${1:-}" != "--skip-net" ]]; then
   # Steam bleibt in den Tests aus (--no-steam), sonst erscheint der Benutzer als "spielt Spacewar".

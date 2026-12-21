@@ -291,5 +291,14 @@
     "lobby_name_max_chars": 32,
     "lobby_list_max": 50,
     "time_sync_interval_s": 1.0
+  },
+  "world_collision": {
+    "_doc": "Kollision fuer Wald und Felsen. Tannen bekommen nur im Umkreis des lokalen Spielers einen Stamm-Zylinder (Pool), Felsen sind dauerhaft fest.",
+    "tree_radius_m": 12.0,
+    "tree_refresh_move_m": 2.0,
+    "tree_cell_m": 16.0,
+    "tree_trunk_radius_m": 0.25,
+    "tree_trunk_height_m": 4.0,
+    "tree_max_shapes": 64
   }
 }

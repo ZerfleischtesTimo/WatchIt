@@ -43,10 +43,11 @@
 - **Lobbysystem:** `LobbyService` mit `SteamLobbyBackend` (GodotSteam 4.24, AppID 480, Filter `game`/`build`) und `LanLobbyBackend` (UDP-Broadcast + ENet). Menü: Lobby-Liste, Lobby erstellen, Beitreten per Klick.
 - Spieler: First-Person-Controller (Gehen, Sprint mit Ausdauer, Sprung, Maus), Synchronisation mit Interpolation, Namensschild, Spawn am Landeplatz mit Blick zum Turm.
 - Turm begehbar: Kollision aus den Modellen, Treppenrampe + Geländer, kaputte Läufe sperren.
+- Wald-Kollision (`ForestCollision.cs`): Tannenstämme als Zylinder-Pool um den lokalen Spieler (Werte in `tuning.json` → `world_collision`), 162 Felsen dauerhaft fest (konvexe Hülle). Positionen aus dem Rohpuffer der MultiMeshes, läuft darum auch headless.
 - Menü: Spielen (Solo, Lobbys) neben der Kartentafel, echte Einstellungen, Pausenmenü (Esc), Titel „Watch It“, Lokalisierung DE/EN (`godot/locale/strings.csv`).
 - **Zeit & Tag (M1):** `TimeService` (Host zählt, Clients per Sync), Phasen, Tageswechsel um 06:00, Zeitraffer. `DayLight` fährt Sonne, Himmel und Dunst nach `data/daylight.json` (11 Stützstellen, 19:00 = abgenommener Abend-Look). Uhr im HUD. Übersicht: `art/engine/Game_DayCycle.png`.
 - Dev: Konsole F1 (`help`, `tuning`, `set`, `solo`, `host`, `join`, `leave`, `players`, `reload`, `data`, `build`, `time`, `timescale`), Debug-HUD. Startargument `--hour=13`.
-- Tests: `tools/test/run_tests.sh` (Lint, Build, Selbsttest mit 143 Prüfungen, Turm-Kollision, Lobbytest, Netztest, Build-Ablehnung), `capture.sh`, CI-Vorlage (`tools/ci/github_ci.yml`).
+- Tests: `tools/test/run_tests.sh` (Lint, Build, Selbsttest mit 167 Prüfungen, Turm- und Wald-Kollision, Lobbytest, Netztest, Build-Ablehnung), `capture.sh`, CI-Vorlage (`tools/ci/github_ci.yml`).
 - Build: `tools/build/export_build.sh` packt Daten + Hash ein, Build in `builds/latest/` geprüft (Host + Client über Lobby).
 - Screenshots: `art/engine/MainMenu.png`, `MainMenu_Play.png`, `MainMenu_Settings.png`, `Game_FirstPerson.png`.
 
@@ -63,7 +64,7 @@
 ## Bekannte Schwächen (ehrlich)
 - **Steam live ungetestet** (siehe oben). Overlay-Einladungen, private Lobbys, Freunde-Liste fehlen. Ein Peer, der nie `Hello` schickt, wird noch nicht nach Zeitlimit getrennt.
 - LAN-Suche: Zwei suchende Instanzen auf demselben Rechner teilen sich den Discovery-Port nicht (die zweite sieht keine Liste). Über mehrere Rechner unkritisch. Beim ersten Start kann die Windows-Firewall nachfragen.
-- **Tannen, Büsche und Felsen haben keine Kollision**: Man läuft durch Bäume. Braucht Stamm-Kollision in Chunks um die Spieler.
+- Wald-Kollision nur per Bot geprüft (eine Tanne), nicht von Hand: Stammradius 0.25 m × Instanz-Skalierung ist geschätzt, Fels-Hüllen sind konvex (Mulden zu). Büsche bleiben absichtlich durchlässig. Kollision gilt nur für den lokalen Spieler; spätere Host-Objekte (Tiere, Pickup) brauchen eine eigene Quelle.
 - Tageslicht nur an einem Standort geprüft; Schatten zeigen mittags Moiré auf Tannen, Nacht ist sehr dunkel (noch keine Lampe).
 - Spieler: kein Ducken, keine Stufen-Logik (Schritthöhe 0.35 m aus Kap. 08 fehlt; Treppen gehen über Rampen), kein Gamepad, kein Rebinding-Menü, Figur ist eine Kapsel.
 - Kartentafel: Die Pins zeigen noch Beispiel-Spielstände. Es gibt kein Speichern/Laden.

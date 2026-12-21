@@ -93,6 +93,8 @@ public partial class SelfTest : Node
         // Jeder Pfad, den der Code liest, muss existieren (sonst faellt es erst im Spiel auf).
         string[] floats =
         {
+            "world_collision.tree_radius_m", "world_collision.tree_refresh_move_m", "world_collision.tree_cell_m",
+            "world_collision.tree_trunk_radius_m", "world_collision.tree_trunk_height_m", "world_collision.tree_max_shapes",
             "player.walk_speed_mps", "player.sprint_speed_mps", "player.jump_height_m", "player.eye_height_m",
             "player.capsule_radius_m", "player.capsule_height_m", "player.floor_max_angle_deg", "player.fov_deg",
             "player.fov_min_deg", "player.fov_max_deg", "player.mouse_sens_deg_per_px", "player.mouse_sens_min",
