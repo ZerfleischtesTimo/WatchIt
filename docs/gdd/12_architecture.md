@@ -78,6 +78,11 @@ Dev-Werkzeuge sind bewusst GDScript (laufen auch mit der Standard-Edition und he
 | `DevCapture` | fertig | Screenshots per Kommandozeile (GDScript). |
 | `EventBus` | geplant | Typisierte C#-Events (Brand gespawnt, gemeldet, Stufe erreicht …), UI hört hier. |
 | `SaveService` | erste Fassung | Knoten `Save` in `Game.tscn`. Ein Platz, Host schreibt atomar (Aufwachen, alle 300 s, Verlassen, Fenster zu). Laden über `SaveService.LoadRequested` (Menü) oder `--load`. Offen: mehrere Plätze, Steam Cloud, Migrationen. |
+| `TowerRepair` | erste Fassung | Knoten `Repair`. Reparaturstellen aus `tuning.repair.spots`, bezahlt über `Stockpile.TakeCombined` (Rucksack, dann Lager im Umkreis), tauscht Bauteile am Turm und baut die Kollision neu. |
+| `ToolService` | erste Fassung | Knoten `Tools`. Host führt den Besitz je Spieler; was jemand in der Hand hat, veröffentlicht der Spieler selbst (`PlayerController.NetTool`). Sammelstellen mit Werkzeug prüfen beides auf dem Host. |
+| `Stockpile` / `CraftService` | erste Fassung | Knoten `Storage` und `Craft`. Gemeinsamer Lagerbestand (Plätze × Stapel aus `furniture.json`), Sägebock aufstellen und Rezepte aus `materials.crafting`. |
+| `DutyService` | erste Fassung | Knoten `Duty`. Tageszähler, Tagesdienst beim Tageswechsel, Morgenmeldung, Ansagen, Tagesbilanz per RPC. |
+| `AudioService` | erste Fassung | Knoten `Audio`. Busse und Quellen per Code, Klänge aus `tools/audio/gen_audio.py`. Unter dem Dummy-Treiber (Tests, Aufnahmen) spielt nichts. |
 | `Telemetry` | geplant | Zählt Spielwerte für den Playtest-Abgleich mit der Sim. |
 
 **Dienste als Szenenknoten** (in `Game.tscn`, leben nur während einer Sitzung): `Inventory` (`InventoryService`), `ResourceNodes`, `Sleep` (`SleepService`), `Economy` (`EconomyService`), `Fires` (`FireSystem`), `ForestCollision`, `DayLight`, `Camp`. Zugriff über Knotenpfade bzw. `Current` (Inventar, Schlafen, Brände).
