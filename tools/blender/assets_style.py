@@ -156,13 +156,100 @@ def fir(name="SM_Env_FirA", variant="A"):
     _fir_tier(mb, rng, _axis(axis, z), _axis(axis, v["height"]), R, R * 0.35, 3, mat, shoulder=False, ratio=(1.0, 1.0), notch=(0.95, 1.0))
     return mb.build_object(name)
 
+def _pad(mb, pts, mat, lift=0.045, sink=0.03, shrink=0.8, out=None, rng=None):
+    """Flaches Polster (Moos) auf einer ebenen Flaeche: Oberseite eingezogen und um `lift` angehoben, Rand faellt schraeg ab,
+    Unterseite steckt um `sink` im Traeger. Eine geschlossene Insel. out = Richtung, in die die Oberseite zeigen soll."""
+    pts = [Vector(p) for p in pts]; n = len(pts); C = sum(pts, Vector()) / n; N = Vector()
+    for i in range(n):
+        p, q = pts[i], pts[(i + 1) % n]
+        N += Vector(((p.y - q.y) * (p.z + q.z), (p.z - q.z) * (p.x + q.x), (p.x - q.x) * (p.y + q.y)))
+    N.normalize()
+    if out is not None and N.dot(Vector(out)) < 0: N = -N
+    j = (lambda: rng.uniform(0.86, 1.08)) if rng else (lambda: 1.0)
+    top = [C + (p - C) * shrink * j() + N * lift for p in pts]
+    mid = [C + (p - C) * min(shrink + 0.16, 0.97) + N * (lift * 0.3) for p in pts]
+    bot = [C + (p - C) * min(shrink + 0.16, 0.97) - N * sink for p in pts]
+    faces = [(list(range(n)), mat), (list(range(2 * n, 3 * n))[::-1], mat)]
+    for r in (0, 1):
+        for k in range(n):
+            a, b = r * n + k, r * n + (k + 1) % n
+            faces.append(((a, b, b + n, a + n), mat))
+    _island(mb, top + mid + bot, faces)
+
+# Hoehenstufen eines Findlings: (Hoehe, Radius, Streuung) je Ring, in Anteilen. Unten am breitesten, Schulter = Fase der Oberkante.
+BOULDER = ((0.0, 1.0, 0.10), (0.40, 0.96, 0.09), (0.82, 0.76, 0.08), (1.0, 0.56, 0.07))
+BLOCK = ((0.0, 1.0, 0.12), (0.46, 0.97, 0.10), (0.86, 0.84, 0.07), (1.0, 0.66, 0.06))
+PEBBLE = ((0.0, 1.0, 0.12), (0.62, 0.82, 0.10), (1.0, 0.46, 0.08))
+
+def _boulder(mb, rng, c, rx, ry, h, n=7, levels=BOULDER, cuts=(), tilt=0.16, lean=(0.0, 0.0),
+             mats=("PAL_RockDark", "PAL_Rock", "PAL_Ash")):
+    """Facettierter Findling als eine geschlossene Insel: Ringe mit n Ecken, von Ring zu Ring um eine halbe Teilung
+    versetzt (Dreiecksfacetten statt Drechselform), oben eine ebene, schraege Kappe. cuts = [(Richtung rad, Tiefe 0..1,
+    Neigung rad)]: je eine ebene Bruchflaeche, die eine Seite abschlaegt. Material je Flaeche: mats = (Bruch und
+    Unterseite, Flanke, Oberseite). Gibt die Ecken der Kappe zurueck (fuer ein Moospolster)."""
+    c = Vector(c); tb = bmesh.new(); yaw = rng.uniform(0, math.tau)
+    tx, ty = rng.uniform(-tilt, tilt), rng.uniform(-tilt, tilt); rings = []
+    for j, (zf, rf, jit) in enumerate(levels):
+        ring = []; last = j == len(levels) - 1
+        for k in range(n):
+            a = yaw + (k + 0.5 * (j % 2) + rng.uniform(-0.16, 0.16)) / n * math.tau; r = rf * (1 + rng.uniform(-jit, jit))
+            x, y = math.cos(a) * rx * r, math.sin(a) * ry * r; z = h * zf
+            if 0 < j and not last: z += h * rng.uniform(-0.06, 0.06)
+            if last: z += tx * x + ty * y
+            ring.append(tb.verts.new(c + Vector((x + lean[0] * zf, y + lean[1] * zf, z))))
+        rings.append(ring)
+    tb.faces.new(rings[0][::-1]); tb.faces.new(rings[-1])
+    for j in range(len(rings) - 1):
+        A, B = rings[j], rings[j + 1]
+        for k in range(n):
+            k1 = (k + 1) % n
+            if j % 2 == 0: tb.faces.new((A[k], A[k1], B[k])); tb.faces.new((A[k1], B[k1], B[k]))
+            else: tb.faces.new((A[k], A[k1], B[k1])); tb.faces.new((A[k], B[k1], B[k]))
+    planes = []
+    for ang, depth, slope in cuts:
+        d = Vector((math.cos(ang), math.sin(ang), 0)); no = (d * math.cos(slope) + Vector((0, 0, math.sin(slope)))).normalized()
+        co = c + Vector((d.x * rx, d.y * ry, 0)) * (1 - depth) + Vector((0, 0, h * 0.4))
+        bmesh.ops.bisect_plane(tb, geom=list(tb.verts) + list(tb.edges) + list(tb.faces), dist=1e-5, plane_co=co, plane_no=no,
+                               clear_outer=True)
+        bmesh.ops.holes_fill(tb, edges=[e for e in tb.edges if len(e.link_faces) < 2], sides=0)
+        planes.append((co, no))
+    bmesh.ops.recalc_face_normals(tb, faces=tb.faces); tb.normal_update()
+    cap = max((f for f in tb.faces if f.normal.z > 0.7), key=lambda f: f.calc_center_median().z)
+    cap_pts = [v.co.copy() for v in cap.verts]
+    for f in tb.faces:
+        broken = any(all(abs((v.co - co).dot(no)) < 1e-4 for v in f.verts) for co, no in planes)
+        f.smooth = False
+        f.material_index = mb._mat_index(mats[0] if broken or f.normal.z < -0.05 else mats[2] if f.normal.z > 0.5 else mats[1])
+    tb.to_mesh(mb._tmp_me); tb.free(); mb.bm.from_mesh(mb._tmp_me)
+    return cap_pts
+
+# Felsen: Aussenmasse (min x, max x, min y, max y, Hoehe) wie die Modelle bis 21.12.2026. Die Felsen sind mit festen Lagen
+# und Skalen gebacken, die Kollision rechnet mit der alten Huelle; der Neubau wird darum auf genau diese Masse gebracht.
+ROCK_BOX = {"SM_Env_RockA": (-0.753, 0.951, -0.548, 0.566, 0.667), "SM_Env_RockB": (-1.346, 1.525, -1.120, 0.902, 1.152)}
+
 def rock(name="SM_Env_RockA", seed=3, size=1.4):
-    """Facettierter Felsbrocken, Pivot Boden-Mitte (Unterseite abgeflacht auf z=0)."""
-    rng = random.Random(seed); mb = MeshBuilder()
-    sz = 0.62; flat = STYLE == "faceted"; sub = 1 if flat else 2; jit = 0.22 if flat else 0.12
-    mb.lump(size * 0.5, scale=(1.15, 0.9, sz), loc=(0, 0, size * 0.5 * sz * 0.55), mat="PAL_Rock", subdiv=sub, jitter=jit, rng=rng, flat=flat)
-    mb.lump(size * 0.26, scale=(1.0, 0.9, 0.8), loc=(size * 0.42, -size * 0.18, size * 0.26 * 0.8 * 0.55), mat="PAL_RockDark", subdiv=sub, jitter=jit, rng=rng, flat=flat)
-    return mb.build_object(name)
+    """Findling, Pivot Boden-Mitte: facettierter Block, unten breiter als oben, abgeschraegte Oberkante, eine ebene
+    Bruchflaeche (dunkel), Oberseiten hell, dazu Beisteine. Variante A (size < 2) traegt eine Mooskappe, B ist der grosse,
+    zweimal gebrochene Block. Aussenmasse siehe ROCK_BOX."""
+    rng = random.Random(seed); mb = MeshBuilder(); s = size
+    if size < 2.0:
+        cap = _boulder(mb, rng, (0, 0, 0), s * 0.50, s * 0.375, s * 0.475, n=7, cuts=[(-1.15, 0.22, 0.22)], tilt=0.14)
+        C = sum(cap, Vector()) / len(cap); md = Vector((-0.6, 0.8, 0)).normalized()          # Moos auf der Schattenseite der Kappe
+        pts = [p if (p - C).dot(md) > -0.12 else C + (p - C) * 0.45 for p in cap]
+        _pad(mb, pts, "PAL_Moss", lift=s * 0.05, sink=s * 0.02, shrink=0.84, out=(0, 0, 1), rng=rng)
+        _boulder(mb, rng, (s * 0.50, -s * 0.20, 0), s * 0.19, s * 0.16, s * 0.21, n=5, levels=PEBBLE, cuts=[(0.4, 0.3, 0.3)])
+        _boulder(mb, rng, (s * 0.28, s * 0.30, 0), s * 0.10, s * 0.085, s * 0.10, n=5, levels=PEBBLE)
+    else:
+        _boulder(mb, rng, (-s * 0.08, 0, 0), s * 0.48, s * 0.40, s * 0.48, n=6, levels=BLOCK, cuts=[(-1.9, 0.24, 0.12), (0.7, 0.22, 0.42)],
+                 tilt=0.2, lean=(s * 0.04, s * 0.03))
+        _boulder(mb, rng, (s * 0.40, -s * 0.24, 0), s * 0.24, s * 0.19, s * 0.27, n=5, levels=BLOCK, cuts=[(2.6, 0.3, 0.25)], tilt=0.3)
+        _boulder(mb, rng, (-s * 0.36, -s * 0.40, 0), s * 0.085, s * 0.075, s * 0.08, n=5, levels=PEBBLE)
+    ob = mb.build_object(name); vs = ob.data.vertices; x0, x1, y0, y1, H = ROCK_BOX.get(name, (-s * 0.54, s * 0.68, -s * 0.39, s * 0.40, s * 0.48))
+    mn = [min(v.co[k] for v in vs) for k in range(3)]; mx = [max(v.co[k] for v in vs) for k in range(3)]
+    for v in vs:
+        v.co.x = x0 + (v.co.x - mn[0]) / (mx[0] - mn[0]) * (x1 - x0); v.co.y = y0 + (v.co.y - mn[1]) / (mx[1] - mn[1]) * (y1 - y0)
+        v.co.z = (v.co.z - mn[2]) / (mx[2] - mn[2]) * H
+    return ob
 
 # --- Requisiten ------------------------------------------------------------------------------
 def supply_crate(name="SM_Prop_SupplyCrate"):
@@ -508,12 +595,26 @@ def bush(name="SM_Env_BushA", seed=4):
         if v.co.z > 0: v.co.z *= BUSH_SIZE[2] / top
     return ob
 
+GRASS_SIZE = (0.33, 0.36, 0.55)   # Breite, Tiefe, Hoehe wie das Modell bis 21.12.2026 (gebacken und tausendfach gestreut)
+
 def grass_tuft(name="SM_Env_GrassTuft", seed=6):
-    """Grasbueschel: 7 schmale, leicht gebogene Halm-Keile (geschlossene Prismen), 0.35-0.6 m. Pivot Boden-Mitte."""
-    rng = random.Random(seed); mb = MeshBuilder()
-    for i in range(7):
-        a = i / 7 * math.tau + rng.uniform(-0.3, 0.3); r = rng.uniform(0.02, 0.12); h = rng.uniform(0.35, 0.6)
-        tilt = Matrix.Rotation(rng.uniform(0.15, 0.45), 3, "X"); yaw = Matrix.Rotation(a, 3, "Z")
-        mb.cone(0.035, 0.004, h, loc=(math.cos(a) * r, math.sin(a) * r, 0), mat="PAL_GrassDry" if i % 3 == 0 else "PAL_Grass",
-                segs=3, flat=True, rot=yaw @ tilt)
-    return mb.build_object(name)
+    """Grasbueschel: 13 schmale Halme verschiedener Laenge, faecherfoermig aus einem engen Fuss. Jeder Halm hat zwei Abschnitte
+    (Knick nach aussen, Spitze haengt ueber) und ist ein flacher, geschlossener Vierflaechner (4 Dreiecke). Pivot Boden-Mitte."""
+    rng = random.Random(seed); mb = MeshBuilder(); n = 13; up = Vector((0, 0, 1))
+    for i in range(n):
+        inner = i % 3 == 0                                                    # jeder dritte Halm steht steil in der Mitte
+        a = i / n * math.tau + rng.uniform(-0.25, 0.25); d = Vector((math.cos(a), math.sin(a), 0)); s = Vector((-d.y, d.x, 0))
+        h = rng.uniform(0.44, 0.58) if inner else rng.uniform(0.20, 0.44)
+        foot = d * (rng.uniform(0.0, 0.025) if inner else rng.uniform(0.03, 0.07)); w = rng.uniform(0.017, 0.024)
+        l1, l2 = (rng.uniform(0.04, 0.10), rng.uniform(0.22, 0.36)) if inner else (rng.uniform(0.16, 0.26), rng.uniform(0.55, 0.85))
+        knee = foot + d * (l1 * h) + up * (h * 0.60) + s * rng.uniform(-0.012, 0.012)
+        tip = foot + d * (l2 * h) + up * (h * rng.uniform(0.88, 1.0)) + s * rng.uniform(-0.03, 0.03)
+        base = foot - up * 0.006
+        mat = "PAL_Grass" if i % 4 else "PAL_GrassDry"
+        _island(mb, [base - s * w, base + s * w, knee, tip], [((0, 1, 2), mat), ((0, 2, 3), mat), ((1, 3, 2), mat), ((0, 3, 1), mat)])
+    ob = mb.build_object(name); vs = ob.data.vertices                          # Umriss auf das alte Mass bringen (Pivot bleibt)
+    ext = [max(abs(v.co[k]) for v in vs) for k in (0, 1)]; top = max(v.co.z for v in vs)
+    for v in vs:
+        v.co.x *= GRASS_SIZE[0] / 2 / ext[0]; v.co.y *= GRASS_SIZE[1] / 2 / ext[1]
+        if v.co.z > 0: v.co.z *= GRASS_SIZE[2] / top
+    return ob

@@ -647,8 +647,8 @@
   },
   "tint": {
     "_doc": "Farbvariation des Waldes je Instanz (VegetationTint.cs). nodes = MultiMesh-Knoten unter World/Vegetation. Grosse Flecken von patch_m Metern mischen zwischen cool und warm (Faktoren auf die Materialfarbe), per_tree hellt jeden Baum zusaetzlich um bis zu diesen Anteil auf oder ab. models = Knoten → Modell: Der Knoten zeigt das aktuelle Mesh aus der .glb statt der gebackenen Kopie.",
-    "nodes": ["Forest_FirA", "Forest_FirB", "Forest_FirC", "Bushes", "GrassTufts"],
-    "models": { "Forest_FirA": "SM_Env_FirA", "Forest_FirB": "SM_Env_FirB", "Forest_FirC": "SM_Env_FirC", "Bushes": "SM_Env_BushA" },
+    "nodes": ["Forest_FirA", "Forest_FirB", "Forest_FirC", "Bushes", "GrassTufts", "Rocks_RockA", "Rocks_RockB"],
+    "models": { "Forest_FirA": "SM_Env_FirA", "Forest_FirB": "SM_Env_FirB", "Forest_FirC": "SM_Env_FirC", "Bushes": "SM_Env_BushA", "GrassTufts": "SM_Env_GrassTuft", "Rocks_RockA": "SM_Env_RockA", "Rocks_RockB": "SM_Env_RockB" },
     "seed": 9,
     "patch_m": 70.0,
     "cool": [0.72, 0.86, 0.92],

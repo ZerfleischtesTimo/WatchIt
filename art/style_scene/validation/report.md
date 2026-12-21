@@ -8,8 +8,8 @@ Turntables: nicht gerendert (--no-turntable).
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | SM_Env_BirchA | 1 | 224 / 400 | 3.18×2.52×6.81 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_BushA | 1 | 280 / 300 | 1.46×1.05×0.65 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
-| SM_Env_FernA | 1 | 100 / 110 | 1.25×1.3×0.42 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
-| SM_Env_FernB | 1 | 100 / 110 | 1.04×1.14×0.82 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
+| SM_Env_FernA | 1 | 120 / 120 | 1.33×1.49×0.4 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
+| SM_Env_FernB | 1 | 120 / 120 | 1.13×1.21×0.83 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
 | SM_Env_FirA | 1 | 328 / 600 | 3.47×3.49×11.15 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
 | SM_Env_FirB | 1 | 392 / 600 | 6.22×6.49×14.05 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
 | SM_Env_FirC | 1 | 252 / 600 | 2.74×2.36×8.05 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
@@ -17,15 +17,15 @@ Turntables: nicht gerendert (--no-turntable).
 | SM_Env_FlowerPatchA | 1 | 58 / 60 | 0.28×0.29×0.31 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_FlowerPatchB | 1 | 56 / 60 | 0.37×0.26×0.32 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_FlowerPatchC | 1 | 58 / 59 | 0.33×0.39×0.29 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
-| SM_Env_GrassTuft | 1 | 56 / 800 | 0.32×0.34×0.55 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
-| SM_Env_LogA | 1 | 128 / 200 | 3.03×0.58×0.59 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
-| SM_Env_MushroomsA | 1 | 56 / 60 | 0.3×0.3×0.18 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| SM_Env_GrassTuft | 1 | 52 / 800 | 0.3×0.31×0.56 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| SM_Env_LogA | 1 | 274 / 280 | 3.14×0.6×0.61 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| SM_Env_MushroomsA | 1 | 56 / 60 | 0.34×0.34×0.18 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_OakA | 1 | 408 / 449 | 9.39×8.27×8.78 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
 | SM_Env_PineA | 1 | 336 / 399 | 7.54×6.37×12.0 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
-| SM_Env_RockA | 1 | 40 / 400 | 1.7×1.11×0.67 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
-| SM_Env_RockB | 1 | 40 / 400 | 2.87×2.02×1.15 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
-| SM_Env_SnagA | 1 | 120 / 400 | 1.87×1.56×8.0 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
-| SM_Env_StumpA | 1 | 92 / 200 | 0.98×1.29×0.58 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| SM_Env_RockA | 1 | 170 / 400 | 1.7×1.11×0.67 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| SM_Env_RockB | 1 | 154 / 400 | 2.87×2.02×1.15 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| SM_Env_SnagA | 1 | 148 / 400 | 1.95×1.52×8.03 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| SM_Env_StumpA | 1 | 170 / 200 | 0.97×1.28×0.63 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_UtilityPole | 1 | 136 / 800 | 1.4×0.32×8.0 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Item_Berries | 1 | 188 / 1000 | 0.18×0.18×0.17 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Item_Cloth | 1 | 100 / 1000 | 0.31×0.23×0.1 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
@@ -105,7 +105,7 @@ Turntables: nicht gerendert (--no-turntable).
 | Tower_Ruin › SM_Bld_WindowCross | 3 | 468 / 600 | 0.9×0.04×1.2 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | Tower_Ruin › SM_Bld_WindowCrossBroken | 11 | 420 / 600 | 0.9×0.04×1.2 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 
-**Ergebnis:** 0 harte Fehler (T*), 12 Warnungen (S*).
+**Ergebnis:** 0 harte Fehler (T*), 10 Warnungen (S*).
 
 T1 Naming · T2 Transforms angewendet · T3 Pivot · T4 Tri-Budget · T5 nur Palettenmaterial · T6 geschlossen (keine Kante mit ungerader Flaechenzahl, Ecken ueber die Position verschmolzen) · T7 Normalen aussen · S1 Fasen · S2 Proportionen · – = entfaellt bzw. Ausnahme
 

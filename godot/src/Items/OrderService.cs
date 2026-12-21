@@ -62,7 +62,7 @@ public partial class OrderService : Node3D
     // nur Host
     private int _day;
     private bool _restored;
-    private bool _botOrdered;
+    private float _botRetry;
 
     public override void _EnterTree() => Current = this;
 
@@ -275,8 +275,11 @@ public partial class OrderService : Node3D
             return;
         }
         // Test-Bot: --bot-order=axe bestellt genau dieses Teil, sobald die Liste offen ist.
-        if (_botOrdered || !CmdArgs.Has("bot-order")) return;
-        _botOrdered = true;
+        // Er fragt alle 2 s erneut (als Client kann die erste Anfrage zu frueh kommen); der Host lehnt Doppeltes ab.
+        if (!CmdArgs.Has("bot-order")) return;
+        _botRetry -= (float)delta;
+        if (_botRetry > 0f) return;
+        _botRetry = 2f;
         RequestOrder(CmdArgs.Get("bot-order"));
     }
 
