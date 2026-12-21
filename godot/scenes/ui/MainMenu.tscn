@@ -140,8 +140,8 @@ theme_override_constants/shadow_offset_y = 3
 theme_override_constants/line_spacing = -18
 theme_override_fonts/font = SubResource("fv_title")
 theme_override_font_sizes/font_size = 92
-text = "Smoke
-Spotters"
+text = "Watch
+It"
 
 [node name="Rule" type="ColorRect" parent="UI/Root/Menu"]
 custom_minimum_size = Vector2(56, 3)
@@ -194,7 +194,7 @@ text = "v0.1.0  ·  Timo"
 [node name="Targets" type="Node3D" parent="."]
 
 [node name="Cam_Saves" type="Camera3D" parent="Targets"]
-position = Vector3(-11.84, 33.72, 10.84)
+position = Vector3(-11.70, 33.72, 11.83)
 rotation_degrees = Vector3(-4.0, -45.0, 0)
 fov = 50.0
 
@@ -293,7 +293,7 @@ visible = false
 position = Vector3(-29.29, 29.20, -67.18)
 pixel_size = 0.03
 billboard = 1
-text = "SMOKE SPOTTERS
+text = "WATCH IT
 
 Idee & Design
 Timo

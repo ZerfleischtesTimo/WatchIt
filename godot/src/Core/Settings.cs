@@ -11,6 +11,7 @@ namespace SmokeSpotters.Core;
 public partial class Settings : Node
 {
     public const string Path = "user://settings.cfg";
+    public const string DefaultPlayerName = "Ranger";
 
     public const string Fullscreen = "video/fullscreen";
     public const string VSync = "video/vsync";
@@ -21,6 +22,8 @@ public partial class Settings : Node
     public const string Language = "game/language";
     public const string PlayerName = "net/player_name";
     public const string LastAddress = "net/last_address";
+    public const string LobbyName = "net/lobby_name";
+    public const string LobbyVisibility = "net/lobby_visibility";
 
     public static Settings Instance { get; private set; } = null!;
 
@@ -42,8 +45,10 @@ public partial class Settings : Node
         _defaults[MouseSens] = t.F("player.mouse_sens_deg_per_px");
         _defaults[InvertY] = false;
         _defaults[Language] = "de";
-        _defaults[PlayerName] = "Ranger";
+        _defaults[PlayerName] = DefaultPlayerName;
         _defaults[LastAddress] = "127.0.0.1";
+        _defaults[LobbyName] = "";
+        _defaults[LobbyVisibility] = "public";
 
         // Eigene Datei pro Instanz, damit Host und Client auf einem Rechner sich nicht ueberschreiben.
         if (CmdArgs.Has("settings")) _path = CmdArgs.Get("settings");

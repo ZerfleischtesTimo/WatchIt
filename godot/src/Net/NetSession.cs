@@ -66,37 +66,45 @@ public partial class NetSession : Node
         Finish();
     }
 
-    public async void HostGame(INetworkTransport transport)
+    /// <summary>Dev-Start ueber einen Transport (<c>--host</c>). Lobbys laufen ueber <see cref="LobbyService"/>.</summary>
+    public void HostGame(INetworkTransport transport)
+    {
+        if (InSession || _busy) return;
+        var peer = transport.CreateHost(GameData.Tuning.I("coop.max_players"), out var error);
+        if (peer is null) ReportFailure(error);
+        else HostWithPeer(peer, transport.Id);
+    }
+
+    /// <summary>Dev-Beitritt ueber einen Transport (<c>--join=adresse</c>).</summary>
+    public void JoinGame(INetworkTransport transport, string address)
+    {
+        if (InSession || _busy) return;
+        var peer = transport.CreateClient(address, out var error);
+        if (peer is null) ReportFailure(error);
+        else JoinWithPeer(peer, $"{transport.Id} {address}");
+    }
+
+    /// <summary>Startet als Host mit einem fertigen Peer (ENet, LAN-Lobby oder Steam-Lobby).</summary>
+    public async void HostWithPeer(MultiplayerPeer peer, string label)
     {
         if (!TryBegin()) return;
-        var peer = transport.CreateHost(GameData.Tuning.I("coop.max_players"), out var error);
-        if (peer is null)
-        {
-            Fail(error);
-            return;
-        }
         Role = NetRole.Host;
         _players[HostId] = LocalName;
         Multiplayer.MultiplayerPeer = peer;
         await EnterGameScene();
-        GD.Print($"[Net] Host laeuft ({transport.Id}), Build {BuildInfo.Build}");
+        GD.Print($"[Net] Host laeuft ({label}), Build {BuildInfo.Build}");
         Finish();
     }
 
-    public async void JoinGame(INetworkTransport transport, string address)
+    /// <summary>Tritt mit einem fertigen Peer bei. Der Host prueft danach den Build (Hello/Welcome).</summary>
+    public async void JoinWithPeer(MultiplayerPeer peer, string label)
     {
         if (!TryBegin()) return;
-        var peer = transport.CreateClient(address, out var error);
-        if (peer is null)
-        {
-            Fail(error);
-            return;
-        }
         Role = NetRole.Client;
         // Erst die Spielszene laden, dann verbinden: Der Spawner des Hosts braucht die Knoten auf dem Client.
         await EnterGameScene();
         Multiplayer.MultiplayerPeer = peer;
-        GD.Print($"[Net] Verbinde zu {address} ({transport.Id})");
+        GD.Print($"[Net] Verbinde ({label})");
         Finish();
 
         var timeout = GetTree().CreateTimer(GameData.Tuning.F("net.connect_timeout_s"));
@@ -105,6 +113,9 @@ public partial class NetSession : Node
             if (Role == NetRole.Client && !Welcomed) End("Zeitueberschreitung beim Verbinden");
         };
     }
+
+    /// <summary>Meldet einen Fehler vor Sitzungsbeginn (z. B. Lobby nicht erreichbar) ans Menue.</summary>
+    public void ReportFailure(string error) => Fail(error);
 
     /// <summary>Beendet die laufende Sitzung und kehrt ins Menue zurueck.</summary>
     public void Leave() => End("");
@@ -205,7 +216,11 @@ public partial class NetSession : Node
         LastEndReason = error;
         GD.PushError("[Net] " + error);
         SessionEnded?.Invoke(error);
-        if (CmdArgs.Has("quit-after")) GetTree().Quit(1);
+        if (CmdArgs.Has("quit-after"))
+        {
+            GD.Print("NETSTATE failed reason=" + error);
+            GetTree().Quit(1);
+        }
     }
 
     private async Task EnterGameScene()
@@ -216,13 +231,23 @@ public partial class NetSession : Node
         await ToSignal(tree, SceneTree.SignalName.SceneChanged);
     }
 
-    private static string LocalName => SanitizeName(Settings.Instance.GetString(Settings.PlayerName));
+    /// <summary>Eigener Anzeigename: der eingestellte Name, sonst der Steam-Name.</summary>
+    public static string LocalName
+    {
+        get
+        {
+            var name = Settings.Instance.GetString(Settings.PlayerName).StripEdges();
+            if (name.Length == 0 || name == Settings.DefaultPlayerName)
+                name = Steam.SteamService.Instance.IsReady ? Steam.SteamService.Instance.PersonaName : Settings.DefaultPlayerName;
+            return SanitizeName(name);
+        }
+    }
 
     private static string SanitizeName(string name)
     {
         const int maxLength = 24;
         name = name.StripEdges().StripEscapes();
-        if (name.Length == 0) name = "Ranger";
+        if (name.Length == 0) name = Settings.DefaultPlayerName;
         return name.Length > maxLength ? name[..maxLength] : name;
     }
 

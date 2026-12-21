@@ -2,6 +2,7 @@ using System;
 using Godot;
 using SmokeSpotters.Core;
 using SmokeSpotters.Net;
+using SmokeSpotters.Net.Lobby;
 
 namespace SmokeSpotters.UI;
 
@@ -20,6 +21,11 @@ public partial class MainMenu : Node3D
 
     private const int RowLabelWidth = 250;
     private const int ValueLabelWidth = 64;
+    private const int PlayPanelWidth = 600;
+    private const int PlayPanelMargin = 70;
+    private const int PlayPanelHalfHeight = 400;
+    private const int LobbyListHeight = 200;
+    private const int LobbyEntryFontSize = 26;
 
     private Camera3D _cam = null!;
     private Transform3D _home;
@@ -27,6 +33,7 @@ public partial class MainMenu : Node3D
     private Control _settingsPanel = null!;
     private Control _playPanel = null!;
     private Label _notice = null!;
+    private VBoxContainer _lobbyList = null!;
     private Button _back = null!;
     private Label3D _credits = null!;
     private Vector3 _creditsStart;
@@ -68,7 +75,12 @@ public partial class MainMenu : Node3D
             GetNode<Button>("UI/Root/Menu/" + view.Capitalize()).EmitSignal(BaseButton.SignalName.Pressed);
     }
 
-    public override void _ExitTree() => NetSession.Instance.SessionEnded -= ShowNotice;
+    public override void _ExitTree()
+    {
+        NetSession.Instance.SessionEnded -= ShowNotice;
+        LobbyService.Instance.ListChanged -= RebuildLobbyList;
+        LobbyService.Instance.SetBrowsing(false);
+    }
 
     public override void _UnhandledInput(InputEvent e)
     {
@@ -136,6 +148,11 @@ public partial class MainMenu : Node3D
         var panel = (PanelContainer)_settingsPanel.Duplicate(0);
         panel.Name = "PlayPanel";
         foreach (var child in panel.GetChildren()) child.Free();
+        // Rechte Spalte: Die Kamera zeigt die Kartentafel links, das Panel verdeckt sie nicht.
+        panel.OffsetLeft = -PlayPanelWidth - PlayPanelMargin;
+        panel.OffsetRight = -PlayPanelMargin;
+        panel.OffsetTop = -PlayPanelHalfHeight;
+        panel.OffsetBottom = PlayPanelHalfHeight;
         GetNode("UI/Root").AddChild(panel);
 
         var list = new VBoxContainer();
@@ -147,23 +164,89 @@ public partial class MainMenu : Node3D
         list.AddChild(title);
 
         var s = Settings.Instance;
-        var name = new LineEdit { Text = s.GetString(Settings.PlayerName), MaxLength = 24, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        var lobbies = LobbyService.Instance;
+        var name = new LineEdit
+        {
+            Text = NetSession.LocalName, MaxLength = 24,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+        };
         name.TextChanged += text => s.Write(Settings.PlayerName, text);
         list.AddChild(Row("SET_NAME", name));
-
         list.AddChild(MenuButton("MENU_SOLO", () => NetSession.Instance.StartSolo()));
-        list.AddChild(MenuButton("MENU_HOST", () => NetSession.Instance.HostGame(NetSession.DevTransport())));
 
-        var address = new LineEdit { Text = s.GetString(Settings.LastAddress), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        list.AddChild(Row("MENU_ADDRESS", address));
-        list.AddChild(MenuButton("MENU_JOIN", () =>
+        // --- Lobbys ---
+        var header = new Label { AutoTranslateMode = AutoTranslateModeEnum.Disabled };
+        header.AddThemeFontSizeOverride("font_size", 28);
+        header.Text = $"{Tr("LOBBY_TITLE")} · {lobbies.Backend.Label}";
+        list.AddChild(header);
+
+        var scroll = new ScrollContainer
         {
-            var target = address.Text.StripEdges();
-            if (target.Length == 0) return;
-            s.Write(Settings.LastAddress, target);
-            NetSession.Instance.JoinGame(NetSession.DevTransport(), target);
-        }));
+            CustomMinimumSize = new Vector2(0, LobbyListHeight),
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+        };
+        _lobbyList = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        scroll.AddChild(_lobbyList);
+        list.AddChild(scroll);
+
+        var lobbyName = new LineEdit
+        {
+            Text = s.GetString(Settings.LobbyName),
+            PlaceholderText = lobbies.DefaultLobbyName(),
+            MaxLength = GameData.Tuning.I("net.lobby_name_max_chars"),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+        };
+        lobbyName.TextChanged += text => s.Write(Settings.LobbyName, text);
+        list.AddChild(Row("LOBBY_NAME", lobbyName));
+
+        // Sichtbarkeit gibt es nur bei Steam. Private Lobbys folgen mit den Overlay-Einladungen.
+        OptionButton? visibility = null;
+        if (lobbies.Backend.Id == "steam")
+        {
+            visibility = new OptionButton();
+            visibility.AddItem("LOBBY_PUBLIC");
+            visibility.AddItem("LOBBY_FRIENDS");
+            visibility.Selected = s.GetString(Settings.LobbyVisibility) == "friends" ? 1 : 0;
+            visibility.ItemSelected += index => s.Write(Settings.LobbyVisibility, index == 1 ? "friends" : "public");
+            list.AddChild(Row("LOBBY_VISIBILITY", visibility));
+        }
+
+        list.AddChild(MenuButton("LOBBY_CREATE", () =>
+            lobbies.Create(lobbyName.Text, visibility?.Selected == 1 ? LobbyVisibility.Friends : LobbyVisibility.Public)));
+        list.AddChild(MenuButton("LOBBY_REFRESH", lobbies.Refresh));
+
+        lobbies.ListChanged += RebuildLobbyList;
+        panel.VisibilityChanged += () => lobbies.SetBrowsing(panel.Visible);
+        RebuildLobbyList();
         return panel;
+    }
+
+    private void RebuildLobbyList()
+    {
+        foreach (var child in _lobbyList.GetChildren()) child.QueueFree();
+        var lobbies = LobbyService.Instance.Lobbies;
+        if (lobbies.Count == 0)
+        {
+            var empty = new Label { Text = "LOBBY_NONE", AutowrapMode = TextServer.AutowrapMode.WordSmart };
+            empty.AddThemeColorOverride("font_color", new Color(0.95f, 0.91f, 0.83f, 0.55f));
+            _lobbyList.AddChild(empty);
+            return;
+        }
+        foreach (var lobby in lobbies)
+        {
+            var entry = new Button
+            {
+                Text = $"{lobby.Name}   {lobby.Players}/{lobby.MaxPlayers}",
+                Alignment = HorizontalAlignment.Left,
+                AutoTranslateMode = AutoTranslateModeEnum.Disabled,
+                Disabled = lobby.Players >= lobby.MaxPlayers,
+                ClipText = true,
+            };
+            entry.AddThemeFontSizeOverride("font_size", LobbyEntryFontSize);
+            entry.Pressed += () => LobbyService.Instance.Join(lobby);
+            _lobbyList.AddChild(entry);
+        }
     }
 
     private static Button MenuButton(string key, Action onPressed)

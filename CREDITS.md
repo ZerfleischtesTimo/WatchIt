@@ -8,12 +8,18 @@
 | Caveat (Impallari Type) | github.com/google/fonts/tree/main/ofl/caveat | `assets/fonts/licenses/OFL_Caveat.txt` |
 | Fraunces (Undercase Type) | github.com/google/fonts/tree/main/ofl/fraunces | `assets/fonts/licenses/OFL_Fraunces.txt` |
 
+## Bibliotheken
+| Bibliothek | Lizenz | Quelle | Lizenzdatei |
+|---|---|---|---|
+| GodotSteam GDExtension 4.24 (win64, linux64) | MIT | codeberg.org/godotsteam/godotsteam | `godot/addons/godotsteam/license.md` |
+| Steamworks SDK Redistributable (`steam_api64.dll`, `libsteam_api.so`) | Valve Steamworks SDK Access Agreement | Teil von GodotSteam | – |
+
+Die Community-C#-Bindings für GodotSteam werden nicht verwendet: `src/Steam/SteamService.cs` und `src/Net/Lobby/SteamLobbyBackend.cs` sprechen das GodotSteam-Singleton direkt an.
+
 ## Geplant (noch nicht im Repo)
 | Asset | Lizenz | Quelle |
 |---|---|---|
 | Kenney Input Prompts | CC0 | github.com/tanuki-billie/kenney-input-prompts |
-| GodotSteam GDExtension | MIT | codeberg.org/godotsteam/godotsteam |
-| GodotSteam C# Bindings | MIT | github.com/LauraWebdev/GodotSteam_CSharpBindings |
 | GdUnit4 | MIT | github.com/MikeSchulze/gdUnit4 |
 
 ## Eigene Inhalte

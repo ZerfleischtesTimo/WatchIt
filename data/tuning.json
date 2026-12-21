@@ -277,10 +277,17 @@
     "spawn_height_m": 1.0
   },
   "net": {
-    "_doc": "Netzwerk (GDD Kap. 09). enet_port nur fuer den Dev-Transport.",
+    "_doc": "Netzwerk (GDD Kap. 09). enet_port: Dev-Transport und LAN-Lobbys (bei belegtem Port bis lan_port_tries weiter). lan_*: LAN-Lobby-Suche per UDP-Broadcast. lobby_*: Lobby-Browser (Steam und LAN).",
     "enet_port": 24565,
     "sync_hz": 20,
     "interp_ms": 100,
-    "connect_timeout_s": 8.0
+    "connect_timeout_s": 8.0,
+    "lan_discovery_port": 24566,
+    "lan_announce_interval_s": 1.0,
+    "lan_lobby_timeout_s": 3.5,
+    "lan_port_tries": 8,
+    "lobby_refresh_interval_s": 5.0,
+    "lobby_name_max_chars": 32,
+    "lobby_list_max": 50
   }
 }

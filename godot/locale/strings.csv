@@ -259,9 +259,6 @@ HUD_TRUST,Trust,Vertrauen
 HUD_CREDITS,Credits,Gutschriften
 RADIO_CHECKIN,Morning check-in,Morgenmeldung
 MENU_SOLO,Start solo,Solo starten
-MENU_HOST,Host session,Sitzung hosten
-MENU_JOIN,Join,Beitreten
-MENU_ADDRESS,Address,Adresse
 MENU_BACK,‹  Back,‹  Zurück
 SET_TITLE,Settings,Einstellungen
 SET_NAME,Name,Name
@@ -273,3 +270,13 @@ SET_FULLSCREEN,Fullscreen,Vollbild
 SET_VSYNC,VSync,VSync
 SET_LANGUAGE,Language,Sprache
 HUD_CONNECTING,Establishing radio link…,Funkverbindung wird hergestellt…
+LOBBY_TITLE,Lobbies,Lobbys
+LOBBY_NONE,No open lobbies found,Keine offenen Lobbys gefunden
+LOBBY_CREATE,Create lobby,Lobby erstellen
+LOBBY_REFRESH,Refresh,Aktualisieren
+LOBBY_NAME,Lobby name,Lobby-Name
+LOBBY_FULL,The lobby is full,Die Lobby ist voll
+LOBBY_DEFAULT_NAME,{0}'s tower,Turm von {0}
+LOBBY_VISIBILITY,Visibility,Sichtbarkeit
+LOBBY_PUBLIC,Public,Öffentlich
+LOBBY_FRIENDS,Friends only,Nur Freunde
