@@ -1,0 +1,22 @@
+; Smoke Spotters - Godot 4.8 (.NET-Edition fuer C#; Szenen sind auch mit der Standard-Edition oeffenbar)
+config_version=5
+
+[application]
+config/name="Smoke Spotters"
+config/version="0.1.0"
+run/main_scene="res://scenes/ui/MainMenu.tscn"
+config/features=PackedStringArray("4.8", "Forward Plus")
+
+[autoload]
+DevCapture="*res://tools/dev_capture.gd"
+
+[display]
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/stretch/mode="canvas_items"
+
+[rendering]
+renderer/rendering_method="forward_plus"
+anti_aliasing/quality/msaa_3d=2
+environment/defaults/default_clear_color=Color(0.95, 0.8, 0.66, 1)
+lights_and_shadows/directional_shadow/size=4096
