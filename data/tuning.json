@@ -1,0 +1,241 @@
+{
+  "_doc": "Globale Konstanten. Single Source of Truth fuer Spiel UND tools/balancing/sim.py. Zeiten in Echtzeit-Sekunden (s) oder Spielminuten (gmin). 1 gmin = time.real_s_per_game_min Echtzeit-Sekunden.",
+  "meta": {
+    "game_code": "smsp",
+    "version": "0.1.0",
+    "save_version": 1
+  },
+  "time": {
+    "real_s_per_game_min": 1.0,
+    "start_day": 1,
+    "start_hour": 6.0,
+    "season_days": 40,
+    "sleep_time_scale": 6.0,
+    "sleep_allowed_from_hour": 20.0,
+    "sleep_wake_hour": 6.0,
+    "phases": [
+      {
+        "id": "morning",
+        "from_hour": 6.0,
+        "to_hour": 10.0
+      },
+      {
+        "id": "midday",
+        "from_hour": 10.0,
+        "to_hour": 14.0
+      },
+      {
+        "id": "afternoon",
+        "from_hour": 14.0,
+        "to_hour": 18.0
+      },
+      {
+        "id": "evening",
+        "from_hour": 18.0,
+        "to_hour": 21.0
+      },
+      {
+        "id": "night",
+        "from_hour": 21.0,
+        "to_hour": 30.0
+      }
+    ],
+    "radio_checkin_hour": 8.0,
+    "delivery_hour": 10.0,
+    "delivery_interval_days": 2
+  },
+  "patrol": {
+    "_doc": "Luftpatrouille der Zentrale. coverage(h) = 1 zwischen full_from und full_to, linear auf 0 bis fade_to, sonst 0. Durch Patrouille entdeckte Braende: weder Belohnung noch Strafe.",
+    "full_from_hour": 6.0,
+    "full_to_hour": 12.0,
+    "fade_to_hour": 14.0,
+    "detect_delay_s": 90,
+    "bonus_hours_per_rank": [
+      0.0,
+      0.0,
+      0.5,
+      1.0
+    ]
+  },
+  "fire": {
+    "_doc": "Spawnrate pro Spielstunde = base_rate_per_game_hour[phase] * risk_mult[risk-1] * (1 + coop_rate_per_extra_player*(n-1)). Max. gleichzeitige Braende: max_concurrent. Wachstum nachts (21-06 Uhr) mit night_growth_mult (Feuer 'legt sich' nachts).",
+    "base_rate_per_game_hour": {
+      "morning": 0.04,
+      "midday": 0.1,
+      "afternoon": 0.17,
+      "evening": 0.08,
+      "night": 0.025
+    },
+    "risk_mult": [
+      0.6,
+      0.8,
+      1.0,
+      1.35,
+      1.8
+    ],
+    "coop_rate_per_extra_player": 0.35,
+    "max_concurrent": 3,
+    "min_spawn_gap_s": 60,
+    "no_fire_before_day": 2,
+    "tutorial_fire_day": 1,
+    "tutorial_fire_hour": 15.0,
+    "night_growth_mult": 0.5
+  },
+  "detection": {
+    "_doc": "p_spot pro Sekunde und Beobachter = base_rate_per_s * vis(stage,ring) * optic_mult * tower_view_factor[turmstufe] * light_mult * weather_mult * attention. Kappung: max_rate_per_s.",
+    "base_rate_per_s": 0.04,
+    "max_rate_per_s": 0.12,
+    "attention": {
+      "scanning": 1.0,
+      "building_in_tower": 0.45,
+      "on_balcony_idle": 0.8,
+      "ground_near_tower": 0.15,
+      "away": 0.0,
+      "sleeping": 0.0
+    },
+    "tower_view_factor": [
+      0.6,
+      0.8,
+      0.95,
+      1.05,
+      1.15,
+      1.25
+    ],
+    "light_mult": {
+      "day": 1.0,
+      "dusk": 0.75,
+      "night_smoke": 0.3,
+      "night_glow_stage_min": 1,
+      "night_glow_mult": 1.6
+    },
+    "weather_mult": {
+      "clear": 1.0,
+      "haze": 0.75,
+      "rain": 0.6,
+      "fog": 0.4,
+      "storm": 0.7
+    },
+    "sleep_wake_chance": 0.35,
+    "camera_attention_equiv": 0.6
+  },
+  "report": {
+    "_doc": "Belohnung = reward_base_credits * stage_factor[stage] * accuracy. Vertrauen = trust_base * stage_factor[stage] * accuracy (gerundet, min 1).",
+    "reward_base_credits": 40,
+    "trust_base": 3.0,
+    "stage_factor": [
+      1.0,
+      0.8,
+      0.5,
+      0.25
+    ],
+    "accuracy_without_firefinder": 0.6,
+    "accuracy_with_firefinder": 1.0,
+    "report_time_s_without_firefinder": 25,
+    "report_time_s_with_firefinder": 10,
+    "false_report_trust": -2,
+    "far_accuracy_without_firefinder": 0.35
+  },
+  "survival": {
+    "satiety_max": 100,
+    "satiety_start": 80,
+    "satiety_decay_per_game_hour_awake": 4.0,
+    "satiety_decay_per_game_hour_sleep": 1.5,
+    "weak_threshold": 15,
+    "weak_move_mult": 0.7,
+    "zero_to_faint_s": 60,
+    "revive_window_s": 60,
+    "stamina_max": 100,
+    "stamina_sprint_drain_per_s": 12,
+    "stamina_regen_per_s": 18
+  },
+  "penalties": {
+    "faint": {
+      "_doc": "Ohnmacht durch Hunger. Tragbare Materialien verloren (gerundet ab), Werkzeuge bleiben.",
+      "carried_material_loss": 0.5,
+      "wake_location": "tower_bed_or_spawn",
+      "time_skip_game_hours": 3,
+      "satiety_after": 30,
+      "trust_loss": 2
+    },
+    "wildfire": {
+      "_doc": "Ausgeloest, wenn ein Brand stage_3 + stage_duration_s[3] erreicht ohne Meldung. Max. 1 Waldbrand-Strafe pro Spieltag (weitere Braende erloeschen als 'abgebrannt', nur Trust-Verlust).",
+      "trust_loss": 12,
+      "damaged_parts": 3,
+      "damaged_parts_max_value_share": 0.25,
+      "outdoor_storage_loss": 0.25,
+      "indoor_storage_loss": 0.0,
+      "zone_yield_mult": 0.3,
+      "zone_recovery_days": 3,
+      "repair_cost_share": 0.5,
+      "max_per_day": 1,
+      "extra_fire_trust_loss": 4
+    },
+    "guardrails": {
+      "core_parts_indestructible": true,
+      "min_trust": 0,
+      "rank_never_drops": true
+    }
+  },
+  "carry": {
+    "base_capacity": 40,
+    "pulley_lift_time_s": 6,
+    "stairs_carry_time_per_level_s": 8
+  },
+  "build": {
+    "grid_cell_m": 1.0,
+    "level_height_m": 3.0,
+    "wall_height_m": 2.4,
+    "max_cells_per_level": 81,
+    "max_levels": 4,
+    "deconstruct_refund": 0.75,
+    "storage_pull_radius_m": 8.0,
+    "furniture_snap_m": 0.25,
+    "furniture_rot_snap_deg": 15,
+    "paint_units_per_m2": 0.5,
+    "paint_slots_per_part": 2
+  },
+  "economy": {
+    "credits_start": 60,
+    "daily_duty_trust": 2,
+    "daily_duty_credits": 10,
+    "checkin_trust": 1,
+    "extra_drop_cost": 40,
+    "catalog_delivery": "next_delivery"
+  },
+  "deliveries": {
+    "rations_per_player": 3,
+    "rations_min_trust_bonus": [
+      {
+        "rank": 2,
+        "extra": 1
+      },
+      {
+        "rank": 3,
+        "extra": 2
+      }
+    ],
+    "base_crate": {
+      "paint": 4,
+      "small_parts": 4
+    },
+    "landing_zone_clear_required": true,
+    "drop_far_meadow_distance_m": 420
+  },
+  "coop": {
+    "max_players": 4,
+    "fire_rate_bonus_per_extra_player": 0.35,
+    "ration_scaling": "per_player",
+    "node_yield_scaling": 1.0,
+    "trust_per_report_mult_formula": "1 / (1 + fire_rate_bonus_per_extra_player * (n - 1))"
+  },
+  "endings": {
+    "relief_requires_rank": 3,
+    "relief_requires_tower_stage": 4,
+    "perfect_season_days": 10,
+    "perfect_season_min_cameras": 8
+  },
+  "debug": {
+    "console_key": "F1",
+    "hot_reload_key": "F5"
+  }
+}

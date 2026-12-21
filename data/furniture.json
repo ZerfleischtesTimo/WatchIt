@@ -1,0 +1,559 @@
+{
+  "_doc": "Moebel/Einrichtung: frei platzierbar (Snap tuning.build.furniture_snap_m, Rotation furniture_rot_snap_deg). footprint in m (x,z). comfort = Gemuetlichkeit (Summe ueber Kabine, siehe Kap. 05). tags fuer Turmstufen-Anforderungen. storage_slots = Lagerplaetze (Indoor, vor Waldbrand geschuetzt). function: Interaktion.",
+  "furniture": [
+    {
+      "id": "bed_cot",
+      "tags": [
+        "bed"
+      ],
+      "footprint": [
+        0.8,
+        2.0
+      ],
+      "cost": {
+        "wood": 6,
+        "cloth": 2
+      },
+      "comfort": 4,
+      "paint_m2": 1.0,
+      "label_de": "Feldbett",
+      "label_en": "Cot",
+      "function": "sleep"
+    },
+    {
+      "id": "bed_wood",
+      "tags": [
+        "bed"
+      ],
+      "footprint": [
+        1.0,
+        2.1
+      ],
+      "cost": {
+        "plank": 10,
+        "cloth": 4,
+        "small_parts": 2
+      },
+      "comfort": 10,
+      "paint_m2": 2.0,
+      "label_de": "Holzbett",
+      "label_en": "Wooden bed",
+      "function": "sleep",
+      "unlock": {
+        "rank": 1
+      }
+    },
+    {
+      "id": "hammock",
+      "tags": [
+        "bed"
+      ],
+      "footprint": [
+        0.8,
+        2.6
+      ],
+      "cost": {
+        "cloth": 5,
+        "wood": 2
+      },
+      "comfort": 8,
+      "paint_m2": 1.5,
+      "label_de": "Hängematte",
+      "label_en": "Hammock",
+      "function": "sleep",
+      "unlock": {
+        "catalog": "hammock_kit"
+      }
+    },
+    {
+      "id": "radio_station",
+      "tags": [
+        "radio"
+      ],
+      "footprint": [
+        1.0,
+        0.6
+      ],
+      "cost": {
+        "small_parts": 6,
+        "scrap": 2
+      },
+      "comfort": 0,
+      "paint_m2": 0.5,
+      "label_de": "Funkstation",
+      "label_en": "Radio station",
+      "function": "radio",
+      "repair_from": "radio_broken",
+      "unique": true
+    },
+    {
+      "id": "map_table",
+      "tags": [
+        "map_table"
+      ],
+      "footprint": [
+        1.4,
+        1.0
+      ],
+      "cost": {
+        "plank": 8,
+        "small_parts": 2,
+        "paint": 2
+      },
+      "comfort": 2,
+      "paint_m2": 1.5,
+      "label_de": "Kartentisch",
+      "label_en": "Map table",
+      "function": "map",
+      "unique": true
+    },
+    {
+      "id": "firefinder_stand",
+      "tags": [
+        "firefinder"
+      ],
+      "footprint": [
+        1.0,
+        1.0
+      ],
+      "cost": {
+        "plank": 4,
+        "small_parts": 2
+      },
+      "comfort": 0,
+      "paint_m2": 0.8,
+      "label_de": "Feuerpeiler-Sockel",
+      "label_en": "Fire finder stand",
+      "function": "firefinder",
+      "unique": true
+    },
+    {
+      "id": "stove_wood",
+      "tags": [
+        "stove"
+      ],
+      "footprint": [
+        0.8,
+        0.8
+      ],
+      "cost": {
+        "scrap": 8,
+        "stone": 4,
+        "small_parts": 2
+      },
+      "comfort": 8,
+      "paint_m2": 1.0,
+      "label_de": "Holzofen",
+      "label_en": "Wood stove",
+      "function": "cook"
+    },
+    {
+      "id": "workbench",
+      "tags": [
+        "workbench"
+      ],
+      "footprint": [
+        1.8,
+        0.8
+      ],
+      "cost": {
+        "plank": 10,
+        "scrap": 4,
+        "small_parts": 4
+      },
+      "comfort": 0,
+      "paint_m2": 1.5,
+      "label_de": "Werkbank",
+      "label_en": "Workbench",
+      "function": "craft"
+    },
+    {
+      "id": "sawhorse",
+      "tags": [
+        "sawhorse"
+      ],
+      "footprint": [
+        1.2,
+        0.6
+      ],
+      "cost": {
+        "wood": 6
+      },
+      "comfort": 0,
+      "paint_m2": 0.5,
+      "label_de": "Sägebock",
+      "label_en": "Sawhorse",
+      "function": "craft",
+      "outdoor_ok": true
+    },
+    {
+      "id": "crate_storage",
+      "tags": [
+        "storage"
+      ],
+      "footprint": [
+        0.8,
+        0.6
+      ],
+      "cost": {
+        "plank": 4
+      },
+      "comfort": 0,
+      "paint_m2": 1.0,
+      "label_de": "Lagerkiste",
+      "label_en": "Storage crate",
+      "storage_slots": 4,
+      "outdoor_ok": true
+    },
+    {
+      "id": "shelf_wall",
+      "tags": [
+        "storage"
+      ],
+      "footprint": [
+        1.2,
+        0.3
+      ],
+      "cost": {
+        "plank": 4,
+        "small_parts": 1
+      },
+      "comfort": 2,
+      "paint_m2": 1.0,
+      "label_de": "Wandregal",
+      "label_en": "Wall shelf",
+      "storage_slots": 2,
+      "wall_mounted": true
+    },
+    {
+      "id": "fireproof_chest",
+      "tags": [
+        "storage"
+      ],
+      "footprint": [
+        0.9,
+        0.6
+      ],
+      "cost": {
+        "metal_sheet": 4,
+        "small_parts": 2
+      },
+      "comfort": 0,
+      "paint_m2": 1.0,
+      "label_de": "Feuerfeste Truhe",
+      "label_en": "Fireproof chest",
+      "storage_slots": 6,
+      "outdoor_ok": true,
+      "fireproof": true,
+      "unlock": {
+        "tower_stage": 3
+      }
+    },
+    {
+      "id": "chair_wood",
+      "tags": [
+        "seat"
+      ],
+      "footprint": [
+        0.5,
+        0.5
+      ],
+      "cost": {
+        "plank": 3
+      },
+      "comfort": 3,
+      "paint_m2": 0.6,
+      "label_de": "Holzstuhl",
+      "label_en": "Wooden chair"
+    },
+    {
+      "id": "armchair",
+      "tags": [
+        "seat"
+      ],
+      "footprint": [
+        0.9,
+        0.9
+      ],
+      "cost": {
+        "plank": 4,
+        "cloth": 4
+      },
+      "comfort": 7,
+      "paint_m2": 1.5,
+      "label_de": "Ohrensessel",
+      "label_en": "Armchair",
+      "unlock": {
+        "rank": 1
+      }
+    },
+    {
+      "id": "lightning_stool",
+      "tags": [
+        "seat"
+      ],
+      "footprint": [
+        0.5,
+        0.5
+      ],
+      "cost": {
+        "plank": 2,
+        "glass": 4
+      },
+      "comfort": 2,
+      "paint_m2": 0.3,
+      "label_de": "Blitzhocker (Glasfüsse)",
+      "label_en": "Lightning stool",
+      "function": "storm_safe_spot",
+      "unlock": {
+        "tape": "tape_06"
+      }
+    },
+    {
+      "id": "table_small",
+      "tags": [
+        "table"
+      ],
+      "footprint": [
+        0.8,
+        0.8
+      ],
+      "cost": {
+        "plank": 4
+      },
+      "comfort": 3,
+      "paint_m2": 0.8,
+      "label_de": "Kleiner Tisch",
+      "label_en": "Small table"
+    },
+    {
+      "id": "rug_round",
+      "tags": [
+        "deco"
+      ],
+      "footprint": [
+        1.6,
+        1.6
+      ],
+      "cost": {
+        "cloth": 3,
+        "paint": 1
+      },
+      "comfort": 5,
+      "paint_m2": 2.0,
+      "label_de": "Runder Teppich",
+      "label_en": "Round rug"
+    },
+    {
+      "id": "curtains",
+      "tags": [
+        "deco"
+      ],
+      "footprint": [
+        1.0,
+        0.1
+      ],
+      "cost": {
+        "cloth": 2
+      },
+      "comfort": 3,
+      "paint_m2": 1.5,
+      "label_de": "Vorhang",
+      "label_en": "Curtains",
+      "wall_mounted": true
+    },
+    {
+      "id": "lamp_oil",
+      "tags": [
+        "light"
+      ],
+      "footprint": [
+        0.3,
+        0.3
+      ],
+      "cost": {
+        "scrap": 2,
+        "glass": 1
+      },
+      "comfort": 3,
+      "paint_m2": 0.2,
+      "label_de": "Petroleumlampe",
+      "label_en": "Oil lamp"
+    },
+    {
+      "id": "lamp_string",
+      "tags": [
+        "light"
+      ],
+      "footprint": [
+        1.0,
+        0.1
+      ],
+      "cost": {
+        "electronics": 1,
+        "small_parts": 1
+      },
+      "comfort": 5,
+      "paint_m2": 0.0,
+      "label_de": "Lichterkette",
+      "label_en": "String lights",
+      "requires_power": true,
+      "unlock": {
+        "tower_stage": 4
+      }
+    },
+    {
+      "id": "plant_pot",
+      "tags": [
+        "deco"
+      ],
+      "footprint": [
+        0.4,
+        0.4
+      ],
+      "cost": {
+        "stone": 1,
+        "plank": 1
+      },
+      "comfort": 3,
+      "paint_m2": 0.3,
+      "label_de": "Topfpflanze",
+      "label_en": "Potted plant"
+    },
+    {
+      "id": "tape_player",
+      "tags": [
+        "tapes"
+      ],
+      "footprint": [
+        0.4,
+        0.3
+      ],
+      "cost": {
+        "small_parts": 2
+      },
+      "comfort": 4,
+      "paint_m2": 0.2,
+      "label_de": "Kassettenrekorder",
+      "label_en": "Tape player",
+      "function": "play_tapes",
+      "unique": true,
+      "found": true
+    },
+    {
+      "id": "photo_frame",
+      "tags": [
+        "deco"
+      ],
+      "footprint": [
+        0.4,
+        0.1
+      ],
+      "cost": {
+        "plank": 1,
+        "glass": 1
+      },
+      "comfort": 2,
+      "paint_m2": 0.1,
+      "label_de": "Bilderrahmen (eigenes Foto)",
+      "label_en": "Photo frame (own photo)",
+      "wall_mounted": true,
+      "function": "show_photo"
+    },
+    {
+      "id": "hat_rack",
+      "tags": [
+        "deco"
+      ],
+      "footprint": [
+        0.4,
+        0.4
+      ],
+      "cost": {
+        "wood": 3
+      },
+      "comfort": 2,
+      "paint_m2": 0.3,
+      "label_de": "Hutständer",
+      "label_en": "Hat rack",
+      "function": "cosmetics"
+    },
+    {
+      "id": "trophy_shelf",
+      "tags": [
+        "deco"
+      ],
+      "footprint": [
+        1.2,
+        0.3
+      ],
+      "cost": {
+        "plank": 4
+      },
+      "comfort": 3,
+      "paint_m2": 0.8,
+      "label_de": "Fundstück-Regal",
+      "label_en": "Curio shelf",
+      "wall_mounted": true,
+      "function": "display_finds"
+    },
+    {
+      "id": "wall_clock",
+      "tags": [
+        "deco"
+      ],
+      "footprint": [
+        0.4,
+        0.1
+      ],
+      "cost": {
+        "small_parts": 2,
+        "glass": 1
+      },
+      "comfort": 2,
+      "paint_m2": 0.1,
+      "label_de": "Wanduhr",
+      "label_en": "Wall clock",
+      "wall_mounted": true
+    },
+    {
+      "id": "weather_station",
+      "tags": [
+        "tech"
+      ],
+      "footprint": [
+        0.5,
+        0.5
+      ],
+      "cost": {},
+      "comfort": 0,
+      "paint_m2": 0.3,
+      "label_de": "Wetterstation",
+      "label_en": "Weather station",
+      "from_equipment": "weather_station"
+    },
+    {
+      "id": "monitor_desk",
+      "tags": [
+        "tech"
+      ],
+      "footprint": [
+        1.4,
+        0.8
+      ],
+      "cost": {
+        "plank": 6,
+        "electronics": 2
+      },
+      "comfort": 1,
+      "paint_m2": 1.2,
+      "label_de": "Kamerapult",
+      "label_en": "Camera desk",
+      "function": "camera_view",
+      "requires_power": true,
+      "unlock": {
+        "tower_stage": 4
+      }
+    }
+  ]
+}

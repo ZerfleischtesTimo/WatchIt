@@ -1,0 +1,307 @@
+{
+  "_doc": "Turmgeometrie + Startzustand der Ruine + Turmstufen (Ausbaustufen). Ebenen: L0 Boden 0 m, L1 Podest 3 m, L2 Podest 6 m, L3 Kabine 9 m, L4 Dachausguck 12 m (erst mit roof_deck). Zellen 1 m. Kabine 5x5 Innenzellen, Balkonring bis 9x9.",
+  "levels": [
+    {
+      "level": 0,
+      "height_m": 0,
+      "grid": [
+        9,
+        9
+      ],
+      "buildable_cells": 81,
+      "label_de": "Boden"
+    },
+    {
+      "level": 1,
+      "height_m": 3,
+      "grid": [
+        3,
+        3
+      ],
+      "buildable_cells": 9,
+      "expandable_to": [
+        5,
+        5
+      ],
+      "label_de": "Unteres Podest"
+    },
+    {
+      "level": 2,
+      "height_m": 6,
+      "grid": [
+        3,
+        3
+      ],
+      "buildable_cells": 9,
+      "expandable_to": [
+        5,
+        5
+      ],
+      "label_de": "Oberes Podest"
+    },
+    {
+      "level": 3,
+      "height_m": 9,
+      "grid": [
+        5,
+        5
+      ],
+      "buildable_cells": 25,
+      "expandable_to": [
+        9,
+        9
+      ],
+      "label_de": "Kabine"
+    },
+    {
+      "level": 4,
+      "height_m": 12,
+      "grid": [
+        5,
+        5
+      ],
+      "buildable_cells": 25,
+      "requires_part": "roof_deck",
+      "label_de": "Dachausguck"
+    }
+  ],
+  "ruin_start": {
+    "_doc": "Kernteile: total = Soll-Anzahl, intact = beim Start intakt. Fehlende muessen gebaut werden (Kosten aus buildparts).",
+    "core": [
+      {
+        "part": "core_leg_brace",
+        "total": 8,
+        "intact": 5
+      },
+      {
+        "part": "core_stair_flight",
+        "total": 3,
+        "intact": 1
+      },
+      {
+        "part": "core_platform_beam",
+        "total": 6,
+        "intact": 3
+      },
+      {
+        "part": "core_cabin_post",
+        "total": 8,
+        "intact": 3
+      },
+      {
+        "part": "core_roof_frame",
+        "total": 1,
+        "intact": 0
+      },
+      {
+        "part": "core_antenna_mast",
+        "total": 1,
+        "intact": 0
+      }
+    ],
+    "cabin_floor_cells_intact": 6,
+    "cabin_wall_edges_intact": 3,
+    "found_items": [
+      "radio_broken",
+      "binoculars_old",
+      "firefinder_broken",
+      "tape_01",
+      "abe_logbook"
+    ]
+  },
+  "stages": [
+    {
+      "stage": 0,
+      "id": "ruin",
+      "label_de": "Ruine",
+      "label_en": "Ruin",
+      "requirements": [],
+      "effects": {
+        "can_sleep_in_tower": false,
+        "indoor_storage_slots": 0
+      }
+    },
+    {
+      "stage": 1,
+      "id": "walkable",
+      "label_de": "Begehbar",
+      "label_en": "Walkable",
+      "requirements": [
+        {
+          "type": "core_complete",
+          "part": "core_stair_flight"
+        },
+        {
+          "type": "core_complete",
+          "part": "core_leg_brace"
+        },
+        {
+          "type": "floor_cells",
+          "level": 3,
+          "min": 12
+        },
+        {
+          "type": "item_repaired",
+          "item": "radio_station"
+        }
+      ],
+      "effects": {
+        "can_sleep_in_tower": false,
+        "indoor_storage_slots": 0,
+        "unlock_quests": [
+          "q_clear_landing_zone"
+        ]
+      }
+    },
+    {
+      "stage": 2,
+      "id": "shelter",
+      "label_de": "Unterschlupf",
+      "label_en": "Shelter",
+      "requirements": [
+        {
+          "type": "core_complete",
+          "part": "core_platform_beam"
+        },
+        {
+          "type": "core_complete",
+          "part": "core_cabin_post"
+        },
+        {
+          "type": "core_complete",
+          "part": "core_roof_frame"
+        },
+        {
+          "type": "any_part_of_slot",
+          "slot": "roof_cabin",
+          "min": 1
+        },
+        {
+          "type": "wall_edges",
+          "level": 3,
+          "min": 18
+        },
+        {
+          "type": "inserts",
+          "fits": "door",
+          "min": 1
+        },
+        {
+          "type": "furniture_tag",
+          "tag": "bed",
+          "min": 1
+        }
+      ],
+      "effects": {
+        "can_sleep_in_tower": true,
+        "indoor_storage_slots": 6
+      }
+    },
+    {
+      "stage": 3,
+      "id": "watch_station",
+      "label_de": "Wachstation",
+      "label_en": "Watch station",
+      "requirements": [
+        {
+          "type": "core_complete",
+          "part": "core_antenna_mast"
+        },
+        {
+          "type": "item_repaired",
+          "item": "firefinder"
+        },
+        {
+          "type": "furniture_tag",
+          "tag": "map_table",
+          "min": 1
+        },
+        {
+          "type": "glass_inserts_or_panorama",
+          "level": 3,
+          "min": 6
+        },
+        {
+          "type": "rank",
+          "min": 1
+        }
+      ],
+      "effects": {
+        "report_accuracy": 1.0,
+        "far_ring_reports": true,
+        "indoor_storage_slots": 10
+      }
+    },
+    {
+      "stage": 4,
+      "id": "outfitted",
+      "label_de": "Ausgebaut",
+      "label_en": "Outfitted",
+      "requirements": [
+        {
+          "type": "parts",
+          "part": "util_balcony_cell",
+          "min": 12
+        },
+        {
+          "type": "any_part_of_category",
+          "category": "railing",
+          "min": 12
+        },
+        {
+          "type": "parts",
+          "part": "util_pulley",
+          "min": 1
+        },
+        {
+          "type": "avg_view_block",
+          "level": 3,
+          "max": 0.3
+        },
+        {
+          "type": "comfort",
+          "min": 40
+        }
+      ],
+      "effects": {
+        "indoor_storage_slots": 16,
+        "patrol_bonus_hours": 0.5
+      }
+    },
+    {
+      "stage": 5,
+      "id": "headquarters",
+      "label_de": "Hauptwache",
+      "label_en": "Headquarters",
+      "requirements": [
+        {
+          "type": "parts",
+          "part": "roof_deck",
+          "min": 1
+        },
+        {
+          "type": "equipment_installed",
+          "item": "solar_panel",
+          "min": 2
+        },
+        {
+          "type": "equipment_installed",
+          "item": "battery_bank",
+          "min": 1
+        },
+        {
+          "type": "equipment_installed",
+          "item": "camera",
+          "min": 4
+        },
+        {
+          "type": "comfort",
+          "min": 80
+        }
+      ],
+      "effects": {
+        "indoor_storage_slots": 24
+      }
+    }
+  ]
+}

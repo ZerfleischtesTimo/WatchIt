@@ -1,0 +1,235 @@
+keys,en,de
+BUILDPARTS_CORE_ANTENNA_MAST,Antenna mast,Antennenmast
+BUILDPARTS_CORE_CABIN_POST,Cabin post,Kabinenpfosten
+BUILDPARTS_CORE_LEG_BRACE,Leg brace,Stützstrebe
+BUILDPARTS_CORE_PLATFORM_BEAM,Platform beam,Plattformträger
+BUILDPARTS_CORE_ROOF_FRAME,Roof frame,Dachstuhl
+BUILDPARTS_CORE_STAIR_FLIGHT,Main stair flight,Haupttreppe (Lauf)
+BUILDPARTS_DOOR,Doors,Türen
+BUILDPARTS_DOOR_DUTCH,Dutch door,Stalltür (zweigeteilt)
+BUILDPARTS_DOOR_GLASS,Glass door,Glastür
+BUILDPARTS_DOOR_PLANK,Plank door,Brettertür
+BUILDPARTS_DOOR_TRAP,Trapdoor,Falltür
+BUILDPARTS_FLOOR,Floors,Böden
+BUILDPARTS_FLOOR_GRATE,Metal grate,Gitterrost
+BUILDPARTS_FLOOR_LOGS,Log floor,Rundholzboden
+BUILDPARTS_FLOOR_PARQUET,Herringbone,Fischgratparkett
+BUILDPARTS_FLOOR_PLANKS,Plank floor,Dielenboden
+BUILDPARTS_FLOOR_STONE,Stone tiles,Steinplatten
+BUILDPARTS_RAILING,Railings,Geländer
+BUILDPARTS_RAILING_LATTICE,Lattice railing,Gittergeländer
+BUILDPARTS_RAILING_METAL,Metal railing,Metallgeländer
+BUILDPARTS_RAILING_ROPE,Rope railing,Seilgeländer
+BUILDPARTS_RAILING_WOOD,Wood railing,Holzgeländer
+BUILDPARTS_ROOF,Roofs,Dächer
+BUILDPARTS_ROOF_CELL_FLAT,Awning (cell),Vordach (Zelle)
+BUILDPARTS_ROOF_CORRUGATED,Corrugated roof,Wellblechdach
+BUILDPARTS_ROOF_DECK,Flat roof with deck,Flachdach mit Ausguck
+BUILDPARTS_ROOF_GABLE,Gable roof,Satteldach
+BUILDPARTS_ROOF_PYRAMID,Hip roof (classic),Zeltdach (klassisch)
+BUILDPARTS_STAIR,Stairs,Treppen
+BUILDPARTS_STAIR_LADDER,Ladder,Leiter
+BUILDPARTS_STAIR_SPIRAL,Spiral stairs,Wendeltreppe
+BUILDPARTS_STAIR_STRAIGHT,Straight stairs,Gerade Treppe
+BUILDPARTS_STAIR_SWITCH,Switchback stairs,Podesttreppe
+BUILDPARTS_STRUCTURE,Tower core,Turmkern
+BUILDPARTS_UTILITY,Utility,Technik
+BUILDPARTS_UTIL_BALCONY_CELL,Balcony cell,Balkonzelle (Auskragung)
+BUILDPARTS_UTIL_BELL,Alarm bell,Alarmglocke
+BUILDPARTS_UTIL_FLOWER_BOX,Flower box,Blumenkasten
+BUILDPARTS_UTIL_LIGHTNING_ROD,Lightning rod,Blitzableiter
+BUILDPARTS_UTIL_PULLEY,Pulley,Seilzug
+BUILDPARTS_UTIL_SOLAR_MOUNT,Solar mount,Solarhalterung
+BUILDPARTS_WALL,Walls,Wände
+BUILDPARTS_WALL_DOOR_FRAME,Wall with door frame,Wand mit Türrahmen
+BUILDPARTS_WALL_HALF,Half wall,Brüstungswand
+BUILDPARTS_WALL_LOGS,Log wall,Blockbohlenwand
+BUILDPARTS_WALL_METAL,Metal wall,Blechwand
+BUILDPARTS_WALL_PANORAMA,Panorama wall,Panoramawand
+BUILDPARTS_WALL_PLANKS,Plank wall,Bretterwand
+BUILDPARTS_WALL_SHINGLES,Shingle wall,Schindelwand
+BUILDPARTS_WALL_WINDOW_LARGE,"Wall, large opening",Wand mit grosser Öffnung
+BUILDPARTS_WALL_WINDOW_SMALL,"Wall, small opening",Wand mit kleiner Öffnung
+BUILDPARTS_WINDOW,Windows,Fenster
+BUILDPARTS_WINDOW_CROSS,Cross window,Sprossenfenster
+BUILDPARTS_WINDOW_ROUND,Porthole,Bullauge
+BUILDPARTS_WINDOW_SHUTTERS,Shutters,Fensterladen
+BUILDPARTS_WINDOW_SINGLE,Single window,Einfachfenster
+BUILDPARTS_WINDOW_SLIDE,Sliding window,Schiebefenster
+EQUIPMENT_ALARM_CLOCK,Radio alarm clock,Funkwecker
+EQUIPMENT_AXE,Axe,Axt
+EQUIPMENT_BACKPACK_LARGE,Large backpack,Grosser Rucksack
+EQUIPMENT_BATTERY_BANK,Battery bank,Batteriebank
+EQUIPMENT_BINOCULARS_8X,8x binoculars with reticle,Fernglas 8x mit Strichplatte
+EQUIPMENT_BINOCULARS_OLD,Abe's old binoculars,Abes altes Fernglas
+EQUIPMENT_BOOTS_TRAIL,Trail boots,Wanderschuhe
+EQUIPMENT_CAMERA,Forest camera,Waldkamera
+EQUIPMENT_CAMERA_IR_UPGRADE,IR module,Infrarot-Modul
+EQUIPMENT_CAMERA_PHOTO,Photo camera,Fotokamera
+EQUIPMENT_CLOTH_BALE,Cloth bale (6),Stoffballen (6)
+EQUIPMENT_DRONE,Scout drone,Erkundungsdrohne
+EQUIPMENT_ELECTRONICS_KIT,Electronics kit (3),Elektronik-Kit (3)
+EQUIPMENT_FIREFINDER_KIT,Fire finder parts,Ersatzteile Feuerpeiler
+EQUIPMENT_FLASHLIGHT,Flashlight,Taschenlampe
+EQUIPMENT_GLASS_CRATE,Glass crate (4),Glaskiste (4)
+EQUIPMENT_HAMMER,Hammer,Hammer (Bauen/Reparieren)
+EQUIPMENT_HAMMOCK_KIT,Hammock kit,Hängematten-Set
+EQUIPMENT_HANDHELD_RADIO,Handheld radio,Handfunkgerät
+EQUIPMENT_HANDS,Hands,Hände
+EQUIPMENT_PACK_FRAME,Pack frame,Kraxe
+EQUIPMENT_PAINT_BRUSH,Brush + palette,Pinsel + Farbpalette
+EQUIPMENT_PAINT_CAN,Paint can (10),Farbdose (10 Einh.)
+EQUIPMENT_PAINT_ROLLER,Paint roller,Farbroller (Flächen)
+EQUIPMENT_PALETTE_PACK_1,Swatches 'Autumn',Farbmuster 'Herbst'
+EQUIPMENT_PALETTE_PACK_2,Swatches 'Retro Park Service',Farbmuster 'Retro-Parkdienst'
+EQUIPMENT_PARTS_BOX,Parts box (12),Kleinteilbox (12)
+EQUIPMENT_PATTERN_BOOK_1,Pattern book 'Backcountry',Musterbuch 'Hinterland'
+EQUIPMENT_PICKAXE,Pickaxe,Spitzhacke
+EQUIPMENT_RATION_PACK,Ration pack (4),Rationspaket (4)
+EQUIPMENT_ROD,Fishing rod,Angelrute
+EQUIPMENT_SAW_BOW,Bow saw,Bügelsäge
+EQUIPMENT_SHEET_BUNDLE,Sheet bundle (5),Blechbündel (5)
+EQUIPMENT_SMOKE_SENSOR,Smoke sensor mast,Rauchsensor-Mast
+EQUIPMENT_SOLAR_PANEL,Solar panel,Solarpanel
+EQUIPMENT_SPOTTING_SCOPE,Spotting scope 20x,Spektiv 20x (stationär)
+EQUIPMENT_STENCIL_SET,Stencil set,Schablonenset
+EQUIPMENT_WEATHER_STATION,Weather station,Wetterstation
+FIRES_CAMPFIRE,Campfire,Lagerfeuer
+FIRES_LIGHTNING,Lightning,Blitzschlag
+FIRES_SPARKS,Sparks,Funkenflug
+FIRES_UNKNOWN,Unknown,Unbekannt
+FIRE_STAGE_BLAZE,Blaze,Grossbrand
+FIRE_STAGE_FIRE,Fire,Brand
+FIRE_STAGE_PLUME,Smoke plume,Rauchsäule
+FIRE_STAGE_SMOLDER,Smolder,Glimmen
+FOOD_BERRIES,Berries,Beeren
+FOOD_FISH_COOKED,Cooked fish,Gebratener Fisch
+FOOD_FISH_RAW,Raw fish,Fisch (roh)
+FOOD_MUSHROOMS,Mushrooms,Pilze
+FOOD_MUSHROOM_PAN,Mushroom pan,Pilzpfanne
+FOOD_PANCAKES,Abe's pancakes,Abes Pfannkuchen
+FOOD_RATION,Ration (can),Ration (Dose)
+FURNITURE_ARMCHAIR,Armchair,Ohrensessel
+FURNITURE_BED_COT,Cot,Feldbett
+FURNITURE_BED_WOOD,Wooden bed,Holzbett
+FURNITURE_CHAIR_WOOD,Wooden chair,Holzstuhl
+FURNITURE_CRATE_STORAGE,Storage crate,Lagerkiste
+FURNITURE_CURTAINS,Curtains,Vorhang
+FURNITURE_FIREFINDER_STAND,Fire finder stand,Feuerpeiler-Sockel
+FURNITURE_FIREPROOF_CHEST,Fireproof chest,Feuerfeste Truhe
+FURNITURE_HAMMOCK,Hammock,Hängematte
+FURNITURE_HAT_RACK,Hat rack,Hutständer
+FURNITURE_LAMP_OIL,Oil lamp,Petroleumlampe
+FURNITURE_LAMP_STRING,String lights,Lichterkette
+FURNITURE_LIGHTNING_STOOL,Lightning stool,Blitzhocker (Glasfüsse)
+FURNITURE_MAP_TABLE,Map table,Kartentisch
+FURNITURE_MONITOR_DESK,Camera desk,Kamerapult
+FURNITURE_PHOTO_FRAME,Photo frame (own photo),Bilderrahmen (eigenes Foto)
+FURNITURE_PLANT_POT,Potted plant,Topfpflanze
+FURNITURE_RADIO_STATION,Radio station,Funkstation
+FURNITURE_RUG_ROUND,Round rug,Runder Teppich
+FURNITURE_SAWHORSE,Sawhorse,Sägebock
+FURNITURE_SHELF_WALL,Wall shelf,Wandregal
+FURNITURE_STOVE_WOOD,Wood stove,Holzofen
+FURNITURE_TABLE_SMALL,Small table,Kleiner Tisch
+FURNITURE_TAPE_PLAYER,Tape player,Kassettenrekorder
+FURNITURE_TROPHY_SHELF,Curio shelf,Fundstück-Regal
+FURNITURE_WALL_CLOCK,Wall clock,Wanduhr
+FURNITURE_WEATHER_STATION,Weather station,Wetterstation
+FURNITURE_WORKBENCH,Workbench,Werkbank
+MAT_CLOTH,Cloth,Stoff
+MAT_ELECTRONICS,Electronics,Elektronik
+MAT_GLASS,Glass pane,Glasscheibe
+MAT_METAL_SHEET,Sheet metal,Blech
+MAT_PAINT,Paint,Farbe
+MAT_PLANK,Planks,Bretter
+MAT_SCRAP,Scrap metal,Altmetall
+MAT_SMALL_PARTS,Small parts,Kleinteile
+MAT_STONE,Stone,Stein
+MAT_WOOD,Wood,Holz
+PROGRESSION_CANDIDATE,Candidate,Anwärter
+PROGRESSION_CHIEF,Chief lookout,Hauptwächter
+PROGRESSION_END_LEGACY,Abe's legacy,Abes Vermächtnis
+PROGRESSION_END_NEIGHBOR,The neighbor,Der Nachbar
+PROGRESSION_END_PERFECT,Perfect season,Perfekte Saison
+PROGRESSION_END_RELIEF,Relief,Die Ablösung
+PROGRESSION_EV_BEAR_VISIT,"Bär am Lager: Aussenlager-Nahrung -50%, wenn nicht verscheucht (Glocke)","Bär am Lager: Aussenlager-Nahrung -50%, wenn nicht verscheucht (Glocke)"
+PROGRESSION_EV_BONUS_DROP,Zentrale wirft Bonuskiste ab (Zufallsmaterial),Zentrale wirft Bonuskiste ab (Zufallsmaterial)
+PROGRESSION_EV_HIKER_LOST,Verirrter Wanderer: per Fernglas finden + Peilung melden (+6 Vertrauen),Verirrter Wanderer: per Fernglas finden + Peilung melden (+6 Vertrauen)
+PROGRESSION_EV_STORM_NIGHT,Gewitternacht: Blitzbrand-Rate x3 von 21-03 Uhr,Gewitternacht: Blitzbrand-Rate x3 von 21-03 Uhr
+PROGRESSION_LOOKOUT,Lookout,Feuerwächter
+PROGRESSION_Q_ANTENNA,Antenne aufrichten,Antenne aufrichten
+PROGRESSION_Q_CAMERAS,Kamerapilot,Kamerapilot
+PROGRESSION_Q_CAMPGROUND_CHECK,Zeltplatz kontrollieren,Zeltplatz kontrollieren
+PROGRESSION_Q_CLEAR_LANDING_ZONE,Landeplatz räumen,Landeplatz räumen
+PROGRESSION_Q_FIREFINDER,Den Feuerpeiler instand setzen,Den Feuerpeiler instand setzen
+PROGRESSION_Q_FIRST_REPORT,"Erste Meldung (Tutorial-Brand Tag 1, 15:00)","Erste Meldung (Tutorial-Brand Tag 1, 15:00)"
+PROGRESSION_Q_OUTFITTED,Station ausbauen,Station ausbauen
+PROGRESSION_Q_RADIO,Das Funkgerät zum Laufen bringen,Das Funkgerät zum Laufen bringen
+PROGRESSION_Q_SHELTER,Ein Dach über dem Kopf,Ein Dach über dem Kopf
+PROGRESSION_Q_WEATHER_REPORTS,Drei Wettermeldungen,Drei Wettermeldungen
+PROGRESSION_SENIOR,Senior lookout,Oberwächter
+PROGRESSION_TAPE_01,Willkommen auf Kettle Ridge,Willkommen auf Kettle Ridge
+PROGRESSION_TAPE_02,Margits Werkbank,Margits Werkbank
+PROGRESSION_TAPE_03,Die Saison 1988,Die Saison 1988
+PROGRESSION_TAPE_04,Pfannkuchen für den Nachbarn,Pfannkuchen für den Nachbarn
+PROGRESSION_TAPE_05,Sie schliessen die Station,Sie schliessen die Station
+PROGRESSION_TAPE_06,Wie man ein Gewitter überlebt,Wie man ein Gewitter überlebt
+PROGRESSION_TAPE_07,Lichter im Hain,Lichter im Hain
+PROGRESSION_TAPE_08,Ich bleibe,Ich bleibe
+PROGRESSION_TAPE_09,"Spuren, so gross wie Teller","Spuren, so gross wie Teller"
+PROGRESSION_TAPE_10,Ein Paket ohne Absender,Ein Paket ohne Absender
+PROGRESSION_TAPE_11,Die Hand zittert,Die Hand zittert
+PROGRESSION_TAPE_12,"Peilung 012, zwei Meilen","Peilung 012, zwei Meilen"
+TOWER_,Dachausguck,Dachausguck
+TOWER_HEADQUARTERS,Headquarters,Hauptwache
+TOWER_OUTFITTED,Outfitted,Ausgebaut
+TOWER_RUIN,Ruin,Ruine
+TOWER_SHELTER,Shelter,Unterschlupf
+TOWER_WALKABLE,Walkable,Begehbar
+TOWER_WATCH_STATION,Watch station,Wachstation
+WORLD_BERRY_BUSH,Beerenstrauch,Beerenstrauch
+WORLD_BOULDER,Felsbrocken,Felsbrocken
+WORLD_BRANCH_PILE,Asthaufen,Asthaufen
+WORLD_CAMPGROUND,Zeltplatz (Brandquelle),Zeltplatz (Brandquelle)
+WORLD_CREEK,Bachlauf (Fische),Bachlauf (Fische)
+WORLD_E,Ost,Ost
+WORLD_FALLEN_TREE,Umgestürzter Baum,Umgestürzter Baum
+WORLD_FAR,Far,Fern
+WORLD_FAR_MEADOW,Grosse Wiese (Ausweich-Abwurf),Grosse Wiese (Ausweich-Abwurf)
+WORLD_FISHING_SPOT,Angelstelle,Angelstelle
+WORLD_HIDDEN_LAKE,"Versteckter See (Abes Hütte, Ende 2)","Versteckter See (Abes Hütte, Ende 2)"
+WORLD_JUNK_CRATE,Alte Kiste (einmalig),Alte Kiste (einmalig)
+WORLD_LANDING_ZONE,Landeplatz (muss geräumt werden),Landeplatz (muss geräumt werden)
+WORLD_LOGGING_CAMP,Verlassenes Holzfällerlager,Verlassenes Holzfällerlager
+WORLD_LOOSE_STONES,Lose Steine,Lose Steine
+WORLD_LUMBER_STACK,Bretterstapel (einmalig),Bretterstapel (einmalig)
+WORLD_MID,Mid,Mittel
+WORLD_MUSHROOM_SPOT,Pilzstelle,Pilzstelle
+WORLD_N,Nord,Nord
+WORLD_NE,Nordost,Nordost
+WORLD_NEAR,Near,Nah
+WORLD_NW,Nordwest,Nordwest
+WORLD_OLD_CABIN,Abes Werkschuppen (Ruine),Abes Werkschuppen (Ruine)
+WORLD_OLD_GROVE,Der Alte Hain (Geheimende),Der Alte Hain (Geheimende)
+WORLD_QUARRY,Alter Steinbruch,Alter Steinbruch
+WORLD_S,Süd,Süd
+WORLD_SCRAP_PILE,Schrotthaufen (einmalig),Schrotthaufen (einmalig)
+WORLD_SE,Südost,Südost
+WORLD_SW,Südwest,Südwest
+WORLD_TOWER,Feuerturm,Feuerturm
+WORLD_TRUCK_WRECK,Lasterwrack,Lasterwrack
+WORLD_W,West,West
+MENU_PLAY,Play,Spielen
+MENU_SETTINGS,Settings,Einstellungen
+MENU_CREDITS,Credits,Credits
+MENU_QUIT,Quit,Beenden
+MENU_NEW_GAME,New season,Neue Saison
+MENU_SAVES,Logbooks,Logbuecher
+MENU_JOIN_FRIENDS,Join friends,Freunden beitreten
+MENU_PUBLIC_LOBBIES,Public lobbies,Oeffentliche Lobbys
+HUD_REPORT_FIRE,Report fire,Brand melden
+HUD_BEARING,Bearing,Peilung
+HUD_TRUST,Trust,Vertrauen
+HUD_CREDITS,Credits,Gutschriften
+RADIO_CHECKIN,Morning check-in,Morgenmeldung

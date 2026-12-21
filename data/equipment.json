@@ -1,0 +1,377 @@
+{
+  "_doc": "Ausruestung + Bestellkatalog. Werkzeuge belegen Hotbar-Slots (6). optic_mult multipliziert die Entdeckungsrate (tuning.detection). price = Gutschriften im Funkkatalog, min_rank = Rang-Freischaltung. Lieferung beim naechsten Helikopter-Termin.",
+  "tools": [
+    {
+      "id": "hands",
+      "label_de": "Hände",
+      "label_en": "Hands",
+      "optic_mult": 1.0,
+      "zoom": 1,
+      "start": true
+    },
+    {
+      "id": "binoculars_old",
+      "label_de": "Abes altes Fernglas",
+      "label_en": "Abe's old binoculars",
+      "optic_mult": 1.5,
+      "zoom": 4,
+      "found": true
+    },
+    {
+      "id": "binoculars_8x",
+      "label_de": "Fernglas 8x mit Strichplatte",
+      "label_en": "8x binoculars with reticle",
+      "optic_mult": 2.0,
+      "zoom": 8,
+      "price": 160,
+      "min_rank": 1,
+      "effects": {
+        "range_estimate": true
+      }
+    },
+    {
+      "id": "spotting_scope",
+      "label_de": "Spektiv 20x (stationär)",
+      "label_en": "Spotting scope 20x",
+      "optic_mult": 2.8,
+      "zoom": 20,
+      "price": 320,
+      "min_rank": 2,
+      "placeable": true
+    },
+    {
+      "id": "axe",
+      "label_de": "Axt",
+      "label_en": "Axe",
+      "gather_mult": {
+        "wood": 1.0
+      },
+      "price": 50,
+      "min_rank": 0,
+      "found_alt": "old_cabin"
+    },
+    {
+      "id": "pickaxe",
+      "label_de": "Spitzhacke",
+      "label_en": "Pickaxe",
+      "gather_mult": {
+        "stone": 1.0
+      },
+      "price": 60,
+      "min_rank": 0
+    },
+    {
+      "id": "saw_bow",
+      "label_de": "Bügelsäge",
+      "label_en": "Bow saw",
+      "gather_mult": {
+        "wood": 1.35
+      },
+      "price": 110,
+      "min_rank": 1
+    },
+    {
+      "id": "hammer",
+      "label_de": "Hammer (Bauen/Reparieren)",
+      "label_en": "Hammer",
+      "start": true
+    },
+    {
+      "id": "paint_brush",
+      "label_de": "Pinsel + Farbpalette",
+      "label_en": "Brush + palette",
+      "start": true
+    },
+    {
+      "id": "paint_roller",
+      "label_de": "Farbroller (Flächen)",
+      "label_en": "Paint roller",
+      "price": 40,
+      "min_rank": 0,
+      "effects": {
+        "paint_area_fill": true
+      }
+    },
+    {
+      "id": "stencil_set",
+      "label_de": "Schablonenset",
+      "label_en": "Stencil set",
+      "price": 70,
+      "min_rank": 1,
+      "effects": {
+        "stencils": [
+          "stripes",
+          "pine",
+          "star",
+          "chevron",
+          "dots"
+        ]
+      }
+    },
+    {
+      "id": "rod",
+      "label_de": "Angelrute",
+      "label_en": "Fishing rod",
+      "price": 35,
+      "min_rank": 0
+    },
+    {
+      "id": "flashlight",
+      "label_de": "Taschenlampe",
+      "label_en": "Flashlight",
+      "start": true
+    },
+    {
+      "id": "handheld_radio",
+      "label_de": "Handfunkgerät",
+      "label_en": "Handheld radio",
+      "price": 140,
+      "min_rank": 1,
+      "effects": {
+        "remote_alerts": true,
+        "remote_report_if_spotted": true
+      }
+    },
+    {
+      "id": "camera_photo",
+      "label_de": "Fotokamera",
+      "label_en": "Photo camera",
+      "price": 30,
+      "min_rank": 0,
+      "effects": {
+        "photo_mode": true
+      }
+    }
+  ],
+  "upgrades": [
+    {
+      "id": "backpack_large",
+      "label_de": "Grosser Rucksack",
+      "label_en": "Large backpack",
+      "price": 120,
+      "min_rank": 1,
+      "effects": {
+        "carry_capacity": 70
+      }
+    },
+    {
+      "id": "pack_frame",
+      "label_de": "Kraxe",
+      "label_en": "Pack frame",
+      "price": 260,
+      "min_rank": 2,
+      "effects": {
+        "carry_capacity": 100
+      }
+    },
+    {
+      "id": "boots_trail",
+      "label_de": "Wanderschuhe",
+      "label_en": "Trail boots",
+      "price": 90,
+      "min_rank": 1,
+      "effects": {
+        "move_mult": 1.12
+      }
+    },
+    {
+      "id": "firefinder_kit",
+      "label_de": "Ersatzteile Feuerpeiler",
+      "label_en": "Fire finder parts",
+      "price": 120,
+      "min_rank": 1,
+      "effects": {
+        "repairs": "firefinder_broken"
+      }
+    },
+    {
+      "id": "alarm_clock",
+      "label_de": "Funkwecker",
+      "label_en": "Radio alarm clock",
+      "price": 80,
+      "min_rank": 1,
+      "effects": {
+        "sleep_wake_chance": 1.0
+      }
+    }
+  ],
+  "tech": [
+    {
+      "id": "weather_station",
+      "label_de": "Wetterstation",
+      "label_en": "Weather station",
+      "price": 180,
+      "min_rank": 1,
+      "effects": {
+        "forecast_days": 2,
+        "risk_preview": true
+      }
+    },
+    {
+      "id": "solar_panel",
+      "label_de": "Solarpanel",
+      "label_en": "Solar panel",
+      "price": 200,
+      "min_rank": 2,
+      "power_w": 60,
+      "requires_part": "util_solar_mount"
+    },
+    {
+      "id": "battery_bank",
+      "label_de": "Batteriebank",
+      "label_en": "Battery bank",
+      "price": 140,
+      "min_rank": 2,
+      "capacity_wh": 1200
+    },
+    {
+      "id": "camera",
+      "label_de": "Waldkamera",
+      "label_en": "Forest camera",
+      "price": 300,
+      "min_rank": 2,
+      "power_w": 15,
+      "covers": "sector_near_mid",
+      "effects": {
+        "attention_equiv": 0.6,
+        "night_ir": false
+      }
+    },
+    {
+      "id": "camera_ir_upgrade",
+      "label_de": "Infrarot-Modul",
+      "label_en": "IR module",
+      "price": 150,
+      "min_rank": 3,
+      "effects": {
+        "night_ir": true
+      }
+    },
+    {
+      "id": "smoke_sensor",
+      "label_de": "Rauchsensor-Mast",
+      "label_en": "Smoke sensor mast",
+      "price": 220,
+      "min_rank": 3,
+      "power_w": 5,
+      "covers": "sector_far",
+      "effects": {
+        "auto_alert_stage": 1
+      }
+    },
+    {
+      "id": "drone",
+      "label_de": "Erkundungsdrohne",
+      "label_en": "Scout drone",
+      "price": 600,
+      "min_rank": 3,
+      "effects": {
+        "confirm_remote": true,
+        "max_flight_s": 120
+      },
+      "post_ending": true
+    }
+  ],
+  "consumables_catalog": [
+    {
+      "id": "ration_pack",
+      "label_de": "Rationspaket (4)",
+      "label_en": "Ration pack (4)",
+      "price": 30,
+      "gives": {
+        "ration": 4
+      }
+    },
+    {
+      "id": "paint_can",
+      "label_de": "Farbdose (10 Einh.)",
+      "label_en": "Paint can (10)",
+      "price": 18,
+      "gives": {
+        "paint": 10
+      }
+    },
+    {
+      "id": "glass_crate",
+      "label_de": "Glaskiste (4)",
+      "label_en": "Glass crate (4)",
+      "price": 40,
+      "gives": {
+        "glass": 4
+      }
+    },
+    {
+      "id": "cloth_bale",
+      "label_de": "Stoffballen (6)",
+      "label_en": "Cloth bale (6)",
+      "price": 24,
+      "gives": {
+        "cloth": 6
+      }
+    },
+    {
+      "id": "parts_box",
+      "label_de": "Kleinteilbox (12)",
+      "label_en": "Parts box (12)",
+      "price": 30,
+      "gives": {
+        "small_parts": 12
+      }
+    },
+    {
+      "id": "sheet_bundle",
+      "label_de": "Blechbündel (5)",
+      "label_en": "Sheet bundle (5)",
+      "price": 45,
+      "gives": {
+        "metal_sheet": 5
+      },
+      "min_rank": 1
+    },
+    {
+      "id": "electronics_kit",
+      "label_de": "Elektronik-Kit (3)",
+      "label_en": "Electronics kit (3)",
+      "price": 60,
+      "gives": {
+        "electronics": 3
+      },
+      "min_rank": 1
+    },
+    {
+      "id": "pattern_book_1",
+      "label_de": "Musterbuch 'Hinterland'",
+      "label_en": "Pattern book 'Backcountry'",
+      "price": 50,
+      "unlocks": [
+        "floor_parquet",
+        "window_round"
+      ]
+    },
+    {
+      "id": "palette_pack_1",
+      "label_de": "Farbmuster 'Herbst'",
+      "label_en": "Swatches 'Autumn'",
+      "price": 40,
+      "unlocks_palette": "autumn"
+    },
+    {
+      "id": "palette_pack_2",
+      "label_de": "Farbmuster 'Retro-Parkdienst'",
+      "label_en": "Swatches 'Retro Park Service'",
+      "price": 40,
+      "unlocks_palette": "retro",
+      "min_rank": 1
+    },
+    {
+      "id": "hammock_kit",
+      "label_de": "Hängematten-Set",
+      "label_en": "Hammock kit",
+      "price": 45,
+      "unlocks": [
+        "hammock"
+      ]
+    }
+  ],
+  "hotbar_slots": 6
+}

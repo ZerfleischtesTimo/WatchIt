@@ -1,0 +1,779 @@
+{
+  "_doc": "Bauteile mit Varianten. slot: floor (Zelle), wall (Zellkante), stair (1x2 Zellen, verbindet Ebenen), roof (Ebenen-Abschluss pro Zelle oder ganze Kabine), railing (Kante, aussen), insert (in Wandoeffnung), deco_ext (frei an Wand/Kante). core=true: Turmkern, kann beschaedigt aber nie zerstoert/abgebaut werden. unlock: {tower_stage|rank|catalog|tape}. paint_m2 -> Farbkosten = paint_m2 * tuning.build.paint_units_per_m2 pro Slot. effects: Gameplay-Wirkung.",
+  "categories": [
+    {
+      "id": "structure",
+      "label_de": "Turmkern",
+      "label_en": "Tower core"
+    },
+    {
+      "id": "floor",
+      "label_de": "Böden",
+      "label_en": "Floors"
+    },
+    {
+      "id": "wall",
+      "label_de": "Wände",
+      "label_en": "Walls"
+    },
+    {
+      "id": "door",
+      "label_de": "Türen",
+      "label_en": "Doors"
+    },
+    {
+      "id": "window",
+      "label_de": "Fenster",
+      "label_en": "Windows"
+    },
+    {
+      "id": "stair",
+      "label_de": "Treppen",
+      "label_en": "Stairs"
+    },
+    {
+      "id": "railing",
+      "label_de": "Geländer",
+      "label_en": "Railings"
+    },
+    {
+      "id": "roof",
+      "label_de": "Dächer",
+      "label_en": "Roofs"
+    },
+    {
+      "id": "utility",
+      "label_de": "Technik",
+      "label_en": "Utility"
+    }
+  ],
+  "parts": [
+    {
+      "id": "core_leg_brace",
+      "category": "structure",
+      "slot": "beam",
+      "core": true,
+      "cost": {
+        "wood": 8,
+        "small_parts": 3
+      },
+      "paint_m2": 2,
+      "label_de": "Stützstrebe",
+      "label_en": "Leg brace"
+    },
+    {
+      "id": "core_stair_flight",
+      "category": "structure",
+      "slot": "stair",
+      "core": true,
+      "cost": {
+        "plank": 8,
+        "small_parts": 4
+      },
+      "paint_m2": 3,
+      "label_de": "Haupttreppe (Lauf)",
+      "label_en": "Main stair flight"
+    },
+    {
+      "id": "core_platform_beam",
+      "category": "structure",
+      "slot": "beam",
+      "core": true,
+      "cost": {
+        "wood": 10,
+        "scrap": 2,
+        "small_parts": 3
+      },
+      "paint_m2": 2,
+      "label_de": "Plattformträger",
+      "label_en": "Platform beam"
+    },
+    {
+      "id": "core_cabin_post",
+      "category": "structure",
+      "slot": "beam",
+      "core": true,
+      "cost": {
+        "wood": 6,
+        "small_parts": 2
+      },
+      "paint_m2": 1,
+      "label_de": "Kabinenpfosten",
+      "label_en": "Cabin post"
+    },
+    {
+      "id": "core_roof_frame",
+      "category": "structure",
+      "slot": "roof",
+      "core": true,
+      "cost": {
+        "wood": 30,
+        "small_parts": 8
+      },
+      "paint_m2": 0,
+      "label_de": "Dachstuhl",
+      "label_en": "Roof frame"
+    },
+    {
+      "id": "core_antenna_mast",
+      "category": "structure",
+      "slot": "beam",
+      "core": true,
+      "cost": {
+        "scrap": 8,
+        "small_parts": 6,
+        "electronics": 1
+      },
+      "paint_m2": 1,
+      "label_de": "Antennenmast",
+      "label_en": "Antenna mast",
+      "effects": {
+        "radio_range": "full"
+      }
+    },
+    {
+      "id": "floor_planks",
+      "category": "floor",
+      "slot": "floor",
+      "cost": {
+        "plank": 4,
+        "small_parts": 1
+      },
+      "paint_m2": 1,
+      "label_de": "Dielenboden",
+      "label_en": "Plank floor"
+    },
+    {
+      "id": "floor_logs",
+      "category": "floor",
+      "slot": "floor",
+      "cost": {
+        "wood": 6
+      },
+      "paint_m2": 1,
+      "label_de": "Rundholzboden",
+      "label_en": "Log floor"
+    },
+    {
+      "id": "floor_grate",
+      "category": "floor",
+      "slot": "floor",
+      "cost": {
+        "metal_sheet": 2,
+        "small_parts": 1
+      },
+      "paint_m2": 1,
+      "label_de": "Gitterrost",
+      "label_en": "Metal grate",
+      "unlock": {
+        "tower_stage": 2
+      }
+    },
+    {
+      "id": "floor_parquet",
+      "category": "floor",
+      "slot": "floor",
+      "cost": {
+        "plank": 5,
+        "paint": 1
+      },
+      "paint_m2": 1,
+      "label_de": "Fischgratparkett",
+      "label_en": "Herringbone",
+      "unlock": {
+        "catalog": "pattern_book_1"
+      }
+    },
+    {
+      "id": "floor_stone",
+      "category": "floor",
+      "slot": "floor",
+      "cost": {
+        "stone": 4,
+        "small_parts": 1
+      },
+      "paint_m2": 1,
+      "label_de": "Steinplatten",
+      "label_en": "Stone tiles",
+      "unlock": {
+        "tower_stage": 3
+      },
+      "effects": {
+        "fireproof": true
+      }
+    },
+    {
+      "id": "wall_planks",
+      "category": "wall",
+      "slot": "wall",
+      "cost": {
+        "plank": 5,
+        "small_parts": 1
+      },
+      "paint_m2": 2.4,
+      "label_de": "Bretterwand",
+      "label_en": "Plank wall"
+    },
+    {
+      "id": "wall_logs",
+      "category": "wall",
+      "slot": "wall",
+      "cost": {
+        "wood": 8
+      },
+      "paint_m2": 2.4,
+      "label_de": "Blockbohlenwand",
+      "label_en": "Log wall"
+    },
+    {
+      "id": "wall_shingles",
+      "category": "wall",
+      "slot": "wall",
+      "cost": {
+        "plank": 6,
+        "small_parts": 2
+      },
+      "paint_m2": 2.4,
+      "label_de": "Schindelwand",
+      "label_en": "Shingle wall",
+      "unlock": {
+        "rank": 1
+      }
+    },
+    {
+      "id": "wall_metal",
+      "category": "wall",
+      "slot": "wall",
+      "cost": {
+        "metal_sheet": 3,
+        "small_parts": 2
+      },
+      "paint_m2": 2.4,
+      "label_de": "Blechwand",
+      "label_en": "Metal wall",
+      "unlock": {
+        "tower_stage": 2
+      },
+      "effects": {
+        "fireproof": true
+      }
+    },
+    {
+      "id": "wall_half",
+      "category": "wall",
+      "slot": "wall",
+      "cost": {
+        "plank": 3,
+        "small_parts": 1
+      },
+      "paint_m2": 1.0,
+      "label_de": "Brüstungswand",
+      "label_en": "Half wall",
+      "effects": {
+        "view_block": 0.0
+      }
+    },
+    {
+      "id": "wall_window_small",
+      "category": "wall",
+      "slot": "wall",
+      "cost": {
+        "plank": 4,
+        "small_parts": 1
+      },
+      "paint_m2": 1.8,
+      "label_de": "Wand mit kleiner Öffnung",
+      "label_en": "Wall, small opening",
+      "opening": "window_small",
+      "effects": {
+        "view_block": 0.6
+      }
+    },
+    {
+      "id": "wall_window_large",
+      "category": "wall",
+      "slot": "wall",
+      "cost": {
+        "plank": 3,
+        "small_parts": 2
+      },
+      "paint_m2": 1.2,
+      "label_de": "Wand mit grosser Öffnung",
+      "label_en": "Wall, large opening",
+      "opening": "window_large",
+      "effects": {
+        "view_block": 0.25
+      }
+    },
+    {
+      "id": "wall_door_frame",
+      "category": "wall",
+      "slot": "wall",
+      "cost": {
+        "plank": 4,
+        "small_parts": 1
+      },
+      "paint_m2": 1.4,
+      "label_de": "Wand mit Türrahmen",
+      "label_en": "Wall with door frame",
+      "opening": "door"
+    },
+    {
+      "id": "wall_panorama",
+      "category": "wall",
+      "slot": "wall",
+      "cost": {
+        "plank": 2,
+        "glass": 3,
+        "small_parts": 3
+      },
+      "paint_m2": 0.6,
+      "label_de": "Panoramawand",
+      "label_en": "Panorama wall",
+      "unlock": {
+        "tower_stage": 3
+      },
+      "effects": {
+        "view_block": 0.05,
+        "attention_bonus": 0.1
+      }
+    },
+    {
+      "id": "door_plank",
+      "category": "door",
+      "slot": "insert",
+      "fits": "door",
+      "cost": {
+        "plank": 4,
+        "small_parts": 2
+      },
+      "paint_m2": 2,
+      "label_de": "Brettertür",
+      "label_en": "Plank door"
+    },
+    {
+      "id": "door_dutch",
+      "category": "door",
+      "slot": "insert",
+      "fits": "door",
+      "cost": {
+        "plank": 5,
+        "small_parts": 3
+      },
+      "paint_m2": 2,
+      "label_de": "Stalltür (zweigeteilt)",
+      "label_en": "Dutch door",
+      "unlock": {
+        "rank": 1
+      }
+    },
+    {
+      "id": "door_glass",
+      "category": "door",
+      "slot": "insert",
+      "fits": "door",
+      "cost": {
+        "plank": 3,
+        "glass": 2,
+        "small_parts": 2
+      },
+      "paint_m2": 1,
+      "label_de": "Glastür",
+      "label_en": "Glass door",
+      "unlock": {
+        "tower_stage": 3
+      }
+    },
+    {
+      "id": "door_trap",
+      "category": "door",
+      "slot": "floor_insert",
+      "cost": {
+        "plank": 4,
+        "small_parts": 3
+      },
+      "paint_m2": 1,
+      "label_de": "Falltür",
+      "label_en": "Trapdoor"
+    },
+    {
+      "id": "window_shutters",
+      "category": "window",
+      "slot": "insert",
+      "fits": "window_small",
+      "cost": {
+        "plank": 2,
+        "small_parts": 1
+      },
+      "paint_m2": 1,
+      "label_de": "Fensterladen",
+      "label_en": "Shutters"
+    },
+    {
+      "id": "window_single",
+      "category": "window",
+      "slot": "insert",
+      "fits": "window_small",
+      "cost": {
+        "plank": 1,
+        "glass": 1,
+        "small_parts": 1
+      },
+      "paint_m2": 0.5,
+      "label_de": "Einfachfenster",
+      "label_en": "Single window"
+    },
+    {
+      "id": "window_round",
+      "category": "window",
+      "slot": "insert",
+      "fits": "window_small",
+      "cost": {
+        "metal_sheet": 1,
+        "glass": 1
+      },
+      "paint_m2": 0.4,
+      "label_de": "Bullauge",
+      "label_en": "Porthole",
+      "unlock": {
+        "catalog": "pattern_book_1"
+      }
+    },
+    {
+      "id": "window_cross",
+      "category": "window",
+      "slot": "insert",
+      "fits": "window_large",
+      "cost": {
+        "plank": 2,
+        "glass": 2,
+        "small_parts": 1
+      },
+      "paint_m2": 0.8,
+      "label_de": "Sprossenfenster",
+      "label_en": "Cross window"
+    },
+    {
+      "id": "window_slide",
+      "category": "window",
+      "slot": "insert",
+      "fits": "window_large",
+      "cost": {
+        "plank": 2,
+        "glass": 3,
+        "small_parts": 2
+      },
+      "paint_m2": 0.6,
+      "label_de": "Schiebefenster",
+      "label_en": "Sliding window",
+      "unlock": {
+        "rank": 2
+      }
+    },
+    {
+      "id": "stair_ladder",
+      "category": "stair",
+      "slot": "stair",
+      "footprint": [
+        1,
+        1
+      ],
+      "cost": {
+        "wood": 6,
+        "small_parts": 1
+      },
+      "paint_m2": 1,
+      "label_de": "Leiter",
+      "label_en": "Ladder",
+      "effects": {
+        "carry_time_mult": 1.6
+      }
+    },
+    {
+      "id": "stair_straight",
+      "category": "stair",
+      "slot": "stair",
+      "footprint": [
+        1,
+        3
+      ],
+      "cost": {
+        "plank": 10,
+        "small_parts": 3
+      },
+      "paint_m2": 3,
+      "label_de": "Gerade Treppe",
+      "label_en": "Straight stairs",
+      "effects": {
+        "carry_time_mult": 1.0
+      }
+    },
+    {
+      "id": "stair_switch",
+      "category": "stair",
+      "slot": "stair",
+      "footprint": [
+        2,
+        2
+      ],
+      "cost": {
+        "plank": 12,
+        "small_parts": 4
+      },
+      "paint_m2": 3,
+      "label_de": "Podesttreppe",
+      "label_en": "Switchback stairs",
+      "effects": {
+        "carry_time_mult": 1.1
+      }
+    },
+    {
+      "id": "stair_spiral",
+      "category": "stair",
+      "slot": "stair",
+      "footprint": [
+        2,
+        2
+      ],
+      "cost": {
+        "metal_sheet": 4,
+        "plank": 4,
+        "small_parts": 4
+      },
+      "paint_m2": 2,
+      "label_de": "Wendeltreppe",
+      "label_en": "Spiral stairs",
+      "unlock": {
+        "tower_stage": 3
+      },
+      "effects": {
+        "carry_time_mult": 1.2
+      }
+    },
+    {
+      "id": "railing_wood",
+      "category": "railing",
+      "slot": "railing",
+      "cost": {
+        "wood": 3
+      },
+      "paint_m2": 0.8,
+      "label_de": "Holzgeländer",
+      "label_en": "Wood railing"
+    },
+    {
+      "id": "railing_rope",
+      "category": "railing",
+      "slot": "railing",
+      "cost": {
+        "wood": 2,
+        "cloth": 1
+      },
+      "paint_m2": 0.3,
+      "label_de": "Seilgeländer",
+      "label_en": "Rope railing"
+    },
+    {
+      "id": "railing_lattice",
+      "category": "railing",
+      "slot": "railing",
+      "cost": {
+        "plank": 3,
+        "small_parts": 1
+      },
+      "paint_m2": 1.0,
+      "label_de": "Gittergeländer",
+      "label_en": "Lattice railing",
+      "unlock": {
+        "rank": 1
+      }
+    },
+    {
+      "id": "railing_metal",
+      "category": "railing",
+      "slot": "railing",
+      "cost": {
+        "metal_sheet": 1,
+        "small_parts": 1
+      },
+      "paint_m2": 0.6,
+      "label_de": "Metallgeländer",
+      "label_en": "Metal railing",
+      "unlock": {
+        "tower_stage": 2
+      }
+    },
+    {
+      "id": "roof_pyramid",
+      "category": "roof",
+      "slot": "roof_cabin",
+      "requires": "core_roof_frame",
+      "cost": {
+        "plank": 24,
+        "small_parts": 6
+      },
+      "paint_m2": 30,
+      "label_de": "Zeltdach (klassisch)",
+      "label_en": "Hip roof (classic)"
+    },
+    {
+      "id": "roof_gable",
+      "category": "roof",
+      "slot": "roof_cabin",
+      "requires": "core_roof_frame",
+      "cost": {
+        "plank": 28,
+        "small_parts": 6
+      },
+      "paint_m2": 32,
+      "label_de": "Satteldach",
+      "label_en": "Gable roof",
+      "unlock": {
+        "rank": 1
+      }
+    },
+    {
+      "id": "roof_corrugated",
+      "category": "roof",
+      "slot": "roof_cabin",
+      "requires": "core_roof_frame",
+      "cost": {
+        "metal_sheet": 10,
+        "small_parts": 6
+      },
+      "paint_m2": 30,
+      "label_de": "Wellblechdach",
+      "label_en": "Corrugated roof",
+      "unlock": {
+        "tower_stage": 2
+      },
+      "effects": {
+        "fireproof": true
+      }
+    },
+    {
+      "id": "roof_deck",
+      "category": "roof",
+      "slot": "roof_cabin",
+      "requires": "core_roof_frame",
+      "cost": {
+        "plank": 30,
+        "small_parts": 8,
+        "metal_sheet": 2
+      },
+      "paint_m2": 20,
+      "label_de": "Flachdach mit Ausguck",
+      "label_en": "Flat roof with deck",
+      "unlock": {
+        "tower_stage": 4
+      },
+      "effects": {
+        "adds_level": true
+      }
+    },
+    {
+      "id": "roof_cell_flat",
+      "category": "roof",
+      "slot": "roof",
+      "cost": {
+        "plank": 2,
+        "small_parts": 1
+      },
+      "paint_m2": 1,
+      "label_de": "Vordach (Zelle)",
+      "label_en": "Awning (cell)"
+    },
+    {
+      "id": "util_pulley",
+      "category": "utility",
+      "slot": "deco_ext",
+      "cost": {
+        "wood": 6,
+        "scrap": 4,
+        "cloth": 2,
+        "small_parts": 3
+      },
+      "paint_m2": 0.5,
+      "label_de": "Seilzug",
+      "label_en": "Pulley",
+      "effects": {
+        "lift_materials": true
+      }
+    },
+    {
+      "id": "util_lightning_rod",
+      "category": "utility",
+      "slot": "deco_ext",
+      "cost": {
+        "scrap": 6,
+        "small_parts": 2
+      },
+      "paint_m2": 0.2,
+      "label_de": "Blitzableiter",
+      "label_en": "Lightning rod",
+      "unlock": {
+        "tower_stage": 3
+      },
+      "effects": {
+        "storm_damage_immune": true
+      }
+    },
+    {
+      "id": "util_bell",
+      "category": "utility",
+      "slot": "deco_ext",
+      "cost": {
+        "scrap": 4,
+        "small_parts": 2
+      },
+      "paint_m2": 0.3,
+      "label_de": "Alarmglocke",
+      "label_en": "Alarm bell",
+      "effects": {
+        "coop_ping_radius_m": 600
+      }
+    },
+    {
+      "id": "util_solar_mount",
+      "category": "utility",
+      "slot": "deco_ext",
+      "cost": {
+        "metal_sheet": 2,
+        "small_parts": 2
+      },
+      "paint_m2": 0.4,
+      "label_de": "Solarhalterung",
+      "label_en": "Solar mount",
+      "unlock": {
+        "tower_stage": 4
+      }
+    },
+    {
+      "id": "util_flower_box",
+      "category": "utility",
+      "slot": "deco_ext",
+      "cost": {
+        "plank": 2
+      },
+      "paint_m2": 0.4,
+      "label_de": "Blumenkasten",
+      "label_en": "Flower box"
+    },
+    {
+      "id": "util_balcony_cell",
+      "category": "utility",
+      "slot": "floor_ext",
+      "cost": {
+        "wood": 4,
+        "plank": 2,
+        "small_parts": 2
+      },
+      "paint_m2": 1,
+      "label_de": "Balkonzelle (Auskragung)",
+      "label_en": "Balcony cell",
+      "unlock": {
+        "tower_stage": 3
+      }
+    }
+  ]
+}

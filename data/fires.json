@@ -1,0 +1,107 @@
+{
+  "_doc": "Brandstufen + Sichtbarkeit. duration_s laeuft in SPIELZEIT (gmin; wach 1 gmin = 1 s, im Schlaf entsprechend schneller). vis[ring] = Grundsichtbarkeit (0..1) mit blossem Auge bei Tag. Nach Ablauf von stage 3 ohne Meldung -> Waldbrand (siehe tuning.penalties.wildfire).",
+  "stages": [
+    {
+      "stage": 0,
+      "id": "smolder",
+      "name_key": "FIRE_STAGE_SMOLDER",
+      "label_de": "Glimmen",
+      "label_en": "Smolder",
+      "duration_s": 90,
+      "smoke_height_m": 15,
+      "vis": {
+        "near": 0.55,
+        "mid": 0.2,
+        "far": 0.0
+      }
+    },
+    {
+      "stage": 1,
+      "id": "plume",
+      "name_key": "FIRE_STAGE_PLUME",
+      "label_de": "Rauchsäule",
+      "label_en": "Smoke plume",
+      "duration_s": 120,
+      "smoke_height_m": 45,
+      "vis": {
+        "near": 1.0,
+        "mid": 0.55,
+        "far": 0.25
+      }
+    },
+    {
+      "stage": 2,
+      "id": "fire",
+      "name_key": "FIRE_STAGE_FIRE",
+      "label_de": "Brand",
+      "label_en": "Fire",
+      "duration_s": 120,
+      "smoke_height_m": 90,
+      "vis": {
+        "near": 1.0,
+        "mid": 0.9,
+        "far": 0.5
+      }
+    },
+    {
+      "stage": 3,
+      "id": "blaze",
+      "name_key": "FIRE_STAGE_BLAZE",
+      "label_de": "Grossbrand",
+      "label_en": "Blaze",
+      "duration_s": 90,
+      "smoke_height_m": 160,
+      "vis": {
+        "near": 1.0,
+        "mid": 1.0,
+        "far": 0.9
+      }
+    }
+  ],
+  "causes": [
+    {
+      "id": "lightning",
+      "weight": 3,
+      "label_de": "Blitzschlag",
+      "label_en": "Lightning",
+      "weather_bonus": {
+        "storm": 4.0
+      }
+    },
+    {
+      "id": "campfire",
+      "weight": 3,
+      "label_de": "Lagerfeuer",
+      "label_en": "Campfire",
+      "hour_bonus": {
+        "evening": 1.5
+      }
+    },
+    {
+      "id": "sparks",
+      "weight": 2,
+      "label_de": "Funkenflug",
+      "label_en": "Sparks",
+      "weather_bonus": {
+        "clear": 1.2
+      }
+    },
+    {
+      "id": "unknown",
+      "weight": 1,
+      "label_de": "Unbekannt",
+      "label_en": "Unknown"
+    }
+  ],
+  "false_smoke": {
+    "_doc": "Taeuschungen (Nebelschwaden, Staub vom Holzlaster). Melden kostet tuning.report.false_report_trust. Erscheinen nur ab Rang 1.",
+    "rate_per_game_hour": 0.03,
+    "min_rank": 1,
+    "duration_s": 120,
+    "types": [
+      "fog_wisp",
+      "dust_cloud",
+      "chimney_cabin"
+    ]
+  }
+}

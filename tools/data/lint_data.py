@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""Daten-Lint: Pflichtfelder, eindeutige IDs, Referenzen zwischen data/*.json.
+Aufruf: python3 tools/data/lint_data.py  (Exit-Code 1 bei Fehlern)"""
+import json, re, sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+D = ROOT / "data"
+errors, warnings = [], []
+
+def load(name):
+    with open(D / name, encoding="utf-8") as f:
+        return json.load(f)
+
+def err(m): errors.append(m)
+def warn(m): warnings.append(m)
+
+def unique(items, what):
+    seen = set()
+    for it in items:
+        i = it.get("id")
+        if not i: err(f"{what}: Eintrag ohne id: {it}")
+        elif i in seen: err(f"{what}: doppelte id '{i}'")
+        seen.add(i)
+    return seen
+
+tuning = load("tuning.json"); fires = load("fires.json"); world = load("world.json")
+mats = load("materials.json"); parts = load("buildparts.json"); tower = load("tower.json")
+furn = load("furniture.json"); eq = load("equipment.json"); prog = load("progression.json")
+pal = load("palette.json")
+
+mat_ids = unique(mats["materials"], "materials") | unique(mats["food"], "food")
+part_ids = unique(parts["parts"], "buildparts")
+cat_ids = {c["id"] for c in parts["categories"]}
+furn_ids = unique(furn["furniture"], "furniture")
+tool_ids = unique(eq["tools"], "tools"); upg_ids = unique(eq["upgrades"], "upgrades")
+tech_ids = unique(eq["tech"], "tech"); cons_ids = unique(eq["consumables_catalog"], "catalog")
+eq_ids = tool_ids | upg_ids | tech_ids
+tape_ids = {t["id"] for t in prog["tapes"]["list"]}
+poi_ids = {p["id"] for p in world["pois"]}
+ranks = {r["rank"] for r in prog["ranks"]}
+
+def check_cost(cost, where):
+    for k, v in cost.items():
+        if k not in mat_ids: err(f"{where}: unbekanntes Material '{k}'")
+        if not isinstance(v, int) or v <= 0: err(f"{where}: Kosten '{k}' muss int > 0 sein")
+
+def check_unlock(u, where):
+    if not u: return
+    for k, v in u.items():
+        if k == "tower_stage" and not (0 <= v <= 5): err(f"{where}: tower_stage {v} ausserhalb 0..5")
+        elif k == "rank" and v not in ranks: err(f"{where}: rank {v} unbekannt")
+        elif k == "catalog" and v not in cons_ids: err(f"{where}: catalog '{v}' unbekannt")
+        elif k == "tape" and v not in tape_ids: err(f"{where}: tape '{v}' unbekannt")
+        elif k not in ("tower_stage", "rank", "catalog", "tape"): err(f"{where}: unbekannter unlock-Typ '{k}'")
+
+for p in parts["parts"]:
+    w = f"buildparts.{p['id']}"
+    for f in ("category", "slot", "cost", "label_de", "label_en", "paint_m2"):
+        if f not in p: err(f"{w}: Pflichtfeld '{f}' fehlt")
+    if p.get("category") not in cat_ids: err(f"{w}: Kategorie '{p.get('category')}' unbekannt")
+    check_cost(p.get("cost", {}), w); check_unlock(p.get("unlock"), w)
+    if "requires" in p and p["requires"] not in part_ids: err(f"{w}: requires '{p['requires']}' unbekannt")
+    if p.get("slot") == "insert" and "fits" not in p: err(f"{w}: insert ohne 'fits'")
+openings = {p["opening"] for p in parts["parts"] if "opening" in p}
+for p in parts["parts"]:
+    if p.get("fits") and p["fits"] not in openings: err(f"buildparts.{p['id']}: fits '{p['fits']}' hat keine passende Wand")
+
+for f in furn["furniture"]:
+    w = f"furniture.{f['id']}"
+    for k in ("tags", "footprint", "cost", "comfort", "label_de"):
+        if k not in f: err(f"{w}: Pflichtfeld '{k}' fehlt")
+    check_cost(f.get("cost", {}), w); check_unlock(f.get("unlock"), w)
+    if "from_equipment" in f and f["from_equipment"] not in eq_ids: err(f"{w}: from_equipment unbekannt")
+
+for c in tower["ruin_start"]["core"]:
+    if c["part"] not in part_ids: err(f"tower.ruin_start: Teil '{c['part']}' unbekannt")
+    if c["intact"] > c["total"]: err(f"tower.ruin_start: {c['part']} intact > total")
+furn_tags = {t for f in furn["furniture"] for t in f["tags"]}
+for s in tower["stages"]:
+    for r in s["requirements"]:
+        w = f"tower.stage{s['stage']}"
+        if r["type"] in ("core_complete", "parts") and r["part"] not in part_ids: err(f"{w}: Teil '{r['part']}' unbekannt")
+        if r["type"] == "furniture_tag" and r["tag"] not in furn_tags: err(f"{w}: Moebel-Tag '{r['tag']}' existiert nicht")
+        if r["type"] == "equipment_installed" and r["item"] not in eq_ids: err(f"{w}: Ausruestung '{r['item']}' unbekannt")
+        if r["type"] == "any_part_of_category" and r["category"] not in cat_ids: err(f"{w}: Kategorie unbekannt")
+
+for c in eq["consumables_catalog"]:
+    for k in c.get("gives", {}):
+        if k not in mat_ids: err(f"catalog.{c['id']}: gives '{k}' unbekannt")
+    for u in c.get("unlocks", []):
+        if u not in part_ids | furn_ids: err(f"catalog.{c['id']}: unlocks '{u}' unbekannt")
+    if "unlocks_palette" in c and c["unlocks_palette"] not in pal["paint_sets"]: err(f"catalog.{c['id']}: Palette unbekannt")
+for e in eq["tools"] + eq["upgrades"] + eq["tech"]:
+    if "price" in e and (not isinstance(e["price"], int) or e["price"] <= 0): err(f"equipment.{e['id']}: price ungueltig")
+    if "requires_part" in e and e["requires_part"] not in part_ids: err(f"equipment.{e['id']}: requires_part unbekannt")
+
+for n in world["resource_nodes"]:
+    if n["material"] not in mat_ids: err(f"world.node.{n['id']}: Material unbekannt")
+    if n.get("tool") and n["tool"] not in tool_ids: err(f"world.node.{n['id']}: Werkzeug '{n['tool']}' unbekannt")
+for wt, row in world["weather"]["transition"].items():
+    if abs(sum(row.values()) - 1.0) > 1e-6: err(f"world.weather.transition.{wt}: Summe != 1")
+if abs(sum(world["ring_fire_weight"].values()) - 1.0) > 1e-6: err("world.ring_fire_weight: Summe != 1")
+
+for t in prog["tapes"]["list"]:
+    for wh in t["where"]:
+        base = wh.split("_day_")[0]
+        if not (wh in poi_ids or wh.startswith(("tower_", "firefinder_", "delivery_", "old_grove"))):
+            warn(f"tapes.{t['id']}: Fundort '{wh}' ist kein POI (ok, falls Spezialort)")
+if len(prog["tapes"]["list"]) != prog["tapes"]["count"]: err("tapes: count stimmt nicht")
+for e in prog["endings"]:
+    c = e["conditions"]
+    if "visit_poi" in c and c["visit_poi"] not in poi_ids: err(f"endings.{e['id']}: POI unbekannt")
+tr = [r["trust_min"] for r in prog["ranks"]]
+if tr != sorted(tr): err("ranks: trust_min nicht aufsteigend")
+
+hexre = re.compile(r"^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$")
+for k, v in pal["world"].items():
+    if not hexre.match(v["hex"]): err(f"palette.world.{k}: Hex ungueltig")
+for s, lst in pal["paint_sets"].items():
+    for c in lst:
+        if not hexre.match(c["hex"]): err(f"palette.paint_sets.{s}.{c['key']}: Hex ungueltig")
+for k, v in pal["ui"].items():
+    if not hexre.match(v): err(f"palette.ui.{k}: Hex ungueltig")
+
+st = fires["stages"]
+if [s["stage"] for s in st] != [0, 1, 2, 3]: err("fires: Stufen muessen 0..3 sein")
+if len(tuning["report"]["stage_factor"]) != 4: err("tuning.report.stage_factor braucht 4 Werte")
+if len(tuning["detection"]["tower_view_factor"]) != len(tower["stages"]): err("tuning.detection.tower_view_factor != Anzahl Turmstufen")
+
+for w in warnings: print("WARN ", w)
+for e in errors: print("ERROR", e)
+print(f"Lint: {len(errors)} Fehler, {len(warnings)} Warnungen")
+sys.exit(1 if errors else 0)

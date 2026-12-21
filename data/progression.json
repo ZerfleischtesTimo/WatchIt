@@ -1,0 +1,365 @@
+{
+  "_doc": "Raenge (Vertrauen), Funkauftraege der Zentrale, Kassetten, Enden. Rang faellt nie (tuning.penalties.guardrails.rank_never_drops); Vertrauen kann sinken.",
+  "ranks": [
+    {
+      "rank": 0,
+      "id": "candidate",
+      "trust_min": 0,
+      "label_de": "Anwärter",
+      "label_en": "Candidate"
+    },
+    {
+      "rank": 1,
+      "id": "lookout",
+      "trust_min": 35,
+      "label_de": "Feuerwächter",
+      "label_en": "Lookout"
+    },
+    {
+      "rank": 2,
+      "id": "senior",
+      "trust_min": 100,
+      "label_de": "Oberwächter",
+      "label_en": "Senior lookout"
+    },
+    {
+      "rank": 3,
+      "id": "chief",
+      "trust_min": 180,
+      "label_de": "Hauptwächter",
+      "label_en": "Chief lookout"
+    }
+  ],
+  "quests": [
+    {
+      "id": "q_radio",
+      "giver": "self",
+      "trigger": "start",
+      "goal": {
+        "repair": "radio_station"
+      },
+      "reward": {
+        "trust": 0,
+        "credits": 0
+      },
+      "label_de": "Das Funkgerät zum Laufen bringen"
+    },
+    {
+      "id": "q_first_report",
+      "giver": "central",
+      "trigger": "q_radio",
+      "goal": {
+        "report_fire": 1
+      },
+      "reward": {
+        "trust": 5,
+        "credits": 20
+      },
+      "label_de": "Erste Meldung (Tutorial-Brand Tag 1, 15:00)"
+    },
+    {
+      "id": "q_clear_landing_zone",
+      "giver": "central",
+      "trigger": "tower_stage_1",
+      "goal": {
+        "clear_obstacles": "landing_zone",
+        "count": 6
+      },
+      "reward": {
+        "trust": 6,
+        "credits": 30
+      },
+      "label_de": "Landeplatz räumen"
+    },
+    {
+      "id": "q_shelter",
+      "giver": "central",
+      "trigger": "q_clear_landing_zone",
+      "goal": {
+        "tower_stage": 2
+      },
+      "reward": {
+        "trust": 8,
+        "credits": 40
+      },
+      "label_de": "Ein Dach über dem Kopf"
+    },
+    {
+      "id": "q_firefinder",
+      "giver": "central",
+      "trigger": "rank_1",
+      "goal": {
+        "repair": "firefinder"
+      },
+      "reward": {
+        "trust": 8,
+        "credits": 40
+      },
+      "label_de": "Den Feuerpeiler instand setzen"
+    },
+    {
+      "id": "q_antenna",
+      "giver": "central",
+      "trigger": "rank_1",
+      "goal": {
+        "build": "core_antenna_mast"
+      },
+      "reward": {
+        "trust": 6,
+        "credits": 30
+      },
+      "label_de": "Antenne aufrichten"
+    },
+    {
+      "id": "q_weather_reports",
+      "giver": "central",
+      "trigger": "weather_station",
+      "goal": {
+        "daily_weather_report": 3
+      },
+      "reward": {
+        "trust": 6,
+        "credits": 45
+      },
+      "label_de": "Drei Wettermeldungen",
+      "repeatable_every_days": 6
+    },
+    {
+      "id": "q_campground_check",
+      "giver": "central",
+      "trigger": "rank_1",
+      "goal": {
+        "visit_poi": "campground",
+        "extinguish_campfire": 1
+      },
+      "reward": {
+        "trust": 5,
+        "credits": 30
+      },
+      "label_de": "Zeltplatz kontrollieren",
+      "repeatable_every_days": 5
+    },
+    {
+      "id": "q_outfitted",
+      "giver": "central",
+      "trigger": "tower_stage_3",
+      "goal": {
+        "tower_stage": 4
+      },
+      "reward": {
+        "trust": 15,
+        "credits": 80
+      },
+      "label_de": "Station ausbauen"
+    },
+    {
+      "id": "q_cameras",
+      "giver": "central",
+      "trigger": "rank_2",
+      "goal": {
+        "install": "camera",
+        "count": 2
+      },
+      "reward": {
+        "trust": 10,
+        "credits": 60
+      },
+      "label_de": "Kamerapilot"
+    }
+  ],
+  "daily_events": [
+    {
+      "id": "ev_storm_night",
+      "chance": 0.08,
+      "requires_weather": "storm",
+      "label_de": "Gewitternacht: Blitzbrand-Rate x3 von 21-03 Uhr"
+    },
+    {
+      "id": "ev_hiker_lost",
+      "chance": 0.05,
+      "min_rank": 1,
+      "label_de": "Verirrter Wanderer: per Fernglas finden + Peilung melden (+6 Vertrauen)"
+    },
+    {
+      "id": "ev_bonus_drop",
+      "chance": 0.06,
+      "label_de": "Zentrale wirft Bonuskiste ab (Zufallsmaterial)"
+    },
+    {
+      "id": "ev_bear_visit",
+      "chance": 0.05,
+      "label_de": "Bär am Lager: Aussenlager-Nahrung -50%, wenn nicht verscheucht (Glocke)"
+    }
+  ],
+  "tapes": {
+    "_doc": "12 Kassetten von Abe Lindqvist. Fundorte aus Kandidatenlisten (Seed). Abspielen am Kassettenrekorder (Dauer 45-90 s, voll vertont EN, Untertitel DE). Inhalte in docs/gdd/01_vision.md (Story-Bogen).",
+    "count": 12,
+    "list": [
+      {
+        "id": "tape_01",
+        "where": [
+          "tower_cabin"
+        ],
+        "unlock": null,
+        "label_de": "Willkommen auf Kettle Ridge"
+      },
+      {
+        "id": "tape_02",
+        "where": [
+          "old_cabin"
+        ],
+        "unlock": null,
+        "label_de": "Margits Werkbank"
+      },
+      {
+        "id": "tape_03",
+        "where": [
+          "creek",
+          "logging_camp"
+        ],
+        "unlock": null,
+        "label_de": "Die Saison 1988"
+      },
+      {
+        "id": "tape_04",
+        "where": [
+          "tower_l1",
+          "old_cabin"
+        ],
+        "unlock": "recipe_pancakes",
+        "label_de": "Pfannkuchen für den Nachbarn"
+      },
+      {
+        "id": "tape_05",
+        "where": [
+          "truck_wreck",
+          "quarry"
+        ],
+        "unlock": null,
+        "label_de": "Sie schliessen die Station"
+      },
+      {
+        "id": "tape_06",
+        "where": [
+          "tower_roof",
+          "quarry"
+        ],
+        "unlock": "lightning_stool",
+        "label_de": "Wie man ein Gewitter überlebt"
+      },
+      {
+        "id": "tape_07",
+        "where": [
+          "campground",
+          "logging_camp"
+        ],
+        "unlock": null,
+        "label_de": "Lichter im Hain"
+      },
+      {
+        "id": "tape_08",
+        "where": [
+          "far_meadow",
+          "creek"
+        ],
+        "unlock": null,
+        "label_de": "Ich bleibe"
+      },
+      {
+        "id": "tape_09",
+        "where": [
+          "old_grove_edge"
+        ],
+        "unlock": null,
+        "label_de": "Spuren, so gross wie Teller"
+      },
+      {
+        "id": "tape_10",
+        "where": [
+          "delivery_crate_day_18"
+        ],
+        "unlock": null,
+        "label_de": "Ein Paket ohne Absender"
+      },
+      {
+        "id": "tape_11",
+        "where": [
+          "tower_l0_floor_cache"
+        ],
+        "unlock": null,
+        "label_de": "Die Hand zittert"
+      },
+      {
+        "id": "tape_12",
+        "where": [
+          "firefinder_stand_hidden"
+        ],
+        "unlock": "hidden_lake_bearing",
+        "requires": "firefinder_repaired",
+        "label_de": "Peilung 012, zwei Meilen"
+      }
+    ]
+  },
+  "endings": [
+    {
+      "id": "end_relief",
+      "order": 1,
+      "label_de": "Die Ablösung",
+      "label_en": "Relief",
+      "conditions": {
+        "rank_min": 3,
+        "tower_stage_min": 4
+      },
+      "trigger": "Zentrale kuendigt Abloesung an, Heli kommt beim naechsten Liefertermin. Einsteigen = Ende + Credits; Bleiben = weiterspielen.",
+      "target_hours": 10
+    },
+    {
+      "id": "end_legacy",
+      "order": 2,
+      "label_de": "Abes Vermächtnis",
+      "label_en": "Abe's legacy",
+      "conditions": {
+        "tapes": 12,
+        "visit_poi": "hidden_lake",
+        "tower_stage_min": 3
+      },
+      "trigger": "Am versteckten See Abes Huette finden, letzte Nachricht lesen, Hut an den Hutstaender im Turm haengen.",
+      "target_hours": 9
+    },
+    {
+      "id": "end_perfect",
+      "order": 3,
+      "label_de": "Perfekte Saison",
+      "label_en": "Perfect season",
+      "conditions": {
+        "days_without_wildfire": 10,
+        "cameras_min": 8,
+        "tower_stage_min": 5
+      },
+      "trigger": "Zentrale ernennt den Turm zur Hauptwache, Feuerwerk-freie Feier mit Pfannkuchen.",
+      "target_hours": 18
+    },
+    {
+      "id": "end_neighbor",
+      "order": 4,
+      "label_de": "Der Nachbar",
+      "label_en": "The neighbor",
+      "conditions": {
+        "photos_of_neighbor": 3,
+        "pancakes_left_at_grove": 3
+      },
+      "trigger": "Geheimes Ende: Das Wesen aus dem Hain besucht den Turm und laesst Abes Hut da (oder bringt ihn zurueck).",
+      "secret": true,
+      "target_hours": 14
+    }
+  ],
+  "post_ending": {
+    "continue_allowed": true,
+    "season_reset_option": "Neue Saison: Risiko-Baender neu ab Tag 1, Turm bleibt, +1 Prestige-Stern",
+    "unlocks_after_first_ending": [
+      "drone",
+      "palette_gold",
+      "hat_abe"
+    ]
+  }
+}

@@ -1,0 +1,408 @@
+{
+  "_doc": "Feste Handmap 'Kettle Ridge' (6 x 6 km Terrain, spielbarer Laufbereich r <= 1500 m um Turm). Sektoren = 8 Himmelsrichtungen x 3 Ringe. Seed variiert Node-Positionen, Brandherde, Kassettenverstecke (aus Kandidatenlisten), Wetterfolge.",
+  "tower_position": [
+    0,
+    0,
+    0
+  ],
+  "tower_ground_elevation_m": 412,
+  "rings": [
+    {
+      "id": "near",
+      "from_m": 0,
+      "to_m": 600,
+      "walkable": true,
+      "label_de": "Nah",
+      "label_en": "Near"
+    },
+    {
+      "id": "mid",
+      "from_m": 600,
+      "to_m": 1500,
+      "walkable": true,
+      "label_de": "Mittel",
+      "label_en": "Mid"
+    },
+    {
+      "id": "far",
+      "from_m": 1500,
+      "to_m": 3200,
+      "walkable": false,
+      "label_de": "Fern",
+      "label_en": "Far"
+    }
+  ],
+  "sectors": [
+    {
+      "id": "N",
+      "bearing_from": 337.5,
+      "bearing_to": 22.5,
+      "biome": "old_growth",
+      "fire_weight": 1.0,
+      "label_de": "Nord"
+    },
+    {
+      "id": "NE",
+      "bearing_from": 22.5,
+      "bearing_to": 67.5,
+      "biome": "pine",
+      "fire_weight": 1.2,
+      "label_de": "Nordost"
+    },
+    {
+      "id": "E",
+      "bearing_from": 67.5,
+      "bearing_to": 112.5,
+      "biome": "lake",
+      "fire_weight": 0.7,
+      "label_de": "Ost"
+    },
+    {
+      "id": "SE",
+      "bearing_from": 112.5,
+      "bearing_to": 157.5,
+      "biome": "logging",
+      "fire_weight": 1.3,
+      "label_de": "Südost"
+    },
+    {
+      "id": "S",
+      "bearing_from": 157.5,
+      "bearing_to": 202.5,
+      "biome": "meadow",
+      "fire_weight": 1.1,
+      "label_de": "Süd"
+    },
+    {
+      "id": "SW",
+      "bearing_from": 202.5,
+      "bearing_to": 247.5,
+      "biome": "campground",
+      "fire_weight": 1.4,
+      "label_de": "Südwest"
+    },
+    {
+      "id": "W",
+      "bearing_from": 247.5,
+      "bearing_to": 292.5,
+      "biome": "rocky",
+      "fire_weight": 0.8,
+      "label_de": "West"
+    },
+    {
+      "id": "NW",
+      "bearing_from": 292.5,
+      "bearing_to": 337.5,
+      "biome": "pine",
+      "fire_weight": 1.0,
+      "label_de": "Nordwest"
+    }
+  ],
+  "ring_fire_weight": {
+    "near": 0.25,
+    "mid": 0.45,
+    "far": 0.3
+  },
+  "pois": [
+    {
+      "id": "tower",
+      "ring": "near",
+      "sector": "C",
+      "label_de": "Feuerturm"
+    },
+    {
+      "id": "landing_zone",
+      "ring": "near",
+      "sector": "S",
+      "distance_m": 70,
+      "label_de": "Landeplatz (muss geräumt werden)"
+    },
+    {
+      "id": "far_meadow",
+      "ring": "mid",
+      "sector": "S",
+      "distance_m": 420,
+      "label_de": "Grosse Wiese (Ausweich-Abwurf)"
+    },
+    {
+      "id": "old_cabin",
+      "ring": "near",
+      "sector": "NE",
+      "distance_m": 260,
+      "label_de": "Abes Werkschuppen (Ruine)"
+    },
+    {
+      "id": "logging_camp",
+      "ring": "mid",
+      "sector": "SE",
+      "distance_m": 900,
+      "label_de": "Verlassenes Holzfällerlager"
+    },
+    {
+      "id": "truck_wreck",
+      "ring": "mid",
+      "sector": "W",
+      "distance_m": 700,
+      "label_de": "Lasterwrack"
+    },
+    {
+      "id": "quarry",
+      "ring": "mid",
+      "sector": "W",
+      "distance_m": 1100,
+      "label_de": "Alter Steinbruch"
+    },
+    {
+      "id": "creek",
+      "ring": "near",
+      "sector": "E",
+      "distance_m": 380,
+      "label_de": "Bachlauf (Fische)"
+    },
+    {
+      "id": "campground",
+      "ring": "mid",
+      "sector": "SW",
+      "distance_m": 1250,
+      "label_de": "Zeltplatz (Brandquelle)"
+    },
+    {
+      "id": "hidden_lake",
+      "ring": "mid",
+      "sector": "N",
+      "distance_m": 1400,
+      "label_de": "Versteckter See (Abes Hütte, Ende 2)",
+      "hidden_until": "tape_12"
+    },
+    {
+      "id": "old_grove",
+      "ring": "mid",
+      "sector": "N",
+      "distance_m": 1050,
+      "label_de": "Der Alte Hain (Geheimende)"
+    }
+  ],
+  "resource_nodes": [
+    {
+      "id": "branch_pile",
+      "material": "wood",
+      "yield": [
+        2,
+        3
+      ],
+      "time_s": 2,
+      "tool": null,
+      "respawn_days": 1,
+      "density_near": 30,
+      "density_mid": 60,
+      "label_de": "Asthaufen"
+    },
+    {
+      "id": "fallen_tree",
+      "material": "wood",
+      "yield": [
+        6,
+        8
+      ],
+      "time_s": 8,
+      "tool": "axe",
+      "respawn_days": 3,
+      "density_near": 8,
+      "density_mid": 30,
+      "label_de": "Umgestürzter Baum"
+    },
+    {
+      "id": "lumber_stack",
+      "material": "plank",
+      "yield": [
+        4,
+        6
+      ],
+      "time_s": 4,
+      "tool": null,
+      "respawn_days": 0,
+      "density_near": 2,
+      "density_mid": 10,
+      "label_de": "Bretterstapel (einmalig)"
+    },
+    {
+      "id": "boulder",
+      "material": "stone",
+      "yield": [
+        3,
+        5
+      ],
+      "time_s": 6,
+      "tool": "pickaxe",
+      "respawn_days": 4,
+      "density_near": 6,
+      "density_mid": 25,
+      "label_de": "Felsbrocken"
+    },
+    {
+      "id": "loose_stones",
+      "material": "stone",
+      "yield": [
+        1,
+        2
+      ],
+      "time_s": 2,
+      "tool": null,
+      "respawn_days": 1,
+      "density_near": 20,
+      "density_mid": 40,
+      "label_de": "Lose Steine"
+    },
+    {
+      "id": "scrap_pile",
+      "material": "scrap",
+      "yield": [
+        2,
+        4
+      ],
+      "time_s": 5,
+      "tool": null,
+      "respawn_days": 0,
+      "density_near": 4,
+      "density_mid": 18,
+      "label_de": "Schrotthaufen (einmalig)"
+    },
+    {
+      "id": "junk_crate",
+      "material": "small_parts",
+      "yield": [
+        2,
+        4
+      ],
+      "time_s": 3,
+      "tool": null,
+      "respawn_days": 0,
+      "density_near": 6,
+      "density_mid": 20,
+      "label_de": "Alte Kiste (einmalig)"
+    },
+    {
+      "id": "berry_bush",
+      "material": "berries",
+      "yield": [
+        2,
+        4
+      ],
+      "time_s": 3,
+      "tool": null,
+      "respawn_days": 2,
+      "density_near": 10,
+      "density_mid": 30,
+      "label_de": "Beerenstrauch"
+    },
+    {
+      "id": "mushroom_spot",
+      "material": "mushrooms",
+      "yield": [
+        1,
+        3
+      ],
+      "time_s": 2,
+      "tool": null,
+      "respawn_days": 2,
+      "density_near": 6,
+      "density_mid": 24,
+      "label_de": "Pilzstelle"
+    },
+    {
+      "id": "fishing_spot",
+      "material": "fish_raw",
+      "yield": [
+        1,
+        1
+      ],
+      "time_s": 25,
+      "tool": "rod",
+      "respawn_days": 0,
+      "density_near": 3,
+      "density_mid": 6,
+      "label_de": "Angelstelle"
+    }
+  ],
+  "weather": {
+    "_doc": "Tageswetter, Markov-Kette. risk = Waldbrandgefahr 1..5, gezogen pro Tag aus risk_by_day_band + Wetter-Modifikator, geklemmt.",
+    "types": [
+      "clear",
+      "haze",
+      "rain",
+      "fog",
+      "storm"
+    ],
+    "transition": {
+      "clear": {
+        "clear": 0.55,
+        "haze": 0.25,
+        "rain": 0.08,
+        "fog": 0.07,
+        "storm": 0.05
+      },
+      "haze": {
+        "clear": 0.4,
+        "haze": 0.35,
+        "rain": 0.1,
+        "fog": 0.05,
+        "storm": 0.1
+      },
+      "rain": {
+        "clear": 0.45,
+        "haze": 0.1,
+        "rain": 0.25,
+        "fog": 0.15,
+        "storm": 0.05
+      },
+      "fog": {
+        "clear": 0.5,
+        "haze": 0.15,
+        "rain": 0.15,
+        "fog": 0.15,
+        "storm": 0.05
+      },
+      "storm": {
+        "clear": 0.35,
+        "haze": 0.25,
+        "rain": 0.3,
+        "fog": 0.05,
+        "storm": 0.05
+      }
+    },
+    "risk_mod": {
+      "clear": 0,
+      "haze": 1,
+      "rain": -2,
+      "fog": -1,
+      "storm": 1
+    },
+    "risk_by_day_band": [
+      {
+        "from_day": 1,
+        "to_day": 5,
+        "base": 1
+      },
+      {
+        "from_day": 6,
+        "to_day": 12,
+        "base": 2
+      },
+      {
+        "from_day": 13,
+        "to_day": 22,
+        "base": 3
+      },
+      {
+        "from_day": 23,
+        "to_day": 32,
+        "base": 4
+      },
+      {
+        "from_day": 33,
+        "to_day": 999,
+        "base": 3
+      }
+    ]
+  }
+}

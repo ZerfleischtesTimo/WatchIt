@@ -1,0 +1,238 @@
+{
+  "_doc": "Materialien + Nahrung. weight = Traglast-Einheiten (tuning.carry.base_capacity). stack = max. Stapel im Lagerplatz. source: gather | craft | order | found. food.satiety = Saettigung pro Verzehr.",
+  "materials": [
+    {
+      "id": "wood",
+      "name_key": "MAT_WOOD",
+      "label_de": "Holz",
+      "label_en": "Wood",
+      "weight": 1,
+      "stack": 99,
+      "source": [
+        "gather"
+      ]
+    },
+    {
+      "id": "plank",
+      "name_key": "MAT_PLANK",
+      "label_de": "Bretter",
+      "label_en": "Planks",
+      "weight": 1,
+      "stack": 99,
+      "source": [
+        "gather",
+        "craft"
+      ]
+    },
+    {
+      "id": "stone",
+      "name_key": "MAT_STONE",
+      "label_de": "Stein",
+      "label_en": "Stone",
+      "weight": 2,
+      "stack": 50,
+      "source": [
+        "gather"
+      ]
+    },
+    {
+      "id": "scrap",
+      "name_key": "MAT_SCRAP",
+      "label_de": "Altmetall",
+      "label_en": "Scrap metal",
+      "weight": 2,
+      "stack": 50,
+      "source": [
+        "gather"
+      ]
+    },
+    {
+      "id": "metal_sheet",
+      "name_key": "MAT_METAL_SHEET",
+      "label_de": "Blech",
+      "label_en": "Sheet metal",
+      "weight": 2,
+      "stack": 30,
+      "source": [
+        "craft",
+        "order"
+      ]
+    },
+    {
+      "id": "small_parts",
+      "name_key": "MAT_SMALL_PARTS",
+      "label_de": "Kleinteile",
+      "label_en": "Small parts",
+      "weight": 1,
+      "stack": 99,
+      "source": [
+        "gather",
+        "order"
+      ]
+    },
+    {
+      "id": "glass",
+      "name_key": "MAT_GLASS",
+      "label_de": "Glasscheibe",
+      "label_en": "Glass pane",
+      "weight": 2,
+      "stack": 20,
+      "source": [
+        "order",
+        "found"
+      ]
+    },
+    {
+      "id": "paint",
+      "name_key": "MAT_PAINT",
+      "label_de": "Farbe",
+      "label_en": "Paint",
+      "weight": 1,
+      "stack": 99,
+      "source": [
+        "order",
+        "found"
+      ]
+    },
+    {
+      "id": "cloth",
+      "name_key": "MAT_CLOTH",
+      "label_de": "Stoff",
+      "label_en": "Cloth",
+      "weight": 1,
+      "stack": 50,
+      "source": [
+        "order",
+        "found"
+      ]
+    },
+    {
+      "id": "electronics",
+      "name_key": "MAT_ELECTRONICS",
+      "label_de": "Elektronik",
+      "label_en": "Electronics",
+      "weight": 1,
+      "stack": 30,
+      "source": [
+        "order"
+      ]
+    }
+  ],
+  "food": [
+    {
+      "id": "berries",
+      "name_key": "FOOD_BERRIES",
+      "label_de": "Beeren",
+      "label_en": "Berries",
+      "weight": 1,
+      "stack": 20,
+      "satiety": 6,
+      "spoil_days": 2
+    },
+    {
+      "id": "mushrooms",
+      "name_key": "FOOD_MUSHROOMS",
+      "label_de": "Pilze",
+      "label_en": "Mushrooms",
+      "weight": 1,
+      "stack": 20,
+      "satiety": 5,
+      "spoil_days": 2,
+      "cook_to": "mushroom_pan"
+    },
+    {
+      "id": "fish_raw",
+      "name_key": "FOOD_FISH_RAW",
+      "label_de": "Fisch (roh)",
+      "label_en": "Raw fish",
+      "weight": 1,
+      "stack": 10,
+      "satiety": 8,
+      "spoil_days": 1,
+      "cook_to": "fish_cooked"
+    },
+    {
+      "id": "fish_cooked",
+      "name_key": "FOOD_FISH_COOKED",
+      "label_de": "Gebratener Fisch",
+      "label_en": "Cooked fish",
+      "weight": 1,
+      "stack": 10,
+      "satiety": 28,
+      "spoil_days": 2
+    },
+    {
+      "id": "mushroom_pan",
+      "name_key": "FOOD_MUSHROOM_PAN",
+      "label_de": "Pilzpfanne",
+      "label_en": "Mushroom pan",
+      "weight": 1,
+      "stack": 10,
+      "satiety": 20,
+      "spoil_days": 2,
+      "recipe": {
+        "mushrooms": 3
+      }
+    },
+    {
+      "id": "ration",
+      "name_key": "FOOD_RATION",
+      "label_de": "Ration (Dose)",
+      "label_en": "Ration (can)",
+      "weight": 1,
+      "stack": 20,
+      "satiety": 35,
+      "spoil_days": 0
+    },
+    {
+      "id": "pancakes",
+      "name_key": "FOOD_PANCAKES",
+      "label_de": "Abes Pfannkuchen",
+      "label_en": "Abe's pancakes",
+      "weight": 1,
+      "stack": 10,
+      "satiety": 45,
+      "spoil_days": 3,
+      "recipe": {
+        "ration": 1,
+        "berries": 3
+      },
+      "unlock": "tape_04"
+    }
+  ],
+  "crafting": [
+    {
+      "id": "saw_planks",
+      "station": "sawhorse",
+      "in": {
+        "wood": 2
+      },
+      "out": {
+        "plank": 1
+      },
+      "time_s": 3
+    },
+    {
+      "id": "press_sheet",
+      "station": "workbench",
+      "in": {
+        "scrap": 3
+      },
+      "out": {
+        "metal_sheet": 1
+      },
+      "time_s": 6
+    },
+    {
+      "id": "salvage_parts",
+      "station": "workbench",
+      "in": {
+        "scrap": 1
+      },
+      "out": {
+        "small_parts": 1
+      },
+      "time_s": 3
+    }
+  ]
+}

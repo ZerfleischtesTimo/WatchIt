@@ -1,0 +1,237 @@
+{
+  "_doc": "Eine Materialfarbe pro Eintrag (Blender-Material PAL_<Name>, Godot StandardMaterial3D). Keine Texturen fuer Grundfarben. roughness 0..1. paint_sets = vom Spieler waehlbare Anstrichfarben (Name-Key + Hex). ui = Ranger-Logbuch-UI.",
+  "world": {
+    "PinNeedle": {
+      "hex": "#2F5D3A",
+      "roughness": 0.9
+    },
+    "PinNeedleLite": {
+      "hex": "#4C7F45",
+      "roughness": 0.9
+    },
+    "PinNeedleDark": {
+      "hex": "#1F3F2B",
+      "roughness": 0.9
+    },
+    "Bark": {
+      "hex": "#5A3B28",
+      "roughness": 0.95
+    },
+    "WoodFresh": {
+      "hex": "#C9915A",
+      "roughness": 0.8
+    },
+    "WoodWeathered": {
+      "hex": "#8E7A66",
+      "roughness": 0.9
+    },
+    "WoodDark": {
+      "hex": "#5E4632",
+      "roughness": 0.9
+    },
+    "WoodCharred": {
+      "hex": "#2B2420",
+      "roughness": 0.95
+    },
+    "Rock": {
+      "hex": "#8A8A82",
+      "roughness": 0.95
+    },
+    "RockDark": {
+      "hex": "#64645E",
+      "roughness": 0.95
+    },
+    "Grass": {
+      "hex": "#7FA35A",
+      "roughness": 1.0
+    },
+    "GrassDry": {
+      "hex": "#B8A866",
+      "roughness": 1.0
+    },
+    "Dirt": {
+      "hex": "#8C6A4A",
+      "roughness": 1.0
+    },
+    "MetalRust": {
+      "hex": "#9A5A36",
+      "roughness": 0.75
+    },
+    "MetalGrey": {
+      "hex": "#7D848A",
+      "roughness": 0.5
+    },
+    "MetalDark": {
+      "hex": "#3E4348",
+      "roughness": 0.45
+    },
+    "CrateOlive": {
+      "hex": "#6E7346",
+      "roughness": 0.7
+    },
+    "CrateStencil": {
+      "hex": "#E8DFC4",
+      "roughness": 0.7
+    },
+    "RadioBody": {
+      "hex": "#4A5A4C",
+      "roughness": 0.6
+    },
+    "RadioFace": {
+      "hex": "#D9CFAE",
+      "roughness": 0.5
+    },
+    "SignalRed": {
+      "hex": "#C8402E",
+      "roughness": 0.5
+    },
+    "Rope": {
+      "hex": "#B9A27A",
+      "roughness": 0.95
+    },
+    "Glass": {
+      "hex": "#A9C9D6",
+      "roughness": 0.1,
+      "alpha": 0.35
+    },
+    "Smoke": {
+      "hex": "#D8D4CC",
+      "roughness": 1.0
+    },
+    "Ember": {
+      "hex": "#F08A2C",
+      "roughness": 0.6,
+      "emission": 2.5
+    },
+    "Sky": {
+      "hex": "#9CC6E0",
+      "roughness": 1.0
+    }
+  },
+  "paint_sets": {
+    "base": [
+      {
+        "key": "PAINT_RANGER_GREEN",
+        "hex": "#3E6B4A"
+      },
+      {
+        "key": "PAINT_PINE",
+        "hex": "#2A4A36"
+      },
+      {
+        "key": "PAINT_SAGE",
+        "hex": "#9DB08A"
+      },
+      {
+        "key": "PAINT_BARN_RED",
+        "hex": "#9E3B2C"
+      },
+      {
+        "key": "PAINT_SIGNAL_RED",
+        "hex": "#C8402E"
+      },
+      {
+        "key": "PAINT_OCHRE",
+        "hex": "#D19A3A"
+      },
+      {
+        "key": "PAINT_MUSTARD",
+        "hex": "#C9A227"
+      },
+      {
+        "key": "PAINT_CREAM",
+        "hex": "#EFE6CF"
+      },
+      {
+        "key": "PAINT_WHITE",
+        "hex": "#F4F1EA"
+      },
+      {
+        "key": "PAINT_STONE_GREY",
+        "hex": "#8E8E86"
+      },
+      {
+        "key": "PAINT_CHARCOAL",
+        "hex": "#34363A"
+      },
+      {
+        "key": "PAINT_LAKE_BLUE",
+        "hex": "#3F6F8F"
+      },
+      {
+        "key": "PAINT_SKY",
+        "hex": "#8FC0DA"
+      },
+      {
+        "key": "PAINT_TEAL",
+        "hex": "#2F7C76"
+      },
+      {
+        "key": "PAINT_WALNUT",
+        "hex": "#5E4632"
+      },
+      {
+        "key": "PAINT_HONEY",
+        "hex": "#C9915A"
+      }
+    ],
+    "autumn": [
+      {
+        "key": "PAINT_PUMPKIN",
+        "hex": "#D2692B"
+      },
+      {
+        "key": "PAINT_MAPLE",
+        "hex": "#B23A26"
+      },
+      {
+        "key": "PAINT_PLUM",
+        "hex": "#6B3A55"
+      },
+      {
+        "key": "PAINT_MOSS",
+        "hex": "#6F7A3A"
+      }
+    ],
+    "retro": [
+      {
+        "key": "PAINT_PARK_BROWN",
+        "hex": "#6B4A2E"
+      },
+      {
+        "key": "PAINT_PARK_GOLD",
+        "hex": "#E0B54A"
+      },
+      {
+        "key": "PAINT_PARK_TEAL",
+        "hex": "#3C8C88"
+      },
+      {
+        "key": "PAINT_PARK_ROSE",
+        "hex": "#D98A7E"
+      }
+    ],
+    "gold": [
+      {
+        "key": "PAINT_LOOKOUT_GOLD",
+        "hex": "#E8C25A"
+      }
+    ]
+  },
+  "ui": {
+    "paper": "#F1E8D3",
+    "paper_shade": "#E2D5B8",
+    "paper_edge": "#CDBB94",
+    "ink": "#2B2A26",
+    "ink_soft": "#5B5548",
+    "pencil": "#7A746A",
+    "ranger_green": "#3E6B4A",
+    "stamp_red": "#B23A2A",
+    "stamp_blue": "#2F5C86",
+    "tape_yellow": "#E9C46A",
+    "highlight": "#F2D27A",
+    "danger": "#B23A2A",
+    "ok": "#3E6B4A",
+    "overlay_dark": "#1E2421E0"
+  }
+}
