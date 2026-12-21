@@ -50,6 +50,9 @@ func _ready() -> void:
 			(hud as CanvasLayer).visible = false
 		else:
 			print("CAPTURE WARN kein CanvasLayer 'Hud' in ", args["capture"])
+		# Weitere Anzeigen einzelner Dienste (Hotbar des ToolService) gehoeren auch zum HUD.
+		for extra in get_tree().current_scene.find_children("Hotbar", "CanvasLayer", true, false):
+			(extra as CanvasLayer).visible = false
 	var cams: Array = str(args.get("cams", args.get("cam", ""))).split(",", false)
 	if cams.is_empty():
 		cams = [""]
