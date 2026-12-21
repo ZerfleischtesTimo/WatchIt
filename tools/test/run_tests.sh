@@ -323,7 +323,7 @@ if step craft "Werkbank: aufstellen und Werkzeug herstellen (Solo, headless)"; t
   }
   # Lauf 1: Bot hat genau die Kosten der Werkbank, haelt den Hinweis (2 s) und stellt sie auf. Danach oeffnet er die Liste
   # und will die Axt: Material fehlt, also keine Axt.
-  run_craft craft1 --give=plank:10,scrap:4,small_parts:4
+  run_craft craft1 --give=plank:4,small_parts:2
   grep -E "\[Werkplatz\] Peer [0-9]+ stellt workbench auf" "$LOG/craft1.log" \
     || { echo "Bot hat die Werkbank nicht aufgestellt, Log: $LOG/craft1.log"; exit 1; }
   grep -o -E "inv=- .*craft=workbench " "$LOG/craft1.log" \

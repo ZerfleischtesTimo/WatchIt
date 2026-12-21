@@ -1,6 +1,7 @@
 """Asset-Definitionen fuer die Stil-Szene (M2-Vorlauf). Jede Funktion gibt ein Objekt mit Pivot gemaess Konvention zurueck.
 Aufruf ueber tools/blender/build_style_scene.py."""
 import math, os, random
+import bmesh
 from mathutils import Matrix, Vector
 from stylekit import MeshBuilder
 
@@ -33,6 +34,126 @@ def pine(name="SM_Env_PineA", seed=1, height=8.5, tiers=4):
         mb.cone(r, top_r, h, loc=(rng.uniform(-.05, .05), rng.uniform(-.05, .05), z), mat=shades[min(i, 3)],
                 segs=segs, flat=flat, rot=rot, jitter=r * 0.06 if flat else 0.0, rng=rng)
         z += h * 0.55; r *= 0.74
+    return mb.build_object(name)
+
+# --- Tannen (SM_Env_FirA/B/C): freier Stamm, Krone aus haengenden, gezackten Astkragen --------------------
+def _island(mb, verts, faces):
+    """Eigene geschlossene Insel; faces = [(Indizes, Material)], flach schattiert, Material je Flaeche."""
+    tb = bmesh.new(); vs = [tb.verts.new(Vector(v)) for v in verts]
+    for idx, mat in faces:
+        f = tb.faces.new([vs[i] for i in idx]); f.material_index = mb._mat_index(mat); f.smooth = False
+    bmesh.ops.recalc_face_normals(tb, faces=tb.faces)
+    tb.to_mesh(mb._tmp_me); tb.free(); mb.bm.from_mesh(mb._tmp_me)
+
+def _axis(pts, z):
+    """Punkt auf der geknickten Stammachse in Hoehe z; pts = [(x, y, z), ...] aufsteigend."""
+    for a, b in zip(pts[:-1], pts[1:]):
+        if z <= b[2]:
+            return Vector(a).lerp(Vector(b), max(0.0, (z - a[2]) / (b[2] - a[2])))
+    return Vector(pts[-1])
+
+def _fir_trunk(mb, rng, axis, rings, segs=7):
+    """Stamm als eine Insel: Ringe [(z, r)] entlang der Achse, unterster Ring unregelmaessig (Wurzelanlauf), oben Spitze."""
+    verts = []; faces = []; yaw = rng.uniform(0, math.tau)
+    for j, (z, r) in enumerate(rings[:-1]):
+        c = _axis(axis, z)
+        for k in range(segs):
+            a = yaw + k / segs * math.tau; rr = r * (rng.uniform(0.86, 1.22) if j == 0 else rng.uniform(0.95, 1.05))
+            verts.append(c + Vector((math.cos(a) * rr, math.sin(a) * rr, 0)))
+    verts.append(_axis(axis, rings[-1][0])); top = len(verts) - 1; nr = len(rings) - 1
+    faces.append((list(range(segs))[::-1], "PAL_Bark"))
+    for j in range(nr - 1):
+        for k in range(segs):
+            a, b = j * segs + k, j * segs + (k + 1) % segs
+            faces.append(((a, b, b + segs), "PAL_Bark")); faces.append(((a, b + segs, a + segs), "PAL_Bark"))
+    for k in range(segs):
+        faces.append((((nr - 1) * segs + k, (nr - 1) * segs + (k + 1) % segs, top), "PAL_Bark"))
+    _island(mb, verts, faces)
+
+def _fir_tier(mb, rng, c, apex, R, droop, n, top, accent=None, accent_p=0.0, shoulder=True, gap=None, tilt=0.0, ecc=0.0,
+              ratio=(1.0, 0.74), notch=(0.56, 0.2), under="PAL_PinNeedleDark"):
+    """Ein Astkragen: Spitze `apex` und Ansatz `c` auf der Stammachse, aussen n Zipfel (abwechselnd lang/kurz), die um
+    `droop` unter den Ansatz haengen, dazwischen eingezogene, hoeher liegende Kerben. Oberseite `top` (einzelne Zipfel
+    `accent`), Unterseite dunkel. gap = (Winkel, Breite): in diesem Sektor fehlen die Aeste fast ganz."""
+    c, apex = Vector(c), Vector(apex); h = (apex - c).length; yaw = rng.uniform(0, math.tau); step = math.tau / n
+    ta = rng.uniform(0, math.tau); rot = Matrix.Rotation(tilt, 3, Vector((math.cos(ta), math.sin(ta), 0)))
+    ea = rng.uniform(0, math.tau); off = Vector((math.cos(ea), math.sin(ea), 0)) * ecc
+    def cut(a):
+        if gap is None: return 1.0
+        d = abs((a - gap[0] + math.pi) % math.tau - math.pi)
+        return 0.26 if d < gap[1] / 2 else 1.0
+    def pt(a, r, z, o=1.0): return c + rot @ (Vector((math.cos(a) * r, math.sin(a) * r, z)) + off * o)
+    S, T, N, lite = [], [], [], []
+    for k in range(n):
+        a = yaw + (k + rng.uniform(-0.13, 0.13)) * step; g = cut(a)
+        f = ratio[k % 2] * rng.uniform(0.93, 1.07) * g
+        T.append(pt(a, R * f, -droop * min(f, 1.05) - (0.0 if g == 1.0 else droop * 0.1)))
+        an = yaw + (k + 0.5 + rng.uniform(-0.08, 0.08)) * step; gn = min(g, cut(an))
+        N.append(pt(an, R * notch[0] * rng.uniform(0.92, 1.08) * gn, -droop * notch[1]))
+        S.append(pt(a, R * 0.36 * rng.uniform(0.9, 1.1) * (0.6 + 0.4 * g), h * rng.uniform(0.27, 0.34), 0.5))
+        lite.append(accent is not None and g == 1.0 and rng.random() < accent_p)
+    verts = [apex, c]; faces = []
+    if shoulder:
+        verts += S + T + N; s0, t0, n0 = 2, 2 + n, 2 + 2 * n
+        for k in range(n):
+            k1 = (k + 1) % n
+            faces.append(((0, s0 + k, s0 + k1), top))
+            faces.append(((s0 + k, t0 + k, n0 + k), accent if lite[k] else top))
+            faces.append(((s0 + k, n0 + k, s0 + k1), top))
+            faces.append(((s0 + k1, n0 + k, t0 + k1), accent if lite[k1] else top))
+    else:
+        verts += T + N; t0, n0 = 2, 2 + n
+        for k in range(n):
+            k1 = (k + 1) % n
+            faces.append(((0, t0 + k, n0 + k), accent if lite[k] else top)); faces.append(((0, n0 + k, t0 + k1), top))
+    for k in range(n):
+        faces.append(((1, n0 + k, t0 + k), under)); faces.append(((1, t0 + (k + 1) % n, n0 + k), under))
+    _island(mb, verts, faces)
+
+D_, M_, L_ = "PAL_PinNeedleDark", "PAL_PinNeedle", "PAL_PinNeedleLite"
+# Je Variante: Hoehe, Stammachse, Stammringe (z, r), Aststummel (z, Laenge), Etagen (Ansatz z, Radius, Haengen, Zipfel,
+# Oberseite, Akzent, Akzent-Anteil), Spitze (Ansatz z, Radius), Neigung/Exzentrik der Etagen, Luecke (Etage, Breite, Richtung).
+FIRS = {
+    # A: hoher, schlanker Altbaum, Krone ab 3.9 m (Zipfel bis etwa 3.3 m)
+    "A": dict(seed=11, height=11.1, axis=[(0, 0, -0.05), (0, 0, 0.5), (0.07, 0.03, 3.9), (-0.08, 0.10, 11.1)],
+              rings=[(-0.05, 0.33), (0.45, 0.25), (4.1, 0.19), (10.1, 0.0)], segs=7, stubs=[(1.6, 0.45), (2.5, 0.7), (3.2, 0.5)],
+              tiers=[(3.90, 1.75, 0.50, 8, D_, None, 0.0), (5.10, 1.78, 0.50, 8, M_, D_, 0.35), (6.20, 1.48, 0.45, 8, M_, L_, 0.25),
+                     (7.20, 1.28, 0.40, 7, M_, L_, 0.45), (8.10, 0.98, 0.32, 7, L_, M_, 0.3), (8.90, 0.74, 0.26, 6, M_, L_, 0.5)],
+              tip=(9.25, 0.36, L_), tilt=0.07, ecc=0.07, gap=None),
+    # B: breiter, voller Baum, Krone ab 3.2 m (Zipfel bis etwa 2.4 m)
+    "B": dict(seed=23, height=14.0, axis=[(0, 0, -0.05), (0, 0, 0.5), (-0.04, 0.05, 3.2), (0.08, -0.06, 14.0)],
+              rings=[(-0.05, 0.38), (0.5, 0.29), (3.5, 0.24), (12.8, 0.0)], segs=7, stubs=[(1.1, 0.45), (1.7, 0.75), (2.2, 0.5), (2.7, 0.65)],
+              tiers=[(3.20, 3.40, 0.72, 9, D_, None, 0.0), (4.60, 3.35, 0.70, 9, D_, M_, 0.45), (6.00, 2.95, 0.62, 8, M_, D_, 0.25),
+                     (7.40, 2.50, 0.55, 8, M_, L_, 0.3), (8.70, 2.05, 0.46, 7, M_, L_, 0.5), (9.90, 1.58, 0.38, 7, L_, M_, 0.3),
+                     (11.0, 1.12, 0.30, 6, M_, L_, 0.5)],
+              tip=(11.65, 0.50, L_), tilt=0.05, ecc=0.09, gap=None),
+    # C: juenger, schmal, schief, lueckige Krone (dritte Etage fehlt halb)
+    "C": dict(seed=37, height=8.0, axis=[(0, 0, -0.05), (0, 0, 0.4), (0.12, 0.02, 2.4), (0.85, 0.14, 8.0)],
+              rings=[(-0.05, 0.27), (0.4, 0.20), (2.6, 0.155), (7.3, 0.0)], segs=6, stubs=[(1.2, 0.4), (1.9, 0.6)],
+              tiers=[(2.55, 1.40, 0.40, 7, D_, None, 0.0), (3.50, 1.12, 0.36, 7, M_, D_, 0.3), (4.60, 1.25, 0.34, 7, M_, L_, 0.3),
+                     (5.50, 0.86, 0.30, 6, L_, M_, 0.35), (6.25, 0.62, 0.24, 6, M_, L_, 0.5)],
+              tip=(6.65, 0.30, L_), tilt=0.10, ecc=0.08, gap=(2, 3.3, -0.9)),
+}
+
+def fir(name="SM_Env_FirA", variant="A"):
+    """Tanne mit sichtbarem Stamm: Wurzelanlauf, kahle Aststummel, Krone erst ueber Kopfhoehe aus haengenden, gezackten
+    Astkragen (unten dunkel, oben hell), schlanke Spitze. Varianten siehe FIRS. Pivot Boden-Mitte."""
+    v = FIRS[variant]; rng = random.Random(v["seed"]); mb = MeshBuilder(); axis = v["axis"]
+    _fir_trunk(mb, rng, axis, v["rings"], v["segs"])
+    yaw = rng.uniform(0, math.tau)
+    for z, ln in v["stubs"]:                                                   # kahle Aststummel, beginnen in der Stammachse
+        yaw += rng.uniform(1.7, 2.9); p = _axis(axis, z)
+        q = p + Vector((math.cos(yaw) * ln, math.sin(yaw) * ln, ln * rng.uniform(-0.15, 0.3)))
+        rot = Vector((0, 0, 1)).rotation_difference((q - p).normalized()).to_matrix()
+        mb.cone(0.075, 0.0, (q - p).length, loc=p, mat="PAL_Bark", segs=3, flat=True, rot=rot)
+    tiers = v["tiers"]; zs = [t[0] for t in tiers] + [v["tip"][0]]
+    for i, (z, R, droop, n, top, accent, ap) in enumerate(tiers):
+        h = max((zs[i + 1] - z) * 1.5, R * 1.15)
+        gap = (v["gap"][2], v["gap"][1]) if v["gap"] and v["gap"][0] == i else None
+        _fir_tier(mb, rng, _axis(axis, z), _axis(axis, z + h), R, droop, n, top, accent, ap, gap=gap,
+                  tilt=rng.uniform(0.4, 1.0) * v["tilt"], ecc=R * v["ecc"] * rng.uniform(0.3, 1.0))
+    z, R, mat = v["tip"]
+    _fir_tier(mb, rng, _axis(axis, z), _axis(axis, v["height"]), R, R * 0.35, 3, mat, shoulder=False, ratio=(1.0, 1.0), notch=(0.95, 1.0))
     return mb.build_object(name)
 
 def rock(name="SM_Env_RockA", seed=3, size=1.4):

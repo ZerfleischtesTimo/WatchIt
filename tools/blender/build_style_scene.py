@@ -18,8 +18,8 @@ FOG = "#EDC39A"; FOG_K = 420.0   # Dunstfarbe (Abend) und Sichtweite-Konstante i
 # ------------------------------------------------------------------ Assets
 def make_assets(export=True):
     sk.clear_scene()
-    obs = [A.pine("SM_Env_FirA", seed=1, height=11.0, tiers=5), A.pine("SM_Env_FirB", seed=7, height=14.0, tiers=6),
-           A.pine("SM_Env_FirC", seed=3, height=8.0, tiers=4), A.rock("SM_Env_RockA"), A.rock("SM_Env_RockB", seed=8, size=2.4),
+    obs = [A.fir("SM_Env_FirA", "A"), A.fir("SM_Env_FirB", "B"),
+           A.fir("SM_Env_FirC", "C"), A.rock("SM_Env_RockA"), A.rock("SM_Env_RockB", seed=8, size=2.4),
            A.supply_crate(), A.tower_frame("SM_Bld_TowerFrame", restored=True), A.tower_frame("SM_Bld_TowerFrameRuin", restored=False),
            A.stair_flight("SM_Bld_StairFlight"), A.stair_flight("SM_Bld_StairFlightBroken", broken=True),
            A.stair_flight("SM_Bld_StairFlightBrokenB", broken=True, missing=(1, 5, 9), tilted=(4,)),

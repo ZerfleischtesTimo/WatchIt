@@ -156,11 +156,7 @@
         1.8,
         0.8
       ],
-      "cost": {
-        "plank": 10,
-        "scrap": 4,
-        "small_parts": 4
-      },
+      "cost": { "plank": 4, "small_parts": 2 },
       "comfort": 0,
       "paint_m2": 1.5,
       "label_de": "Werkbank",

@@ -76,7 +76,7 @@ if prev:
         preview(g("SM_Env_BirchA", "SM_Env_SnagA", "SM_Env_FirFar"), Path(prev) / "nature_trees.png", res=(1300, 1100))
         # Baumarten-Vergleich: die Tanne aus assets_style nur fuers Bild dazustellen (wird hier nicht exportiert)
         import assets_style as AS
-        fir = AS.pine("SM_Env_FirA", seed=1, height=11.0, tiers=5)
+        fir = AS.fir("SM_Env_FirA", "A")
         preview([fir] + g("SM_Env_PineA", "SM_Env_OakA", "SM_Env_BirchA"), Path(prev) / "nature_species.png", res=(1600, 1000))
         preview([fir] + g("SM_Env_PineA", "SM_Env_OakA", "SM_Env_BirchA"), Path(prev) / "nature_species_side.png", res=(1600, 900), view=(0.0, -1.0, 0.08))
         print("NATURE-PREVIEW OK")
