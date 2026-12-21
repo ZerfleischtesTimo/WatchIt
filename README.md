@@ -33,6 +33,6 @@ Gemütliches 3D-Coop-Spiel (1–4 Spieler, First-Person): Ihr repariert einen he
 | `python3 tools/blender/export_godot_assets.py` | Modelle + Turm-Zustände als .glb nach `godot/assets/models/` |
 | `tools/build/export_build.sh [--debug]` | Build exportieren nach `builds/<Datum>_<Zeit>_v<Version>_<Hash>/` und `builds/latest/` |
 | `tools/test/run_tests.sh [--skip-net]` | Alle automatischen Prüfungen, headless: Lint, C#-Build, Selbsttest, Turm- und Wald-Kollision, Sammeln, Schlafen, Brände, Lobby- und Netztest mit 2 Instanzen |
-| `CAPTURE_ALLOW=1 tools/test/capture.sh <szene> <png> [args]` | Screenshot aus der Engine. **Öffnet ein Godot-Fenster** (kann in den Vordergrund kommen), darum ohne `CAPTURE_ALLOW=1` gesperrt |
+| `tools/test/capture.sh <szene> <png> [args]` | Screenshot aus der Engine, **ohne sichtbares Fenster**: Godot läuft über `tools/test/hidden_run.py` auf einem eigenen, unsichtbaren Windows-Desktop. Beispiel: `tools/test/capture.sh res://scenes/game/Game.tscn out.png --frames=40 --solo --bot --hour=15` |
 
 Die Shell-Skripte laufen unter Git Bash (Windows) und Linux. Godot wird über `tools/test/godot_env.sh` gefunden (oder `GODOT=<pfad>` setzen).

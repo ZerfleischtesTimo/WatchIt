@@ -20,7 +20,7 @@
 ## Tests
 - Vor jedem Commit am Spiel: `tools/test/run_tests.sh` (Lint, C#-Build, Selbsttest, Turm-Kollision, Lobby- und Netztest). Muss «ALLE TESTS OK» melden.
 - Neue Tuning-Pfade, die der Code liest, in `src/Debug/SelfTest.cs` eintragen. Neue Datenfelder auch in `src/Core/Defs.cs` (unbekannte Felder sind ein Ladefehler).
-- **Godot nie mit Fenster starten, solange der User es nicht ausdrücklich freigibt.** Nur `--headless` (Tests, Import, Export). `tools/test/capture.sh` öffnet trotz «ohne Fokus / ausserhalb des Bildschirms» ein Fenster, das beim User in den Vordergrund kam; es ist darum gesperrt und läuft nur mit `CAPTURE_ALLOW=1` nach Freigabe. In Tests immer `--no-steam`.
+- **Der User darf nie ein Fenster von Godot oder Blender sehen** (er arbeitet nebenher). Tests, Import, Export: `--headless`. Bilder aus der Engine: `tools/test/capture.sh`, das Godot über `tools/test/hidden_run.py` auf einem eigenen, unsichtbaren Windows-Desktop startet (echter Renderer, kein Fenster, kein Fokuswechsel; vom User am 21.12.2026 so freigegeben). Blender nur mit `--background`, ebenfalls über `hidden_run.py`. Nie Godot oder Blender direkt mit Fenster starten. In Tests immer `--no-steam`.
 - UI-Texte als Schlüssel in `locale/strings_manual.csv`, danach `python tools/data/gen_strings.py` und Godot headless mit `--import` (sonst fehlen die Übersetzungen im Selbsttest).
 
 ## Builds
@@ -31,6 +31,7 @@
 - Konventionen: Meter, Z-up, Front −Y, Pivot Boden-Mitte (Wände: Kantenmitte unten, Böden: Oberkante Mitte), Namen `SM_<Kat>_<Name>`.
 - `validate_models.py` muss grün sein (T1–T7). Detail-Regeln D1–D8 vor Abgabe selbst prüfen:
   D1 keine Durchdringungen sichtbarer Teile · D2 Vertiefungen wirklich vertieft · D3 Bänder folgen der Oberfläche · D4 modulare Teile mit definierten Volumen · D5 nichts schwebt · D6 konsistente Massstäbe · D7 Silhouette aus der Spielkamera zuerst · D8 jede Form hat einen Grund.
+- **Harte Kanten (User-Feedback 21.12.2026: «alles so KI-mässig abgerundet»):** Gebautes (Holz, Kisten, Blech, Fundamente) flach schattiert mit höchstens 8 mm Fase, keine weichen Rundungen. Das regelt `stylekit.MeshBuilder.box` (`CHAMFER_MAX`); `flat=False` nur für Organisches. Blender läuft mit `--background` über `tools/test/hidden_run.py`.
 - **Ambiente zuerst:** warmes Licht, Luftperspektive, geschichtete Tannen-Silhouetten. Eigene Palette. Keine bestehende Key-Art kopieren.
 - Figuren erst nach 2–3 Referenzbildern vom User.
 

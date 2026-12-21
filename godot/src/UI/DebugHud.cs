@@ -79,10 +79,8 @@ public partial class DebugHud : CanvasLayer
 
         _backpack = Text(root, 16);
         _backpack.HorizontalAlignment = HorizontalAlignment.Left;
-        _backpack.SetAnchorsPreset(Control.LayoutPreset.BottomLeft);
+        _backpack.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomLeft, Control.LayoutPresetMode.Minsize, 16);
         _backpack.GrowVertical = Control.GrowDirection.Begin;
-        _backpack.OffsetLeft = 16;
-        _backpack.OffsetBottom = -12;
 
         _sleep = Text(root, 20);
         _sleep.SetAnchorsPreset(Control.LayoutPreset.CenterTop);

@@ -329,8 +329,8 @@
     "node_area_radius_m": 120.0,
     "node_tower_clear_m": 12.0,
     "node_min_spacing_m": 4.0,
-    "node_trunk_clear_m": 1.0,
-    "node_place_attempts": 40,
+    "node_trunk_clear_m": 3.0,
+    "node_place_attempts": 400,
     "node_placeholder": {
       "branch_pile": {
         "size": [

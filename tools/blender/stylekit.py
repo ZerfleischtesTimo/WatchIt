@@ -56,13 +56,21 @@ class MeshBuilder:
         tb.to_mesh(self._tmp_me); tb.free()
         self.bm.from_mesh(self._tmp_me)
 
-    def box(self, size, loc=(0, 0, 0), mat="PAL_WoodFresh", bevel=0.02, rot=None, flat=False, segments=1):
-        """Gerundete Box; size=(x,y,z), loc = Zentrum, rot = 3x3-Matrix um das Zentrum."""
+    # Kanten: Holz, Kisten und Blech sind gesaegt bzw. gekantet, nicht gegossen. Darum flach schattiert und nur eine
+    # schmale Fase (bricht das Licht an der Kante, ohne das Teil rund zu machen). Frueher: breite Rundung + weiche
+    # Schattierung, das wirkte aufgeblasen (Feedback User 21.12.2026).
+    CHAMFER_MAX = 0.008      # m, groesste Fase an Brettern, Balken, Kisten
+    BODY_BEVEL_MIN = 0.1     # ab diesem Wert ist die Abschraegung Teil der Form (Karosserie) und bleibt, aber kantig
+
+    def box(self, size, loc=(0, 0, 0), mat="PAL_WoodFresh", bevel=0.02, rot=None, flat=True, segments=1):
+        """Kantige Box mit schmaler Fase; size=(x,y,z), loc = Zentrum, rot = 3x3-Matrix um das Zentrum.
+        bevel >= BODY_BEVEL_MIN bleibt als sichtbare, einstufige Abschraegung erhalten (z. B. Motorhaube)."""
         tb = bmesh.new()
         bmesh.ops.create_cube(tb, size=1.0)
         bmesh.ops.scale(tb, vec=Vector(size), verts=tb.verts)
         if bevel > 0:
-            bmesh.ops.bevel(tb, geom=list(tb.edges), offset=min(bevel, min(size) * 0.45), segments=segments,
+            offset = bevel if bevel >= self.BODY_BEVEL_MIN else min(bevel, self.CHAMFER_MAX)
+            bmesh.ops.bevel(tb, geom=list(tb.edges), offset=min(offset, min(size) * 0.45), segments=1,
                             profile=0.5, affect="EDGES", clamp_overlap=True)
         m = Matrix.Translation(Vector(loc)) @ (rot.to_4x4() if rot is not None else Matrix())
         self._commit(tb, mat, m, flat)

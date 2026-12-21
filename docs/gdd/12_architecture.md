@@ -51,7 +51,7 @@ godot/
 ```
 Dev-Werkzeuge sind bewusst GDScript (laufen auch mit der Standard-Edition und headless). Spielcode bleibt C#.
 
-**Screenshots aus der Engine:** `tools/test/capture.sh res://scenes/ui/MainMenu.tscn out.png --frames=30 [--menu-view=play] [--solo --bot]` . Öffnet ein Godot-Fenster, das in den Vordergrund kommen kann; darum nur mit `CAPTURE_ALLOW=1` und Freigabe des Users.
+**Screenshots aus der Engine:** `tools/test/capture.sh res://scenes/game/Game.tscn out.png --frames=40 [--solo --bot --hour=15 --tp=x,y,z,gier]`. Godot läuft dabei über `tools/test/hidden_run.py` auf einem eigenen Windows-Desktop (`CreateDesktop`): Fenster dieses Prozesses erscheinen weder auf dem Bildschirm noch in der Taskleiste und können keinen Fokus nehmen, der Vulkan-Renderer arbeitet normal.
 
 ## Autoloads (Reihenfolge wie in project.godot)
 
