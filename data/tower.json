@@ -70,8 +70,8 @@
     "core": [
       {
         "part": "core_leg_brace",
-        "total": 8,
-        "intact": 5
+        "total": 12,
+        "intact": 9
       },
       {
         "part": "core_stair_flight",
