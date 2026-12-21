@@ -142,6 +142,9 @@
     "report_time_s_without_firefinder": 25,
     "report_time_s_with_firefinder": 10,
     "checkin_time_s": 3,
+    "mark_min_vis": 0.0,
+    "mark_range_optic_weight": 1.0,
+    "mark_cone_aim_deg": 4.0,
     "false_report_trust": -2,
     "far_accuracy_without_firefinder": 0.35,
     "field_radio_position_xz": [
@@ -655,6 +658,15 @@
     "warm": [1.12, 1.08, 0.8],
     "per_tree": 0.14
   },
+  "binoculars": {
+    "_doc": "Fernglas (GDD Kap. 08, PlayerController.Binoculars, DebugHud.Binoculars): Wer ein Fernglas aus der Hotbar haelt und zielt, sieht mit FOV = player.fov_deg / zoom (equipment.json); die Maus wird im selben Verhaeltnis langsamer. raise_s = Dauer des weichen Uebergangs. mask_* = dunkler Rand mit runder Oeffnung (Radius als Anteil der Bildhoehe), reticle_* = Fadenkreuz (Laenge als Anteil der Bildhoehe, Dicke in Pixel). Markieren (FireRules.CanMark): Ein Rauch ist markierbar, wenn vis[stufe][ring] > report.mark_min_vis; mit blossem Auge zaehlt der Ring der echten Distanz, durchs Fernglas der Ring von Distanz / (1 + (optic_mult - 1) * report.mark_range_optic_weight). Winkel: fire.mark_cone_deg mit blossem Auge, report.mark_cone_aim_deg durchs Fernglas.",
+    "raise_s": 0.2,
+    "mask_radius": 0.46,
+    "mask_color": [0.03, 0.025, 0.02],
+    "reticle_len": 0.035,
+    "reticle_px": 2,
+    "reticle_color": [0.05, 0.04, 0.03]
+  },
   "tools": {
     "_doc": "Was man in der Hand haelt (ToolService, PlayerController.ShowTool): Arbeitswerkzeuge von selbst an der passenden Stelle, sonst der Hotbar-Eintrag (Handgeraet oder Gegenstand aus dem Rucksack). view_* = Lage, Drehung und Massstab vor der Kamera des eigenen Spielers (bewusst groesser als echt, sonst wirkt es winzig), remote_* = am Kopf-Knoten fremder Spieler. *_item_scale gilt fuer Gegenstaende (SM_Item_…), *_scale fuer Werkzeuge (SM_Tool_…). hud_* = Hotbar-Zeile unten rechts.",
     "view_offset_m": [0.42, -0.5, -0.75],
@@ -701,6 +713,10 @@
     ],
     "fire_model": "SM_Prop_Campfire",
     "seat_model": "SM_Prop_LogSeat",
+    "props": [
+      { "model": "SM_Prop_CookTripod", "offset_xz": [0.0, 0.0], "yaw_deg": 0.0 },
+      { "model": "SM_Prop_GrillGrate", "offset_xz": [-0.7, -0.65], "yaw_deg": 227.0 }
+    ],
     "seats": [
       [-2.5, 9.7, 20.0],
       [-0.2, 10.1, -35.0],

@@ -120,6 +120,7 @@ public partial class DebugHud : CanvasLayer
         SetupCraft(root);
         SetupQuests(root);
         SetupSurvival(root);
+        SetupBinoculars(root);
     }
 
     private static Label Text(Control parent, int size)
@@ -191,6 +192,7 @@ public partial class DebugHud : CanvasLayer
         RefreshDuty(delta);
         RefreshQuests(delta);
         RefreshSurvival();
+        RefreshBinoculars();
         _timer -= (float)delta;
         if (_timer > 0f || !_label.Visible) return;
         _timer = RefreshS;

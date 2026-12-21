@@ -1,6 +1,8 @@
 # 04 · Wirtschaft & Progression
 
-Werte: `tuning.economy, report, deliveries, penalties`, `progression.ranks/quests`, `equipment.json` (Preise), `materials.json`.
+Werte: `tuning.economy, report, deliveries, penalties, survival, orders, craft, cook`, `progression.ranks/quests`, `quests.json` (Aufträge im Spiel), `equipment.json` (Preise), `materials.json`.
+
+**Stand der Umsetzung (21.12.2026):** Umgesetzt sind Vertrauen, Gutschriften und Rang (`EconomyService`), Meldebelohnung, Tagesdienst und Morgenmeldung (`DutyService`), Aufträge (`QuestService`), Bestellen und Lieferung (`OrderService`), Hunger und Essen (`SurvivalService`), Kochen, Sägebock und Werkbank (`CraftService`), Lager (`Stockpile`), Werkzeuge (`ToolService`). Nicht umgesetzt: Ohnmacht, Basislieferung, Fehlmeldungen, Waldbrand-Folgen ausser dem Vertrauensverlust, die Freischaltungen der Ränge ausser dem Bestellkatalog, Tragen und Seilzug. Abweichungen zwischen Spiel und Sim: `docs/balancing/sim_vs_spiel.md`.
 
 ## Drei Ressourcen-Ebenen
 
@@ -27,11 +29,33 @@ Sättigung: −4 pro Spielstunde wach, −1.5 im Schlaf  → ~74 pro Tag
 
 **Nahrungsdruck:** 3 Rationen pro 2 Tage decken ~105 von ~148 Sättigung. Den Rest (≈ 2 min Sammeln/Angeln pro 2 Tage) holt man aus dem Wald oder bestellt ihn (30 CR / 4 Rationen). Hunger soll ein kleiner Taktgeber sein und kein Stressfaktor.
 
+### Hunger und Essen (Stand)
+
+`Player/SurvivalService.cs`, Knoten `Survival`, Werte `tuning.json → survival`. Der Host führt die Sättigung je Spieler und schickt jedem nur den eigenen Stand (bei jedem ganzen Punkt und jeder neuen Stufe).
+
+| | Wert |
+|---|---|
+| Start / Maximum | 80 / 100 |
+| Verbrauch wach | −4 pro Spielstunde |
+| Verbrauch im Schlaf | −1.5 pro Spielstunde, nicht unter 10 (`sleep_satiety_floor`) |
+| Hungrig (< 30) | Ausdauer erholt sich × 0.6 |
+| Schwach (< 15) | Ausdauer × 0.4, Tempo × 0.7 |
+| Leer (0) | Ausdauer × 0.2, Tempo × 0.7; **keine Ohnmacht, kein Tod** |
+
+- **Essen:** Nahrung in der Hotbar wählen (Kap. 08), Linksklick (`use`). Der Host prüft den Besitz, nimmt ein Stück und schreibt den Nährwert gut (gedeckelt auf 100). Wer satt ist (Anzeige 100), isst nicht («HUD_EAT_FULL»).
+- **Rohes:** Nahrung mit `cook_to` (Pilze, roher Fisch) ist roh nicht essbar; sie wird am Lagerfeuer gekocht (Kap. 05).
+- Nährwerte im Spiel: Beeren +6, Gebratener Fisch +28, Pilzpfanne +20 (aus 3 Pilzen), Ration +35. Pfannkuchen (+45) fehlen, bis es Freischaltungen gibt (`unlock: tape_04`).
+- Quellen im Spiel: Beerenstrauch und Pilzstelle (Sammelstellen), Rationen nur über das Anschlagbrett (30 CR für 4). Angelstellen stehen noch nicht in der Welt (kein Eintrag in `interact.node_placeholder`); die Angelrute lässt sich herstellen, roher Fisch kommt nur über `--give`.
+- HUD: Anzeige unten links über dem Rucksack, unter 30 warm-rot; Meldung beim Erreichen einer schlechteren Stufe. Gespeichert je Spieler (`players.<name>.satiety`), `food=` in NETSTATE, Konsole `hunger <wert>`, Dev-Schalter `--hunger=<wert>`.
+- Verderb (`spoil_days`) wirkt nicht.
+
+> **Offen (User):** (1) **Ohnmacht:** Das GDD (Kap. 01) sieht bei Sättigung 0 nach 60 s die Ohnmacht vor (halber Rucksack weg, +3 h, −2 V); `survival.zero_to_faint_s`, `revive_window_s` und `penalties.faint` stehen in den Daten, der Code liest sie nicht. Ohnmacht einbauen oder bei den milden Stufen bleiben? (2) **Basislieferung:** Im Spiel gibt es weder Startrationen noch die 3 Rationen pro Spieler alle 2 Tage; die Rechnung «Nahrungsdruck» oben und die Sim gehen davon aus. (3) **Pilze roh:** In den Daten haben Pilze einen eigenen Nährwert (+5), sind aber wegen `cook_to` roh gesperrt. Roh essbar machen oder den Wert streichen? (4) Verderb der Nahrung einbauen oder streichen?
+
 ## Ränge & Freischaltungen
 
 | Rang | V | Titel | Schaltet frei (Auszug) |
 |---|---|---|---|
-| 0 | 0 | Anwärter | Grundkatalog (Axt, Spitzhacke, Farbroller, Angel, Fotokamera, Rationen, Farbe, Glas, Stoff, Kleinteile) |
+| 0 | 0 | Anwärter | Grundkatalog (Axt, Spitzhacke, Farbroller, Angel, Fotokamera, Rationen, Farbe, Glas, Stoff, Kleinteile). Stand: Axt, Spitzhacke, Farbroller und Angel stellt man an der Werkbank her, sie stehen nicht mehr im Katalog |
 | 1 | 35 | Feuerwächter | Fernglas 8x, Grosser Rucksack, Handfunk, Bügelsäge, Feuerpeiler-Ersatzteile, Wetterstation, Schablonen, Schindeln, Stalltür, Gittergeländer, Holzbett, Sessel, Satteldach, Fehl-Rauch aktiv |
 | 2 | 100 | Oberwächter | Spektiv, Kraxe, Solar, Batterie, Kameras, Schiebefenster, +1 Ration, Patrouille +0.5 h |
 | 3 | 180 | Hauptwächter | IR-Modul, Rauchsensor, Drohne (nach Ende), +2 Rationen, Patrouille +1 h, **Ende 1 möglich** |
@@ -46,6 +70,18 @@ Sättigung: −4 pro Spielstunde wach, −1.5 im Schlaf  → ~74 pro Tag
 | Technik | Wetterstation 180 · Solarpanel 200 · Batteriebank 140 · Kamera 300 · IR-Modul 150 · Rauchsensor 220 · Drohne 600 |
 | Verbrauch | Rationen (4) 30 · Farbe (10) 18 · Glas (4) 40 · Stoff (6) 24 · Kleinteile (12) 30 · Blech (5) 45 · Elektronik (3) 60 |
 | Kosmetik | Musterbuch 50 · Farbmuster je 40 · Hängematte 45 |
+
+### Bestellen (Stand)
+
+`Items/OrderService.cs`, Knoten `Orders`, Werte `tuning.json → orders`. Ablauf der Lieferung: Kap. 02.
+
+- **Katalog** (`OrderService.BuildCatalog`): tragbare Werkzeuge aus `equipment.tools` mit Preis, danach Verbrauchsgüter aus `consumables_catalog`, die bekanntes Material liefern (`gives`). Einträge ohne `gives` (Musterbuch, Farbmuster, Hängematte, Motorteile, Lackier-Set) fehlen, bis ihre Systeme stehen.
+- **Nicht im Katalog:** Werkzeuge mit Rezept an der Werkbank (`CraftService.CraftableTools`: Axt, Spitzhacke, Bügelsäge, Angelrute, Farbroller). Ihre Preise stehen weiter in `equipment.json` (die Sim kauft Axt und Bügelsäge damit).
+- Heute bestellbar: Fotokamera 30 (Rang 0); Fernglas 8x 160, Schablonen 70, Handfunk 140 (Rang 1); Spektiv 320 (Rang 2); Rationen (4) 30, Farbe (10) 18, Glas (4) 40, Stoff (6) 24, Kleinteile (12) 30, Blech (5) 45, Elektronik (3) 60, Benzin (20) 20. Fotokamera, Schablonen, Handfunk und Spektiv haben im Spiel noch keine Funktion; das Fernglas ist in Arbeit.
+- Die Liste zeigt alles bis einen Rang über dem eigenen (`orders.preview_ranks`), Höheres gesperrt mit Grund. Gründe in dieser Reihenfolge: schon vorhanden, schon bestellt (beides nur Werkzeuge), Rang, Warteliste voll (6), zu teuer.
+- Bezahlt wird beim Bestellen, geliefert beim nächsten Tageswechsel. Kein Storno.
+
+> **Offen (User):** (1) Die fünf Arbeitswerkzeuge kosten im Spiel nur Material (z. B. Axt: 4 Holz, 2 Stein, 1 Kleinteile), im GDD und in der Sim Gutschriften (Axt 50, Bügelsäge 110 ab Rang 1). Damit fällt eine frühe Geld-Senke weg, und die Bügelsäge ist ohne Rang zu haben. So lassen (User-Wunsch «einfach craften») und Sim sowie Preisliste anpassen, oder Rang-Schranke für die Bügelsäge am Rezept? (2) Bestellen am Anschlagbrett (Code) oder am Funkgerät mit Katalog (GDD Kap. 02, 10)?
 
 **Pickup:** Benzin (Kanister 20 l = 20 CR, 0.8 l/km) ist eine kleine laufende Geldsenke. Das Lackier-Set (35 CR) ist Kosmetik.
 
@@ -77,15 +113,39 @@ Sättigung: −4 pro Spielstunde wach, −1.5 im Schlaf  → ~74 pro Tag
 
 Einmalige Nodes (Bretter, Schrott, Kisten) sind bewusst endlich. Sie füllen den Start, danach übernehmen Sägebock (2 Holz → 1 Brett), Werkbank (3 Altmetall → 1 Blech, 1 Altmetall → 1 Kleinteil) und Lieferungen.
 
+Stand: Neun der zehn Typen stehen in der Welt (die mit Werkzeug, umgestürzter Baum und Felsbrocken, an 14 Stellen); die Angelstelle fehlt. Arbeitswerkzeuge belegen keinen Platz: Wer eines besitzt, benutzt es an der passenden Stelle von selbst, der Host rechnet mit dem besten im Besitz (`ToolService.BestFor`; Bügelsäge am Baum × 1.35). Rezepte und Stationen: Kap. 05.
+
 **Tragen:** Rucksack 40 / 70 / 100 Einheiten (Gewicht pro Material siehe `materials.json`). Auf der Treppe kostet Tragen 8 s pro Ebene (Leiter ×1.6). Der **Seilzug** hebt eine volle Ladung in 6 s nach oben und ist damit das erste grosse Komfort-Upgrade.
 
-## Balancing-Simulation (Stand v0.1)
+## Aufträge (Stand)
 
-`tools/balancing/sim.py` (300 Runs je Strategie, 40 Tage), Modell: Sammelrate 11 SE/min (Start), Ausrüstung/Rucksack skalieren, 25 % der Materialien fliessen in freie Gestaltung, Brände nach Formeln oben.
+`Core/QuestService.cs` (Regeln `QuestRules`), Knoten `Quests`, Daten `data/quests.json`. Eine feste Reihe führt durch den Kern-Loop. Immer genau ein Auftrag ist aktiv, das Team teilt den Fortschritt, der Host zählt und schreibt die Belohnung über `EconomyService` gut. Was beim Aktivieren schon erfüllt ist, zählt sofort. HUD: eine Zeile unter der Uhr («Auftrag: Säge 4 Bretter (1/4)»), nach dem Abschluss 4 s lang die Belohnung. Stand im Spielstand (`quests`), an Nachzügler und als `quest=` in NETSTATE. Dev-Schalter `--quest=<id>` springt zu einem Auftrag.
+
+| # | Id | Ziel (`goal.type`) | Belohnung |
+|---|---|---|---|
+| 1 | `gather_wood` | 8 Holz sammeln (`gathered`) | 1 CR |
+| 2 | `store_wood` | 6 Holz im Lager (`stored`) | 1 CR |
+| 3 | `sawhorse` | Sägebock aufstellen (`station_built`) | 2 CR |
+| 4 | `saw_planks` | 4 Bretter sägen (`crafted`) | 2 CR |
+| 5 | `repair_stair` | Treppenlauf 2 reparieren (`repaired`) | 1 V, 2 CR |
+| 6 | `first_report` | einen Rauch melden (`reported`) | 1 V, 2 CR |
+| 7 | `checkin` | Morgenmeldung (`checkin`) | 2 CR |
+| 8 | `sleep` | eine Nacht durchschlafen (`slept`) | 2 CR |
+| 9 | `workbench` | Werkbank aufstellen (`station_built`) | 1 CR |
+| 10 | `axe` | Axt im Besitz (`owns_tool`) | 1 CR |
+| 11 | `tower_stage_1` | Turmstufe 1 (`tower_stage`) | 2 V, 4 CR |
+
+Summe 4 V und 20 CR, bewusst höchstens etwa zwei Tagesdienste. Die Funkaufträge der Zentrale aus `progression.json → quests` (`q_first_report` +5 V / +20 CR, `q_shelter`, `q_firefinder` …, zusammen 69 V und 375 CR) sind **nicht** im Spiel.
+
+> **Offen (User):** Die Sim schreibt je Turmstufe die Auftrags-Belohnungen aus `progression.json` gut (Stufe 1: 5 V, Stufe 2: 14 V, Stufe 3: 14 V, Stufe 4: 15 V, dazu je 30 CR). Im Spiel bringen die Aufträge zusammen 4 V. Bis Turmstufe 4 fehlen dem Spiel damit rund 44 V gegenüber der Sim (Rang 1 liegt bei 35 V). Entweder kommen die Funkaufträge der Zentrale ins Spiel, oder die Sim rechnet mit den Werten aus `quests.json`.
+
+## Balancing-Simulation (Stand 21.12.2026)
+
+`tools/balancing/sim.py` (300 Runs je Strategie, 40 Tage), Modell: Sammelrate 11 SE/min (Start), Ausrüstung/Rucksack skalieren, 25 % der Materialien fliessen in freie Gestaltung, Brände nach Formeln oben. Massgebend ist `docs/balancing/sim_report.md`; die Tabelle ist ein Auszug daraus.
 
 | Strategie | Stufe 1 | Stufe 2 | Stufe 3 | Stufe 4 | Rang 3 | Ende 1 (Tag / Echtzeit) | Waldbrände/Saison |
 |---|---|---|---|---|---|---|---|
-| Solo vorsichtig (sammelt bis 14:00) | Tag 2 | 5 | 16 | 24 | 34 (65 %) | 34 / 9.5 h | 4.2 |
+| Solo vorsichtig (sammelt bis 14:00) | Tag 2 | 5 | 17 | 24 | 35 (64 %) | 35 / 9.6 h | 4.2 |
 | Solo gierig (bis 17:00) | 2 | 4 | 18 | 26 | 36 (42 %) | 36 / 10.2 h | 4.9 |
 | Solo unaufmerksam (baut nur, scannt kaum) | 2 | 5 | 18 | 26 | 37 (20 %) | 37 / 10.4 h | 6.3 |
 | Coop 2 | 1 | 2 | 13 | 19 | 32 (90 %) | 32 / 8.8 h | 3.4 |
@@ -100,11 +160,13 @@ Pickup repariert (Median): solo Tag 6–12, coop Tag 8–10. Reparatur ≈ 85 SE
 - Solo erreicht Turmstufe 5 (Kameras) in Saison 1 nicht. Das Lategame braucht neue Systeme bzw. Coop.
 - Coop ist nicht trivial (> 1.5 Waldbrände/Saison bei 4 Spielern), baut aber deutlich schneller. Der Rang begrenzt das Story-Tempo.
 
-Kosten pro Turmstufe (Referenz-Bauweg ab heruntergekommenem Turm): 92 / 229 SE / 166 SE + 274 CR / 346 SE + 314 CR / 170 SE + 1856 CR. Der Start ist bewusst schnell (Reparieren statt Neubau: Stufe 1 an Tag 1–2, Stufe 2 an Tag 2–5). Danach bremsen Glas und Feuerpeiler (Gutschriften) und der Rang.
+Kosten pro Turmstufe (Referenz-Bauweg ab heruntergekommenem Turm): 92 SE / 229 SE + 8 CR / 141 SE + 274 CR / 346 SE + 314 CR / 170 SE + 1856 CR. Der Start ist bewusst schnell (Reparieren statt Neubau: Stufe 1 an Tag 1–2, Stufe 2 an Tag 2–5). Danach bremsen Glas und Feuerpeiler (Gutschriften) und der Rang.
 
-**Bekannte Sim-Grenzen:** Hunger wird von der Sim-Strategie immer gemanagt (0 Ohnmachten). Ohnmachten entstehen im Spiel nur durch Vernachlässigung. Die Wege beim Sammeln sind pauschal. Ob Wände die Sicht blockieren, wird nicht simuliert. Im M2-Playtest wird das alles mit echten Telemetrie-Werten nachgezogen (Kap. 13).
+**Bekannte Sim-Grenzen:** Die Sim kennt die am 21.12.2026 gebauten Systeme nur teilweise oder anders (Hunger, Aufträge, Werkbank, Kochen, Bestellen, Morgenmeldung). Die vollständige Liste mit Vorschlägen steht in `docs/balancing/sim_vs_spiel.md`. Hunger wird von der Sim-Strategie immer gemanagt (0 Ohnmachten). Ohnmachten gibt es im Spiel noch gar nicht. Die Wege beim Sammeln sind pauschal. Ob Wände die Sicht blockieren, wird nicht simuliert. Im M2-Playtest wird das alles mit echten Telemetrie-Werten nachgezogen (Kap. 13).
 
 ## Debug-Hilfen (Dev-Konsole F1)
+
+Stand: Die Tabelle ist das Zielbild. Im Code angemeldet sind `help`, `clear`, `quit`, `tuning [pfad]`, `set [schlüssel wert]`, `reload`, `data`, `build`, `solo`, `host`, `join [adresse]`, `leave`, `players`, `time [stunde]`, `timescale <faktor>`, `give <material> [menge]`, `inv`, `tool <id>`, `hunger <wert>`, `save`. Für Brände, Gefahrenstufe, Aufträge, Lager und Bestellungen gibt es Startargumente statt Befehlen (`--fire-at`, `--danger`, `--quest`, `--stock`, `--order`; Liste in `docs/workflows/test_und_release.md`).
 
 | Befehl | Wirkung |
 |---|---|

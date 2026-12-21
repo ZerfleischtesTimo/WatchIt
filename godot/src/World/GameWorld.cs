@@ -102,6 +102,7 @@ public partial class GameWorld : Node3D
                  $"nodes={GetNode<ResourceNodes>("ResourceNodes").Describe()} sleep={GetNode<SleepService>("Sleep").Describe()} " +
                  $"fires={GetNode<Fires.FireSystem>("Fires").Describe()} danger={GetNode<Fires.FireSystem>("Fires").Danger} eco={GetNode<Fires.EconomyService>("Economy").Describe()} " +
                  $"tool={Items.ToolService.Current?.Describe() ?? "?"} " +
+                 $"aim={players.FirstOrDefault(p => p.IsLocal)?.DescribeAim() ?? "?"} " +
                  $"tower={GetNode<Build.TowerRepair>("Repair").Describe()} " +
                  $"quest={QuestService.Current?.Describe() ?? "?"} " +
                  $"store={GetNode<Items.Stockpile>("Storage").Describe()} " +

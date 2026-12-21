@@ -1,6 +1,6 @@
 # 08 · Steuerung & Kamera
 
-**Stand der Umsetzung (21.12.2026):** Gebaut sind First-Person-Kamera (Sichtfeld, Maus-Empfindlichkeit, Y umkehren aus den Einstellungen), Gehen, Sprinten mit Ausdauer, Springen, Interaktion mit Blickstrahl und Halten, Markieren, Pausenmenü, Dev-Konsole und Hot-Reload. Alle Werte stehen in `tuning.json → player, survival, interact`. Noch nicht umgesetzt: Ducken, Schritthöhe (Treppen laufen über Rampen), Kopfwippen, Gamepad, Rebinding, Fernglas, Feuerpeiler, Fotomodus, Tragen, Leiter, Benommenheit, Absturzsicherung, Fahren.
+**Stand der Umsetzung (21.12.2026):** Gebaut sind First-Person-Kamera (Sichtfeld, Maus-Empfindlichkeit, Y umkehren aus den Einstellungen), Gehen, Sprinten mit Ausdauer, Springen, Interaktion mit Blickstrahl und Halten, Markieren, Hotbar mit Handgeräten und Gegenständen, Essen aus der Hand, Listen an Werkbank, Kochstelle und Anschlagbrett, Pausenmenü, Dev-Konsole und Hot-Reload. Alle Werte stehen in `tuning.json → player, survival, interact, tools`. **In Arbeit:** Fernglas (Zoom). Noch nicht umgesetzt: Ducken, Schritthöhe (Treppen laufen über Rampen), Kopfwippen, Gamepad, Rebinding, Feuerpeiler, Fotomodus, Tragen, Leiter, Benommenheit, Absturzsicherung, Fahren.
 
 ## Kamera (First-Person)
 
@@ -31,7 +31,7 @@
 
 Spieler-Controller: `CharacterBody3D`, Kapsel r 0.35 m, h 1.8 m, Schritthöhe 0.35 m, max. Neigung 46°.
 
-Stand: Gehen 4.2 m/s, Sprinten 6.5 m/s (nur vorwärts und am Boden, Ausdauer 100, −12/s, +18/s), Sprung 1.1 m, Kapsel und Neigung wie oben. Wer schläft, kann sich nicht bewegen. Fällt die Figur unter die Karte, steht sie wieder am Startpunkt. Die übrigen Zeilen der Tabelle sind noch nicht umgesetzt.
+Stand: Gehen 4.2 m/s, Sprinten 6.5 m/s (nur vorwärts und am Boden, Ausdauer 100, −12/s, +18/s), Sprung 1.1 m, Kapsel und Neigung wie oben. Wer schläft, kann sich nicht bewegen. Fällt die Figur unter die Karte, steht sie wieder am Startpunkt. Hunger wirkt auf die Bewegung (`SurvivalService.LocalRegenFactor`, `LocalMoveFactor`): hungrig (< 30) erholt sich die Ausdauer × 0.6, schwach (< 15) × 0.4 und das Tempo × 0.7, leer (0) × 0.2. Die Ausdauer rechnet weiter der Client. Die übrigen Zeilen der Tabelle sind noch nicht umgesetzt.
 
 ## InputMap
 
@@ -62,7 +62,17 @@ Stand: Gehen 4.2 m/s, Sprinten 6.5 m/s (nur vorwärts und am Boden, Ausdauer 100
 
 Rebinding für alle Aktionen (Tastatur + Gamepad getrennt). Die Prompts wechseln automatisch nach dem letzten Eingabegerät (Kenney Input Prompts, CC0).
 
-**Stand (`Core/InputSetup.cs`):** In der `InputMap` eingetragen sind `move_forward`, `move_back`, `move_left`, `move_right` (WASD), `jump` (Leertaste), `sprint` (Shift), `crouch` (Strg / C, belegt, aber noch ohne Wirkung), `interact` (E), `mark` (F / mittlere Maustaste), `pause` (Esc), `console` und `reload_tuning` (Tasten aus `tuning.json → debug`, F1 und F5). Die Maus dreht die Kamera direkt, eine Aktion `look` gibt es nicht. `mark` wirkt vorerst **ohne** Fernglas (Kap. 03). Alle anderen Aktionen der Tabelle, die Gamepad-Spalte und das Rebinding sind noch nicht umgesetzt.
+**Stand (`Core/InputSetup.cs`):** In der `InputMap` eingetragen sind `move_forward`, `move_back`, `move_left`, `move_right` (WASD), `jump` (Leertaste), `sprint` (Shift), `crouch` (Strg / C, belegt, aber noch ohne Wirkung), `interact` (E), `mark` (F / mittlere Maustaste), `pause` (Esc), `console` und `reload_tuning` (Tasten aus `tuning.json → debug`, F1 und F5). Die Maus dreht die Kamera direkt, eine Aktion `look` gibt es nicht. `mark` wirkt vorerst **ohne** Fernglas (Kap. 03, Fernglas in Arbeit). Dazu, abweichend von der Tabelle:
+
+| Aktion | Taste | Wirkung |
+|---|---|---|
+| `use` | Linksklick | Benutzt, was in der Hand liegt. Heute: Nahrung essen (Kap. 04). Gesperrt, solange eine Liste offen ist, die Maus frei ist oder man schläft. |
+| `hotbar_1` … `hotbar_5` | 1–5 | Hotbar-Platz wählen; derselbe Platz noch einmal oder ein leerer Platz legt weg. |
+| `tool_next` / `tool_prev` | Q, Mausrad ab / Mausrad auf | Zum nächsten oder vorherigen Platz; die leere Hand ist Platz 0. |
+
+Die Hotbar-Zeile steht unten rechts (Platznummer, Menge, Name, das Gewählte in eckigen Klammern); über ihr der Hinweis «[Linksklick] Essen» bzw. «Muss gekocht werden». Ist eine Liste offen (Werkbank, Kochstelle, Anschlagbrett), gehören Zifferntasten, Mausrad, E und Esc der Liste; wer sich weiter als 4 m entfernt, schliesst sie (`craft.menu_radius_m`, `orders.menu_radius_m`). `primary`, `secondary`, `eyedropper` (Q) und `hotbar_6` aus der Tabelle gibt es nicht: Q blättert die Hotbar, Arbeitswerkzeuge brauchen keinen Klick (sie wirken beim Halten von E an der Stelle). Alle anderen Aktionen der Tabelle, die Gamepad-Spalte und das Rebinding sind noch nicht umgesetzt.
+
+> **Offen (User):** (1) Q ist im GDD die Pipette (Anmalen), im Code «nächster Hotbar-Platz». Welche Taste bekommt die Pipette, wenn das Anmalen kommt? (2) Linksklick ist im GDD `primary` (Hammer setzen, Werkzeug benutzen), im Code `use` (essen). Zusammenlegen, sobald das Bausystem kommt? (3) Hotbar 5 oder 6 Plätze: siehe Kap. 05.
 
 ## Fahren (Pickup)
 
@@ -81,8 +91,8 @@ Kamera: First-Person im Fahrerhaus (Blick frei drehbar ±110°), optional Third-
 ## Interaktionssystem
 
 - **Raycast** aus der Kamera, 2.5 m Reichweite (`interact.range_m`; Baumodus: 6 m). Der Strahl prüft die Layer `world` und `interactable`, damit Wände und Gelände die Sicht auf ein Objekt verdecken.
-- Jedes interagierbare Objekt implementiert `IInteractable { string PromptText; float HoldTimeS; bool Available; void Interact(); }` (so im Code: der Text ist bereits übersetzt, der Aufrufer ist immer der lokale Spieler, die Wirkung entscheidet der Host). Umgesetzt für Sammelstellen, Bett und Feldfunkgerät.
+- Jedes interagierbare Objekt implementiert `IInteractable { string PromptText; float HoldTimeS; bool Available; void Interact(); }` (so im Code: der Text ist bereits übersetzt, der Aufrufer ist immer der lokale Spieler, die Wirkung entscheidet der Host). Umgesetzt für Sammelstellen, Bett, Feldfunkgerät, Reparaturstellen, Lagerkiste, Sägebock, Werkbank, Kochstelle, Anschlagbrett und Abwurfkiste.
 - Prompt-HUD: kleiner Zettel neben dem Fadenkreuz („[E] Funkstation reparieren · 6 Kleinteile, 2 Altmetall“). Halte-Aktionen zeigen einen Bleistift-Kreis als Fortschritt. Stand: vorläufig eine Textzeile «[E] Asthaufen» unter dem Fadenkreuz mit einem Haltebalken.
-- **Sammeln:** Halten an Node (Zeit aus `world.resource_nodes`), Werkzeug wird automatisch gewählt, wenn vorhanden. Stand: nur Sammelstellen ohne Werkzeug; die mit Werkzeug stehen noch nicht in der Welt.
+- **Sammeln:** Halten an Node (Zeit aus `world.resource_nodes`), Werkzeug wird automatisch gewählt, wenn vorhanden. Stand: umgesetzt (`IToolUser`, `ToolService`): Umgestürzter Baum (Axt oder Bügelsäge) und Felsbrocken (Spitzhacke) stehen in der Welt; wer das Werkzeug besitzt, benutzt es von selbst, der Host rechnet mit dem besten im Besitz. Ohne Werkzeug gibt die Stelle nichts. Die Angelstelle fehlt.
 - **Tragen:** Kisten und lange Bretterstapel = 2-Hand-Objekte (physikalisch an Hand-Gelenk, Coop: zweiter Spieler hebt mit → Tempo normal). Stand: noch nicht umgesetzt.
 - **Netz:** Interaktionen gehen als RPC-Request an den Host, der validiert (Distanz, Kosten, Zustand) und das Ergebnis broadcastet (Kap. 09). Clients zeigen sofort eine Vorhersage-Animation, die bei Ablehnung zurückgerollt wird. Stand: Der Host prüft Distanz (Reichweite + `interact.host_range_slack_m`), Zustand und Rucksack, aber noch nicht die Haltedauer; eine Vorhersage-Animation gibt es nicht.

@@ -138,7 +138,7 @@ public partial class PlayerController : CharacterBody3D
         if (!IsLocal) return;
         if (e is InputEventMouseMotion motion && Input.MouseMode == Input.MouseModeEnum.Captured)
         {
-            var sens = Mathf.DegToRad(Settings.Instance.GetFloat(Settings.MouseSens));
+            var sens = Mathf.DegToRad(Settings.Instance.GetFloat(Settings.MouseSens)) * AimSensFactor;
             var invert = Settings.Instance.GetBool(Settings.InvertY) ? -1f : 1f;
             RotateY(-motion.Relative.X * sens);
             var pitch = _head.Rotation.X - motion.Relative.Y * sens * invert;
@@ -149,6 +149,7 @@ public partial class PlayerController : CharacterBody3D
     public override void _Process(double delta)
     {
         if (NetTool != _shownTool) ShowTool(NetTool);
+        if (IsLocal) UpdateAim((float)delta);
     }
 
     /// <summary>

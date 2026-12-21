@@ -11,6 +11,7 @@
 #    cook: Kochen am Lagerfeuer (Bot braet 3 Pilze zur Pilzpfanne ueber die Liste; roher Fisch wird gebraten und danach gegessen)
 #    food: Hunger und Essen aus der Hand (Bot isst Beeren aus der Hotbar, Saettigung steigt; ueber die Nacht sinkt sie, aber nicht auf 0)
 #    quests: Auftraege (erster Auftrag durch Sammeln erledigt, Sprung per --quest, Reparatur-Auftrag, schon Erfuelltes zaehlt sofort)
+#    binoculars: Fernglas (Bot haelt es ans Auge: Sichtfeld eng; Glimmen auf 2000 m ist nur durchs Fernglas markierbar)
 #    danger: Gefahrenstufe des Tages (Tag 1 = Stufe 1, --danger=5 gilt auch nach dem Tageswechsel; die Raten prueft der Selbsttest)
 # Netz, je 2 Instanzen (entfaellt mit --skip-net):
 #   10. Lobbytest (LAN)                11. Direktverbindung --host/--join und Ablehnung fremder Builds
@@ -21,12 +22,12 @@
 # Aufruf: tools/test/run_tests.sh [--skip-net] [--only=<schritt>[,<schritt>...]] [--list]
 #   --skip-net   Schritte 10-14 auslassen
 #   --only=...   nur die genannten Schritte, in der gewohnten Reihenfolge (zum Wiederholen eines einzelnen Schritts).
-#                Namen: lint build selftest tower forest gather sleep fire report repair store save duty food orders craft cook tools quests danger | lobby direct net-gather net-sleep net-report net-repair net-store net-food net-order net-craft net-cook net-state
+#                Namen: lint build selftest tower forest gather sleep fire report repair store save duty food orders craft cook tools binoculars quests danger | lobby direct net-gather net-sleep net-report net-repair net-store net-food net-order net-craft net-cook net-state
 #                Die letzte Zeile lautet dann "NUR ... OK", NICHT "ALLE TESTS OK": Vor einem Commit zaehlt nur der volle Lauf.
 #                --only baut nicht von selbst: nach C#-Aenderungen "build" mit angeben (--only=build,selftest).
 #   --list       Schrittnamen ausgeben und beenden
 set -euo pipefail
-STEPS_SOLO=(lint build selftest tower forest gather sleep fire report repair store save duty food orders craft cook tools quests danger)
+STEPS_SOLO=(lint build selftest tower forest gather sleep fire report repair store save duty food orders craft cook tools binoculars quests danger)
 STEPS_NET=(lobby direct net-gather net-sleep net-report net-repair net-store net-food net-order net-craft net-cook net-state)
 SKIP_NET=0; ONLY=""
 for arg in "$@"; do
@@ -167,7 +168,7 @@ if step save "Speichern und Laden (Solo, headless)"; then
   "$PYTHON" - "$LOG/save1.log" "$LOG/save2.log" <<'PY' || { echo "Logs: $LOG/save1.log, save2.log"; exit 1; }
 import re, sys
 def state(path):
-    m = re.search(r"NETSTATE .* 1:(-?[\d.]+),(-?[\d.]+),(-?[\d.]+):\S+ .*inv=(\S+) .*nodes=(\S+) .*fires=(\S+) danger=\d+ eco=(\S+) tool=[a-z_]+:(\S+) tower=(\S+) quest=(\S+) store=(\S+) craft=(\S+) orders=(\S+) duty=(\S+) food=(\d+) time=\w+/(\d+)/",
+    m = re.search(r"NETSTATE .* 1:(-?[\d.]+),(-?[\d.]+),(-?[\d.]+):\S+ .*inv=(\S+) .*nodes=(\S+) .*fires=(\S+) danger=\d+ eco=(\S+) tool=[a-z_]+:(\S+) (?:aim=\S+ )?tower=(\S+) quest=(\S+) store=(\S+) craft=(\S+) orders=(\S+) duty=(\S+) food=(\d+) time=\w+/(\d+)/",
                   open(path, encoding="utf-8", errors="replace").read())
     if not m: sys.exit(f"FEHLER keine NETSTATE-Zeile in {path}")
     g = m.groups()
@@ -220,6 +221,40 @@ if step tools "Werkzeuge: Baum und Fels (Solo, headless)"; then
   run_tool tools_pick --bot-gather-type=boulder --tools=pickaxe --tp=-12.1,32.4,-1.5
   grep -o -E "hostinv=1:stone=[0-9]+ .*tool=[a-z_]+:[a-z_,]*pickaxe" "$LOG/tools_pick.log" || { echo "Kein Stein mit der Spitzhacke, Log: $LOG/tools_pick.log"; exit 1; }
   echo "WERKZEUGTEST OK"
+fi
+
+if step binoculars "Fernglas: Durchschauen und Markieren (Solo, headless)"; then
+  # NETSTATE-Feld aim=<0|1>:<Sichtfeld in Grad, gerundet>, direkt nach tool=. Abes altes Fernglas (zoom 4):
+  # player.fov_deg 75 / 4 = 18.75, gerundet 19. Ohne Fernglas bleibt das Sichtfeld der Einstellungen (60..100, Standard 75).
+  # Markieren (FireRules.CanMark): Glimmen (Stufe 0) ist im Fern-Ring mit blossem Auge unsichtbar (fires.json vis.far = 0).
+  # Das alte Fernglas (optic_mult 1.5) holt 2000 m auf 1333 m heran (Mittel-Ring, vis 0.2): markierbar.
+  # Kein Zeitraffer und kurze Laeufe, damit der Brand Stufe 0 bleibt (90 Spielminuten = 90 s).
+  # 14:30: keine Patrouille mehr (patrol.fade_to_hour 14) und noch kein Tutorial-Brand (15:00), der zufaellig im Blick laege.
+  # TODO Erwartung ungemessen: aim=1:19, aim=0:<60..100>, fires=1:s0 ohne und fires=1:s0m mit Fernglas sind gerechnet, nicht gemessen.
+  run_bino() { # $1 = Logname, Rest = Argumente
+    local name="$1"; shift
+    "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --no-save --solo --bot --bot-walk-s=0 --bot-turn=0 \
+      --tp=3,32.3,6,0 --quit-after=8 --settings=user://nettest_host.cfg "$@" >"$LOG/$name.log" 2>&1 || true
+    if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/$name.log"; then echo "Fehler im Log: $LOG/$name.log"; exit 1; fi
+  }
+  # Lauf 1: Der Bot waehlt das Fernglas und haelt es ans Auge.
+  run_bino bino1 --tools=binoculars_old --bot-aim
+  grep -o -E "tool=binoculars_old:\S*binoculars_old\S* aim=1:19 " "$LOG/bino1.log" \
+    || { echo "Bot schaut nicht durchs Fernglas (erwartet aim=1:19), Log: $LOG/bino1.log"; exit 1; }
+  # Lauf 2: Ohne Fernglas bleibt --bot-aim ohne Wirkung.
+  run_bino bino2 --bot-aim
+  grep -o -E "tool=[a-z_]+:\S+ aim=0:(6[0-9]|[7-9][0-9]|100) " "$LOG/bino2.log" \
+    || { echo "Ohne Fernglas gezoomt oder Feld aim fehlt, Log: $LOG/bino2.log"; exit 1; }
+  # Lauf 3: Glimmen auf 2000 m. Ohne Fernglas keine Markierung, mit Fernglas am Auge schon.
+  run_bino bino3 --bot-report --hour=14.5 --fire-at=45,2000
+  grep -q -F "1 entsteht: Peilung 45, 2000 m" "$LOG/bino3.log" || { echo "Brand nicht gesetzt, Log: $LOG/bino3.log"; exit 1; }
+  if grep -q -F "markiert von Peer" "$LOG/bino3.log"; then echo "Glimmen auf 2000 m ohne Fernglas markiert, Log: $LOG/bino3.log"; exit 1; fi
+  grep -o -E "fires=1:s0 danger=" "$LOG/bino3.log" || { echo "Brand fehlt oder ist nicht mehr Stufe 0, Log: $LOG/bino3.log"; exit 1; }
+  run_bino bino4 --bot-report --hour=14.5 --fire-at=45,2000 --tools=binoculars_old --bot-aim
+  grep -F "[Brand] 1 markiert von Peer 1 (durch binoculars_old)" "$LOG/bino4.log" \
+    || { echo "Glimmen auf 2000 m durchs Fernglas nicht markiert, Log: $LOG/bino4.log"; exit 1; }
+  grep -o -E "fires=1:s0m\S* danger=.* aim=1:19 " "$LOG/bino4.log" || { echo "Markierung fehlt im Endstand, Log: $LOG/bino4.log"; exit 1; }
+  echo "FERNGLASTEST OK"
 fi
 
 if step store "Lager und Saegebock (Solo, headless)"; then
@@ -371,7 +406,7 @@ fi
 if step craft "Werkbank: aufstellen und Werkzeug herstellen (Solo, headless)"; then
   # TODO Erwartungen ungemessen (alle drei Laeufe): Startpunkt 2 m oestlich der Werkbank ist aus tuning.json gerechnet
   # (craft.stations[0].position_xz -7.5/-1.5, Breitseite zeigt nach Osten), Kosten aus furniture.json (workbench:
-  # 10 Bretter, 4 Altmetall, 4 Kleinteile) und materials.crafting (make_axe: 4 Holz, 2 Stein, 1 Kleinteile). Nicht in der Engine gemessen:
+  # 4 Bretter, 2 Kleinteile) und materials.crafting (make_axe: 4 Holz, 2 Stein, 1 Kleinteile). Nicht in der Engine gemessen:
   # ob der Bot die Station von dort frei erreicht, ob der Blickstrahl Hinweis und Werkbank trifft, und die Laufzeiten.
   run_craft() { # $1 = Logname, Rest = Argumente
     local name="$1"; shift

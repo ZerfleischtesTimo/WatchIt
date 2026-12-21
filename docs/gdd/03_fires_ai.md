@@ -2,7 +2,7 @@
 
 Werte: `data/fires.json`, `data/tuning.json → fire, detection, report`, `data/world.json → sectors, ring_fire_weight`.
 
-**Stand der Umsetzung (21.12.2026, `Fires/FireSystem.cs`, Formeln in `Fires/FireRules.cs`):** Entstehen, Wachsen über vier Stufen, Patrouillenfund, Waldbrand, Markieren und Melden laufen in einer ersten Fassung, solo und im Netz. Noch nicht umgesetzt: Entdeckungs-Formel und Aufmerksamkeits-Hilfe, Fernglas, Feuerpeiler, Meldung mit Sektor und Peilung, Fehlmeldungen, Fehl-Rauch, Wetter, alle NPC/KI-Akteure. Abweichungen stehen bei den Abschnitten.
+**Stand der Umsetzung (21.12.2026, `Fires/FireSystem.cs`, Formeln in `Fires/FireRules.cs`):** Entstehen, Wachsen über vier Stufen, Patrouillenfund, Waldbrand, Markieren und Melden laufen in einer ersten Fassung, solo und im Netz. Die Gefahrenstufe des Tages bestimmt die Brandrate (`Fires/FireRules.Danger.cs`, `Fires/FireSystem.Danger.cs`). **In Arbeit:** Fernglas (Zoom, Markieren nur oder weiter mit Fernglas, Testschritt `binoculars`). Noch nicht umgesetzt: Entdeckungs-Formel und Aufmerksamkeits-Hilfe, Feuerpeiler, Meldung mit Sektor und Peilung, Fehlmeldungen, Fehl-Rauch, Wetter als sichtbares System, alle NPC/KI-Akteure. Abweichungen stehen bei den Abschnitten.
 
 ## Brand-Spawn (nur Host)
 
@@ -11,11 +11,39 @@ pro Tick (1 s):  p = λ / 3600,  λ = base_rate[phase] × risk_mult[risk−1] ×
 Ring  ~ ring_fire_weight {near .25, mid .45, far .30}
 Sektor ~ sectors[].fire_weight  (× biome-Bonus: campground abends ×1.5, storm: lightning ×4)
 Position = zufälliger Brandherd-Kandidat (vorgebakte Punkte pro Sektor×Ring, Seed) mit Mindestabstand 150 m zu aktivem Brand
-Bedingungen: Tag ≥ no_fire_before_day, aktive Brände < max_concurrent, seit letztem Spawn ≥ min_spawn_gap_s
+Bedingungen: Tag ≥ no_fire_before_day, offene Brände < max_concurrent, seit letztem Spawn ≥ min_spawn_gap_s
 ```
+`risk` = Gefahrenstufe des Tages (nächster Abschnitt).
 **Tutorial-Brand:** Tag 1, 15:00, Ring Nah, Sektor mit freier Sicht vom Turm. Er wächst nicht über Stufe 1, bis die erste Meldung gemacht ist.
 
-**Stand:** Rate, Ring- und Sektor-Gewichte, die drei Bedingungen und der Mindestabstand von 150 m (`fire.min_distance_m`) gelten wie oben. Abweichend: Die Position ist eine zufällige Peilung im Sektor und eine zufällige Distanz im Ring, mindestens 200 m vom Turm (`fire.min_tower_distance_m`), die Höhe kommt aus dem Gelände. Vorgebakte Brandherd-Kandidaten und ein Seed fehlen (Zufall je Sitzung neu), ebenso die Biome-Boni. Die Gefahrenstufe ist fest 3. Der Tutorial-Brand entsteht in zufälliger Richtung im Nah-Ring, ohne Prüfung der Sicht. Dev-Start: `--fire-at=peilung,distanz`.
+**Stand:** Rate, Ring- und Sektor-Gewichte, die drei Bedingungen und der Mindestabstand von 150 m (`fire.min_distance_m`) gelten wie oben. Abweichend: Die Position ist eine zufällige Peilung im Sektor und eine zufällige Distanz im Ring, mindestens 200 m vom Turm (`fire.min_tower_distance_m`), die Höhe kommt aus dem Gelände. Vorgebakte Brandherd-Kandidaten und ein Seed fehlen (Zufall je Sitzung neu), ebenso die Biome-Boni (Zeltplatz abends, Blitze bei Gewitter). Die Obergrenze `fire.max_concurrent` zählt nur **offene** Brände: Ein gemeldeter Brand, der noch 60 gmin bis zum Erlöschen steht, blockiert keinen neuen (`FireRules.SpawnChancePerHour`). Für den Mindestabstand von 150 m zählt er weiter mit; fällt ein gewürfelter Ort in diesen Abstand, entfällt der Brand ohne zweiten Versuch. Der Tutorial-Brand entsteht in zufälliger Richtung im Nah-Ring, ohne Prüfung der Sicht. Dev-Start: `--fire-at=peilung,distanz`.
+
+## Gefahrenstufe des Tages
+
+**Stand: umgesetzt.** Regeln in `FireRules.Danger.cs` (`DangerTable`, `BandBase`, `WeatherOf`, `DangerOf`, `SpawnChancePerHour`, `ExpectedFiresPerDay`), Ablauf in `FireSystem.Danger.cs`.
+
+```
+Stufe(Tag) = clamp(Band-Grundwert(Tag) + risk_mod[Wetter(Tag)], 1, 5)
+Wetter(1)  = erster Eintrag von weather.types (clear)
+Wetter(d)  = ein Schritt der Markov-Kette weather.transition, gewürfelt mit DayRoll(fire.danger_seed, d)
+λ          = base_rate[phase] × risk_mult[Stufe−1] × Coop      risk_mult = [0.6, 0.8, 1.0, 1.35, 1.8]
+```
+
+| Tage | Grundwert | | Wetter | Zuschlag |
+|---|---|---|---|---|
+| 1–5 | 1 | | klar | 0 |
+| 6–12 | 2 | | Dunst | +1 |
+| 13–22 | 3 | | Regen | −2 |
+| 23–32 | 4 | | Nebel | −1 |
+| ab 33 | 3 | | Gewitter | +1 |
+
+- Der Host bestimmt die Stufe beim Tageswechsel und schickt sie allen und Nachzüglern (`DangerState`). Sie steht nicht im Spielstand: Tag und `fire.danger_seed` (1907) legen sie fest.
+- HUD: Anhang an die Uhrzeile («Tag 3 · 14:20 · Nachmittag · Gefahr: mässig», Texte `DANGER_1` bis `DANGER_5`), Ansage beim Tageswechsel (nicht am ersten Tag einer Sitzung und nicht nach dem Laden).
+- `fire.risk_default` (3) gilt nur noch, wenn kein Band zum Tag passt.
+- Test: Feld `danger=` in NETSTATE, Schritt `danger`, Selbsttest-Abschnitt «Gefahrenstufe» (Raten je Stufe). Dev-Schalter `--danger=<1-5>` setzt die Stufe für alle Tage fest.
+- Das Wetter selbst ist im Spiel nicht sichtbar und wirkt sonst auf nichts (kein Regen, keine Sicht, kein Gewitter-Zuschlag nachts).
+
+> **Offen (User):** (1) `fire.danger_seed` ist ein fester Wert in `tuning.json`: Jede Saison hat dieselbe Wetterfolge und dieselben Gefahrenstufen. Soll der Startwert je Spielstand gewürfelt und gespeichert werden (GDD Kap. 12 sieht `world.seed` und `weather_plan` vor)? (2) Die Sim erhöht die Brandrate in Gewitternächten um 50 % (21–03 Uhr) und kennt den Patrouillen-Bonus nach Rang und Turmstufe; das Spiel hat beides nicht. Was gilt? Siehe `docs/balancing/sim_vs_spiel.md`. (3) Soll das Wetter des Tages dem Spieler gezeigt werden, bevor es Wetter-Effekte gibt (heute sieht er nur die Stufe)?
 
 ## Brandstufen
 
@@ -64,7 +92,7 @@ P(entdeckt in dt) = 1 − e^(−R·dt)
 ### Markieren
 Fernglas → Rauch ins Fadenkreuz → **Markieren** (Taste) → Markierung (Stecknadel im HUD-Kompass mit grober Richtung ± 15°). Die Markierung wird an alle Spieler synchronisiert.
 
-**Stand:** Markieren geht vorerst ohne Fernglas mit F oder der mittleren Maustaste. Der Host nimmt den Rauch, der am nächsten an der Blickrichtung liegt, höchstens ±8° daneben (`fire.mark_cone_deg`), und nur, wenn die Stufe im Ring laut `fires.json` überhaupt sichtbar ist (Wert > 0). Sichtlinie, Wetter und Licht zählen noch nicht. Statt der Stecknadel im Kompass zeigt das HUD oben rechts je markiertem Rauch Sektor und Peilung vom Turm in ganzen Grad.
+**Stand:** Markieren geht vorerst ohne Fernglas mit F oder der mittleren Maustaste (das Fernglas ist in Arbeit; ob danach nur noch mit Fernglas oder mit Fernglas weiter markiert werden kann, ist Teil dieser Arbeit und steht in `NEXT_TODO.md`, Design-Frage 4). Der Host nimmt den Rauch, der am nächsten an der Blickrichtung liegt, höchstens ±8° daneben (`fire.mark_cone_deg`), und nur, wenn die Stufe im Ring laut `fires.json` überhaupt sichtbar ist (Wert > 0). Sichtlinie, Wetter und Licht zählen noch nicht. Statt der Stecknadel im Kompass zeigt das HUD oben rechts je markiertem Rauch Sektor und Peilung vom Turm in ganzen Grad.
 
 ## Melden (Kernritual)
 
@@ -72,7 +100,7 @@ Fernglas → Rauch ins Fadenkreuz → **Markieren** (Taste) → Markierung (Stec
 2. **Funken.** An der Funkstation Sektor + Peilung (+ optional Entfernungsring per Strichplatte des 8x-Fernglases) eintragen und „Senden“ halten. Gesprochen wird automatisch ein kurzer Funk-Dialog.
 3. **Ergebnis.** `CR = 40 × stage_factor × accuracy`, `V = max(1, round(3 × stage_factor × accuracy / (1 + 0.35(n−1))))`. Liegt die Peilung mehr als 10° neben einem echten Brand, ist es eine Fehlmeldung (−2 V).
 
-**Stand:** Gemeldet wird an einem Feldfunkgerät am Boden beim Turm (`report.field_radio_*`), bis die Funkstation in der Kabine erreichbar ist: E halten, 25 s. Es gibt keine Eingabe von Sektor und Peilung; gemeldet wird immer der älteste markierte Brand. Darum gibt es noch keine Fehlmeldungen. Belohnung nach der Formel oben mit der Genauigkeit ohne Feuerpeiler (0.6, Ring Fern 0.35). Der gemeldete Brand erlischt 60 gmin später (`fire.extinguish_after_report_s`). Die Haltedauer prüft der Host noch nicht, die Distanz zum Funkgerät schon. Kein Funk-Dialog.
+**Stand:** Gemeldet wird an einem Feldfunkgerät am Boden beim Turm (`report.field_radio_*`), bis die Funkstation in der Kabine erreichbar ist: E halten, 25 s. Es gibt keine Eingabe von Sektor und Peilung; gemeldet wird immer der älteste markierte Brand. Darum gibt es noch keine Fehlmeldungen. Im Fenster 08–10 Uhr dient dasselbe Gerät der Morgenmeldung (Kap. 02); ein markierter Rauch hat Vorrang. Belohnung nach der Formel oben mit der Genauigkeit ohne Feuerpeiler (0.6, Ring Fern 0.35). Der gemeldete Brand erlischt 60 gmin später (`fire.extinguish_after_report_s`). Die Haltedauer prüft der Host noch nicht, die Distanz zum Funkgerät schon. Kein Funk-Dialog.
 
 **Coop-Arbeitsteilung:** Einer späht mit dem Fernglas auf dem Balkon, einer steht am Peiler, einer funkt. Alle Rollen kann man auch allein erledigen.
 

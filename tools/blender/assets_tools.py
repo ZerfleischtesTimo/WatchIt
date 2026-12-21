@@ -1,5 +1,5 @@
 """Werkzeuge (data/equipment.json -> tools), Trag-Gegenstaende (data/materials.json -> materials, food), Rucksack und
-Werkzeugstaender. Jede Funktion gibt ein Objekt zurueck. Meter, Z-up, Front -Y, nur Palettenmaterial PAL_*.
+Werkzeugstaender, Kochstelle (Dreibein, Grillrost). Jede Funktion gibt ein Objekt zurueck. Meter, Z-up, Front -Y, nur Palettenmaterial PAL_*.
 
 Pivot:
 - SM_Tool_*: Griffpunkt (dort packt die Hand zu) im Ursprung, Kopf nach +Z, Schneide bzw. Front nach -Y.
@@ -551,6 +551,70 @@ def tool_rack(name="SM_Prop_ToolRack"):
             mb.beam((xc + dx, yr + 0.004, 1.350), (xc + dx, yr - 0.011 - 0.125, 1.390), 0.030, 0.030, mat="PAL_WoodDark", bevel=0.0)
     return mb.build_object(name)
 
+# --- Kochstelle am Lagerfeuer ------------------------------------------------------------------------------------------
+def cook_tripod(name="SM_Prop_CookTripod"):
+    """Dreibein ueber der Feuerstelle (SM_Prop_Campfire: Steinring bis ca. 0.58 m Radius): drei geschaelte Stangen, Fuesse auf
+    0.68 m Radius (eine Stange hinten bei +Y, vorn offen), oben mit Seil gebunden, Kette, gusseiserner Topf mit Buegel und
+    Eintopf. Hoehe 1.32 m, Topfboden 0.50 m ueber dem Boden (ueber Scheiten und Flammenfuss). Pivot Boden-Mitte = Feuermitte."""
+    mb = MeshBuilder(); rf = 0.68; zc = 1.17; ph = math.pi / 8
+    for k in range(3):
+        a = math.radians(90 + 120 * k)
+        foot = Vector((rf * math.cos(a), rf * math.sin(a), 0.0))
+        cross = Vector((-math.sin(a) * 0.029, math.cos(a) * 0.029, zc))        # Stangen liegen oben nebeneinander, nicht ineinander
+        rod(mb, foot, foot + (cross - foot) * 1.13, 0.029, 0.021, segs=6, mat="PAL_WoodWeathered", ground=0.0)
+    lathe(mb, [(0.052, zc - 0.062), (0.067, zc - 0.045), (0.058, zc - 0.028), (0.067, zc - 0.010), (0.058, zc + 0.008), (0.067, zc + 0.026),
+               (0.052, zc + 0.044)], 6, "PAL_Rope", phase=math.pi / 6)                                             # Bund: drei Seilwindungen
+    zb = 0.50                                                                  # Topfboden
+    z_bail = zb + 0.395                                                        # Scheitel des Buegels
+    z = z_bail + 0.020; i = 0
+    while z - 0.031 < zc - 0.050:                                              # Kette: Glieder abwechselnd um 90 Grad gedreht
+        gbox(mb, (0.028, 0.008, 0.062), (0, 0, z), "PAL_MetalDark", rot=_rot("Z", 90 * (i % 2))); z += 0.050; i += 1
+    # Topf: bauchig, Wulstrand, echte Vertiefung
+    lathe(mb, [(0.085, 0.0), (0.135, 0.045), (0.150, 0.110), (0.135, 0.175), (0.148, 0.185), (0.148, 0.200), (0.128, 0.200), (0.120, 0.110)],
+          8, "PAL_MetalDark", _mat4((0, 0, zb)), phase=ph)
+    lathe(mb, [(0.1195, zb + 0.109), (0.1225, zb + 0.150)], 8, "PAL_MetalRust", phase=ph)                           # Eintopf
+    for x, y, m in ((0.045, 0.030, "PAL_FlowerYellow"), (-0.050, 0.010, "PAL_MushroomCap"), (0.000, -0.055, "PAL_FlowerYellow")):
+        gbox(mb, (0.034, 0.030, 0.020), (x, y, zb + 0.152), m, rot=_rot("Z", 40 * x * 100))
+    xl = 0.146
+    for sx in (-1, 1):
+        gbox(mb, (0.022, 0.034, 0.030), (sx * xl, 0, zb + 0.180), "PAL_MetalDark")                                  # Oese am Rand
+    tube(mb, [(xl, 0, zb + 0.190), (xl, 0, zb + 0.270), (0.085, 0, z_bail), (-0.085, 0, z_bail), (-xl, 0, zb + 0.270), (-xl, 0, zb + 0.190)],
+         0.006, "PAL_MetalGrey", segs=4, side=(0, 1, 0))
+    return mb.build_object(name)
+
+def _field_stone(mb, x, y, r, h, rng, mat):
+    """Kantiger Feldstein mit ebener Oberseite auf Hoehe h (traegt den Rost)."""
+    pts = []
+    for n, rr, z in ((5, r * 0.85, 0.0), (6, r * 1.05, h * 0.45), (5, r * 0.62, h)):
+        a0 = rng.uniform(0, TAU)
+        for i in range(n):
+            a = a0 + TAU * i / n; f = rr * rng.uniform(0.86, 1.12)
+            pts.append((x + f * math.cos(a), y + f * math.sin(a), z if z in (0.0, h) else z * rng.uniform(0.8, 1.25)))
+    hull(mb, pts, mat)
+
+def grill_grate(name="SM_Prop_GrillGrate", seed=17):
+    """Niedriger Grillrost (0.54 x 0.34 m, Oberkante 0.144 m) auf vier Feldsteinen, darunter Glut im Aschebett, darauf eine kleine
+    gusseiserne Pfanne mit Pilzen (Stiel nach vorn links). Steht neben dem Feuer, Front -Y zeigt vom Feuer weg."""
+    rng = random.Random(seed); mb = MeshBuilder(); h = 0.130; t = 0.014; zr = h + t / 2
+    for i, (sx, sy) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))):
+        _field_stone(mb, sx * 0.225, sy * 0.150, rng.uniform(0.072, 0.082), h, rng, "PAL_Rock" if i % 2 == 0 else "PAL_RockDark")
+    lathe(mb, [(0.130, 0.0), (0.095, 0.022)], 7, "PAL_Ash", Matrix.Diagonal((1.35, 1.0, 1.0, 1.0)), jitter=0.06, rng=rng)
+    for x, y, r in ((-0.05, 0.02, 0.026), (0.045, -0.025, 0.022), (0.065, 0.040, 0.019)):
+        octa(mb, r, (x, y, 0.028), "PAL_Ember")
+    yl = 0.163; xl = 0.270
+    for sy in (-1, 1): gbox(mb, (2 * xl, t, t), (0, sy * yl, zr), "PAL_MetalDark")                    # Rahmen laengs
+    for sx in (-1, 1): gbox(mb, (t, 2 * yl - t, t), (sx * (xl - t / 2), 0, zr), "PAL_MetalDark")     # Rahmen quer
+    for i in range(7):                                                                                # Staebe
+        gbox(mb, (0.009, 2 * yl - t, 0.009), (-0.195 + i * 0.065, 0, zr + 0.001), "PAL_MetalGrey")
+    # Pfanne
+    zp = h + t; R = _rot("Z", -125); P = Vector((-0.085, 0.010, zp)); pph = math.pi / 8
+    lathe(mb, [(0.078, 0.0), (0.098, 0.034), (0.090, 0.034), (0.076, 0.008)], 8, "PAL_MetalDark", _mat4(P, R), phase=pph)
+    ap = 0.098 * math.cos(pph)
+    gbox(mb, (0.150, 0.026, 0.011), P + R @ Vector((ap - 0.004 + 0.075, 0, 0.0285)), "PAL_MetalDark", rot=R)
+    for x, y, yaw, cap in ((-0.030, 0.022, 10, "PAL_MushroomCap"), (0.032, 0.020, 80, "PAL_CrateStencil"), (0.004, -0.034, 150, "PAL_MushroomCap")):
+        lathe(mb, [(0.023, 0.008), (0.009, 0.021)], 5, cap, _mat4(P + Vector((x, y, 0)), _rot("Z", yaw)))
+    return mb.build_object(name)
+
 # (Funktion, Herkunft in den Daten)
 MODELS = [
     (axe, "equipment.tools: axe"), (pickaxe, "equipment.tools: pickaxe"), (saw_bow, "equipment.tools: saw_bow"),
@@ -565,7 +629,11 @@ MODELS = [
     (item_berries, "food: berries"), (item_mushrooms, "food: mushrooms"), (item_fish_raw, "food: fish_raw"), (item_fish_cooked, "food: fish_cooked"),
     (item_mushroom_pan, "food: mushroom_pan"), (item_ration, "food: ration"), (item_pancakes, "food: pancakes"),
     (backpack, "Requisit (upgrades: backpack_large)"), (tool_rack, "Requisit"),
+    (cook_tripod, "Requisit (tuning: cook, Kochstelle am Lagerfeuer)"), (grill_grate, "Requisit (Kochstelle am Lagerfeuer)"),
 ]
 ALL = [fn for fn, _ in MODELS]
 # Werkzeuge mit Pivot Boden-Mitte statt Griffpunkt (stehen, werden nicht gehalten)
 GROUND_PIVOT_TOOLS = ("SM_Tool_SpottingScope",)
+# Pivot bewusst nicht in der Mitte der Bounding-Box: Dreibein steht mit dem Pivot auf der Feuermitte (Schwerpunkt der drei
+# Fuesse); die Box eines Dreiecks liegt um ein Viertel des Fussradius daneben.
+OFF_CENTRE_PIVOT = ("SM_Prop_CookTripod",)

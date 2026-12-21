@@ -28,7 +28,7 @@
 
 | Datei | Inhalt | Genutzt von |
 |---|---|---|
-| `data/tuning.json` | Zeit, Patrouille, Feuer-Raten, Entdeckung, Meldung, Hunger, Strafen, Tragen, Bauen, Coop, Spieler, Netz, Interaktion, Schlafen, Streuung (`scatter`) | Spiel + Sim |
+| `data/tuning.json` | Zeit, Patrouille, Feuer-Raten und Gefahrenstufe (`fire`), Entdeckung, Meldung, Hunger (`survival`), Strafen, Tragen, Bauen, Coop, Spieler, Netz, Interaktion, Schlafen, Streuung (`scatter`), Wald-Färbung (`tint`), Werkzeuge in der Hand (`tools`), Reparaturstellen (`repair`), Lager (`storage`), Werkplatz (`craft`), Kochen (`cook`), Bestellen (`orders`), Lagerplatz (`camp`), Ton (`audio`), Speichern (`save`) | Spiel + Sim (die Sim liest nur einen Teil, siehe `docs/balancing/sim_vs_spiel.md`) |
 | `data/fires.json` | Brandstufen, Sichtbarkeit pro Ring, Ursachen, Fehl-Rauch | Spiel + Sim |
 | `data/world.json` | Ringe, Sektoren, POIs, Ressourcen-Nodes, Wetter-Markov, Risiko-Bänder | Spiel + Sim |
 | `data/materials.json` | Materialien, Nahrung, Rezepte | Spiel + Sim |
@@ -36,12 +36,13 @@
 | `data/tower.json` | Turmgeometrie, Startzustand der Ruine, Turmstufen 0–5 | Spiel + Sim |
 | `data/furniture.json` | Möbel, Gemütlichkeit, Lager, Funktionen | Spiel + Sim |
 | `data/equipment.json` | Werkzeuge, Optik, Upgrades, Technik, Funkkatalog | Spiel + Sim |
-| `data/progression.json` | Ränge, Aufträge, Ereignisse, Kassetten, Enden | Spiel + Sim |
+| `data/progression.json` | Ränge, Funkaufträge der Zentrale (noch nicht im Spiel), Ereignisse, Kassetten, Enden | Spiel (nur Ränge) + Sim |
+| `data/quests.json` | Aufträge im Spiel: feste Reihe durch den Kern-Loop (`QuestService`) | Spiel |
 | `data/palette.json` | Weltfarben `PAL_*`, Anstrichfarben, UI-Farben | Spiel + Blender + UI |
 | `data/daylight.json` | Tageslicht: Stützstellen über die Uhrzeit (Sonne, Himmel, Wolken, Dunst, Sterne), Sonnenbahn und Mond, ferne Bergketten (`backdrop`), Petrollampe, Glühwürmchen | Spiel (`DayLight`, `Backdrop`) + Lint |
 | `godot/locale/strings.csv` | EN/DE, generiert via `tools/data/gen_strings.py` aus den Daten-Labels und `locale/strings_manual.csv` (UI-Texte) | Spiel |
 
-Prüfung: `python3 tools/data/lint_data.py` · Balancing: `python3 tools/balancing/sim.py` → `docs/balancing/sim_report.md`.
+Prüfung: `python3 tools/data/lint_data.py` · Balancing: `python3 tools/balancing/sim.py` → `docs/balancing/sim_report.md` · Abweichungen zwischen Sim und Spiel: `docs/balancing/sim_vs_spiel.md` · Stand des Kern-Loops: `docs/plan_kernloop.md`.
 
 ## Glossar
 

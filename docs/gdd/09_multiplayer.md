@@ -28,13 +28,13 @@ Stand: noch nicht umgesetzt.
 
 ## Sync-Tabelle
 
-Stand: Umgesetzt sind die Zeilen Spieler-Transform, Inventar, Uhrzeit, Brände, Markierungen, Ressourcen-Nodes, Schlafen und Vertrauen. Alle anderen Zeilen sind Plan.
+Stand: Umgesetzt sind die Zeilen Spieler-Transform, Inventar und Sättigung, Uhrzeit, Brände, Markierungen, Ressourcen-Nodes, Schlafen, Vertrauen und Lager-Inhalte. Dazu kommen Zustände, die in der Tabelle noch fehlen, alle beim Host und als Reliable RPC bei Änderung: Gefahrenstufe des Tages (`FireSystem.DangerState`), Werkzeug-Besitz je Spieler (`ToolService`), erledigte Reparaturstellen (`TowerRepair`), aufgestellte Stationen (`CraftService`), Warteliste und Abwurfkiste (`OrderService`), aktiver Auftrag (`QuestService`), Tageszähler und Tagesbilanz (`DutyService`). Alle anderen Zeilen sind Plan.
 
 | Objekt / Zustand | Autorität | Methode | Rate |
 |---|---|---|---|
 | Spieler-Transform + Blick | Client (Eigentümer) | `MultiplayerSynchronizer` unreliable, Interpolation 100 ms | 20 Hz |
 | Spieler-Animation (Laufen, Werkzeug, Hände) | Client | Sync-Eigenschaften (enum + float) | 20 Hz |
-| Spieler-Inventar, Sättigung, Ausdauer | Host | Reliable RPC bei Änderung, jeder Spieler bekommt nur den eigenen Rucksack. Stand: Die Ausdauer rechnet vorerst der Client selbst (Teil der Bewegung); Sättigung fehlt noch | Event |
+| Spieler-Inventar, Sättigung, Ausdauer | Host | Reliable RPC bei Änderung, jeder Spieler bekommt nur den eigenen Rucksack. Stand: Die Ausdauer rechnet vorerst der Client selbst (Teil der Bewegung). Die Sättigung führt der Host (`SurvivalService`) und schickt jedem Spieler den eigenen Wert bei jedem ganzen Punkt und jeder neuen Stufe | Event |
 | Uhrzeit, Tag, Zeitraffer (später Wetter, Risiko) | Host | `TimeService.SyncTime`, unreliable-ordered, dazu sofort bei Änderung (Uhr stellen, Zeitraffer) und an Nachzügler; Clients rechnen dazwischen selbst weiter | 1 Hz (`net.time_sync_interval_s`) |
 | Brände (Liste, Stufe) | Host | Reliable RPC `FireState` (Id, Position, Stufe, markiert, gemeldet) und `FireGone`; jeder Peer stellt die Rauch-Szene der Stufe selbst hin. Kein `MultiplayerSpawner`, das Alter bleibt auf dem Host | Entstehen, Stufenwechsel, Markieren, Melden, Ende |
 | Brand-Markierungen | Host (Request vom Client) | Reliable RPC | Event |
@@ -56,12 +56,12 @@ Stand: Umgesetzt sind die Zeilen Spieler-Transform, Inventar, Uhrzeit, Brände, 
 
 ## Late-Join-Snapshot
 
-**Stand:** Der Snapshot ist noch nicht umgesetzt (es gibt noch kein Savegame-Format im Code). Beitreten während der Sitzung funktioniert trotzdem: Sobald der Host einen Spieler annimmt (`NetSession.PlayerJoined`), schickt jeder Dienst ihm seinen Stand per RPC: Zeit (`TimeService`), Brände (`FireSystem`), Vertrauen und Gutschriften (`EconomyService`), geleerte Sammelstellen (`ResourceNodes`), Schlafende (`SleepService`). Die Figuren verteilt der `MultiplayerSpawner`.
+**Stand:** Der Snapshot ist noch nicht umgesetzt (das Savegame-Format gibt es seit `src/Save/`, es wird dafür noch nicht benutzt). Beitreten während der Sitzung funktioniert trotzdem: Sobald der Host einen Spieler annimmt (`NetSession.PlayerJoined`), schickt jeder Dienst ihm seinen Stand per RPC: Zeit (`TimeService`), Brände und Gefahrenstufe (`FireSystem`), Vertrauen und Gutschriften (`EconomyService`), geleerte Sammelstellen (`ResourceNodes`), Schlafende (`SleepService`), Werkzeuge (`ToolService`), Turm (`TowerRepair`), Lager (`Stockpile`), Stationen (`CraftService`), Bestellungen (`OrderService`), Auftrag (`QuestService`), Tageszähler (`DutyService`), Sättigung (`SurvivalService`). Der Testschritt `net-state` prüft Turm, Auftrag, Lager, Stationen und Bestellungen an einem Nachzügler. Die Figuren verteilt der `MultiplayerSpawner`.
 
 Host serialisiert `WorldSnapshot` (identisch zum Savegame-Format, Kap. 12, ohne Host-lokale Dinge), komprimiert mit Zstd und sendet in 16-KB-Chunks reliable. Der Client baut die Welt auf, während er im Ladebildschirm „Funkverbindung wird hergestellt…“ wartet. Danach stellen sich die Live-Events in die Warteschlange. Zielgrösse: < 300 KB bei voll ausgebautem Turm.
 
 ## Disconnect & Persistenz
 
-- Client trennt → seine Figur wird entfernt, Inventar bleibt auf dem Host unter `steam_id` gespeichert und wird beim Rejoin wiederhergestellt. Stand: Die Figur wird entfernt, der Rucksack verfällt aber (Speichern je Spieler folgt mit dem `SaveService`).
-- Host speichert alle 5 Echtzeit-Minuten (Autosave, rotierend 3 Slots) + beim Schlafen. Stand: noch nicht umgesetzt.
+- Client trennt → seine Figur wird entfernt, Inventar bleibt auf dem Host unter `steam_id` gespeichert und wird beim Rejoin wiederhergestellt. Stand: Die Figur wird entfernt. Lage, Rucksack, Werkzeuge und Sättigung stehen je **Spielername** im Spielstand (`SaveService`, Kennung über Steam-ID offen); wer wieder beitritt, bekommt sie zurück.
+- Host speichert alle 5 Echtzeit-Minuten (Autosave, rotierend 3 Slots) + beim Schlafen. Stand: ein Platz (`slot1`), der Host speichert beim Aufwachen, alle 300 s (`save.autosave_interval_s`), beim Verlassen und beim Schliessen des Fensters; Vorgänger als `save.bak`. Rotierende Plätze fehlen.
 - Verbindungsaufbau: Hat der Host den Client nach `net.connect_timeout_s` (8 s) nicht angenommen, kehrt der Client mit Hinweis ins Menü zurück.

@@ -49,7 +49,8 @@ SIZE = [("Env_FirFar", (8, 14)), ("Env_Fir", (2, 20)), ("Env_Pine", (9.5, 14.5))
         ("Env_FlowerPatch", (0.2, 0.5)), ("Env_Mushrooms", (0.15, 0.5)), ("Env_GrassTuft", (0.3, 0.8)),
         ("Env_Rock", (0.3, 4)), ("Env_Bush", (0.3, 3)), ("Env_UtilityPole", (6, 10)),
         ("Prop_WashLine", (2.4, 3.6)), ("Prop_SupplyCrate", (0.4, 1.2)), ("Prop_OilLantern", (0.25, 0.45)), ("Prop_FieldCot", (1.7, 2.1)),
-        ("Prop_FieldRadio", (0.9, 1.5)), ("Prop_Campfire", (0.9, 1.3)), ("Prop_LogSeat", (0.35, 0.65)), ("Prop_", (0.1, 2.5)),
+        ("Prop_FieldRadio", (0.9, 1.5)), ("Prop_Campfire", (0.9, 1.3)), ("Prop_LogSeat", (0.35, 0.65)),
+        ("Prop_CookTripod", (1.05, 1.7)), ("Prop_GrillGrate", (0.45, 0.8)), ("Prop_", (0.1, 2.5)),
         ("Res_BranchPile", (0.5, 1.2)), ("Res_LumberStack", (1.0, 1.6)), ("Res_LooseStones", (0.3, 0.8)), ("Res_ScrapPile", (0.5, 1.2)),
         ("Res_JunkCrate", (0.5, 1.0)), ("Res_BerryBush", (0.7, 1.4)), ("Res_MushroomSpot", (0.25, 0.6)), ("Res_", (0.2, 1.6)),
         ("Bld_Wall", (0.9, 2.6)), ("Bld_Window", (0.5, 1.3)), ("Bld_Deck", (0.9, 1.05)), ("Bld_Railing", (0.9, 1.2)), ("Bld_Stair", (2.5, 4.5)),
@@ -79,6 +80,8 @@ ASSEMBLIES = {
 }
 # Einzelne Regel fuer ein Modell aussetzen: {"SM_Kat_Name": {"T6": "Grund"}}. Im Report als "–" mit dem Grund.
 EXCEPTIONS = {
+    "SM_Prop_CookTripod": {"T3": "Dreibein: Pivot ist die Feuermitte (Schwerpunkt der drei Fuesse, Unterkante bei 0); die Bounding-Box "
+                                 "eines Dreiecks liegt um ein Viertel des Fussradius (0.17 m) neben dem Pivot"},
 }
 # ----------------------------------------------------------------------------------------------------------------------
 

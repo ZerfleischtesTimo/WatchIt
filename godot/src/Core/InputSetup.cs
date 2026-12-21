@@ -19,6 +19,8 @@ public static class InputSetup
     public const string Mark = "mark";
     /// <summary>Benutzen, was man in der Hand hat (Essen).</summary>
     public const string Use = "use";
+    /// <summary>Halten: durchs Fernglas schauen, wenn eines in der Hand liegt.</summary>
+    public const string Aim = "aim";
     public const string ToolNext = "tool_next";
     public const string ToolPrev = "tool_prev";
     /// <summary>Zifferntasten 1.. fuer die Hotbar-Plaetze.</summary>
@@ -42,6 +44,8 @@ public static class InputSetup
         InputMap.ActionAddEvent(Mark, new InputEventMouseButton { ButtonIndex = MouseButton.Middle });
         Bind(Use);
         InputMap.ActionAddEvent(Use, new InputEventMouseButton { ButtonIndex = MouseButton.Left });
+        Bind(Aim);
+        InputMap.ActionAddEvent(Aim, new InputEventMouseButton { ButtonIndex = MouseButton.Right });
         Bind(ToolNext, Key.Q);
         InputMap.ActionAddEvent(ToolNext, new InputEventMouseButton { ButtonIndex = MouseButton.WheelDown });
         Bind(ToolPrev);

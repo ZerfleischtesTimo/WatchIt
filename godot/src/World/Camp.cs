@@ -58,6 +58,15 @@ public partial class Camp : Node3D
             AddChild(holder);
         }
 
+        // Kochstelle: Modelle relativ zur Feuermitte (Offset x/z, Drehung in Grad), reine Darstellung.
+        for (var i = 0; i < t.Count("camp.props"); i++)
+        {
+            var o = t.FArr($"camp.props.{i}.offset_xz");
+            var prop = new Node3D { Name = $"Prop{i}", Position = Ground(xz[0] + o[0], xz[1] + o[1]), Rotation = new Vector3(0, Mathf.DegToRad(t.F($"camp.props.{i}.yaw_deg")), 0) };
+            prop.AddChild(ModelLib.Visual(t.S($"camp.props.{i}.model"), new Vector3(0.4f, 0.4f, 0.4f), new Color(0.2f, 0.2f, 0.2f)));
+            AddChild(prop);
+        }
+
         var rgb = t.FArr("camp.light_color");
         _energy = t.F("camp.light_energy");
         _flickerShare = t.F("camp.flicker_share");

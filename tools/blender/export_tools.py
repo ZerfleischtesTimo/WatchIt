@@ -64,6 +64,7 @@ def report(ob, src):
     else:
         if abs(mn[2]) > 0.01: flags.append("Unterkante nicht bei 0")
         for i in (0, 1):
+            if ob.name in AT.OFF_CENTRE_PIVOT: break
             if abs(mn[i] + mx[i]) / 2 > max(0.15, (mx[i] - mn[i]) * 0.12): flags.append("Pivot nicht mittig in " + "XY"[i])
     print(f"MODEL {ob.name} [{src}]: tris={tris}/<{budget} inseln={islands} pivot={'Griff' if grip else 'Boden'} mats={per_mat} "
           f"min=({mn[0]:.3f},{mn[1]:.3f},{mn[2]:.3f}) max=({mx[0]:.3f},{mx[1]:.3f},{mx[2]:.3f}) "

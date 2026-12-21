@@ -9,6 +9,10 @@ Vorlagen im Code (zuerst lesen, dann nachbauen):
 | `godot/src/Fires/FireSystem.cs` + `FireRules.cs` + `Radio.cs` | Host-Simulation pro Frame, reine Formeln getrennt vom Node, Start-Argument für Tests |
 | `godot/src/Fires/EconomyService.cs` | Gemeinsamer Zustand (Vertrauen, Gutschriften), den andere Dienste über `Add` ändern |
 | `godot/src/Items/InventoryService.cs` + `Inventory.cs` | Zustand pro Spieler, HUD-Meldungen an einen Peer |
+| `godot/src/Player/SurvivalService.cs` | Zustand pro Spieler, der nur dem Besitzer geschickt wird und nur bei spürbarer Änderung; Verbrauch in Spielstunden; Start-Schalter für Tests (`--hunger`) |
+| `godot/src/Build/CraftService.cs` + `CraftStation.cs`, `godot/src/Items/OrderService.cs` | Station mit Liste im HUD (öffnen, wählen, schliessen beim Weggehen), Test-Bot mit Wiederholung |
+| `godot/src/Core/QuestService.cs` | Dienst, der nur auf Ereignisse anderer Dienste hört; reine Regeln (`QuestRules`) im selben File |
+| `godot/src/Fires/FireSystem.Danger.cs` + `FireRules.Danger.cs` | Erweiterung eines bestehenden Dienstes als `partial`-Datei statt eines neuen Knotens |
 
 ## 1. Entwurf festhalten
 
@@ -40,16 +44,21 @@ python tools/balancing/sim.py
 ```
 
 - Lint: letzte Zeile «Lint: 0 Fehler, …», Exit-Code 0.
-- Sim: In der Ausgabe darf keine Zeile mit `FAIL` stehen, im Report `docs/balancing/sim_report.md` unter «Zielprüfung» kein «VERFEHLT». **Die Sim setzt keinen Exit-Code**, also die Ausgabe lesen. Report mit committen.
-- Betrifft das System die Balance (Raten, Belohnungen, Kosten), gehört die Formel auch in `tools/balancing/sim.py`. Vorlage: `FireRules.cs` rechnet nach denselben Werten wie die Sim.
+- Sim: In der Ausgabe darf keine Zeile mit `FAIL` stehen, im Report `docs/balancing/sim_report.md` unter «Zielprüfung» kein «VERFEHLT». Exit-Code 1, wenn ein Ziel verfehlt ist. Report mit committen.
+- Betrifft das System die Balance (Raten, Belohnungen, Kosten), gehört die Formel auch in `tools/balancing/sim.py`. Vorlage: `FireRules.cs` rechnet nach denselben Werten wie die Sim. **Kommt die Formel nicht in die Sim, die Abweichung in `docs/balancing/sim_vs_spiel.md` eintragen** (Sim-Stelle, Spiel-Stelle, Auswirkung, Vorschlag). Am 21.12.2026 sind so Hunger, Aufträge, Werkbank, Kochen und Bestellen neben der Sim entstanden.
+
+**c) Neue Streu-Schicht** (`tuning.json → scatter.layers`, `World/Scatter.cs`): immer **ans Ende** der Liste. Der Startwert einer Schicht ist `scatter.seed + Index × 7919`; eine eingeschobene Schicht verschiebt den Index aller folgenden und würfelt deren Lage neu. Das ändert das Bild der Welt und bricht den Schritt `forest` (Test-Kiefer aus der Schicht `pine`). Mit `collide: [Radius, Höhe]` wird der Stamm fest (`ForestCollision.AddTrunk`). Feste Objekte am Turm (neue Station, Brett, Kiste) bekommen einen Kreis in `scatter.clearings`. Einen Testbaum findet `--list-scatter=<schicht>`.
 
 ## 3. Reine Logik vom Node trennen
 
 Formeln und Regeln als statische Methoden oder eigene Klasse ohne Szenenbaum, damit der Selbsttest sie prüfen kann:
 
-- `FireRules` (Brandrate, Stufe nach Alter, Belohnung, Peilung, Sektor)
+- `FireRules` (Brandrate, Stufe nach Alter, Belohnung, Peilung, Sektor; Gefahrenstufe in `FireRules.Danger.cs`)
 - `Inventory` (Gewicht, Stapel)
 - `SleepService.CanSleepAt(hour, allowedFrom, wake)`, `DayLight.LampFactor`, `EconomyService.RankFor`
+- `SurvivalService.Decayed`, `Eaten`, `StageOf` (statisch im Dienst), `QuestRules`, `CraftService.CookRecipes`, `OrderService.Check`
+
+Wächst ein Dienst, den Zusatz in eine eigene `partial`-Datei legen (`FireSystem.Danger.cs`, `DebugHud.Survival.cs`, `SelfTest.Cook.cs`). Das hält die Änderung klein und vermeidet Konflikte, wenn mehrere Sessions gleichzeitig an `DebugHud.cs` oder `SelfTest.cs` arbeiten.
 
 ## 4. Dienst als Node in `Game.tscn`
 
@@ -75,7 +84,7 @@ script = ExtResource("12")
 
 - `load_steps` in der ersten Zeile um 1 erhöhen, `id` fortlaufend.
 - Der Node-Name (`Sleep`, `Fires`, `Economy`, `Inventory`, `ResourceNodes`) ist Teil des RPC-Pfads und muss auf allen Peers gleich sein. Kurz halten, nicht mehr umbenennen.
-- Reihenfolge im Bestand: `World`, `DayLight`, `ForestCollision`, `Inventory`, `ResourceNodes`, `Sleep`, `Economy`, `Fires`, dann `Players`, `Spawner`, `Hud`, `PauseMenu`. Ein Dienst steht unter denen, die er in `_Ready` benutzt.
+- Reihenfolge im Bestand: `World`, `VegetationTint`, `DayLight`, `ForestCollision`, `Inventory`, `Tools`, `ResourceNodes`, `Sleep`, `Camp`, `Economy`, `Fires`, `Repair`, `Storage`, `Craft`, `Audio`, `Duty`, `Survival`, `Orders`, `Quests`, `Save`, dann `Players`, `Spawner`, `Hud`, `PauseMenu`. Ein Dienst steht unter denen, die er in `_Ready` benutzt; `Save` steht zuletzt, weil es alle anderen liest.
 - Autoloads (`project.godot`) nur für Dinge, die auch im Menü leben (`GameData`, `Settings`, `SteamService`, `NetSession`, `LobbyService`, `TimeService`, `DevConsole`, `SelfTest`, `DevCapture`). Spiel-Dienste gehören in `Game.tscn`.
 
 ## 5. Netz: Host-autoritativ, so wie es im Code steht
@@ -153,6 +162,12 @@ private void OnPlayerJoined(long peer)
 
 Vorlagen: `EconomyService.OnPlayerJoined` (ein Aufruf), `ResourceNodes.OnPlayerJoined` (Liste der geleerten Stellen), `FireSystem.OnPlayerJoined` (ein Aufruf pro Brand), `TimeService` (Uhr).
 
+Den Nachzügler-Stand prüft der Schritt `net-state`: neues NETSTATE-Feld dort in die Liste `("tower", "quest", "store", "craft", "orders")` aufnehmen und dem Host einen Startzustand per Schalter geben.
+
+**Zustand pro Spieler** (Vorlage `SurvivalService`): Der Host hält ein Dictionary je Peer, legt den Eintrag in `OnPlayerJoined` an (auch für sich selbst: in `_Ready` über alle vorhandenen Spieler laufen) und schickt mit `RpcId(peer, …)` nur dem Besitzer. Bei Werten, die sich jedes Bild ändern, nur schicken, wenn sich die Anzeige ändert (ganzer Punkt, neue Stufe).
+
+**Spielstand:** Ein Dienst mit Zustand braucht ein Feld in `godot/src/Save/SaveData.cs` (mit Vorgabe, damit ältere Stände laden), eine Methode zum Auslesen und ein `Restore(…)`, das `SaveService` in der richtigen Reihenfolge aufruft (nach den Diensten, von denen er abhängt). Was aus anderem Zustand folgt (Gefahrenstufe aus dem Tag), wird nicht gespeichert. Der Schritt `save` vergleicht die NETSTATE-Felder vor und nach dem Laden.
+
 Wer geht: `NetSession.Instance.PlayerLeft`. Die Spielerliste des Hosts ist erst nach dem Signal nachgeführt, darum in `SleepService.OnPlayerLeft` `Callable.From(Publish).CallDeferred()`.
 
 ## 7. Interaktion, HUD und Texte
@@ -198,32 +213,62 @@ Die Engine-Tests steuern das Spiel nur über Startargumente (nach `--`) und lese
 - **Bot-Verhalten:** neues Flag `--bot-<x>` (zusätzlich zu `--bot`).
   - Bewegung in `PlayerController.BotInput` (`godot/src/Player/PlayerController.cs`): Ziel anlaufen mit `BotApproach(position)` (so `--bot-gather`, `--bot-sleep`, `--bot-report`).
   - Auslösen in `Interactor._PhysicsProcess`: Das Flag in die Bedingung `holding` aufnehmen. Lange Haltezeiten kürzt `--bot-hold-scale=0.2` ab.
-- **Startzustand für Tests** im Dienst selbst, nur im Debug-Build und nur beim Host (Vorlage `--fire-at=peilung,distanz`): `if (NetSession.Instance.IsHost && OS.IsDebugBuild() && CmdArgs.Has("…"))`.
-- Vorhandene Helfer: `--hour=5.6` (Startzeit), `--time-scale=60`, `--tp=x,y,z,gier` (Startpunkt), `--quit-after=14` (Sekunden, dann NETSTATE ausgeben und beenden), `--settings=user://x.cfg`, `--build-hash=…`. `--tp`, `--time-scale`, `--fire-at`, `--build-hash` wirken nur in Debug-Builds.
+  - **Anfragen wiederholen.** Ein Bot, der selbst eine Anfrage stellt (nicht über das Halten von E), fragt alle 2 s erneut, bis das Ziel erreicht ist. Grund: Als frisch beigetretener Client kann die erste Anfrage beim Host ankommen, bevor dieser die Lage des Spielers kennt; er lehnt sie ab, und ohne Wiederholung scheitert der Netz-Schritt sporadisch. Vorlage `CraftService` (`--bot-craft`) und `OrderService` (`--bot-order`):
+
+```
+if (!CmdArgs.Has("bot-x")) return;
+_botRetry -= (float)delta;
+if (_botRetry > 0f) return;
+_botRetry = 2f;
+RequestX(CmdArgs.Get("bot-x"));
+```
+
+    Der Host muss die doppelte Anfrage vertragen (schon bestellt, schon vorhanden, Material fehlt → ablehnen ohne Nebenwirkung). Bei Halte-Aktionen macht dasselbe `Interactor` (`--bot-store`: nach 2 s ohne Erfolg neu ansetzen), beim Essen `SurvivalService.BotEat` (`--bot-eat-s`).
+  - Ein Bot-Schalter mit Wert (`--bot-craft=<rezept>`, `--bot-order=<id>`, `--bot-eat=<nahrung>`) deckt mehrere Fälle mit einem Schalter ab: `--bot-craft` gilt für jede Station des `CraftService`, auch für die Kochrezepte.
+- **Startzustand für Tests** im Dienst selbst, nur im Debug-Build und nur beim Host (Vorlage `--fire-at=peilung,distanz`): `if (NetSession.Instance.IsHost && OS.IsDebugBuild() && CmdArgs.Has("…"))`. Jeder Dienst mit Zustand braucht so einen Schalter, sonst lassen sich `save` und `net-state` nicht prüfen (Vorlagen: `--stock`, `--sawhorse`, `--repaired`, `--quest`, `--order`, `--delivered`, `--tools`, `--hunger`, `--danger`).
+- Vorhandene Helfer: `--hour=5.6` (Startzeit), `--time-scale=60`, `--tp=x,y,z,gier` (Startpunkt), `--quit-after=14` (Sekunden, dann NETSTATE ausgeben und beenden), `--settings=user://x.cfg`, `--build-hash=…`, `--give=`, `--give-all=`, `--no-save`. Vollständige Liste mit Wirkung: `test_und_release.md`, Abschnitt «Startargumente für Tests und Entwicklung».
 - **NETSTATE:** `GameWorld.ReportAndQuit` (`godot/src/World/GameWorld.cs`) gibt beim Ablauf von `--quit-after` eine Zeile aus. Aktuell:
 
 ```
-NETSTATE role=… me=… build=… players=N <id>:<x>,<y>,<z>:<name> … trunks=… inv=… hostinv=… nodes=<leer>/<alle> sleep=<schlafend>/<alle> fires=<id>:s<stufe>[m][r],… eco=<vertrauen>/<gutschriften>/<rang> time=running/<tag>/<hh:mm>/<phase>
+NETSTATE role=… me=… build=… players=N <id>:<x>,<y>,<z>:<name> … trunks=… inv=… hostinv=… nodes=<leer>/<alle> sleep=<schlafend>/<alle> fires=<id>:s<stufe>[m][r],… danger=<1-5> eco=<vertrauen>/<gutschriften>/<rang> tool=<hand>:<besitz> tower=<stufe>:<erledigt>/<alle> quest=<id>:<n>/<ziel> store=… craft=… orders=<wartend>/<geliefert> duty=<meldung>/<meldungen>/<waldbraende> food=<saettigung> time=running/<tag>/<hh:mm>/<phase>
 ```
 
-  Den neuen Dienst als `schluessel={GetNode<…>("Knoten").Describe()}` einfügen. `Describe()` ohne Leerzeichen, «-» für leer. Neue Felder **vor** `time=` einfügen oder die Muster in `run_tests.sh` mitprüfen: Mehrere Tests greifen mit regulären Ausdrücken auf die Reihenfolge zu (z. B. `sleep=0/1 .*time=running/2/06:…`, `fires=… eco=…`).
+  Den neuen Dienst als `schluessel={GetNode<…>("Knoten").Describe()}` einfügen (bei Diensten mit `Current`: `{X.Current?.Describe() ?? "?"}`). `Describe()` ohne Leerzeichen, «-» für leer. Neue Felder **direkt vor** `time=` einfügen. Wer ein Feld weiter vorn einfügt, muss diese Muster in `run_tests.sh` im selben Commit anpassen, weil sie zwei Felder als direkte Nachbarn erwarten:
+
+| Muster | Schritt | Bricht, wenn |
+|---|---|---|
+| `fires=… danger=[0-9] eco=…` | `fire`, `report`, `net-report`, `danger` | zwischen `fires=`, `danger=` und `eco=` etwas eingefügt wird (so geschehen beim Einbau von `danger=`: alle Muster `fires=… eco=` mussten nachgezogen werden) |
+| `inv=… hostinv=… nodes=…` | `gather` | zwischen diesen dreien etwas eingefügt wird |
+| `tower=… quest=…` | `quests` | zwischen `tower=` und `quest=` etwas eingefügt wird |
+| `orders=… duty=` | `orders`, `net-order` | zwischen `orders=` und `duty=` etwas eingefügt wird |
+| `food=… time=` | `food`, `cook`, `net-food` | nach `food=` ein Feld vor `time=` kommt: dann diese Muster auf `food=… .*time=` umstellen |
+| `craft=workbench ` / `store=… ` (mit Leerzeichen am Ende) | `craft`, `cook`, `store`, `net-store`, `net-craft` | das Feld ans Zeilenende rückt |
+| eine Regex über die ganze Zeile (`inv … nodes … fires danger eco tool tower quest store craft orders duty food time`) | `save` (Python im Skript) | **jedes** neue Feld zwischen `fires=` und `time=`. Dort als Gruppe aufnehmen, wenn das Feld gespeichert wird, sonst als optionalen Teil (Vorlage: `(?:aim=\S+ )?` für das Fernglas) |
+| Liste `("tower", "quest", "store", "craft", "orders")` | `net-state` (Python im Skript) | nie durch die Reihenfolge; neues Feld von Hand in die Liste |
+
+  Muster mit `.*` zwischen zwei Feldern (`sleep=0/1 .*time=`, `inv=- .*craft=workbench`, `eco=… .*duty=…`) vertragen neue Felder. Beim Schreiben neuer Muster darum `.*` zwischen nicht benachbarten Feldern setzen und direkte Nachbarschaft nur dort verlangen, wo sie etwas aussagt. `tools/test/check_netstate.py` und `check_gather.py` lesen einzelne Felder und hängen nicht an der Reihenfolge.
 - Neue Argumente in `README.md` (Abschnitt «Spielen und Testen») nachtragen.
 
 ## 10. Eintrag in `tools/test/run_tests.sh`
 
-Zwei Blöcke nach dem Muster der vorhandenen: einer solo, einer im Netz (innerhalb von `if [[ "${1:-}" != "--skip-net" ]]`).
+Zwei Blöcke nach dem Muster der vorhandenen: einer solo, einer im Netz (innerhalb von `if [[ $SKIP_NET -eq 0 ]]`). Der Schrittname kommt an **vier** Stellen: Feld `STEPS_SOLO` bzw. `STEPS_NET` (daraus entstehen `--list` und die Prüfung von `--only`), die Namensliste im Kopfkommentar, eine Zeile im Kopfkommentar, was der Schritt prüft, und der Block selbst.
 
 Solo (Vorlage «Schlafen (Solo, headless)»):
 
 ```
-step "Mein System (Solo, headless)"
-"$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-mein --quit-after=14 \
-  --settings=user://nettest_host.cfg >"$LOG/mein.log" 2>&1 || true
-if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/mein.log"; then echo "Fehler im Log: $LOG/mein.log"; exit 1; fi
-grep -o -E "mein=<erwartung>" "$LOG/mein.log" || { echo "Beschreibung des Fehlers, Log: $LOG/mein.log"; exit 1; }
+if step mein "Mein System (Solo, headless)"; then
+  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --no-save --solo --bot --bot-mein --quit-after=14 \
+    --settings=user://nettest_host.cfg >"$LOG/mein.log" 2>&1 || true
+  if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/mein.log"; then echo "Fehler im Log: $LOG/mein.log"; exit 1; fi
+  grep -o -E "mein=<erwartung>" "$LOG/mein.log" || { echo "Beschreibung des Fehlers, Log: $LOG/mein.log"; exit 1; }
+fi
 ```
 
-Netz (Vorlage «Schlafen im Netz»): Host im Hintergrund mit längerem `--quit-after`, `sleep 4`, dann der Client mit `--join=127.0.0.1` und kürzerem `--quit-after`, `wait $HOST_PID`. Host benutzt `user://nettest_host.cfg`, Client `user://nettest_client.cfg`. Geprüft wird:
+- Mehrere Läufe mit denselben Grundargumenten: eine kleine Funktion im Block (`run_craft`, `run_cook`, `run_tool`), die auch die Fehlerprüfung des Logs macht.
+- Erwartungen, die aus den Daten gerechnet und nicht in der Engine gemessen sind, mit `# TODO Erwartung ungemessen: …` kennzeichnen und nach dem ersten grünen Lauf den Vermerk entfernen. Zahlen mit Spielraum prüfen (`food=5[0-8]`), weil die Uhr während des Laufs weiterläuft.
+- Auch den Gegenfall prüfen (ohne Material keine Axt, Rohes nicht essbar): `if grep -q -F "…" …; then exit 1; fi`.
+
+Netz (Vorlage «Schlafen im Netz»): Host im Hintergrund mit längerem `--quit-after`, `sleep 4`, dann der Client mit `--join=127.0.0.1` und kürzerem `--quit-after`, `wait $HOST_PID`. Host benutzt `user://nettest_host.cfg`, Client `user://nettest_client.cfg`. Für den Regelfall «Host mit Startzustand, Client-Bot stellt eine Anfrage» gibt es `net_pair <kennung> "<Host-Argumente>" "<Client-Argumente>"` (Vorlagen `net-food`, `net-order`, `net-craft`, `net-cook`); die Logs heissen dann `host_<kennung>.log` und `client_<kennung>.log`. Material für den Client gibt der Host mit `--give-all=` (ein `--give=` beim Client wirkt nicht, nur der Host setzt Startzustände). Anfragen des Clients erkennt man im Host-Log an `Peer [0-9]{2,}`. Geprüft wird:
 
 - beim Host die Log-Zeile der Entscheidung (`[Bereich] …`),
 - beim Client die NETSTATE-Zeile (er muss den Stand des Hosts haben).
@@ -235,7 +280,10 @@ Den Schritt zuerst von Hand laufen lassen (siehe `test_und_release.md`, «Einzel
 ## 11. Doku
 
 - GDD-Kapitel des Systems: Stand und Abweichungen vom Entwurf nachtragen.
-- `docs/gdd/12_architecture.md`: Ordnerliste (`src/…`) und die Testliste unter «Tests & CI».
+- `docs/gdd/12_architecture.md`: Ordnerliste (`src/…`), Knotenliste von `Game.tscn`, Zeile in der Dienst-Tabelle, NETSTATE-Tabelle und die Testliste unter «Tests & CI».
+- `docs/workflows/test_und_release.md`: Zeile in der Schritt-Tabelle, neue Schalter in «Startargumente», neue feste Erwartungen im Absatz «Feste Erwartungen hängen an den Daten».
+- `docs/balancing/sim_vs_spiel.md`: neue oder behobene Abweichung zur Sim.
+- `docs/plan_kernloop.md`: Stand des Pakets, falls das System dort geführt ist.
 - `docs/gdd/13_milestones.md`: Stand-Vermerk am Meilenstein.
 - `README.md`: neue Startargumente, neue Werkzeuge.
 - `NEXT_TODO.md`: «Fertig» (was es kann), «Bekannte Schwächen» (ehrlich: was nur per Bot geprüft ist, was fehlt), «Nächste Arbeitspakete».
@@ -254,14 +302,16 @@ tools/build/export_build.sh
 
 - [ ] Werte stehen in `data/*.json` (mit `_doc`), keine Zahl im Code
 - [ ] Neue Felder ausserhalb von `tuning.json`: Record in `Defs.cs`, neue Datei auch in `GameDb.cs`
-- [ ] `lint_data.py` ergänzt und grün; `sim.py` ohne `FAIL`, Report committet
+- [ ] `lint_data.py` ergänzt und grün; `sim.py` ohne `FAIL`, Report committet; Abweichung zur Sim in `sim_vs_spiel.md`
+- [ ] Neue Streu-Schicht am Ende von `scatter.layers`; festes Objekt am Turm hat einen Kreis in `scatter.clearings`
 - [ ] Formeln als statische Methoden, vom Selbsttest geprüft
 - [ ] Dienst-Node in `Game.tscn` (`load_steps`, `ext_resource`, Node), `Current`, Ereignisse in `_ExitTree` abgemeldet
 - [ ] Anfrage → Host prüft (Spieler, Reichweite, Zustand) → Stand an alle; im Solo kein RPC
 - [ ] Nachzügler bekommen den Stand (`PlayerJoined`), Abgang ist behandelt (`PlayerLeft`)
 - [ ] Texte in `locale/strings_manual.csv`, `gen_strings.py` und `--import` gelaufen
 - [ ] `SelfTest.cs`: alle neuen Tuning-Pfade und Textschlüssel
-- [ ] Bot-Flag, `Describe()`, NETSTATE-Feld; README-Argumentliste
-- [ ] `run_tests.sh`: Schritt solo und im Netz; «ALLE TESTS OK»
+- [ ] Bot-Flag (eigene Anfragen alle 2 s wiederholt), Start-Schalter für den Zustand, `Describe()`, NETSTATE-Feld direkt vor `time=`; Schalter in `test_und_release.md` und README
+- [ ] Zustand im Spielstand (`SaveData.cs`, `Restore`), Schritte `save` und `net-state` um das Feld ergänzt
+- [ ] `run_tests.sh`: Schritt solo und im Netz, Name in `STEPS_*` und im Kopfkommentar; «ALLE TESTS OK»
 - [ ] GDD, `12_architecture.md`, `NEXT_TODO.md` nachgeführt (inklusive Schwächen)
 - [ ] Commit, Push, `export_build.sh`

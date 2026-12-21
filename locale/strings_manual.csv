@@ -166,3 +166,5 @@ HUD_MOUSE_LEFT,Left click,Linksklick
 HUD_HUNGER_HUNGRY,You are getting hungry,Du bekommst Hunger
 HUD_HUNGER_WEAK,Weak from hunger. Eat something,Schwach vor Hunger. Iss etwas
 HUD_HUNGER_STARVING,Stomach empty. You can barely walk,Magen leer. Du kommst kaum noch voran
+HUD_AIM_HINT,[{0}] Look through,[{0}] Durchschauen
+HUD_MOUSE_RIGHT,Right click,Rechtsklick

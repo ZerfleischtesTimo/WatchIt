@@ -1,6 +1,12 @@
 # 05 · Kernmechanik: Bauen, Anmalen, Einrichten
 
-Werte: `data/buildparts.json`, `data/furniture.json`, `data/tower.json`, `tuning.build`, `palette.paint_sets`.
+Werte: `data/buildparts.json`, `data/furniture.json`, `data/tower.json`, `tuning.build`, `tuning.repair`, `tuning.craft`, `tuning.cook`, `tuning.storage`, `materials.json → crafting, food`, `palette.paint_sets`.
+
+**Stand der Umsetzung (21.12.2026):** Das freie Bausystem (Raster, Baubuch, Varianten, Anmalen, Möbel, Gemütlichkeit) ist nicht umgesetzt. Bis dahin laufen **feste Stellen** am Turm:
+
+- **Reparatur** (`Build/TowerRepair.cs`, `RepairSpot.cs`, `TowerRules.cs`, Knoten `Repair`): elf Stellen aus `tuning.repair.spots` (Treppenläufe 2 und 3, Strebe, 3 Böden, 3 Wände, Dach, Funkstation in der Kabine). E halten; der Hammer muss im Besitz sein (Startwerkzeug). Bezahlt wird aus dem Rucksack, dann aus dem Lager im Umkreis `build.storage_pull_radius_m`. Eine erledigte Stelle tauscht die Bauteile gegen die des ausgebauten Turms und baut die Kollision neu. Turmstufe 1 ist erreichbar (`tower=1:7/11`), höhere Stufen noch nicht.
+- **Lager** (`Items/Stockpile.cs`, `StorageCrate.cs`, Knoten `Storage`): eine gemeinsame Lagerkiste am Turmfuss, 8 Plätze; «[E] Einlagern» legt alles ausser Nahrung ab.
+- **Werkplatz und Kochstelle** (`Build/CraftService.cs`, `CraftStation.cs`, Knoten `Craft`): Abschnitt «Werkplatz» unten.
 
 ## Startzustand: heruntergekommen, nicht zerstört
 
@@ -19,7 +25,7 @@ Der Turm steht. Gerüst, Kabine, Dach und Treppen sind da, aber jahrelang vernac
 | Fehlende Balkonzellen / Geländer | 10 von 24 / 16 von 28 | `util_balcony_cell` / `railing_wood` |
 | Antenne umgekippt | 1 | `core_antenna_mast` (50 %) |
 
-Die alte Farbe (Margits Scheunenrot mit Creme) ist verblasst (Verwitterung 0.8). Die erste Entscheidung „neu streichen oder Abes Farben auffrischen?“ ist ein kleiner Story-Moment. Reparieren nutzt dasselbe Werkzeug wie Bauen (Hammer, `Rechtsklick` auf beschädigtes Teil, zeigt Kosten). Danach geht es mit dem **Ausbau** weiter: Podest-Räume auf L1/L2, Balkon erweitern, Dachausguck, Varianten tauschen.
+Die alte Farbe (Margits Scheunenrot mit Creme) ist verblasst (Verwitterung 0.8). Die erste Entscheidung „neu streichen oder Abes Farben auffrischen?“ ist ein kleiner Story-Moment. Reparieren nutzt dasselbe Werkzeug wie Bauen (Hammer, `Rechtsklick` auf beschädigtes Teil, zeigt Kosten; Stand: E halten an einer festen Reparaturstelle, siehe oben). Danach geht es mit dem **Ausbau** weiter: Podest-Räume auf L1/L2, Balkon erweitern, Dachausguck, Varianten tauschen.
 
 **Vernageln vs. Verglasen** ist eine typische frühe Abwägung: Bretter sind billig und machen die Kabine wetterfest (Turmstufe 2), blockieren aber die Sicht. Glas kostet Gutschriften, verbessert aber das Entdecken.
 
@@ -84,6 +90,42 @@ Der Turm ist ein **Raster-Gerüst** mit festen Ebenen. Auf diesem Gerüst setzen
 - Verwitterung: Unbemalte Holzteile verblassen langsam von WoodFresh zu WoodWeathered (Shader-Parameter, 20 Tage). Ein Anstrich stoppt das. Das gibt einen sichtbaren Grund zum Streichen.
 - Verkohlte Teile zeigen den Shader-Zustand „charred“ (Farbe → WoodCharred, Risse) bis zur Reparatur.
 
+## Werkplatz: Sägebock, Werkbank, Kochstelle (Stand)
+
+`CraftService` führt feste Stationen, bis Möbel frei platziert werden können. Host-autoritativ: Der Client fragt an, der Host prüft die Reichweite, nimmt die Zutaten erst aus dem Rucksack, dann aus dem Lager (`Stockpile.TakeCombined`) und gibt Material in den Rucksack, sonst ins Lager. Werkzeuge gehen über `ToolService.Grant` an den Hersteller und belegen keinen Platz. Welche Stationen stehen, geht an alle, an Nachzügler und in den Spielstand; NETSTATE `craft=`.
+
+| Station | Lage (x / z) | Aufstellen | Bedienung |
+|---|---|---|---|
+| Sägebock (`sawhorse`) | −6.5 / 5.5 | 6 Holz, E halten 2 s | ein Rezept: E halten 3 s |
+| Werkbank (`workbench`) | −7.5 / −1.5 (westlich des Turms) | 4 Bretter, 2 Kleinteile, E halten 2 s | E öffnet die Liste, Zifferntaste oder Mausrad wählt, stellt sofort her |
+| Kochstelle (`campfire`) | Lagerfeuer, −1.2 / 9.0 | steht immer, kostet nichts | «[E] Kochen» öffnet die Liste |
+
+Rezepte (`materials.json → crafting`, Feld `tool` = Ergebnis ist ein Werkzeug):
+
+| Rezept | Station | Zutaten | Ergebnis |
+|---|---|---|---|
+| `saw_planks` | Sägebock | 2 Holz | 1 Brett |
+| `make_axe` | Werkbank | 4 Holz, 2 Stein, 1 Kleinteile | Axt |
+| `make_pickaxe` | Werkbank | 3 Holz, 4 Stein, 1 Kleinteile | Spitzhacke |
+| `make_saw_bow` | Werkbank | 3 Holz, 4 Altmetall, 2 Kleinteile | Bügelsäge |
+| `make_rod` | Werkbank | 2 Holz, 1 Stoff, 1 Kleinteile | Angelrute |
+| `make_paint_roller` | Werkbank | 1 Holz, 2 Stoff, 1 Kleinteile | Farbroller |
+| `press_sheet` | Werkbank | 3 Altmetall | 1 Blech |
+| `salvage_parts` | Werkbank | 1 Altmetall | 1 Kleinteile |
+
+Die Liste zeigt erst die Werkzeuge, dann das Material. Gesperrte Zeilen nennen den Grund: Material fehlt, kein Platz, Werkzeug schon vorhanden (ein zweites gibt es nicht). Die Zeiten `time_s` der Werkbank-Rezepte wirken nicht (nur der Sägebock hat eine Haltezeit).
+
+**Kochen** (`tuning.json → cook`): Die Rezepte stehen nicht in `crafting`, sondern folgen aus `materials.json → food` (`CraftService.CookRecipes`): Nahrung mit `recipe` ergibt 1 Stück aus diesen Zutaten, Rohes mit `cook_to` ohne eigenes Rezept wird 1 zu 1.
+
+| Rezept | Zutaten | Ergebnis | Sättigung |
+|---|---|---|---|
+| `cook_fish_raw` | 1 roher Fisch | 1 gebratener Fisch | +28 |
+| `cook_mushroom_pan` | 3 Pilze | 1 Pilzpfanne | +20 |
+
+Kein Brennstoff, das Feuer muss nicht brennen; nach dem Kochen lodert es bei allen 8 s auf (`cook.flare_s`). Die Kochstelle steht nicht im Spielstand und nicht in `craft=`. Log `[Kochen]`. Pfannkuchen (1 Ration + 3 Beeren, `unlock: tape_04`) bleiben weg, bis es Freischaltungen gibt. `cook.time_s` (3 s) wirkt noch nicht.
+
+> **Offen (User):** (1) Kochen am Lagerfeuer als Dauerlösung, oder nur bis der Holzofen (Möbel `stove_wood`, laut GDD die Kochstelle) gebaut werden kann? (2) Soll Kochen und Herstellen Zeit kosten (`time_s` steht in den Daten, die Listen stellen sofort her)? (3) Soll das Feuer zum Kochen brennen müssen oder Holz verbrauchen? (4) Die Kosten der Werkbank (4 Bretter, 2 Kleinteile) und der Werkzeug-Rezepte sind gesetzt, nicht balanciert. (5) Feste Lage der Stationen bleibt, bis das Bausystem Möbel setzen kann: einverstanden?
+
 ## Möbel & Gemütlichkeit
 
 - Frei platzierbar: Snap 0.25 m (Shift = frei), Rotation 15°-Schritte (Mausrad), Wandmöbel rasten an Wänden.
@@ -107,4 +149,8 @@ Der Fortschritt ist im Logbuch (Taste J) als Checkliste mit Haken sichtbar. Auss
 
 ## Ausrüstungs-Upgrades (Spieler)
 
-Hotbar mit 6 Slots. Optik: Hände → Abes Fernglas (Fund, 4x) → Fernglas 8x mit Strichplatte (Entfernungsring ablesbar) → Spektiv 20x (stationär auf Stativ, auch auf L4). Tragen: 40 → 70 → 100. Bewegung: Wanderschuhe +12 %. Komfort: Handfunk (Alarme unterwegs, Meldung von unterwegs, wenn markiert und Peilung per Kompass), Funkwecker.
+Stand (`Items/ToolService.cs`, Knoten `Tools`): Der Host führt den Besitz je Spieler. **Arbeitswerkzeuge** (Axt, Spitzhacke, Bügelsäge, Hammer, Pinsel, Farbroller, Angelrute) belegen keinen Platz und werden an der passenden Stelle von selbst benutzt; bei mehreren zählt das beste. Die **Hotbar** hat 5 Plätze (`equipment.json → hotbar_slots`): zuerst die Handgeräte (`hand: true`: Taschenlampe, Abes Fernglas, Fernglas 8x, Handfunk, Fotokamera), dann die Dinge im Rucksack nach Kennung. Das Gewählte liegt als Modell in der Hand (`SM_Tool_…`, `SM_Item_…`), andere Spieler sehen es. Start: Hammer, Pinsel, Taschenlampe. Weitere Werkzeuge über Werkbank, Lieferung, Konsole `tool <id>` oder `--tools=`. Funktion in der Hand hat bisher nur Nahrung (essen, Kap. 04); Fernglas in Arbeit. Steuerung: Kap. 08.
+
+> **Offen (User):** Hotbar mit 5 Plätzen (Code, User-Feedback vom 21.12.2026) oder 6 (dieses Kapitel, Kap. 08 und Wireframe in Kap. 10)? Reicht ein Platz nicht, fällt der Rest des Rucksacks aus der Hotbar (Reihenfolge nach Kennung, nicht wählbar).
+
+Zielbild: Hotbar mit 6 Slots. Optik: Hände → Abes Fernglas (Fund, 4x) → Fernglas 8x mit Strichplatte (Entfernungsring ablesbar) → Spektiv 20x (stationär auf Stativ, auch auf L4). Tragen: 40 → 70 → 100. Bewegung: Wanderschuhe +12 %. Komfort: Handfunk (Alarme unterwegs, Meldung von unterwegs, wenn markiert und Peilung per Kompass), Funkwecker.

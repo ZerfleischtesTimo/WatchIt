@@ -228,8 +228,9 @@ public partial class FireSystem : Node3D
 
     private SectorDef SectorOf(Fire fire) => FireRules.SectorAt(GameData.Db, FireRules.BearingDeg(_tower, fire.Position));
 
-    private string RingOf(Fire fire) =>
-        FireRules.RingAt(GameData.Db, new Vector2(fire.Position.X - _tower.X, fire.Position.Z - _tower.Z).Length());
+    private string RingOf(Fire fire) => FireRules.RingAt(GameData.Db, TowerDistance(fire));
+
+    private float TowerDistance(Fire fire) => new Vector2(fire.Position.X - _tower.X, fire.Position.Z - _tower.Z).Length();
 
     // ------------------------------------------------------------------ Verteilen
 
@@ -292,25 +293,29 @@ public partial class FireSystem : Node3D
     /// <summary>Lokaler Spieler markiert den Rauch in Blickrichtung.</summary>
     public void RequestMark()
     {
-        if (NetSession.Instance.IsHost) Mark(Multiplayer.GetUniqueId());
-        else RpcId(MultiplayerPeer.TargetPeerServer, MethodName.MarkRequest);
+        // Wer gerade durchs Fernglas schaut, schickt dessen Kennung mit (leer = blosses Auge).
+        var aim = _players.GetNodeOrNull<PlayerController>(Multiplayer.GetUniqueId().ToString())?.AimTool ?? "";
+        if (NetSession.Instance.IsHost) Mark(Multiplayer.GetUniqueId(), aim);
+        else RpcId(MultiplayerPeer.TargetPeerServer, MethodName.MarkRequest, aim);
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    private void MarkRequest()
+    private void MarkRequest(string aimTool)
     {
-        if (NetSession.Instance.IsHost) Mark(Multiplayer.GetRemoteSenderId());
+        if (NetSession.Instance.IsHost) Mark(Multiplayer.GetRemoteSenderId(), aimTool);
     }
 
-    private void Mark(long peer)
+    private void Mark(long peer, string aimTool)
     {
         if (_players.GetNodeOrNull<PlayerController>(peer.ToString()) is not { } player) return;
         var db = GameData.Db;
         var eye = player.EyePosition;
         var look = FireRules.BearingDeg(Vector3.Zero, -player.GlobalBasis.Z);
-        var cone = GameData.Tuning.F("fire.mark_cone_deg");
+        // Das Fernglas zaehlt nur, wenn der Spieler eines besitzt (der Host glaubt die Angabe sonst nicht).
+        if (!FireRules.IsBinoculars(db, aimTool) || ToolService.Current?.Owns(peer, aimTool) != true) aimTool = "";
+        var cone = FireRules.MarkConeDeg(GameData.Tuning, db, aimTool);
         var fire = _fires.Values
-            .Where(f => !f.Marked && !f.Reported && db.Fires.Stages[f.Stage].Vis.GetValueOrDefault(RingOf(f)) > 0f)
+            .Where(f => !f.Marked && !f.Reported && FireRules.CanMark(GameData.Tuning, db, f.Stage, TowerDistance(f), aimTool))
             .Select(f => (Fire: f, Off: FireRules.AngleDiffDeg(look, FireRules.BearingDeg(eye, f.Position))))
             .Where(c => c.Off <= cone).OrderBy(c => c.Off).Select(c => c.Fire).FirstOrDefault();
         if (fire is null)
@@ -319,7 +324,7 @@ public partial class FireSystem : Node3D
             return;
         }
         fire.Marked = true;
-        GD.Print($"[Brand] {fire.Id} markiert von Peer {peer}");
+        GD.Print($"[Brand] {fire.Id} markiert von Peer {peer}{(aimTool.Length > 0 ? $" (durch {aimTool})" : "")}");
         Publish(fire);
     }
 

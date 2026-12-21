@@ -1,6 +1,6 @@
 # Modell-Validierung
 
-Quelle: `godot/assets/models` (ausgelieferte .glb, frisch importiert) · 79 Modelle, 98 Zeilen
+Quelle: `godot/assets/models` (ausgelieferte .glb, frisch importiert) · 81 Modelle, 100 Zeilen
 
 Turntables: nicht gerendert (--no-turntable).
 
@@ -47,9 +47,11 @@ Turntables: nicht gerendert (--no-turntable).
 | SM_Item_Wood | 1 | 176 / 1000 | 0.42×0.21×0.19 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Prop_Backpack | 1 | 288 / 600 | 0.36×0.23×0.46 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Prop_Campfire | 1 | 300 / 600 | 1.07×1.04×0.19 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| SM_Prop_CookTripod | 1 | 456 / 600 | 1.23×1.07×1.34 | ✔ | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Pivot: Unterkante z=+0.000, Mitte (+0.00, +0.17); Ausnahme T3: Dreibein: Pivot ist die Feuermitte (Schwerpunkt der drei Fuesse, Unterkante bei 0); die Bounding-Box eines Dreiecks liegt um ein Viertel des Fussradius (0.17 m) neben dem Pivot |
 | SM_Prop_DropCrate | 1 | 480 / 600 | 0.89×0.88×0.73 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Prop_FieldCot | 1 | 472 / 600 | 1.9×0.7×0.53 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Prop_FieldRadio | 1 | 476 / 600 | 0.5×0.4×1.28 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| SM_Prop_GrillGrate | 1 | 412 / 600 | 0.62×0.45×0.18 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Prop_LogSeat | 1 | 98 / 600 | 0.49×0.44×0.45 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Prop_NoticeBoard | 1 | 348 / 400 | 1.26×0.34×1.87 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Prop_OilLantern | 1 | 384 / 600 | 0.17×0.14×0.32 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Pivot-Art «top»: Pivot ist der Aufhaengepunkt oben (haengt am Haken in der Kabine) |
@@ -127,6 +129,7 @@ T1 Naming · T2 Transforms angewendet · T3 Pivot · T4 Tri-Budget · T5 nur Pal
 - `SM_Tool_Binoculars8x`: Pivot-Art «grip». Pivot ist der Griffpunkt (Werkzeug wird in der Hand gehalten), Kopf nach +Z.
 - `Tower_Ruin.glb`: Baugruppe, zusammengesetzter Turm (Ruine) aus SM_Bld_*-Teilen. T2 entfaellt, uebrige Regeln je Bauteil (Mesh-Name) in eigenen Koordinaten; belegte Anmal-Slots `PAINT_A.<farbe>` / `PAINT_B.<farbe>` zaehlen als Anmal-Slot.
 - `Tower_Restored.glb`: Baugruppe, zusammengesetzter Turm (restauriert) aus SM_Bld_*-Teilen. T2 entfaellt, uebrige Regeln je Bauteil (Mesh-Name) in eigenen Koordinaten; belegte Anmal-Slots `PAINT_A.<farbe>` / `PAINT_B.<farbe>` zaehlen als Anmal-Slot.
+- `SM_Prop_CookTripod` T3: Dreibein: Pivot ist die Feuermitte (Schwerpunkt der drei Fuesse, Unterkante bei 0); die Bounding-Box eines Dreiecks liegt um ein Viertel des Fussradius (0.17 m) neben dem Pivot.
 - Alle: Unterkante darf ±7 cm um den Pivot liegen (Modelle stecken bewusst einige Millimeter im Boden).
 
 Detail-Regeln D1–D8 werden zusaetzlich visuell geprueft (Turntable, Engine-Bild).
