@@ -43,6 +43,7 @@ public partial class SelfTest : Node
         Section("Werkzeuge", TestTools);
         Section("Bestellen", TestOrders);
         Section("Werkbank", TestCraft);
+        Section("Kochen", TestCook);
         Section("Einstellungen", TestSettings);
         Section("Konsole", TestConsole);
         Section("Szenen", TestScenes);

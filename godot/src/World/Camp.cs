@@ -5,13 +5,17 @@ namespace SmokeSpotters.World;
 
 /// <summary>
 /// Lagerplatz beim Turm: Feuerstelle mit Sitzstaemmen. Das Feuer brennt abends und nachts (gleiche Blendzeiten wie
-/// die Kabinenlampe), mit kantigen Flammenzungen (Shader fire_flame), Funken und flackerndem Licht. Reine Stimmung, noch ohne Spielfunktion
-/// (Kochen kommt mit dem Bausystem). Lage und Werte: <c>tuning.json</c> → <c>camp</c>.
+/// die Kabinenlampe), mit kantigen Flammenzungen (Shader fire_flame), Funken und flackerndem Licht. Gekocht wird hier ueber
+/// <see cref="Build.CraftService"/> (Kochstelle, <c>tuning.cook</c>); dabei lodert das Feuer kurz auf (<see cref="Flare"/>), auch am Tag.
+/// Lage und Werte: <c>tuning.json</c> → <c>camp</c>.
 /// </summary>
 public partial class Camp : Node3D
 {
+    public static Camp? Current { get; private set; }
+
     [Export] public NodePath WorldPath = "../World";
 
+    private float _flare;
     private OmniLight3D _light = null!;
     private Node3D _flames = null!;
     private ShaderMaterial _flameMat = null!;
@@ -22,6 +26,16 @@ public partial class Camp : Node3D
 
     /// <summary>0 = aus, 1 = brennt voll.</summary>
     public float Burning { get; private set; }
+
+    public override void _EnterTree() => Current = this;
+
+    public override void _ExitTree()
+    {
+        if (Current == this) Current = null;
+    }
+
+    /// <summary>Das Feuer brennt ab jetzt mindestens so viele Sekunden (Kochen), die letzten <c>cook.flare_fade_s</c> blendet es aus.</summary>
+    public void Flare(float seconds) => _flare = Mathf.Max(_flare, seconds);
 
     public override void _Ready()
     {
@@ -88,7 +102,9 @@ public partial class Camp : Node3D
     public override void _Process(double delta)
     {
         if (_light is null) return;
-        Burning = DayLight.LampFactor(GameData.Db.Daylight.Lamp, TimeService.Instance.Hour);
+        _flare = Mathf.Max(0f, _flare - (float)delta);
+        Burning = Mathf.Max(DayLight.LampFactor(GameData.Db.Daylight.Lamp, TimeService.Instance.Hour),
+            Mathf.Clamp(_flare / Mathf.Max(GameData.Tuning.F("cook.flare_fade_s"), 0.01f), 0f, 1f));
         var on = Burning > 0f;
         _sparks.Emitting = on;
         _flames.Visible = _light.Visible = on;

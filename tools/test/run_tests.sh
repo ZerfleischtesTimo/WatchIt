@@ -8,6 +8,7 @@
 #    store: Lager am Turm (einlagern), Saegebock (aufstellen, saegen), Reparatur zieht aus dem Lager
 #    orders: Bestellen am Anschlagbrett (Gutschriften sinken), Lieferung beim Tageswechsel, Abwurfkiste oeffnen (Werkzeug erhalten)
 #    craft: Werkbank (aufstellen, Axt aus Material herstellen ueber die Liste, ohne Material kein Werkzeug)
+#    cook: Kochen am Lagerfeuer (Bot braet 3 Pilze zur Pilzpfanne ueber die Liste; roher Fisch wird gebraten und danach gegessen)
 #    food: Hunger und Essen aus der Hand (Bot isst Beeren aus der Hotbar, Saettigung steigt; ueber die Nacht sinkt sie, aber nicht auf 0)
 #    quests: Auftraege (erster Auftrag durch Sammeln erledigt, Sprung per --quest, Reparatur-Auftrag, schon Erfuelltes zaehlt sofort)
 #    danger: Gefahrenstufe des Tages (Tag 1 = Stufe 1, --danger=5 gilt auch nach dem Tageswechsel; die Raten prueft der Selbsttest)
@@ -20,13 +21,13 @@
 # Aufruf: tools/test/run_tests.sh [--skip-net] [--only=<schritt>[,<schritt>...]] [--list]
 #   --skip-net   Schritte 10-14 auslassen
 #   --only=...   nur die genannten Schritte, in der gewohnten Reihenfolge (zum Wiederholen eines einzelnen Schritts).
-#                Namen: lint build selftest tower forest gather sleep fire report repair store save duty food orders craft tools quests danger | lobby direct net-gather net-sleep net-report net-repair net-store net-state
+#                Namen: lint build selftest tower forest gather sleep fire report repair store save duty food orders craft cook tools quests danger | lobby direct net-gather net-sleep net-report net-repair net-store net-food net-order net-craft net-state
 #                Die letzte Zeile lautet dann "NUR ... OK", NICHT "ALLE TESTS OK": Vor einem Commit zaehlt nur der volle Lauf.
 #                --only baut nicht von selbst: nach C#-Aenderungen "build" mit angeben (--only=build,selftest).
 #   --list       Schrittnamen ausgeben und beenden
 set -euo pipefail
-STEPS_SOLO=(lint build selftest tower forest gather sleep fire report repair store save duty food orders craft tools quests danger)
-STEPS_NET=(lobby direct net-gather net-sleep net-report net-repair net-store net-state)
+STEPS_SOLO=(lint build selftest tower forest gather sleep fire report repair store save duty food orders craft cook tools quests danger)
+STEPS_NET=(lobby direct net-gather net-sleep net-report net-repair net-store net-food net-order net-craft net-state)
 SKIP_NET=0; ONLY=""
 for arg in "$@"; do
   case "$arg" in
@@ -403,6 +404,45 @@ if step craft "Werkbank: aufstellen und Werkzeug herstellen (Solo, headless)"; t
   echo "WERKBANKTEST OK"
 fi
 
+if step cook "Kochen am Lagerfeuer (Solo, headless)"; then
+  # Die Kochstelle ist eine Station des Werkplatzes, die immer steht (tuning.cook, Lage camp.fire_position_xz -1.2/9.0).
+  # Rezepte folgen aus materials.food: cook_mushroom_pan (3 Pilze -> 1 Pilzpfanne), cook_fish_raw (1 roher Fisch -> 1 gebratener).
+  # TODO Erwartungen ungemessen (beide Laeufe): Startpunkt 2 m noerdlich des Feuers und die Hoehe 32.6 sind geschaetzt
+  # (wie beim Schritt craft, das Gelaende am Feuer ist nicht gemessen); ob der Blickstrahl den 0.5 m hohen Quader ueber dem
+  # Feuer trifft und die Laufzeiten sind nicht in der Engine gemessen.
+  run_cook() { # $1 = Logname, Rest = Argumente
+    local name="$1"; shift
+    "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --no-save --solo --bot \
+      --tp=-1.2,32.6,7.0,180 --quit-after=8 --settings=user://nettest_host.cfg "$@" >"$LOG/$name.log" 2>&1 || true
+    if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/$name.log"; then echo "Fehler im Log: $LOG/$name.log"; exit 1; fi
+  }
+  # Lauf 1: Bot hat genau 3 Pilze, oeffnet die Liste am Feuer und kocht die Pilzpfanne: Pilze weg, eine Pfanne im Rucksack.
+  # Die Kochstelle zaehlt nicht als aufgestellte Station (craft=-).
+  run_cook cook1 --bot-craft=cook_mushroom_pan --give=mushrooms:3
+  grep -E "\[Kochen\] Peer [0-9]+ kocht cook_mushroom_pan: mushrooms=3 -> mushroom_pan=1" "$LOG/cook1.log" \
+    || { echo "Bot hat nicht gekocht, Log: $LOG/cook1.log"; exit 1; }
+  grep -o -E "inv=mushroom_pan=1 .*craft=- " "$LOG/cook1.log" \
+    || { echo "Pilzpfanne nicht im Rucksack oder Pilze nicht verbraucht, Log: $LOG/cook1.log"; exit 1; }
+  # Lauf 2: Start mit Saettigung 40 und einem rohen Fisch. Der Bot braet ihn und isst den gebratenen (+28, materials.json):
+  # Rucksack leer, Saettigung rund 68.
+  # TODO Erwartung ungemessen: food 66..68 gerechnet (40 + 28, minus 4 pro Spielstunde ueber 8 s = rund 1 Punkt).
+  run_cook cook2 --bot-craft=cook_fish_raw --give=fish_raw:1 --hunger=40 --bot-eat=fish_cooked
+  grep -E "\[Kochen\] Peer [0-9]+ kocht cook_fish_raw" "$LOG/cook2.log" \
+    || { echo "Bot hat den Fisch nicht gebraten, Log: $LOG/cook2.log"; exit 1; }
+  grep -E "\[Essen\] Peer [0-9]+ isst fish_cooked: \+28, Saettigung [0-9.]+" "$LOG/cook2.log" \
+    || { echo "Bot hat den gebratenen Fisch nicht gegessen, Log: $LOG/cook2.log"; exit 1; }
+  grep -o -E "inv=- .*food=6[6-8] time=" "$LOG/cook2.log" \
+    || { echo "Fisch nicht verbraucht oder Saettigung nicht gestiegen, Log: $LOG/cook2.log"; exit 1; }
+  # Lauf 3: Ohne Zutaten kocht niemand, und Rohes laesst sich nicht essen (der Fisch bleibt im Rucksack, wenn nicht gekocht wird).
+  run_cook cook3 --bot-walk-s=0 --bot-turn=0 --give=fish_raw:1 --hunger=40 --bot-eat=fish_raw
+  if grep -q -F "[Kochen]" "$LOG/cook3.log" || grep -q -F "[Essen]" "$LOG/cook3.log"; then
+    echo "Ohne Auftrag gekocht oder Rohes gegessen, Log: $LOG/cook3.log"; exit 1
+  fi
+  grep -o -E "inv=fish_raw=1 .*food=(39|40) time=" "$LOG/cook3.log" \
+    || { echo "Roher Fisch fehlt oder Saettigung veraendert, Log: $LOG/cook3.log"; exit 1; }
+  echo "KOCHTEST OK"
+fi
+
 if [[ $SKIP_NET -eq 0 ]]; then
   # Steam bleibt in den Tests aus (--no-steam), sonst erscheint der Benutzer als "spielt Spacewar".
   COMMON=(--headless --path "$ROOT/godot" -- --no-steam --bot)
@@ -495,6 +535,37 @@ if [[ $SKIP_NET -eq 0 ]]; then
     grep -o -E "inv=- .*store=plank=2,wood=11 " "$LOG/client7.log" \
       || { echo "Client: Rucksack oder Lagerbestand falsch, Log: $LOG/client7.log"; exit 1; }
     grep -o -E "store=plank=2,wood=11 " "$LOG/host7.log" || { echo "Host: Lagerbestand falsch, Log: $LOG/host7.log"; exit 1; }
+  fi
+
+  # Gemeinsamer Ablauf der drei folgenden Schritte: Host mit Startstand, Client-Bot fuehrt eine Anfrage aus.
+  net_pair() { # $1 = Kennung der Logs, $2 = Host-Argumente, $3 = Client-Argumente
+    # shellcheck disable=SC2086
+    "$GODOT" "${COMMON[@]}" --bot-walk-s=0 $2 --host --quit-after=24 --settings=user://nettest_host.cfg >"$LOG/host_$1.log" 2>&1 &
+    HOST_PID=$!
+    sleep 4
+    # shellcheck disable=SC2086
+    "$GODOT" "${COMMON[@]}" $3 --join=127.0.0.1 --quit-after=14 --settings=user://nettest_client.cfg >"$LOG/client_$1.log" 2>&1 || true
+    wait $HOST_PID || true
+    if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/host_$1.log" "$LOG/client_$1.log"; then echo "Fehler in den Logs: $LOG"; exit 1; fi
+  }
+
+  if step net-food "Essen im Netz (Client isst, Host fuehrt Rucksack und Saettigung)"; then
+    net_pair food "--hunger=40 --give-all=berries:3" "--bot-walk-s=0 --bot-turn=0 --bot-eat=berries"
+    grep -E "\[Essen\] Peer [0-9]{2,} isst berries" "$LOG/host_food.log" || { echo "Host: Client hat nicht gegessen, Log: $LOG/host_food.log"; exit 1; }
+    grep -o -E "inv=- .*food=5[0-8] time=" "$LOG/client_food.log" || { echo "Client: Beeren oder Saettigung falsch, Log: $LOG/client_food.log"; exit 1; }
+  fi
+
+  if step net-order "Bestellen im Netz (Client bestellt, Host zieht Gutschriften ab)"; then
+    net_pair order "" "--bot-order=camera_photo --tp=6.5,32.3,6,0"
+    grep -E "\[Bestellung\] Peer [0-9]{2,} bestellt camera_photo fuer 30 CR" "$LOG/host_order.log" || { echo "Host: keine Bestellung vom Client, Log: $LOG/host_order.log"; exit 1; }
+    grep -o -E "eco=0/30/candidate .*orders=camera_photo/- duty=" "$LOG/host_order.log" || { echo "Host: Stand nach dem Bestellen falsch, Log: $LOG/host_order.log"; exit 1; }
+    grep -o -E "eco=0/30/candidate .*orders=camera_photo/- duty=" "$LOG/client_order.log" || { echo "Client: Stand nach dem Bestellen falsch, Log: $LOG/client_order.log"; exit 1; }
+  fi
+
+  if step net-craft "Werkbank im Netz (Client stellt die Axt her, Host fuehrt Besitz und Material)"; then
+    net_pair craft "--workbench --give-all=wood:4,stone:2,small_parts:1" "--bot-craft=make_axe --tp=-5.5,32.6,-1.5,90"
+    grep -E "\[Werkplatz\] Peer [0-9]{2,} stellt her: axe" "$LOG/host_craft.log" || { echo "Host: Client hat die Axt nicht hergestellt, Log: $LOG/host_craft.log"; exit 1; }
+    grep -o -E "inv=- .*tool=[a-z_]+:[a-z_,]*axe\S* .*craft=workbench " "$LOG/client_craft.log" || { echo "Client: Axt oder Rucksack falsch, Log: $LOG/client_craft.log"; exit 1; }
   fi
 
   if step net-state "Nachzuegler bekommt den Stand (Lager, Stationen, Lieferung, Auftrag, Turm)"; then

@@ -896,6 +896,14 @@
       }
     ]
   },
+  "cook": {
+    "_doc": "Kochen am Lagerfeuer (CraftService.cs, Kochstelle): eine Station des Werkplatzes, die immer steht (keine Kosten, kein Hinweis, nicht im Spielstand). station = Kennung (Text FURNITURE_<station>, kein Moebel aus furniture.json). Lage = camp.fire_position_xz. size_m = Interaktions-Quader ueber dem Feuer (nur Ziel fuer den Blickstrahl, steht nicht im Weg). Rezepte stehen nicht in materials.crafting, sondern folgen aus materials.food: Nahrung mit recipe = diese Zutaten ergeben 1 Stueck (Kennung cook_<ergebnis>); Rohes mit cook_to, dessen Ziel kein recipe hat = 1 zu 1 (Kennung cook_<rohes>); Nahrung mit unlock bleibt weg, bis es Freischaltungen gibt. Kein Brennstoff, das Feuer muss nicht brennen. time_s = Kochzeit je Rezept; heute stellt die Liste sofort her (wie an der Werkbank), der Wert gilt erst, wenn Stationen mit Liste eine Dauer bekommen. flare_s = so lange lodert das Feuer nach dem Kochen bei allen auf (auch am Tag), die letzten flare_fade_s blendet es aus.",
+    "station": "campfire",
+    "size_m": [1.2, 0.5, 1.2],
+    "time_s": 3.0,
+    "flare_s": 8.0,
+    "flare_fade_s": 2.0
+  },
   "repair": {
     "_doc": "Turm-Reparatur an festen Stellen (GDD Kap. 04/05, docs/plan_kernloop.md Paket 1), bis das freie Bausystem steht. restored_model = ausgebautes Turmmodell (assets/models), aus dem die reparierten Teile kommen. spots: id = Kennung (Spielstand, Tests), part = Bauteil aus buildparts.json (Kosten), mode repair = Teil steht und wird geflickt (Kosten x tower.ruin_start.repair_cost_share, aufgerundet), build = Teil fehlt (volle Kosten) oder place = Geraet wird aufgestellt (part ist dann ein Moebel aus furniture.json, volle Kosten; nodes[0] ist nur der Ankerpunkt und wird nicht getauscht; sichtbar wird model an model_offset_m mit model_yaw_deg, im Koordinatensystem des Ankers; die Id der Stelle erfuellt item_repaired der Turmstufen), nodes = Knotennamen, die Tower_Ruin.glb und Tower_Restored.glb gemeinsam haben (werden getauscht bzw. ergaenzt), requires = Ids der Stellen, die vorher gemacht sein muessen, count = Stueckzahl (Kosten x count; zaehlt fuer core_complete und damage_max der Turmstufen), label = Textschluessel fuer den Hinweis, box_center_m / box_size_m = Interaktions-Quader im Koordinatensystem des ersten Knotens (Godot: Y oben; Treppenlauf: Lauf +X; Wand: Dicke Z). Der Quader muss ueber die Turm-Geometrie hinausragen, damit der Blickstrahl ihn zuerst trifft. Die Reihenfolge der Liste ist die Netz-Kennung: neue Stellen hinten anfuegen.",
     "hold_time_s": 3.0,

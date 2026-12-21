@@ -22,14 +22,14 @@ public partial class CraftStation : StaticBody3D, IInteractable
     private CraftService.Bench _bench = null!;
     private CollisionShape3D _shape = null!;
     private Vector3 _size;
-    private bool _marker, _active;
+    private bool _marker, _active, _solid = true;
 
     private CraftingDef? Recipe => _bench.Recipes.FirstOrDefault();
 
     public string PromptText => _marker
         ? string.Format(Tr("CRAFT_SETUP"), Tr($"FURNITURE_{_bench.Id}".ToUpperInvariant()), List(_bench.SetupCost))
         : _bench.HasMenu
-            ? Tr("CRAFT_BENCH_PROMPT")
+            ? Tr(_bench.Always ? "COOK_PROMPT" : "CRAFT_BENCH_PROMPT")
             : Recipe is { } r
                 ? string.Format(Tr("CRAFT_PROMPT"), Tr($"CRAFT_{r.Id}".ToUpperInvariant()), List(r.Inputs), List(r.Outputs))
                 : "";
@@ -48,8 +48,11 @@ public partial class CraftStation : StaticBody3D, IInteractable
     /// <summary>Halbe Diagonale der Grundflaeche: so weit kann die getroffene Flaeche von der Mitte weg sein.</summary>
     public float Reach => new Vector2(_size.X, _size.Z).Length() / 2f;
 
-    public void Setup(CraftService owner, CraftService.Bench bench, bool marker, Vector3 size, Color color, string model)
+    /// <param name="model">Leer = kein eigenes Bild (Kochstelle: das Lagerfeuer zeichnet <see cref="Camp"/>).</param>
+    /// <param name="solid">Falsch = nur Ziel fuer den Blickstrahl, steht nicht im Weg.</param>
+    public void Setup(CraftService owner, CraftService.Bench bench, bool marker, Vector3 size, Color color, string model, bool solid = true)
     {
+        _solid = solid;
         _owner = owner;
         _bench = bench;
         _marker = marker;
@@ -59,7 +62,7 @@ public partial class CraftStation : StaticBody3D, IInteractable
         CollisionMask = 0;
         _shape = new CollisionShape3D { Shape = new BoxShape3D { Size = size }, Position = Vector3.Up * (size.Y / 2f) };
         AddChild(_shape);
-        AddChild(ModelLib.Visual(model, size, color));
+        if (model.Length > 0) AddChild(ModelLib.Visual(model, size, color));
     }
 
     /// <summary>Sichtbar und bedienbar oder ganz weg. Der Hinweis steht nie im Weg, die Station schon.</summary>
@@ -67,7 +70,7 @@ public partial class CraftStation : StaticBody3D, IInteractable
     {
         _active = active;
         Visible = active;
-        CollisionLayer = !active ? 0 : _marker ? Interactor.InteractLayer : WorldLayer | Interactor.InteractLayer;
+        CollisionLayer = !active ? 0 : _marker || !_solid ? Interactor.InteractLayer : WorldLayer | Interactor.InteractLayer;
         _shape.SetDeferred(CollisionShape3D.PropertyName.Disabled, !active);
     }
 

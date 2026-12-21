@@ -155,6 +155,11 @@ HUD_SATIETY,Fed {0} %,Satt {0} %
 HUD_EAT_HINT,[{0}] Eat,[{0}] Essen
 HUD_EAT_RAW,Needs cooking first,Muss gekocht werden
 HUD_EAT_FULL,Not hungry,Kein Hunger
+FURNITURE_CAMPFIRE,Campfire,Lagerfeuer
+COOK_PROMPT,Cook,Kochen
+HUD_COOK_DONE,Cooked,Gekocht
+CRAFT_COOK_FISH_RAW,Fry fish,Fisch braten
+CRAFT_COOK_MUSHROOM_PAN,Fry mushrooms,Pilze braten
 HUD_ATE,Ate {0}: +{1},{0} gegessen: +{1}
 HUD_MOUSE_LEFT,Left click,Linksklick
 HUD_HUNGER_HUNGRY,You are getting hungry,Du bekommst Hunger

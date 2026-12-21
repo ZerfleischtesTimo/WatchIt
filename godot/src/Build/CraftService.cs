@@ -19,6 +19,9 @@ namespace SmokeSpotters.Build;
 /// Host-autoritativ: Clients fragen an, der Host prueft Reichweite, nimmt die Zutaten erst aus dem Rucksack, dann aus dem
 /// Lager (<see cref="Stockpile.TakeCombined"/>) und gibt Material in den Rucksack, sonst ins Lager; Werkzeuge
 /// (Rezept mit <c>tool</c>) gehen ueber <see cref="ToolService.Grant"/> an den Hersteller. «Aufgestellt» geht an alle und an Nachzuegler.
+/// <b>Kochstelle:</b> Das Lagerfeuer (<c>tuning.cook</c>, Lage <c>camp.fire_position_xz</c>) ist eine weitere Station, die immer steht
+/// (keine Kosten, kein Hinweis, nicht im Spielstand). Ihre Rezepte stehen nicht in <c>materials.crafting</c>, sondern folgen aus der
+/// Nahrung (<see cref="CookRecipes"/>: <c>cook_to</c> und <c>recipe</c>). Log <c>[Kochen]</c> statt <c>[Werkplatz]</c>.
 /// </summary>
 public partial class CraftService : Node3D
 {
@@ -38,6 +41,8 @@ public partial class CraftService : Node3D
         public required IReadOnlyDictionary<string, int> SetupCost { get; init; }
         public required IReadOnlyList<CraftingDef> Recipes { get; init; }
         public bool Built { get; internal set; }
+        /// <summary>Steht immer und kostet nichts (Kochstelle am Lagerfeuer): kein Hinweis, nicht im Spielstand, nicht in der Testausgabe.</summary>
+        public bool Always { get; init; }
         /// <summary>Hinweis «aufstellen» (Latten-Buendel), solange nicht aufgestellt.</summary>
         public CraftStation? Marker { get; internal set; }
         /// <summary>Die Station selbst, sobald aufgestellt.</summary>
@@ -63,7 +68,7 @@ public partial class CraftService : Node3D
     private Stockpile _storage = null!;
     private Node _players = null!;
     private Bench? _menu;
-    private bool _botCrafted;
+    private float _botRetry;
 
     /// <summary>Alle festen Stationen, der Saegebock zuerst.</summary>
     public IReadOnlyList<Bench> Stations => _benches;
@@ -98,6 +103,12 @@ public partial class CraftService : Node3D
         var db = GameData.Db;
         foreach (var (prefix, id) in StationDefs(GameData.Tuning))
             _benches.Add(new Bench { Index = _benches.Count, Id = id, Prefix = prefix, SetupCost = db.FurnitureById[id].Cost, Recipes = RecipesFor(db, id) });
+        // Kochstelle am Lagerfeuer: immer da, Rezepte aus der Nahrung. Hinten angefuegt, damit die Netz-Kennungen der anderen bleiben.
+        _benches.Add(new Bench
+        {
+            Index = _benches.Count, Id = GameData.Tuning.S("cook.station"), Prefix = "cook", SetupCost = new Dictionary<string, int>(),
+            Recipes = CookRecipes(db, GameData.Tuning), Always = true, Built = true,
+        });
         Place();
         NetSession.Instance.PlayerJoined += OnPlayerJoined;
         _inventory.Changed += OnOutsideChanged;
@@ -128,6 +139,17 @@ public partial class CraftService : Node3D
         if (TerrainSampler.Find(GetNode(WorldPath)) is not { } terrain) return;
         foreach (var bench in _benches)
         {
+            if (bench.Always)
+            {
+                // Kochstelle: nur ein Interaktions-Quader ueber dem Lagerfeuer, das Camp.cs zeichnet. Steht nicht im Weg.
+                var fire = t.FArr("camp.fire_position_xz");
+                bench.Station = new CraftStation();
+                bench.Station.Setup(this, bench, marker: false, Vec(t.FArr("cook.size_m")), default, "", solid: false);
+                bench.Station.Position = new Vector3(fire[0], terrain.HeightAt(fire[0], fire[1]), fire[1]);
+                AddChild(bench.Station);
+                bench.Station.SetActive(true);
+                continue;
+            }
             var p = bench.Prefix;
             var xz = t.FArr($"{p}.position_xz");
             var at = new Vector3(xz[0], terrain.HeightAt(xz[0], xz[1]), xz[1]);
@@ -169,6 +191,29 @@ public partial class CraftService : Node3D
     /// <summary>Alle Rezepte einer Station in der Reihenfolge der Liste: erst die Werkzeuge, dann Material, je wie in den Daten.</summary>
     public static IReadOnlyList<CraftingDef> RecipesFor(GameDb db, string station) =>
         db.Materials.Crafting.Where(r => r.Station == station).OrderBy(r => r.Tool is null).ToList();
+
+    /// <summary>Kennung des Kochrezepts zu einer Nahrung: bei <c>recipe</c> das Ergebnis, bei <c>cook_to</c> ohne Rezept das Rohe.</summary>
+    public static string CookId(string food) => "cook_" + food;
+
+    /// <summary>
+    /// Rezepte der Kochstelle, aus <c>materials.food</c> abgeleitet (Reihenfolge der Daten): Nahrung mit <c>recipe</c> = diese Zutaten
+    /// ergeben 1 Stueck; Rohes mit <c>cook_to</c>, dessen Ziel kein eigenes <c>recipe</c> hat = 1 zu 1. Was ein <c>unlock</c> traegt
+    /// (Tonband), bleibt weg, bis es Freischaltungen gibt. Station <c>cook.station</c>, Dauer <c>cook.time_s</c>.
+    /// </summary>
+    public static IReadOnlyList<CraftingDef> CookRecipes(GameDb db, Tuning t)
+    {
+        var (station, time) = (t.S("cook.station"), t.F("cook.time_s"));
+        var food = db.Materials.Food;
+        var list = new List<CraftingDef>();
+        foreach (var f in food)
+        {
+            if (f.Recipe is { Count: > 0 } recipe && f.Unlock is null)
+                list.Add(new CraftingDef { Id = CookId(f.Id), Station = station, Inputs = new(recipe), Outputs = new() { [f.Id] = 1 }, TimeS = time });
+            if (f.CookTo is { Length: > 0 } to && food.FirstOrDefault(x => x.Id == to) is { Recipe: null or { Count: 0 }, Unlock: null })
+                list.Add(new CraftingDef { Id = CookId(f.Id), Station = station, Inputs = new() { [f.Id] = 1 }, Outputs = new() { [to] = 1 }, TimeS = time });
+        }
+        return list;
+    }
 
     /// <summary>Werkzeuge, die es als Rezept gibt (und darum nicht mehr im Bestellkatalog stehen).</summary>
     public static IEnumerable<string> CraftableTools(GameDb db) =>
@@ -239,9 +284,12 @@ public partial class CraftService : Node3D
 
     public bool IsBuilt(string station) => BenchById(station)?.Built == true;
 
+    /// <summary>Rezept einer Station dieses Dienstes (Werkplatz oder Kochstelle), null = unbekannt.</summary>
+    public CraftingDef? FindRecipe(string id) => _benches.SelectMany(b => b.Recipes).FirstOrDefault(r => r.Id == id);
+
     /// <summary>Zielpunkt fuer den Test-Bot (<c>--bot-craft=&lt;rezept&gt;</c>): die Station dieses Rezepts.</summary>
     public Vector3? BotAimFor(string recipeId) =>
-        GameData.Db.Materials.Crafting.FirstOrDefault(r => r.Id == recipeId) is { } recipe ? BenchById(recipe.Station)?.BotAim : null;
+        FindRecipe(recipeId) is { } recipe ? BenchById(recipe.Station)?.BotAim : null;
 
     // ------------------------------------------------------------------ Liste an der Station (lokaler Spieler)
 
@@ -324,8 +372,11 @@ public partial class CraftService : Node3D
             return;
         }
         // Test-Bot: --bot-craft=make_axe stellt genau dieses Rezept her, sobald die Liste offen ist.
-        if (_botCrafted || !CmdArgs.Has("bot-craft")) return;
-        _botCrafted = true;
+        // Er fragt alle 2 s erneut: Als Client kann die erste Anfrage zu frueh kommen (der Host kennt die Lage noch nicht).
+        if (!CmdArgs.Has("bot-craft")) return;
+        _botRetry -= (float)delta;
+        if (_botRetry > 0f) return;
+        _botRetry = 2f;
         RequestCraft(CmdArgs.Get("bot-craft"));
     }
 
@@ -391,7 +442,7 @@ public partial class CraftService : Node3D
 
     private void Craft(long peer, string recipeId)
     {
-        if (GameData.Db.Materials.Crafting.FirstOrDefault(r => r.Id == recipeId) is not { } recipe) return;
+        if (FindRecipe(recipeId) is not { } recipe) return;
         if (BenchById(recipe.Station) is not { Built: true, Station: { } body } bench || !bench.Recipes.Contains(recipe) || !InReach(peer, body)) return;
         var at = body.GlobalPosition;
         var pull = _storage.InPullRange(at);
@@ -417,16 +468,26 @@ public partial class CraftService : Node3D
             if (rest > 0) stored += _storage.Give(id, rest);
         }
         if (stored > 0) _inventory.Tell(peer, "HUD_CRAFT_TO_STORAGE");
-        else if (bench.HasMenu) _inventory.Tell(peer, "HUD_CRAFT_DONE");
-        GD.Print($"[Werkplatz] Peer {peer} {recipe.Id}: {Stockpile.Describe(recipe.Inputs)} -> {Stockpile.Describe(recipe.Outputs)}" +
+        else if (bench.HasMenu) _inventory.Tell(peer, bench.Always ? "HUD_COOK_DONE" : "HUD_CRAFT_DONE");
+        GD.Print((bench.Always ? $"[Kochen] Peer {peer} kocht {recipe.Id}" : $"[Werkplatz] Peer {peer} {recipe.Id}") +
+                 $": {Stockpile.Describe(recipe.Inputs)} -> {Stockpile.Describe(recipe.Outputs)}" +
                  (stored > 0 ? $" ({stored} ins Lager)" : ""));
+        if (bench.Always)
+        {
+            Cooked();
+            if (!NetSession.Instance.IsSolo) Rpc(MethodName.Cooked);
+        }
         Crafted?.Invoke(recipe.Id);
     }
+
+    /// <summary>Jemand hat gekocht: das Lagerfeuer lodert bei allen kurz auf (<c>cook.flare_s</c>), auch am Tag.</summary>
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void Cooked() => Camp.Current?.Flare(GameData.Tuning.F("cook.flare_s"));
 
     // ------------------------------------------------------------------ Stand
 
     /// <summary>Host: aufgestellte Stationen fuer den Spielstand (Moebel-Ids).</summary>
-    public List<string> Snapshot() => _benches.Where(b => b.Built).Select(b => b.Id).ToList();
+    public List<string> Snapshot() => _benches.Where(b => b.Built && !b.Always).Select(b => b.Id).ToList();
 
     /// <summary>Host: Stand setzen (Spielstand laden): genau diese Stationen stehen, Unbekanntes faellt weg.</summary>
     public void Restore(IEnumerable<string> built)
@@ -448,6 +509,7 @@ public partial class CraftService : Node3D
     {
         if (station < 0 || station >= _benches.Count) return;
         var bench = _benches[station];
+        built |= bench.Always; // die Kochstelle steht immer, auch nach dem Laden eines Stands
         bench.Built = built;
         bench.Marker?.SetActive(!built);
         bench.Station?.SetActive(built);
@@ -462,5 +524,5 @@ public partial class CraftService : Node3D
     }
 
     /// <summary>Testausgabe: aufgestellte Stationen (<c>sawhorse,workbench</c>), <c>-</c> wenn keine steht.</summary>
-    public string Describe() => Describe(_benches.Select(b => (b.Id, b.Built)));
+    public string Describe() => Describe(_benches.Where(b => !b.Always).Select(b => (b.Id, b.Built)));
 }

@@ -16,7 +16,8 @@ namespace SmokeSpotters.Player;
 /// oder um eine Stufe aendert. Folgen (mild, kein Tod): hungrig = Ausdauer kommt langsamer zurueck, schwach = dazu
 /// langsamer gehen, leer = staerkste Stufe. Die Ohnmacht (GDD Kap. 01) ist noch nicht umgesetzt.
 /// <b>Essen:</b> Nahrung in der Hotbar waehlen und «benutzen» druecken; der Host prueft Besitz und nimmt ein Stueck.
-/// Was laut Daten gekocht wird (<c>cook_to</c>), ist roh nicht essbar.
+/// Was laut Daten gekocht wird (<c>cook_to</c>), ist roh nicht essbar; gekocht wird am Lagerfeuer
+/// (<see cref="Build.CraftService.CookRecipes"/>), das Ergebnis ist normale Nahrung mit eigenem Naehrwert.
 /// </summary>
 public partial class SurvivalService : Node
 {
