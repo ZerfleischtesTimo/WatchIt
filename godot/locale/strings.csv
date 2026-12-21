@@ -258,7 +258,10 @@ HUD_BEARING,Bearing,Peilung
 HUD_TRUST,Trust,Vertrauen
 HUD_CREDITS,Credits,Gutschriften
 RADIO_CHECKIN,Morning check-in,Morgenmeldung
-MENU_SOLO,Start solo,Solo starten
+MENU_SOLO,New solo game,Neues Solo-Spiel
+MENU_CONTINUE,"Continue solo · day {0}, {1}","Solo fortsetzen · Tag {0}, {1}"
+LOBBY_LOAD_SAVE,Host saved game,Mit Spielstand hosten
+HUD_SAVED,Game saved,Spiel gespeichert
 MENU_BACK,‹  Back,‹  Zurück
 SET_TITLE,Settings,Einstellungen
 SET_NAME,Name,Name
@@ -307,3 +310,13 @@ HUD_REPORT_DONE,Fire reported: +{0} credits · +{1} trust,Brand gemeldet: +{0} G
 HUD_WILDFIRE,Wildfire in sector {0}! −{1} trust,Waldbrand im Sektor {0}! −{1} Vertrauen
 HUD_PATROL,The air patrol reported a fire in sector {0},Die Luftpatrouille hat einen Brand im Sektor {0} gemeldet
 HUD_FIRE_OUT,The fire in sector {0} is out,Der Brand im Sektor {0} ist gelöscht
+HUD_REPAIR_PROMPT,{0} · {1},{0} · {1}
+HUD_REPAIR_MISSING,You lack the material for this,Dafür fehlt dir Material
+HUD_REPAIR_LOCKED,Repair the part before this one first,Zuerst das Teil davor reparieren
+HUD_REPAIR_DONE,Repaired,Repariert
+HUD_TOWER_GOAL,Tower: {0}/{1} repaired · Stage {2},Turm: {0}/{1} repariert · Stufe {2}
+REPAIR_STAIR,Repair stairs,Treppe reparieren
+REPAIR_BRACE,Fit leg brace,Stützstrebe einbauen
+REPAIR_FLOOR,Lay floorboards,Dielen einsetzen
+REPAIR_WALL,Repair wall,Wand reparieren
+REPAIR_ROOF,Patch roof,Dach flicken

@@ -29,6 +29,7 @@ public partial class DebugHud : CanvasLayer
     private Label _status = null!;
     private Fires.EconomyService _economy = null!;
     private Fires.FireSystem _fires = null!;
+    private Label _goal = null!;
 
     public override void _Ready()
     {
@@ -100,6 +101,14 @@ public partial class DebugHud : CanvasLayer
         _fires.Changed += RefreshStatus;
         RefreshStatus();
 
+        // Zielzeile oben in der Mitte: Fortschritt der Turm-Reparatur und Turmstufe
+        _goal = Text(root, 16);
+        _goal.SetAnchorsPreset(Control.LayoutPreset.CenterTop);
+        _goal.GrowHorizontal = Control.GrowDirection.Both;
+        _goal.OffsetTop = 12;
+        if (Build.TowerRepair.Current is { } repair) repair.Changed += RefreshGoal;
+        RefreshGoal();
+
         _inventory = GetNode<InventoryService>("../Inventory");
         _inventory.Changed += RefreshBackpack;
         _inventory.Notice += ShowNotice;
@@ -122,6 +131,10 @@ public partial class DebugHud : CanvasLayer
         var rank = Tr($"PROGRESSION_{_economy.Rank.Id}".ToUpperInvariant());
         _status.Text = string.Join("\n", lines.Prepend(string.Format(Tr("HUD_STATUS"), rank, _economy.Trust, _economy.Credits)));
     }
+
+    private void RefreshGoal() =>
+        _goal.Text = Build.TowerRepair.Current is { Total: > 0 } repair
+            ? string.Format(Tr("HUD_TOWER_GOAL"), repair.DoneCount, repair.Total, repair.Stage) : "";
 
     private void RefreshBackpack()
     {

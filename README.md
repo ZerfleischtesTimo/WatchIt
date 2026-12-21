@@ -18,7 +18,7 @@ Gemütliches 3D-Coop-Spiel (1–4 Spieler, First-Person): Ihr repariert einen he
 ## Spielen und Testen
 - Im Menü: **Spielen** → Solo starten, Lobby erstellen oder eine Lobby aus der Liste anklicken. Mit laufendem Steam sind es Steam-Lobbys (AppID 480), sonst LAN-Lobbys.
 - Im Spiel: WASD, Maus, Leertaste, Shift (Sprint), **E** halten (sammeln, schlafen ab 20:00 am Feldbett, Brand am Feldfunkgerät melden), **F** oder mittlere Maustaste (Rauch in Blickrichtung markieren), **Esc** Pausenmenü, **F1** Dev-Konsole (`help`, nur Debug-Builds), **F5** Daten neu laden.
-- Startargumente (nach `--`): `--solo`, `--host`, `--join=127.0.0.1`, `--lobby-host=Name`, `--lobby-join`, `--lan`, `--no-steam`, `--bot`, `--bot-gather`, `--bot-sleep`, `--bot-report`, `--fire-at=45,400`, `--time-scale=60`, `--hour=21`, `--tp=x,y,z,gier`, `--quit-after=10`, `--settings=user://x.cfg`.
+- Startargumente (nach `--`): `--solo`, `--host`, `--join=127.0.0.1`, `--lobby-host=Name`, `--lobby-join`, `--lan`, `--no-steam`, `--bot`, `--bot-gather`, `--bot-sleep`, `--bot-report`, `--bot-repair`, `--give=plank:8,small_parts:4`, `--give-all=…`, `--repaired=stair_2,stair_3`, `--fire-at=45,400`, `--time-scale=60`, `--hour=21`, `--tp=x,y,z,gier`, `--quit-after=10`, `--settings=user://x.cfg`.
 - Zwei Instanzen auf einem Rechner: zweite Instanz mit `--lan --settings=user://zweite.cfg` starten.
 
 ## Werkzeuge

@@ -17,9 +17,13 @@ glTF trennt Ecken an harten Kanten und Materialgrenzen. Fuer T6/T7 werden Ecken 
 eine Kante ist offen, wenn an ihr eine UNGERADE Zahl Flaechen haengt (1 = Loch/Karte, 3 = Flaeche steckt in einer Naht).
 2 ist der Normalfall, 4 und mehr heisst nur, dass sich zwei geschlossene Teile genau an einer Kante beruehren.
 
+T4: Budgets der Natur-Kleinmodelle, Requisiten und Sammelstellen kommen aus den BUDGET-Tabellen der Export-Quellen
+(assets_nature.py je Modellname, export_camp.py je Praefix), siehe budget_for. S2: Liste SIZE.
+Bilder im Ausgabeordner, die dieser Lauf nicht geschrieben hat (alte tt_*.png, contact_sheet.png), nennt der Report als veraltet.
+
 Ausnahmen stehen unten in PIVOT_MODE, ASSEMBLIES und EXCEPTIONS, jede mit Begruendung. Sie erscheinen im Report.
 Regeln lockern, damit ein Modell gruen wird, ist nicht vorgesehen: Modell korrigieren oder Ausnahme begruenden."""
-import importlib.util, math, re, sys
+import ast, importlib.util, math, re, sys
 from pathlib import Path
 import bpy
 from mathutils import Vector
@@ -27,12 +31,28 @@ from mathutils import Vector
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_SRC = "godot/assets/models"
 DEFAULT_OUT = "art/style_scene/validation"
+# Tri-Budgets. Reihenfolge der Suche (siehe budget_for): 1. genauer Modellname aus assets_nature.py (BUDGET),
+# 2. Praefix aus export_camp.py (BUDGET: SM_Prop_, SM_Res_, ...), 3. diese Liste (erster Treffer als Teilwort), 4. 1000.
+# Die Tabellen der Export-Skripte werden als Text gelesen (ast), nicht importiert: export_camp.py wuerde beim Import exportieren.
+BUDGET_SOURCES = [("tools/blender/assets_nature.py", "name"), ("tools/blender/export_camp.py", "prefix")]
 BUDGET = [("Bld_TowerFrame", 9000), ("Bld_Roof", 2500), ("Veh_", 4000), ("Bld_Stair", 1200), ("Bld_Wall", 600),
           ("Bld_Window", 600), ("Bld_Railing", 600), ("Bld_Deck", 300), ("Bld_", 1200), ("Env_Fir", 600), ("Env_Pine", 600),
           ("Env_Rock", 400), ("Env_Bush", 300), ("Env_", 800), ("Prop_", 1000), ("Furn_", 800), ("Char_", 6000)]
-SIZE = [("Env_Fir", (2, 20)), ("Env_Rock", (0.3, 4)), ("Env_Bush", (0.3, 3)), ("Prop_SupplyCrate", (0.4, 1.2)), ("Bld_Wall", (0.9, 2.6)),
-        ("Bld_Window", (0.5, 1.3)), ("Bld_Deck", (0.9, 1.05)), ("Bld_Railing", (0.9, 1.2)), ("Bld_Stair", (2.5, 4.5)),
-        ("Bld_TowerFrame", (6, 13)), ("Bld_Roof", (6, 8)), ("Veh_Pickup", (4, 6)), ("Env_UtilityPole", (6, 10)), ("Bld_AntennaMast", (3, 5))]
+# S2 (Warnung): erwartete groesste Ausdehnung in Metern, erster Treffer als Teilwort (darum Env_FirFar vor Env_Fir).
+# Natur-Kleinmodelle, Lager-Requisiten und Sammelstellen: Entwurfsmass aus den Docstrings in assets_nature.py bzw.
+# assets_camp.py ("ca. 8 m", "Steinring ca. 1.1 m" ...) mit rund einem Viertel Spielraum. Wo dort kein Mass steht
+# (Farn-Breite, Stumpf mit Wurzeln, Asthaufen, Schrott, Kiste, Strauch, Steine, Pilzstelle, Bretterstapel, Funkgeraet mit
+# Antenne, Feldbett, Lampe, Grasbueschel), ist das Mass des Modells vom 21.12.2026 die Mitte: Das faengt Ausreisser beim Umbau.
+SIZE = [("Env_FirFar", (8, 14)), ("Env_Fir", (2, 20)), ("Env_Pine", (9.5, 14.5)), ("Env_Oak", (7.5, 11.5)), ("Env_Birch", (5.5, 8.5)),
+        ("Env_Snag", (6, 10)), ("Env_Log", (2.2, 3.8)), ("Env_Stump", (0.6, 1.6)), ("Env_Fern", (0.6, 1.6)),
+        ("Env_FlowerPatch", (0.2, 0.5)), ("Env_Mushrooms", (0.15, 0.5)), ("Env_GrassTuft", (0.3, 0.8)),
+        ("Env_Rock", (0.3, 4)), ("Env_Bush", (0.3, 3)), ("Env_UtilityPole", (6, 10)),
+        ("Prop_SupplyCrate", (0.4, 1.2)), ("Prop_OilLantern", (0.25, 0.45)), ("Prop_FieldCot", (1.7, 2.1)),
+        ("Prop_FieldRadio", (0.9, 1.5)), ("Prop_Campfire", (0.9, 1.3)), ("Prop_LogSeat", (0.35, 0.65)), ("Prop_", (0.1, 2.5)),
+        ("Res_BranchPile", (0.5, 1.2)), ("Res_LumberStack", (1.0, 1.6)), ("Res_LooseStones", (0.3, 0.8)), ("Res_ScrapPile", (0.5, 1.2)),
+        ("Res_JunkCrate", (0.5, 1.0)), ("Res_BerryBush", (0.7, 1.4)), ("Res_MushroomSpot", (0.25, 0.6)), ("Res_", (0.2, 1.6)),
+        ("Bld_Wall", (0.9, 2.6)), ("Bld_Window", (0.5, 1.3)), ("Bld_Deck", (0.9, 1.05)), ("Bld_Railing", (0.9, 1.2)), ("Bld_Stair", (2.5, 4.5)),
+        ("Bld_TowerFrame", (6, 13)), ("Bld_Roof", (6, 8)), ("Veh_Pickup", (4, 6)), ("Bld_AntennaMast", (3, 5))]
 NAME_RE = re.compile(r"^S[MK]_[A-Z][a-z]+_[A-Za-z0-9]+$")
 KEYS = ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "S1", "S2"]
 GROUND_TOL = 0.07   # Unterkante darf bis 7 cm ueber oder unter dem Pivot liegen (Modelle stecken bewusst einige mm im Boden)
@@ -42,6 +62,12 @@ GROUND_TOL = 0.07   # Unterkante darf bis 7 cm ueber oder unter dem Pivot liegen
 PIVOT_MODE = {
     "SM_Prop_OilLantern": ("top", "Pivot ist der Aufhaengepunkt oben (haengt am Haken in der Kabine)"),
 }
+# Handwerkzeuge (tools/blender/assets_tools.py): Pivot ist der Griffpunkt, damit das Spiel sie ohne Versatz in die Hand
+# haengt. Gilt nur fuer die hier genannten Namen; SM_Tool_SpottingScope steht auf dem Boden und bleibt bei Boden-Mitte.
+# Geprueft wird statt der Unterkante: Ursprung liegt im Modell, hoechstens 3 cm neben der Mitte in X, Kopf nach +Z.
+PIVOT_MODE.update({f"SM_Tool_{n}": ("grip", "Pivot ist der Griffpunkt (Werkzeug wird in der Hand gehalten), Kopf nach +Z")
+                   for n in ("Axe", "Pickaxe", "SawBow", "Hammer", "PaintBrush", "PaintRoller", "StencilSet", "Rod", "Flashlight",
+                             "HandheldRadio", "CameraPhoto", "BinocularsOld", "Binoculars8x")})
 # Baugruppen: mehrere Bauteile an ihrem Platz in einer .glb. Der Dateiname folgt nicht SM_<Kat>_<Name>, die Teile sind
 # verschoben und gedreht. T2 entfaellt darum; alle anderen Regeln gelten je Bauteil in dessen eigenen Koordinaten.
 # Ein Bauteil erkennt man am Namen seines Meshes (SM_Bld_...), der Knoten traegt den Namen des Einbauplatzes (Deck_-1_-1).
@@ -63,6 +89,37 @@ def lookup(table, name, default):
 
 
 def base_name(n): return re.sub(r"\.\d{3}$", "", n)
+
+
+BUDGET_BY_NAME = {}     # aus assets_nature.py: genauer Modellname -> Obergrenze
+BUDGET_BY_PREFIX = {}   # aus export_camp.py: Namensanfang -> Obergrenze
+BUDGET_NOTES = []       # fuer den Report: was gelesen wurde bzw. was nicht lesbar war
+
+
+def load_budget_tables():
+    """Liest die Zuweisung BUDGET = {...} aus den Export-Quellen, ohne sie auszufuehren."""
+    BUDGET_BY_NAME.clear(); BUDGET_BY_PREFIX.clear(); BUDGET_NOTES.clear()
+    for rel, kind in BUDGET_SOURCES:
+        table = None
+        try:
+            tree = ast.parse((ROOT / rel).read_text(encoding="utf-8"))
+            for node in tree.body:
+                if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "BUDGET" for t in node.targets):
+                    table = ast.literal_eval(node.value)
+        except Exception as e:
+            BUDGET_NOTES.append(f"`{rel}`: NICHT lesbar ({type(e).__name__}: {e}), es gelten die pauschalen Budgets"); continue
+        if not isinstance(table, dict) or not all(isinstance(k, str) and isinstance(v, int) for k, v in table.items()):
+            BUDGET_NOTES.append(f"`{rel}`: keine Tabelle `BUDGET = {{name: zahl}}` gefunden, es gelten die pauschalen Budgets"); continue
+        (BUDGET_BY_NAME if kind == "name" else BUDGET_BY_PREFIX).update(table)
+        what = "je Modellname" if kind == "name" else "je Praefix (" + ", ".join(f"{k}* = {v}" for k, v in sorted(table.items())) + ")"
+        BUDGET_NOTES.append(f"`{rel}`: {len(table)} Eintraege, {what}")
+
+
+def budget_for(name):
+    if name in BUDGET_BY_NAME: return BUDGET_BY_NAME[name]
+    for prefix in sorted(BUDGET_BY_PREFIX, key=len, reverse=True):
+        if name.startswith(prefix): return BUDGET_BY_PREFIX[prefix]
+    return lookup(BUDGET, name, 1000)
 
 
 def clear_scene():
@@ -133,6 +190,9 @@ def pivot_ok(name, mn, mx):
     dims = mx - mn; cx, cy = (mn.x + mx.x) / 2, (mn.y + mx.y) / 2
     centred = abs(cx) < max(0.15, dims.x * 0.12) and abs(cy) < max(0.15, dims.y * 0.12)
     mode = PIVOT_MODE.get(name, (None,))[0]
+    if mode == "grip":
+        inside = all(mn[i] - 1e-3 <= 0.0 <= mx[i] + 1e-3 for i in range(3))
+        return inside and abs(cx) < 0.03 and mx.z >= -mn.z, f"z {mn.z:+.3f}..{mx.z:+.3f}, y {mn.y:+.3f}..{mx.y:+.3f}, Mitte x={cx:+.3f}"
     if mode == "top": return abs(mx.z) < GROUND_TOL and centred, f"Oberkante z={mx.z:+.3f}, Mitte ({cx:+.2f}, {cy:+.2f})"
     info = f"Unterkante z={mn.z:+.3f}, Mitte ({cx:+.2f}, {cy:+.2f})"
     if "Deck" in name: return abs(mx.z) < 0.02 and abs(cx) < 0.05 and abs(cy) < 0.05, f"Oberkante z={mx.z:+.3f}, Mitte ({cx:+.2f}, {cy:+.2f})"
@@ -165,7 +225,8 @@ def check(name, obs, part=False, count=1):
     dims = mx - mn
     ok, info = pivot_ok(name, mn, mx); res["T3"] = ok
     if not ok: hints.append("Pivot: " + info)
-    budget = lookup(BUDGET, name, 1000); res["T4"] = tris <= budget
+    budget = budget_for(name); res["T4"] = tris <= budget
+    if not res["T4"]: hints.append(f"{tris - budget} Dreiecke ueber dem Budget")
     base = [base_name(m) for m in mats]
     wrong = [m for m in base if not (m.startswith("PAL_") or m in ("PAINT_A", "PAINT_B") or (part and PAINTED_RE.match(m)))]
     res["T5"] = not wrong and len(base) > 0
@@ -234,6 +295,20 @@ def turntable(obs, out_png, size=256):
     return sheet
 
 
+def stale_images(out, rendered):
+    """tt_<Name>.png und contact_sheet.png im Ausgabeordner, die dieser Lauf nicht geschrieben hat -> [(datei, datum)], juengstes zuerst."""
+    import datetime
+    old = []
+    for f in list(out.glob("tt_*.png")) + [out / "contact_sheet.png"]:
+        if not f.is_file(): continue
+        if f.name == "contact_sheet.png":
+            if rendered: continue
+        elif f.stem[3:] in rendered: continue
+        old.append((f.stat().st_mtime, f.name))
+    old.sort(reverse=True)
+    return [(n, datetime.date.fromtimestamp(t).isoformat()) for t, n in old]
+
+
 def script_args():
     """Unter blender.exe stehen die eigenen Argumente hinter "--" (davor: blender.exe --background --python <skript>)."""
     if "--" in sys.argv: return sys.argv[sys.argv.index("--") + 1:]
@@ -256,6 +331,7 @@ def main():
     files = [p for p in sorted(src.glob("*.glb")) if only in p.stem]
     if not files:
         print(f"FEHLER: keine .glb in {src}" + (f" (Filter «{only}»)" if only else "") + ". Nichts geprueft."); return 2
+    load_budget_tables()
     have_pil = importlib.util.find_spec("PIL") is not None
     do_tt = "--no-turntable" not in opt and have_pil
     if "--no-turntable" in opt: tt_note = "Turntables: nicht gerendert (--no-turntable)."
@@ -304,6 +380,17 @@ def main():
     lines += [f"- `{k}` {rule}: {why}." for k, d in EXCEPTIONS.items() for rule, why in d.items()]
     lines += [f"- Alle: Unterkante darf ±{GROUND_TOL * 100:.0f} cm um den Pivot liegen (Modelle stecken bewusst einige Millimeter im Boden).",
               "", "Detail-Regeln D1–D8 werden zusaetzlich visuell geprueft (Turntable, Engine-Bild)."]
+    lines += ["", "## Budgets und Groessen", "",
+              "T4: zuerst der genaue Modellname, dann der Praefix aus den Export-Quellen, sonst die Liste `BUDGET` im Validator (Rest 1000).", ""]
+    lines += [f"- {n}" for n in BUDGET_NOTES]
+    lines += ["- S2 (Warnung): groesste Ausdehnung gegen die Liste `SIZE` im Validator; Natur-Kleinmodelle, Requisiten und Sammelstellen "
+              "nach den Entwurfsmassen in `assets_nature.py` / `assets_camp.py`."]
+    stale = stale_images(out, {n for n, _ in sheets})
+    if stale:
+        lines += ["", "## Veraltete Bilder", "",
+                  f"In diesem Ordner liegen {len(stale)} Bilder aus einem frueheren Lauf, die NICHT zu diesem Report gehoeren "
+                  f"(juengstes vom {stale[0][1]}). Sie zeigen den Stand von damals, nicht die geprueften Modelle:", "",
+                  ", ".join(f"`{n}`" for n, _ in sorted(stale))]
     if not only: (out / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     if sheets and not only:
         from PIL import Image, ImageDraw

@@ -40,6 +40,16 @@ public partial class EconomyService : Node
         if (!NetSession.Instance.IsSolo) Rpc(MethodName.Set, Trust, Credits, _bestRank);
     }
 
+    public int BestRank => _bestRank;
+
+    /// <summary>Host: Stand aus einem Spielstand uebernehmen.</summary>
+    public void Restore(int trust, int credits, int bestRank)
+    {
+        if (!NetSession.Instance.IsHost) return;
+        Set(trust, credits, bestRank);
+        if (!NetSession.Instance.IsSolo) Rpc(MethodName.Set, Trust, Credits, _bestRank);
+    }
+
     private void OnPlayerJoined(long peer)
     {
         if (NetSession.Instance.IsHost && peer != Multiplayer.GetUniqueId()) RpcId(peer, MethodName.Set, Trust, Credits, _bestRank);

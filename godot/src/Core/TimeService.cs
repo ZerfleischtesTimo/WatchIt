@@ -57,6 +57,16 @@ public partial class TimeService : Node
         Broadcast();
     }
 
+    /// <summary>Host: Tag und Uhrzeit aus einem Spielstand uebernehmen.</summary>
+    public void Restore(int day, float hour)
+    {
+        if (!NetSession.Instance.IsHost) return;
+        Day = day;
+        Hour = Mathf.PosMod(hour, HoursPerDay);
+        Refresh(dayChanged: true);
+        Broadcast();
+    }
+
     /// <summary>Host: Zeitraffer setzen.</summary>
     public void SetTimeScale(float scale)
     {

@@ -77,7 +77,7 @@ Dev-Werkzeuge sind bewusst GDScript (laufen auch mit der Standard-Edition und he
 | `SelfTest` | fertig | `-- --selftest`: Prüfungen headless, Exit-Code. Platzhalter bis GdUnit4. |
 | `DevCapture` | fertig | Screenshots per Kommandozeile (GDScript). |
 | `EventBus` | geplant | Typisierte C#-Events (Brand gespawnt, gemeldet, Stufe erreicht …), UI hört hier. |
-| `SaveService` | geplant | Laden/Speichern/Autosave/Steam Cloud. |
+| `SaveService` | erste Fassung | Knoten `Save` in `Game.tscn`. Ein Platz, Host schreibt atomar (Aufwachen, alle 300 s, Verlassen, Fenster zu). Laden über `SaveService.LoadRequested` (Menü) oder `--load`. Offen: mehrere Plätze, Steam Cloud, Migrationen. |
 | `Telemetry` | geplant | Zählt Spielwerte für den Playtest-Abgleich mit der Sim. |
 
 **Dienste als Szenenknoten** (in `Game.tscn`, leben nur während einer Sitzung): `Inventory` (`InventoryService`), `ResourceNodes`, `Sleep` (`SleepService`), `Economy` (`EconomyService`), `Fires` (`FireSystem`), `ForestCollision`, `DayLight`, `Camp`. Zugriff über Knotenpfade bzw. `Current` (Inventar, Schlafen, Brände).
@@ -118,7 +118,7 @@ QuestSystem / RankSystem / EndingSystem (Event-getrieben)
 
 ## Savegame-Schema (`user://saves/<slot>/save.json`, `save_version` = 1)
 
-Stand: noch nicht umgesetzt (kein `SaveService`, kein Speichern oder Laden). Das Schema ist der Plan.
+Stand: Erste Fassung umgesetzt (`src/Save/SaveService.cs`, `SaveData.cs`). Gespeichert werden heute `world` (Tag, Uhrzeit), `progress` (Vertrauen, Gutschriften, bester Rang), `nodes` (geleerte Stellen mit Tag), `fires` (aktive Brände und Zähler), `tower.repaired` und `players` je Spielername (Lage, Rucksack). Der Rest des Schemas unten ist weiter Plan.
 
 ```
 {

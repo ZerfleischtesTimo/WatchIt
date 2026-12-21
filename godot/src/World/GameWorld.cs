@@ -60,13 +60,16 @@ public partial class GameWorld : Node3D
         var origin = GetNode<Node3D>(SpawnPoi).GlobalPosition + Vector3.Up * GameData.Tuning.F("player.spawn_height_m");
         var pos = origin + new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * radius;
 
+        var yaw = Mathf.Atan2(pos.X, pos.Z);   // Blick zum Turm
+        // Wer aus einem Spielstand kommt, steht wieder dort, wo er war.
+        if (Save.SaveService.SavedSpawn(NetSession.Instance.Players[id]) is { } saved) (pos, yaw) = saved;
+
         _spawner.Spawn(new Godot.Collections.Dictionary
         {
             ["id"] = id,
             ["name"] = NetSession.Instance.Players[id],
             ["pos"] = pos,
-            // Blick zum Turm
-            ["yaw"] = Mathf.Atan2(pos.X, pos.Z),
+            ["yaw"] = yaw,
         });
     }
 
@@ -87,6 +90,7 @@ public partial class GameWorld : Node3D
     /// <summary>Automatisierter Lauf: Zustand ausgeben, damit ein Skript Host und Client vergleichen kann.</summary>
     private void ReportAndQuit()
     {
+        Save.SaveService.Current?.SaveNow("testende");
         var players = _players.GetChildren().OfType<PlayerController>().OrderBy(p => p.PeerId).ToList();
         var parts = players.Select(p =>
             $"{p.PeerId}:{p.GlobalPosition.X:F1},{p.GlobalPosition.Y:F1},{p.GlobalPosition.Z:F1}:{p.DisplayName}");
@@ -97,6 +101,7 @@ public partial class GameWorld : Node3D
                  $"hostinv={(NetSession.Instance.IsHost ? GetNode<Items.InventoryService>("Inventory").DescribeAll() : "?")} " +
                  $"nodes={GetNode<ResourceNodes>("ResourceNodes").Describe()} sleep={GetNode<SleepService>("Sleep").Describe()} " +
                  $"fires={GetNode<Fires.FireSystem>("Fires").Describe()} eco={GetNode<Fires.EconomyService>("Economy").Describe()} " +
+                 $"tower={GetNode<Build.TowerRepair>("Repair").Describe()} " +
                  $"time={(TimeService.Instance.Running ? "running" : "stopped")}/{TimeService.Instance.Day}/{TimeService.Instance.ClockText}/{TimeService.Instance.Phase}");
         GetTree().Quit();
     }

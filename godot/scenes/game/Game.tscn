@@ -13,6 +13,9 @@
 [ext_resource type="Script" path="res://src/Fires/FireSystem.cs" id="11"]
 
 [ext_resource type="Script" path="res://src/World/Camp.cs" id="12"]
+[ext_resource type="Script" path="res://src/Build/TowerRepair.cs" id="repair1"]
+[ext_resource type="Script" path="res://src/Audio/AudioService.cs" id="audio1"]
+[ext_resource type="Script" path="res://src/Save/SaveService.cs" id="save1"]
 
 [node name="Game" type="Node3D"]
 script = ExtResource("2")
@@ -42,6 +45,15 @@ script = ExtResource("10")
 
 [node name="Fires" type="Node3D" parent="."]
 script = ExtResource("11")
+
+[node name="Repair" type="Node3D" parent="."]
+script = ExtResource("repair1")
+
+[node name="Audio" type="Node3D" parent="."]
+script = ExtResource("audio1")
+
+[node name="Save" type="Node" parent="."]
+script = ExtResource("save1")
 
 [node name="Players" type="Node3D" parent="."]
 

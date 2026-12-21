@@ -35,6 +35,10 @@ public partial class NetSession : Node
 
     public event Action<long>? PlayerJoined;
     public event Action<long>? PlayerLeft;
+    /// <summary>Host: Ein Spieler geht gleich; er steht noch in <see cref="Players"/> und in der Welt (Speichern).</summary>
+    public event Action<long>? PlayerLeaving;
+    /// <summary>Host: Die Sitzung endet gleich, die Welt steht noch (Speichern).</summary>
+    public event Action? SessionEnding;
     public event Action? SessionStarted;
     public event Action<string>? SessionEnded;
 
@@ -161,7 +165,9 @@ public partial class NetSession : Node
 
     private void OnPeerDisconnected(long id)
     {
-        if (!IsHost || !_players.Remove(id)) return;
+        if (!IsHost || !_players.ContainsKey(id)) return;
+        PlayerLeaving?.Invoke(id);
+        _players.Remove(id);
         GD.Print($"[Net] Peer {id} getrennt, {_players.Count} Spieler");
         PlayerLeft?.Invoke(id);
     }
@@ -173,6 +179,7 @@ public partial class NetSession : Node
         if (!InSession && !_busy) return;
         if (reason.Length > 0) GD.Print($"[Net] Sitzung beendet: {reason}");
         var wasInSession = InSession;
+        if (IsHost) SessionEnding?.Invoke();
         Multiplayer.MultiplayerPeer?.Close();
         Multiplayer.MultiplayerPeer = new OfflineMultiplayerPeer();
         Role = NetRole.Offline;

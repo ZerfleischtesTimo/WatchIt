@@ -172,7 +172,16 @@ public partial class MainMenu : Node3D
         };
         name.TextChanged += text => s.Write(Settings.PlayerName, text);
         list.AddChild(Row("SET_NAME", name));
-        list.AddChild(MenuButton("MENU_SOLO", () => NetSession.Instance.StartSolo()));
+        // Ein Spielstand (Save.SaveService): Fortsetzen laedt ihn, ein neues Spiel behaelt ihn einmal als save_prev.json.
+        var saved = Save.SaveService.Peek();
+        if (saved is not null)
+        {
+            var resume = MenuButton("", () => { Save.SaveService.LoadRequested = true; NetSession.Instance.StartSolo(); });
+            resume.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
+            resume.Text = string.Format(Tr("MENU_CONTINUE"), saved.World.Day, $"{(int)saved.World.Hour:00}:{(int)(saved.World.Hour % 1f * 60f):00}");
+            list.AddChild(resume);
+        }
+        list.AddChild(MenuButton("MENU_SOLO", () => { Save.SaveService.LoadRequested = false; NetSession.Instance.StartSolo(); }));
 
         // --- Lobbys ---
         var header = new Label { AutoTranslateMode = AutoTranslateModeEnum.Disabled };
@@ -212,8 +221,17 @@ public partial class MainMenu : Node3D
             list.AddChild(Row("LOBBY_VISIBILITY", visibility));
         }
 
+        CheckButton? withSave = null;
+        if (saved is not null)
+        {
+            withSave = new CheckButton { ButtonPressed = true };
+            list.AddChild(Row("LOBBY_LOAD_SAVE", withSave));
+        }
         list.AddChild(MenuButton("LOBBY_CREATE", () =>
-            lobbies.Create(lobbyName.Text, visibility?.Selected == 1 ? LobbyVisibility.Friends : LobbyVisibility.Public)));
+        {
+            Save.SaveService.LoadRequested = withSave?.ButtonPressed ?? false;
+            lobbies.Create(lobbyName.Text, visibility?.Selected == 1 ? LobbyVisibility.Friends : LobbyVisibility.Public);
+        }));
         list.AddChild(MenuButton("LOBBY_REFRESH", lobbies.Refresh));
 
         lobbies.ListChanged += RebuildLobbyList;

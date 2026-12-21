@@ -20,7 +20,8 @@ In Arbeit beim Schreiben dieser Anleitung (21.12.2026, noch nicht committet): `t
 ## 1. Bedarf klären
 
 - Steht das Modell in der Asset-Liste (`docs/gdd/11_art_audio.md`, ★ = für Playtest M2 nötig)?
-- Klasse und Tri-Budget (GDD 11, «Tri-Budgets») und die Budget-Tabelle im Validator (`BUDGET` in `validate_models.py`, nach Namensbestandteil: `Env_Fir` 600, `Env_Rock` 400, `Env_Bush` 300, `Env_` 800, `Prop_` 1000, `Furn_` 800, `Veh_` 4000, `Bld_` 1200 …).
+- Klasse und Tri-Budget (GDD 11, «Tri-Budgets»). Der Validator sucht das Budget in dieser Reihenfolge: 1. genauer Modellname in `BUDGET` von `tools/blender/assets_nature.py` (Natur-Kleinmodelle, z. B. `SM_Env_FernA` 110, `SM_Env_FirFar` 40), 2. Präfix in `BUDGET` von `tools/blender/export_camp.py` (`SM_Prop_` 600, `SM_Res_` 300), 3. Liste `BUDGET` in `validate_models.py` nach Namensbestandteil (`Env_Fir` 600, `Env_Rock` 400, `Env_Bush` 300, `Env_` 800, `Furn_` 800, `Veh_` 4000, `Bld_` 1200 …), 4. 1000. Ein neues Natur- oder Lager-Modell bekommt sein Budget also im Export-Skript, nicht im Validator; die Tabellen werden als Text gelesen, nichts wird doppelt gepflegt.
+- Erwartete Grösse (Warnung S2): Liste `SIZE` in `validate_models.py`, grösste Ausdehnung in Metern. Für ein neues Modell dort einen Eintrag mit dem Entwurfsmass und rund einem Viertel Spielraum ergänzen (spezielle Namen vor allgemeinen, `Env_FirFar` vor `Env_Fir`). Ohne Eintrag gilt für `Prop_*` 0.1 bis 2.5 m, für `Res_*` 0.2 bis 1.6 m, sonst 0.05 bis 30 m.
 - Name: `SM_<Kat>_<Name>` (statisch) bzw. `SK_<Kat>_<Name>` (mit Skelett). Der Validator verlangt das Muster `^S[MK]_[A-Z][a-z]+_[A-Za-z0-9]+$`. Kategorien im Bestand: `Env`, `Prop`, `Bld`, `Veh`; im Validator vorgesehen auch `Furn`, `Char`.
 - **Figuren erst nach 2–3 Referenzbildern vom User.**
 - D7 zuerst: Wie sieht die Silhouette aus der Spielkamera aus (First-Person, Augenhöhe laut `player.eye_height_m`)?
@@ -117,7 +118,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.5, 32, 7.5)
 "$GODOT" --headless --path "$ROOT/godot" --script res://tools/bake_world.gd
 ```
 
-- **Nie mit `--scene` oder `--env` aufrufen**, ohne den Code zu lesen: `--scene` baut `KettleRidge.tscn` neu auf (ohne `Backdrop`, `Scatter` und alle Handänderungen), `--env` überschreibt `assets/env/evening.tres` mit dem alten Standard-Himmel und Exponential-Nebel.
+- Für neue Meshes reicht der Aufruf ohne Schalter. `--env` und `--scene` braucht es dafür nicht; sie sind ohne `--force` nur ein Vergleichslauf nach `user://bake_preview/` und überschreiben erst mit `--force` (`evening.tres`, `mat_*.tres`, `KettleRidge.tscn`). Ablauf und Grenzen in `ambiente_und_bilder.md` («`evening.tres`»).
 - Offen: `NEXT_TODO.md` (Übergabe, Punkt 5) sagt «Bake immer mit Fenster/Xvfb, nicht `--headless`», der Kopf von `bake_world.gd` nennt den Aufruf mit `--headless`. Auf diesem Windows-Rechner ist der Bake seit der Fenster-Regel nicht mehr gelaufen. Vor dem ersten Bake: Ergebnis mit `git diff --stat godot/assets/map` und einem Bild prüfen; falls headless nicht geht, den Lauf über `hidden_run.py` versuchen.
 - Die Wald-Kollision (`ForestCollision.cs`) liest die Positionen aus den MultiMeshes und erkennt sie am Knotennamen (Präfixe für Tannen und Felsen). Knoten nicht umbenennen.
 
@@ -139,7 +140,7 @@ tools/blender/run_blender.sh tools/blender/validate_models.py --only=FieldCot
 | T1 | Dateiname nach Muster, Objekt in der `.glb` heisst gleich |
 | T2 | Transforms angewendet (Ort 0, Rotation 0, Skalierung 1) |
 | T3 | Pivot (je nach Art: Boden-Mitte, Deck = Oberkante Mitte, …). Unterkante darf ±7 cm um den Pivot liegen (Modelle stecken bewusst einige Millimeter im Boden) |
-| T4 | Tri-Budget (Dreiecke, wie sie im Spiel ankommen) |
+| T4 | Tri-Budget (Dreiecke, wie sie im Spiel ankommen). Quelle des Budgets siehe Schritt 1; der Report nennt unter «Budgets und Groessen», welche Tabellen gelesen wurden |
 | T5 | nur `PAL_*`, `PAINT_A`, `PAINT_B` |
 | T6 | geschlossen: keine Kante mit ungerader Flächenzahl |
 | T7 | Normalen zeigen nach aussen (Volumen jeder Insel positiv) |
@@ -156,8 +157,8 @@ Was man wissen muss:
   - `EXCEPTIONS`: einzelne Regel für ein Modell aussetzen (`{"SM_Kat_Name": {"T6": "Grund"}}`), im Report als «–». Aktuell leer.
   - Wird ein Modell rot: Modell korrigieren oder eine Ausnahme begründen. Regeln nicht lockern.
 - Optionen: Quellordner als erstes Argument, `--out=<ordner>`, `--only=<text>` (schreibt keinen Report), `--no-turntable`.
-- **Turntables** (`tt_<Name>.png`, `contact_sheet.png`) entstehen nur, wenn Pillow im ausführenden Python vorhanden ist. Blenders Python hat es nicht: der Validator sagt dann «Turntables: uebersprungen …» und prüft trotzdem alles. Die `tt_*.png` und der Kontaktbogen in `art/style_scene/validation/` stammen von vor dem Kanten-Umbau und sind veraltet.
-- Budgets hängen am Namen: `Res_*` (Sammelstellen) hat keinen eigenen Eintrag und fällt auf die Vorgabe 1000.
+- **Turntables** (`tt_<Name>.png`, `contact_sheet.png`) entstehen nur, wenn Pillow im ausführenden Python vorhanden ist. Blenders Python hat es nicht: der Validator sagt dann «Turntables: uebersprungen …» und prüft trotzdem alles. Die `tt_*.png` und der Kontaktbogen in `art/style_scene/validation/` stammen von vor dem Kanten-Umbau und sind veraltet; der Report listet sie unter «Veraltete Bilder» (alles, was der jeweilige Lauf nicht selbst geschrieben hat). Nicht als Beleg für den heutigen Stand verwenden.
+- Budgets hängen am Namen (Reihenfolge siehe Schritt 1). Ist eine der beiden Export-Tabellen nicht lesbar, steht das im Report unter «Budgets und Groessen» und es gelten die pauschalen Werte des Validators. Stand 21.12.2026: 37 Modelle, 0 harte Fehler, keine Budget- oder Grössen-Überschreitung; am knappsten sind `SM_Env_FlowerPatchC` (58/59), `SM_Res_JunkCrate` (296/300) und `SM_Res_ScrapPile` (288/300).
 - Report: `art/style_scene/validation/report.md`. Mit committen.
 - Stand 21.12.2026 (letzter Lauf): 37 `.glb` (35 Einzelmodelle, 2 Türme), 0 harte Fehler. Die Warnungen sind alle S1 («keine Fasen») an organischen Modellen (Tannen, Felsen, Büsche, Steine) und dort erwartet. Aktuelle Zahlen stehen im Report.
 

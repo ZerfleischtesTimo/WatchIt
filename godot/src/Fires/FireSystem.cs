@@ -363,6 +363,60 @@ public partial class FireSystem : Node3D
         _fires.Values.Where(f => f.Marked && !f.Reported).OrderBy(f => f.Id)
             .Select(f => (SectorOf(f).Id, Mathf.RoundToInt(FireRules.BearingDeg(_tower, f.Position))));
 
+    // ------------------------------------------------------------------ Spielstand
+
+    /// <summary>Host: Braende und Zaehler fuer den Spielstand.</summary>
+    public Save.FiresSave Snapshot() => new()
+    {
+        NextId = _nextId, TutorialDone = _tutorialDone, FirstReportDone = _firstReportDone,
+        WildfireDay = _wildfireDay, WildfiresToday = _wildfiresToday,
+        Active = _fires.Values.OrderBy(f => f.Id).Select(f => new Save.FireSave
+        {
+            Id = f.Id, Pos = new[] { f.Position.X, f.Position.Y, f.Position.Z }, AgeMin = f.AgeMin, Stage = f.Stage,
+            Marked = f.Marked, Reported = f.Reported, OutInMin = f.OutInMin, Tutorial = f.Tutorial,
+        }).ToList(),
+    };
+
+    /// <summary>Host: Braende aus einem Spielstand uebernehmen; was schon brennt, verschwindet ohne Meldung.</summary>
+    public void Restore(Save.FiresSave save)
+    {
+        if (!NetSession.Instance.IsHost) return;
+        foreach (var fire in _fires.Values.ToList())
+        {
+            _fires.Remove(fire.Id);
+            fire.Visual?.QueueFree();
+            if (!NetSession.Instance.IsSolo) Rpc(MethodName.FireDropped, fire.Id);
+        }
+        _nextId = Math.Max(1, save.NextId);
+        _tutorialDone = save.TutorialDone;
+        _firstReportDone = save.FirstReportDone;
+        _wildfireDay = save.WildfireDay;
+        _wildfiresToday = save.WildfiresToday;
+        _sinceSpawnMin = 0f;
+        var stages = GameData.Db.Fires.Stages.Count;
+        foreach (var s in save.Active)
+        {
+            var fire = new Fire
+            {
+                Id = s.Id, Position = new Vector3(s.Pos[0], s.Pos[1], s.Pos[2]), AgeMin = s.AgeMin,
+                Stage = Math.Clamp(s.Stage, 0, stages - 1), Marked = s.Marked, Reported = s.Reported,
+                OutInMin = s.OutInMin, Tutorial = s.Tutorial,
+            };
+            _fires[fire.Id] = fire;
+            _nextId = Math.Max(_nextId, fire.Id + 1);
+            Publish(fire);
+        }
+        Changed?.Invoke();
+    }
+
+    /// <summary>Brand ohne HUD-Meldung entfernen (Laden eines Spielstands).</summary>
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void FireDropped(int id)
+    {
+        if (_fires.Remove(id, out var fire)) fire.Visual?.QueueFree();
+        Changed?.Invoke();
+    }
+
     public string Describe() =>
         _fires.Count == 0 ? "-" : string.Join(",", _fires.Values.OrderBy(f => f.Id)
             .Select(f => $"{f.Id}:s{f.Stage}{(f.Marked ? "m" : "")}{(f.Reported ? "r" : "")}"));

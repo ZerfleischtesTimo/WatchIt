@@ -52,7 +52,7 @@ public partial class Interactor : Node
 
         var bot = CmdArgs.Has("bot");
         var holding = bot
-            ? CmdArgs.Has("bot-gather") || CmdArgs.Has("bot-sleep") || (CmdArgs.Has("bot-report") && fires is not null && fires.Fires.Any(f => f.Marked && !f.Reported))
+            ? CmdArgs.Has("bot-gather") || CmdArgs.Has("bot-sleep") || CmdArgs.Has("bot-repair") || (CmdArgs.Has("bot-report") && fires is not null && fires.Fires.Any(f => f.Marked && !f.Reported))
             : Input.MouseMode == Input.MouseModeEnum.Captured && Input.IsActionPressed(InputSetup.Interact);
         if (Target is null || !holding)
         {
@@ -83,6 +83,8 @@ public partial class Interactor : Node
         var from = cam.GlobalPosition;
         var to = from - cam.GlobalBasis.Z * GameData.Tuning.F("interact.range_m");
         var query = PhysicsRayQueryParameters3D.Create(from, to, WorldLayer | InteractLayer);
+        // Wer in einem Interaktions-Quader steht (Reparaturstelle am Treppenantritt, Asthaufen), trifft ihn trotzdem.
+        query.HitFromInside = true;
         var hit = _player.GetWorld3D().DirectSpaceState.IntersectRay(query);
         if (hit.Count == 0) return null;
         return hit["collider"].AsGodotObject() is IInteractable { Available: true } found ? found : null;

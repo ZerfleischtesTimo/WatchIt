@@ -32,6 +32,9 @@ public partial class SelfTest : Node
         Section("Braende", TestFires);
         Section("Streuung", TestScatter);
         Section("Lager", TestCamp);
+        Section("Reparatur", TestRepair);
+        Section("Ton", TestAudio);
+        Section("Speichern", TestSave);
         Section("Einstellungen", TestSettings);
         Section("Konsole", TestConsole);
         Section("Szenen", TestScenes);
@@ -157,8 +160,86 @@ public partial class SelfTest : Node
         Check(ModelLib.Exists(t.S("camp.fire_model")) && ModelLib.Exists(t.S("camp.seat_model")), "Lagerfeuer und Sitzstamm haben Modelle");
         Check(t.Count("camp.seats") > 0 && Enumerable.Range(0, t.Count("camp.seats")).All(i => t.FArr($"camp.seats.{i}").Length == 3), "Sitzstaemme haben Lage und Drehung");
         Check(t.F("camp.light_energy") > 0f && t.F("camp.light_range_m") > 0f && t.F("camp.light_height_m") > 0f && t.F("camp.flicker_share") is >= 0f and < 1f && t.F("camp.flicker_speed") > 0f, "Lagerfeuer-Licht plausibel");
-        Check(t.I("camp.flame_amount") > 0 && t.F("camp.flame_lifetime_s") > 0f && t.F("camp.flame_size_m") > 0f && t.F("camp.flame_speed") > 0f && t.F("camp.flame_height_m") >= 0f, "Flammen plausibel");
+        Check(t.Count("camp.flame_tongues") > 0 && Enumerable.Range(0, t.Count("camp.flame_tongues")).All(i => t.FArr($"camp.flame_tongues.{i}") is { Length: 5 } f && f[2] > 0f && f[3] > 0f) && t.I("camp.flame_sides") >= 3, "Flammenzungen haben Lage, Hoehe, Radius, Phase");
+        Check(t.FArr("camp.flame_color_core").Length == 3 && t.FArr("camp.flame_color_mid").Length == 3 && t.FArr("camp.flame_color_tip").Length == 3 && t.F("camp.flame_energy") > 0f && t.F("camp.flame_sway_m") >= 0f && t.F("camp.flame_speed") > 0f && t.F("camp.flame_stretch") is >= 0f and < 1f && t.F("camp.flame_height_m") >= 0f, "Flammen plausibel");
         Check(t.I("camp.spark_amount") > 0 && t.F("camp.spark_lifetime_s") > 0f && t.F("camp.spark_size_m") > 0f && t.F("camp.spark_speed") > 0f, "Funken plausibel");
+    }
+
+    private void TestSave()
+    {
+        var t = GameData.Tuning;
+        Check(t.S("save.slot").Length > 0 && t.F("save.autosave_interval_s") >= 30f, "Spielstand-Platz und Autosave-Abstand gesetzt");
+        var data = new Save.SaveData
+        {
+            GameCode = GameData.Db.GameCode, Build = BuildInfo.Build,
+            World = new Save.WorldSave { Day = 3, Hour = 14.5f },
+            Progress = new Save.ProgressSave { Trust = 12, Credits = 84, BestRank = 1 },
+            Nodes = new Save.NodesSave { Count = 78, Depleted = { [5] = 2, [70] = 3 } },
+        };
+        data.Fires.Active.Add(new Save.FireSave { Id = 4, Pos = new[] { 100f, 20f, -300f }, AgeMin = 95f, Stage = 1, Marked = true });
+        data.Players["Ranger"] = new Save.PlayerSave { Pos = new[] { 1f, 32f, 2f }, YawDeg = 90f, Inventory = { ["wood"] = 7 } };
+        data.Tower.Repaired.Add("stair_2");
+        var back = Save.SaveService.RoundTrip(data);
+        Check(back is not null && Save.SaveService.Check(back).Length == 0, "Spielstand uebersteht Schreiben und Lesen");
+        Check(back!.World.Day == 3 && Mathf.IsEqualApprox(back.World.Hour, 14.5f) && back.Progress.Credits == 84 && back.Progress.BestRank == 1, "Zeit und Fortschritt bleiben erhalten");
+        Check(back.Nodes.Depleted.Count == 2 && back.Nodes.Depleted[70] == 3 && back.Fires.Active.Single().Marked && back.Fires.Active[0].Pos[2] == -300f, "Sammelstellen und Braende bleiben erhalten");
+        Check(back.Players["Ranger"].Inventory["wood"] == 7 && back.Tower.Repaired.Single() == "stair_2", "Spieler und Turm bleiben erhalten");
+        data.GameCode = "anderes";
+        Check(Save.SaveService.Check(data).Length > 0, "Fremder Spielstand wird abgelehnt");
+        data.GameCode = GameData.Db.GameCode;
+        data.SaveVersion = Save.SaveData.CurrentVersion + 1;
+        Check(Save.SaveService.Check(data).Length > 0, "Spielstand mit anderer Version wird abgelehnt");
+    }
+
+    private void TestAudio()
+    {
+        var t = GameData.Tuning;
+        var d = GameData.Db.Daylight;
+        string[] floats =
+        {
+            "audio.ambience.fade_s", "audio.ambience.silent_db",
+            "audio.ambience.wind.volume_db", "audio.ambience.wind.height_gain_db", "audio.ambience.wind.height_full_m",
+            "audio.ambience.birds.volume_db", "audio.ambience.birds.from_sunrise_offset_h", "audio.ambience.birds.to_sunset_offset_h", "audio.ambience.birds.blend_h",
+            "audio.ambience.crickets.volume_db", "audio.ambience.crickets.from_sunset_offset_h", "audio.ambience.crickets.to_sunrise_offset_h", "audio.ambience.crickets.blend_h",
+            "audio.ambience.owl.volume_db", "audio.ambience.owl.min_gap_s", "audio.ambience.owl.max_gap_s", "audio.ambience.owl.distance_m",
+            "audio.ambience.owl.min_night", "audio.ambience.owl.pitch_jitter",
+            "audio.sources.campfire.volume_db", "audio.sources.campfire.unit_size_m", "audio.sources.campfire.max_distance_m", "audio.sources.campfire.height_m",
+            "audio.sources.lamp.volume_db", "audio.sources.lamp.unit_size_m", "audio.sources.lamp.max_distance_m",
+            "audio.sources.radio.volume_db", "audio.sources.radio.unit_size_m", "audio.sources.radio.max_distance_m", "audio.sources.radio.height_m",
+            "audio.steps.volume_db", "audio.steps.volume_jitter_db", "audio.steps.pitch_jitter", "audio.steps.walk_distance_m",
+            "audio.steps.sprint_distance_m", "audio.steps.sprint_speed_share", "audio.steps.wood_above_ground_m", "audio.steps.teleport_m",
+            "audio.ui.notice_delay_s", "audio.ui.notice_quiet_s", "audio.ui.wake_window_h",
+            "audio.ui.gather.volume_db", "audio.ui.mark.volume_db", "audio.ui.notice.volume_db", "audio.ui.wake.volume_db",
+        };
+        foreach (var path in floats) Check(t.Has(path) && t.F(path) is var _, $"tuning '{path}' vorhanden");
+
+        var buses = Enumerable.Range(0, t.Count("audio.buses")).Select(i => t.S($"audio.buses.{i}.name")).ToList();
+        Check(buses.Count > 0 && Enumerable.Range(0, buses.Count).All(i => t.F($"audio.buses.{i}.volume_db") <= 6f), "Audio-Busse haben Namen und Pegel");
+        foreach (var path in new[] { "audio.ambience.bus", "audio.sources.bus", "audio.steps.bus", "audio.ui.bus" })
+            Check(buses.Contains(t.S(path)), $"tuning '{path}' nennt einen Bus aus audio.buses");
+        Audio.AudioService.EnsureBuses();
+        Check(buses.All(b => AudioServer.GetBusIndex(b) > 0), "Audio-Busse sind angelegt");
+        Audio.AudioService.EnsureBuses();
+        Check(AudioServer.BusCount == buses.Count + 1, "Audio-Busse werden nicht doppelt angelegt");
+
+        foreach (var file in Audio.AudioService.AllPaths(t)) Check(ResourceLoader.Exists(file), $"Audiodatei vorhanden: {file}");
+        Check(t.Count("audio.steps.grass") > 1 && t.Count("audio.steps.wood") > 1, "Schritte haben je Boden mehrere Varianten");
+        Check(t.F("audio.steps.walk_distance_m") > 0f && t.F("audio.steps.sprint_distance_m") >= t.F("audio.steps.walk_distance_m")
+              && t.F("audio.steps.teleport_m") > t.F("audio.steps.sprint_distance_m"), "Schrittabstaende plausibel");
+        Check(t.F("audio.ambience.fade_s") > 0f && t.F("audio.ambience.silent_db") < 0f
+              && t.F("audio.ambience.owl.min_gap_s") > 0f && t.F("audio.ambience.owl.max_gap_s") >= t.F("audio.ambience.owl.min_gap_s"), "Ambiente: Blendzeit und Eulen-Abstand plausibel");
+        foreach (var src in new[] { "campfire", "lamp", "radio" })
+            Check(t.F($"audio.sources.{src}.unit_size_m") > 0f && t.F($"audio.sources.{src}.max_distance_m") > t.F($"audio.sources.{src}.unit_size_m"), $"3D-Quelle {src}: Reichweite plausibel");
+
+        float Birds(float h) => Audio.AudioService.Window(h, d.SunriseHour + t.F("audio.ambience.birds.from_sunrise_offset_h"),
+            d.SunsetHour + t.F("audio.ambience.birds.to_sunset_offset_h"), t.F("audio.ambience.birds.blend_h"));
+        float Crickets(float h) => Audio.AudioService.Window(h, d.SunsetHour + t.F("audio.ambience.crickets.from_sunset_offset_h"),
+            d.SunriseHour + t.F("audio.ambience.crickets.to_sunrise_offset_h"), t.F("audio.ambience.crickets.blend_h"));
+        Check(Birds(12f) == 1f && Birds(0f) == 0f && Birds(23.9f) == 0f, "Voegel: mittags voll, nachts still");
+        Check(Crickets(0f) == 1f && Crickets(23.9f) == 1f && Crickets(12f) == 0f, "Grillen: nachts voll (auch ueber Mitternacht), mittags still");
+        Check(Enumerable.Range(0, 240).All(i => Birds(i / 10f) is >= 0f and <= 1f && Crickets(i / 10f) is >= 0f and <= 1f), "Tag/Nacht-Fenster bleiben in 0..1");
+        Check(Enumerable.Range(0, 240).All(i => Mathf.Abs(Birds(i / 10f) - Birds((i + 1) / 10f)) < 0.2f), "Voegel blenden ohne Sprung");
+        Check(Mathf.IsEqualApprox(Audio.AudioService.Window(6f, 6f, 20f, 2f), 0.5f) && Mathf.IsEqualApprox(Audio.AudioService.Window(20f, 6f, 20f, 2f), 0.5f), "Fenster: an der Grenze halb");
     }
 
     private void TestScatter()
@@ -166,6 +247,10 @@ public partial class SelfTest : Node
         var t = GameData.Tuning;
         Check(t.I("scatter.seed") > 0 && t.I("scatter.attempts_per_item") > 0 && t.F("scatter.core_half_m") > t.F("scatter.far_inset_m"), "Streuung hat Startwert und Kerngroesse");
         Check(ResourceLoader.Exists(t.S("scatter.splat")), "Splat-Karte der Streuung vorhanden");
+        var clearings = Enumerable.Range(0, t.Count("scatter.clearings")).Select(i => t.FArr($"scatter.clearings.{i}")).ToArray();
+        Check(clearings.All(c => c.Length == 3 && c[2] > 0f), "Freigehaltene Kreise haben x, z, Radius");
+        var campXz = t.FArr("camp.fire_position_xz");
+        Check(Scatter.InClearing(clearings, campXz[0], campXz[1]) && !Scatter.InClearing(clearings, 200f, 200f), "Lagerfeuer liegt in einem freigehaltenen Kreis");
         Check(t.F("scatter.road_max") < 1f && t.F("scatter.rock_max") < 1f && t.F("scatter.tower_clear_m") > 0f && t.F("scatter.sink_m") >= 0f && t.F("scatter.visibility_margin_m") > 0f, "Streuung: Grenzwerte plausibel");
         for (var i = 0; i < t.Count("scatter.layers"); i++)
         {
@@ -289,6 +374,73 @@ public partial class SelfTest : Node
 
         Check(EconomyService.RankFor(db, 0).Rank == 0 && EconomyService.RankFor(db, db.Progression.Ranks[1].TrustMin).Rank == 1, "Rang folgt dem Vertrauen");
         Check(EconomyService.RankFor(db, 0, bestRank: 2).Rank == 2, "Rang sinkt nie");
+    }
+
+    private void TestRepair()
+    {
+        var db = GameData.Db;
+        var t = GameData.Tuning;
+        Check(t.Has("repair.hold_time_s") && t.F("repair.hold_time_s") >= 0f, "tuning 'repair.hold_time_s' vorhanden");
+        Check(ModelLib.Exists(t.S("repair.restored_model")), "Ausgebautes Turmmodell fuer die Reparatur vorhanden");
+        foreach (var key in new[] { "HUD_REPAIR_PROMPT", "HUD_REPAIR_MISSING", "HUD_REPAIR_LOCKED", "HUD_REPAIR_DONE", "HUD_TOWER_GOAL" })
+            Check(Tr(key) != key, $"Text {key} vorhanden");
+
+        // Kosten: Bauteilkosten, beim Flicken mal Anteil und aufgerundet
+        var share = Build.TowerRules.RepairShare(db);
+        Check(share is > 0f and <= 1f, $"tower.ruin_start.repair_cost_share liegt in (0, 1] (ist {share})");
+        var stair = Build.TowerRules.Cost(db.PartById["core_stair_flight"].Cost, Build.TowerRules.ModeRepair, share);
+        Check(stair.Count == 2 && stair.GetValueOrDefault("plank") == 4 && stair.GetValueOrDefault("small_parts") == 2,
+            "Treppenlauf reparieren kostet 4 Bretter und 2 Kleinteile");
+        var odd = new Dictionary<string, int> { ["plank"] = 3, ["small_parts"] = 1 };
+        var half = Build.TowerRules.Cost(odd, Build.TowerRules.ModeRepair, 0.5f);
+        Check(half["plank"] == 2 && half["small_parts"] == 1, "Reparaturkosten werden aufgerundet (1.5 -> 2, 0.5 -> 1)");
+        var full = Build.TowerRules.Cost(odd, Build.TowerRules.ModeBuild, 0.5f, 2);
+        Check(full["plank"] == 6 && full["small_parts"] == 2, "Neu setzen kostet voll, mal Stueckzahl");
+        Check(Build.TowerRules.Cost(new Dictionary<string, int> { ["plank"] = 10 }, Build.TowerRules.ModeRepair, 0.3f)["plank"] == 3,
+            "Rundungsreste zaehlen nicht als angebrochenes Stueck");
+        Check(Build.TowerRules.CanAfford(stair, id => id == "plank" ? 4 : 2) && !Build.TowerRules.CanAfford(stair, id => id == "plank" ? 4 : 1),
+            "Bezahlbar nur mit jedem Material in voller Menge");
+
+        // Jede Stelle: gueltiges Bauteil, Knoten in den Modellen, Voraussetzungen, Text, Quader
+        var spots = Build.TowerRules.Spots(t);
+        var ids = spots.Select(s => s.Id).ToHashSet();
+        Check(spots.Count >= 2 && ids.Count == spots.Count, "Reparaturstellen vorhanden, Ids eindeutig");
+        Check(ids.Contains("stair_2") && ids.Contains("stair_3"), "Beide kaputten Treppenlaeufe sind Reparaturstellen");
+        var restored = GD.Load<PackedScene>(ModelLib.Path(t.S("repair.restored_model"))).Instantiate();
+        var ruin = GD.Load<PackedScene>("res://scenes/tower/Tower_Ruin.tscn").Instantiate();
+        foreach (var s in spots)
+        {
+            var known = db.PartById.ContainsKey(s.Part);
+            Check(known, $"Reparaturstelle {s.Id}: Bauteil {s.Part} bekannt");
+            Check(s.Mode is Build.TowerRules.ModeRepair or Build.TowerRules.ModeBuild, $"Reparaturstelle {s.Id}: mode ist repair oder build");
+            Check(s.Nodes.Length > 0 && s.Nodes.All(n => restored.FindChild(n, true, false) is Node3D), $"Reparaturstelle {s.Id}: Knoten im ausgebauten Modell vorhanden");
+            Check(s.Mode != Build.TowerRules.ModeRepair || s.Nodes.All(n => ruin.FindChild(n, true, false) is Node3D), $"Reparaturstelle {s.Id}: zu flickende Knoten stehen in der Ruine");
+            Check(s.Requires.All(r => r != s.Id && ids.Contains(r)), $"Reparaturstelle {s.Id}: Voraussetzungen sind andere bekannte Stellen");
+            Check(s.Count >= 1 && s.BoxSize.X > 0f && s.BoxSize.Y > 0f && s.BoxSize.Z > 0f, $"Reparaturstelle {s.Id}: Stueckzahl und Quader gueltig");
+            Check(Tr(s.Label) != s.Label, $"Reparaturstelle {s.Id}: Text {s.Label} vorhanden");
+            if (!known) continue;
+            var cost = Build.TowerRules.Cost(db, s);
+            Check(cost.Count > 0 && cost.Keys.All(m => Inventory.IsKnown(db, m)), $"Reparaturstelle {s.Id}: Kosten aus bekannten Materialien");
+            Check(cost.Sum(kv => Inventory.Info(db, kv.Key).Weight * kv.Value) <= t.F("carry.base_capacity"), $"Reparaturstelle {s.Id}: Kosten passen in einen Rucksack");
+        }
+        restored.Free();
+        ruin.Free();
+
+        // Voraussetzungen und Turmstufe
+        var none = new HashSet<string>();
+        var stair3 = spots.First(s => s.Id == "stair_3");
+        Check(!Build.TowerRules.RequiresMet(stair3, none) && Build.TowerRules.RequiresMet(stair3, new HashSet<string> { "stair_2" }), "Lauf 3 erst nach Lauf 2");
+        Check(Build.TowerRules.Stage(db, spots, none) == 0, "Ohne Reparatur ist der Turm auf Stufe 0");
+        // Die Funkstation folgt mit Paket 5; hier als gedachte Stelle, damit Stufe 1 pruefbar ist.
+        var withRadio = spots.Append(new Build.RepairSpotDef("radio_station", "core_antenna_mast", Build.TowerRules.ModeRepair,
+            System.Array.Empty<string>(), System.Array.Empty<string>(), 1, "", Vector3.Zero, Vector3.One)).ToList();
+        var all = withRadio.Select(s => s.Id).ToHashSet();
+        Check(Build.TowerRules.Stage(db, spots, ids) == 0, "Ohne Funkstation bleibt es bei Stufe 0 (item_repaired)");
+        Check(Build.TowerRules.Stage(db, withRadio, all) == 1, "Treppen, Strebe, Dielen und Funkstation ergeben Stufe 1");
+        Check(Build.TowerRules.Stage(db, withRadio, all.Where(i => i != "stair_3").ToHashSet()) == 0, "Ein offener Treppenlauf haelt Stufe 0 (core_complete)");
+        Check(Build.TowerRules.Stage(db, withRadio, all.Where(i => i != "floor_1").ToHashSet()) == 0, "Zu viele morsche Dielen halten Stufe 0 (damage_max)");
+        using var unknown = System.Text.Json.JsonDocument.Parse("{\"type\":\"gibt_es_nicht\",\"min\":0}");
+        Check(!Build.TowerRules.Met(unknown.RootElement, db.Tower.RuinStart, withRadio, all), "Unbekannte Bedingung gilt als nicht erfuellt");
     }
 
     private void TestSettings()

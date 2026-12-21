@@ -22,6 +22,8 @@ public partial class InventoryService : Node
     public event Action? Changed;
     /// <summary>Kurze Meldung fuer das HUD (bereits uebersetzt).</summary>
     public event Action<string>? Notice;
+    /// <summary>Der lokale Spieler hat Material bekommen (Material-Id, Menge). Fuer Ton und Effekte.</summary>
+    public event Action<string, int>? Gained;
 
     private readonly Dictionary<long, Inventory> _byPeer = new();
 
@@ -33,6 +35,12 @@ public partial class InventoryService : Node
     public override void _Ready()
     {
         NetSession.Instance.PlayerLeft += OnPlayerLeft;
+        // Test: Startmaterial per --give=plank:8,small_parts:4 (Host-Spieler) und --give-all=... (jeder Spieler)
+        if (NetSession.Instance.IsHost && OS.IsDebugBuild() && (CmdArgs.Has("give") || CmdArgs.Has("give-all")))
+        {
+            NetSession.Instance.PlayerJoined += GiveTestItems;
+            foreach (var id in NetSession.Instance.Players.Keys) GiveTestItems(id);
+        }
         DevConsole.Instance.Register("give", "give <material> [menge]", "Legt Material in den eigenen Rucksack (nur Host)", args =>
         {
             if (Current is null || !NetSession.Instance.IsHost) return "Nur der Host kann Material vergeben.";
@@ -47,6 +55,7 @@ public partial class InventoryService : Node
     public override void _ExitTree()
     {
         NetSession.Instance.PlayerLeft -= OnPlayerLeft;
+        NetSession.Instance.PlayerJoined -= GiveTestItems;
         if (Current == this) Current = null;
     }
 
@@ -69,6 +78,38 @@ public partial class InventoryService : Node
         if (!NetSession.Instance.IsHost || !Of(peer).Remove(id, count)) return false;
         Push(peer);
         return true;
+    }
+
+    /// <summary>Host: Rucksack aus einem Spielstand uebernehmen (unbekannte Gegenstaende fallen weg).</summary>
+    public void Restore(long peer, IReadOnlyDictionary<string, int> items)
+    {
+        if (!NetSession.Instance.IsHost) return;
+        Of(peer).Replace(items.Where(kv => Inventory.IsKnown(GameData.Db, kv.Key)));
+        Push(peer);
+    }
+
+    /// <summary>Host: Nimmt einem Spieler mehrere Materialien auf einmal weg, alles oder nichts (Kosten einer Reparatur).</summary>
+    public bool TakeAll(long peer, IReadOnlyDictionary<string, int> cost)
+    {
+        if (!NetSession.Instance.IsHost) return false;
+        var inv = Of(peer);
+        if (cost.Any(kv => inv.Count(kv.Key) < kv.Value)) return false;
+        foreach (var (id, count) in cost) inv.Remove(id, count);
+        Push(peer);
+        return true;
+    }
+
+    /// <summary>Test (<c>--give</c>, <c>--give-all</c>): Liste <c>material:menge,...</c> in den Rucksack legen.</summary>
+    private void GiveTestItems(long peer)
+    {
+        var list = CmdArgs.Get("give-all");
+        if (peer == Multiplayer.GetUniqueId()) list += "," + CmdArgs.Get("give");
+        foreach (var entry in list.Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var parts = entry.Split(':');
+            if (Inventory.IsKnown(GameData.Db, parts[0])) Give(peer, parts[0], parts.Length > 1 ? parts[1].ToInt() : 1);
+            else GD.PushWarning($"[Rucksack] --give: unbekanntes Material '{parts[0]}'");
+        }
     }
 
     /// <summary>Host: Schickt einem Spieler eine HUD-Meldung (Uebersetzungsschluessel).</summary>
@@ -117,6 +158,7 @@ public partial class InventoryService : Node
     private void NotifyGain(string id, int count)
     {
         if (!Inventory.IsKnown(GameData.Db, id)) return;
+        Gained?.Invoke(id, count);
         Notice?.Invoke(string.Format(Tr("HUD_GAINED"), count, Tr(Inventory.Info(GameData.Db, id).NameKey)));
     }
 

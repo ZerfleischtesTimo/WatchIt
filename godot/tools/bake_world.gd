@@ -1,29 +1,73 @@
 extends SceneTree
 ## Einmal-Bake der fixen Karte: erzeugt Mesh-/MultiMesh-/Kollisions-Ressourcen aus assets/map/* und (optional) die Welt-Szene.
-## Aufruf (headless):  godot --headless --path godot --script res://tools/bake_world.gd -- [--scene]
-##   ohne --scene: nur Ressourcen neu backen (Szene bleibt unangetastet, Editor-Aenderungen bleiben erhalten)
-##   mit  --scene: scenes/world/KettleRidge.tscn NEU aufbauen (ueberschreibt Editor-Aenderungen!)
-##   mit  --env:   Environment + Materialien neu schreiben (sonst bleiben Editor-Anpassungen erhalten)
-## Bewusst GDScript (Dev-Werkzeug, laeuft auch mit der Standard-Edition).
+## Aufruf (headless):  godot --headless --path godot --script res://tools/bake_world.gd -- [--env] [--scene] [--force]
+##   ohne Schalter:    nur Ressourcen neu backen (Szene, Environment und Materialien bleiben unangetastet)
+##   --env:            Environment (evening.tres) und Materialien (mat_*.tres) aus den Werten unten neu schreiben
+##   --scene:          wie --env, dazu scenes/world/KettleRidge.tscn neu aufbauen
+##   --force:          erst damit ueberschreiben --env/--scene die echten Dateien.
+## SCHUTZ: Ohne --force sind --env/--scene ein VERGLEICHSLAUF. Er schreibt nichts nach res://, sondern legt
+## evening.tres, mat_*.tres und KettleRidge.tscn nach user://bake_preview/ (Pfad steht in der Ausgabe). Diese Dateien
+## zuerst gegen die echten vergleichen (Textdateien, diff); nur wenn der Unterschied gewollt ist, mit --force wiederholen.
+## Die Werte unten bilden den von Hand gepflegten Stand vom 21.12.2026 nach (Himmel-Shader sky_stylized, Tiefen-Nebel,
+## Materialfarben, Knoten Backdrop und Scatter, verschobene Kamera und Demo-Rauch). Wer evening.tres, mat_*.tres oder
+## KettleRidge.tscn von Hand aendert, muss dieselbe Aenderung hier nachtragen, sonst geht sie beim naechsten --force verloren.
+## Bewusst GDScript (Dev-Werkzeug). Fuer --scene muss das C#-Projekt gebaut sein (Backdrop.cs, Scatter.cs).
 
 const MAP := "res://assets/map/"
+const ENV_DIR := "res://assets/env/"
+const SCENE_DIR := "res://scenes/world/"
+const PREVIEW_DIR := "user://bake_preview/"
+
+# Handaenderungen an der Szene, die nicht in map.json stehen (Stand KettleRidge.tscn vom 21.12.2026).
+const CAM_OVERRIDES := {
+	"Cam_Game_Clearing": {"pos": Vector3(-12.5, 33.62, 6.5), "rot_deg": Vector3(20.0, -62.5, 0.0)},
+}
+const DEMO_SMOKE_POS := Vector3(-330.0, 15.0, -720.0)     # Stufe 1 (nicht mehr am POI fire_demo)
+const DEMO_SMOKE2_POS := Vector3(260.0, 13.8, -950.0)     # Stufe 2
+const WORLD_SCRIPTS := {"Backdrop": "res://src/World/Backdrop.cs", "Scatter": "res://src/World/Scatter.cs"}
+
 var meta: Dictionary
+var env_dir := ENV_DIR        # im Vergleichslauf PREVIEW_DIR
+var scene_dir := SCENE_DIR
 
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
+	var want_scene := "--scene" in args
+	var want_env := want_scene or "--env" in args
+	var preview := want_env and not ("--force" in args)
 	meta = JSON.parse_string(FileAccess.get_file_as_string(MAP + "map.json"))
+	if preview:
+		# Vergleichslauf: nichts in res:// anfassen, auch die gebackenen Ressourcen nicht.
+		env_dir = PREVIEW_DIR; scene_dir = PREVIEW_DIR
+		DirAccess.make_dir_recursive_absolute(PREVIEW_DIR)
+		var noise_path := ENV_DIR + "noise_tile.tres"
+		if not FileAccess.file_exists(noise_path) or not FileAccess.file_exists(ENV_DIR + "evening.tres"):
+			push_error("Vergleichslauf braucht einen vorhandenen Stand (noise_tile.tres, evening.tres). Erst ohne Schalter backen.")
+			quit(1); return
+		_save_env()
+		_save_materials(load(noise_path))
+		var ok := true
+		if want_scene:
+			ok = _build_world_scene()
+		var real := ProjectSettings.globalize_path(PREVIEW_DIR)
+		print("BAKE VERGLEICH: geschrieben nach ", real)
+		print("  Vergleichen mit godot/assets/env/evening.tres, mat_*.tres", " und godot/scenes/world/KettleRidge.tscn" if want_scene else "")
+		print("  Erst wenn der Unterschied gewollt ist: denselben Aufruf mit --force wiederholen (ueberschreibt die echten Dateien).")
+		print("BAKE OK (Vergleich)" if ok else "BAKE FEHLER")
+		quit(0 if ok else 1); return
 	var noise := _noise_texture()
 	_bake_terrain_core()
 	_bake_terrain_far()
 	_bake_road()
 	_bake_cables()
 	_bake_multimeshes()
-	if "--scene" in args or "--env" in args or not FileAccess.file_exists("res://assets/env/evening.tres"):
-		_save_env()            # sonst NICHT ueberschreiben: Licht/Dunst werden im Editor gepflegt
-	if "--scene" in args or "--env" in args or not FileAccess.file_exists("res://assets/env/mat_terrain.tres"):
+	if want_env or not FileAccess.file_exists(ENV_DIR + "evening.tres"):
+		_save_env()            # sonst NICHT ueberschreiben: Licht/Dunst werden von Hand gepflegt
+	if want_env or not FileAccess.file_exists(ENV_DIR + "mat_terrain.tres"):
 		_save_materials(noise)
-	if "--scene" in args:
-		_build_world_scene()
+	if want_scene and not _build_world_scene():
+		print("BAKE FEHLER")
+		quit(1); return
 	print("BAKE OK")
 	quit()
 
@@ -178,34 +222,46 @@ func _bake_multimeshes() -> void:
 
 # ------------------------------------------------------------------ Umgebung + Materialien (als Ressourcen -> im Editor anpassbar)
 func _save_env() -> void:
-	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.55, 0.62, 0.80); sky_mat.sky_horizon_color = Color(0.98, 0.76, 0.58)
-	sky_mat.sky_curve = 0.12; sky_mat.ground_bottom_color = Color(0.25, 0.27, 0.22); sky_mat.ground_horizon_color = Color(0.93, 0.74, 0.58)
-	sky_mat.sun_angle_max = 18.0; sky_mat.sun_curve = 0.08
+	# Stand evening.tres vom 21.12.2026: Himmel-Shader mit Wolken/Sternen, Tiefen-Nebel (fog_mode Depth).
+	var sky_mat := ShaderMaterial.new(); sky_mat.shader = load("res://assets/shaders/sky_stylized.gdshader")
+	sky_mat.set_shader_parameter("top_color", Color(0.5, 0.58, 0.8))
+	sky_mat.set_shader_parameter("horizon_color", Color(1.0, 0.76, 0.56))
+	sky_mat.set_shader_parameter("cloud_color", Color(1.0, 0.82, 0.68))
+	sky_mat.set_shader_parameter("noise_tex", load(ENV_DIR + "noise_tile.tres"))
+	sky_mat.set_shader_parameter("cloud_cover", 0.42)
+	sky_mat.set_shader_parameter("cloud_scale", 0.12)
+	sky_mat.set_shader_parameter("cloud_offset", Vector2(0.0, 0.0))
+	sky_mat.set_shader_parameter("stars", 0.0)
 	var sky := Sky.new(); sky.sky_material = sky_mat
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY; env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.ambient_light_energy = 0.7
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.tonemap_exposure = 1.05
-	env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	env.fog_light_color = Color(0.90, 0.72, 0.60); env.fog_density = 0.0011; env.fog_sun_scatter = 0.45
-	env.fog_aerial_perspective = 0.4; env.fog_sky_affect = 0.15
-	env.fog_height = 15.0; env.fog_height_density = 0.004
-	env.glow_enabled = true; env.glow_intensity = 0.5; env.glow_bloom = 0.04
 	env.ssao_enabled = true; env.ssao_radius = 1.2; env.ssao_intensity = 1.4
+	env.glow_enabled = true; env.glow_intensity = 0.5; env.glow_bloom = 0.04
+	env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_light_color = Color(0.90, 0.72, 0.60); env.fog_sun_scatter = 0.45
+	env.fog_density = 0.78; env.fog_aerial_perspective = 0.4; env.fog_sky_affect = 0.15
+	env.fog_depth_curve = 0.8; env.fog_depth_begin = 30.0; env.fog_depth_end = 3400.0
 	env.adjustment_enabled = true; env.adjustment_saturation = 1.05
-	ResourceSaver.save(env, "res://assets/env/evening.tres")
+	ResourceSaver.save(env, env_dir + "evening.tres")
 
-func _save_materials(noise: NoiseTexture2D) -> void:
+func _save_materials(noise: Texture2D) -> void:
+	# Farben = Stand mat_*.tres vom 21.12.2026 (weichen von den Shader-Vorgaben ab). Die dort noch stehenden
+	# Parameter c_needles und c_moss kennt terrain.gdshader nicht mehr; sie werden nicht mehr geschrieben.
 	var t := ShaderMaterial.new(); t.shader = load("res://assets/shaders/terrain.gdshader")
 	t.set_shader_parameter("splat", load(MAP + "splat_core.png")); t.set_shader_parameter("noise_tex", noise)
-	ResourceSaver.save(t, "res://assets/env/mat_terrain.tres")
+	t.set_shader_parameter("c_grass", Color(0.47, 0.6, 0.33)); t.set_shader_parameter("c_grass_dry", Color(0.7, 0.64, 0.38))
+	t.set_shader_parameter("c_dirt", Color(0.52, 0.39, 0.27)); t.set_shader_parameter("c_rock", Color(0.55, 0.54, 0.5))
+	ResourceSaver.save(t, env_dir + "mat_terrain.tres")
 	var r := ShaderMaterial.new(); r.shader = load("res://assets/shaders/road.gdshader"); r.set_shader_parameter("noise_tex", noise)
-	ResourceSaver.save(r, "res://assets/env/mat_road.tres")
+	ResourceSaver.save(r, env_dir + "mat_road.tres")
 	var f := ShaderMaterial.new(); f.shader = load("res://assets/shaders/terrain_far.gdshader"); f.set_shader_parameter("noise_tex", noise)
-	ResourceSaver.save(f, "res://assets/env/mat_terrain_far.tres")
+	f.set_shader_parameter("c_canopy", Color(0.13, 0.27, 0.17)); f.set_shader_parameter("c_canopy2", Color(0.2, 0.36, 0.2))
+	f.set_shader_parameter("c_rock", Color(0.52, 0.48, 0.45)); f.set_shader_parameter("rock_from", 230.0)
+	ResourceSaver.save(f, env_dir + "mat_terrain_far.tres")
 	var c := StandardMaterial3D.new(); c.albedo_color = Color(0.12, 0.11, 0.10); c.roughness = 0.6
-	ResourceSaver.save(c, "res://assets/env/mat_cable.tres")
+	ResourceSaver.save(c, env_dir + "mat_cable.tres")
 
 # ------------------------------------------------------------------ Welt-Szene
 func _own(n: Node, root: Node) -> void:
@@ -220,7 +276,15 @@ func _add(parent: Node, n: Node, nm: String) -> Node:
 
 func _v3(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
 
-func _build_world_scene() -> void:
+func _build_world_scene() -> bool:
+	# Erst pruefen, dann bauen: fehlt ein Welt-Skript (C# nicht gebaut), wird nichts geschrieben.
+	var scripts := {}
+	for sn in WORLD_SCRIPTS.keys():
+		var sc: Script = load(WORLD_SCRIPTS[sn])
+		if sc == null or not sc.can_instantiate():
+			push_error("bake_world: %s ist nicht ladbar (C#-Projekt gebaut? dotnet build godot/SmokeSpotters.csproj). Szene NICHT geschrieben." % WORLD_SCRIPTS[sn])
+			return false
+		scripts[sn] = sc
 	var summit: float = meta["summit"]
 	var root := Node3D.new(); root.name = "KettleRidge"
 	var we := WorldEnvironment.new(); we.environment = load("res://assets/env/evening.tres"); _add(root, we, "WorldEnvironment")
@@ -239,9 +303,9 @@ func _build_world_scene() -> void:
 	for k in ["FirA", "FirB", "FirC"]:
 		var mmi := MultiMeshInstance3D.new(); mmi.multimesh = load(MAP + "forest_%s.res" % k); mmi.visibility_range_end = 700.0; _add(veg, mmi, "Forest_" + k)
 	var bu := MultiMeshInstance3D.new(); bu.multimesh = load(MAP + "bushes.res"); _add(veg, bu, "Bushes")
-	var gr := MultiMeshInstance3D.new(); gr.multimesh = load(MAP + "grass.res"); gr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; gr.visibility_range_end = 120.0; _add(veg, gr, "GrassTufts")
 	for rk in ["RockA", "RockB"]:
 		var rm := MultiMeshInstance3D.new(); rm.multimesh = load(MAP + "rocks_%s.res" % rk); _add(veg, rm, "Rocks_" + rk)
+	var gr := MultiMeshInstance3D.new(); gr.multimesh = load(MAP + "grass.res"); gr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; gr.visibility_range_end = 120.0; _add(veg, gr, "GrassTufts")
 	var tower_ps: PackedScene = load("res://scenes/tower/Tower_Ruin.tscn")
 	var tower := tower_ps.instantiate(); tower.position = Vector3(0, summit, 0); _add(root, tower, "Tower")
 	var props := _add(root, Node3D.new(), "Props")
@@ -258,17 +322,32 @@ func _build_world_scene() -> void:
 	var cab := MeshInstance3D.new(); cab.mesh = load(MAP + "cables.res"); cab.material_override = load("res://assets/env/mat_cable.tres"); _add(poles, cab, "Cables")
 	var fx := _add(root, Node3D.new(), "FX")
 	var smoke: PackedScene = load("res://scenes/fx/Smoke_Stage1_Plume.tscn")
-	var sm := smoke.instantiate(); sm.position = _v3(meta["pois"]["fire_demo"]); _add(fx, sm, "DemoSmoke")
+	var sm := smoke.instantiate(); sm.position = DEMO_SMOKE_POS; _add(fx, sm, "DemoSmoke")
+	var smoke2: PackedScene = load("res://scenes/fx/Smoke_Stage2_Fire.tscn")
+	var sm2 := smoke2.instantiate(); sm2.position = DEMO_SMOKE2_POS; _add(fx, sm2, "DemoSmoke2")
 	var cams := _add(root, Node3D.new(), "Cameras")
 	for cn in meta["cameras"].keys():
 		var cd: Dictionary = meta["cameras"][cn]
 		var cam := Camera3D.new(); cam.fov = cd["fov"]; cam.far = 4000.0
-		_add(cams, cam, cn); cam.position = _v3(cd["pos"]); cam.look_at_from_position(_v3(cd["pos"]), _v3(cd["look"]), Vector3.UP)
+		_add(cams, cam, cn)
+		if CAM_OVERRIDES.has(cn):
+			cam.position = CAM_OVERRIDES[cn]["pos"]; cam.rotation_degrees = CAM_OVERRIDES[cn]["rot_deg"]
+		else:
+			# Der Knoten haengt nicht im Szenenbaum, die Eltern stehen im Ursprung: lokales Transform = Welt-Transform.
+			cam.transform = Transform3D(Basis.IDENTITY, _v3(cd["pos"])).looking_at(_v3(cd["look"]), Vector3.UP)
 	(cams.get_node("Cam_Game_Road") as Camera3D).current = true
 	var pois := _add(root, Node3D.new(), "POIs")
 	for pn in meta["pois"].keys():
 		var mk := Marker3D.new(); _add(pois, mk, pn); mk.position = _v3(meta["pois"][pn])
+	# Ferne Bergketten und Streuung (Fernwald, Farne, Blumen ...): reine Skript-Knoten, bauen sich beim Start selbst auf.
+	var backdrop := MeshInstance3D.new(); backdrop.set_script(scripts["Backdrop"]); _add(root, backdrop, "Backdrop")
+	var scatter := Node3D.new(); scatter.set_script(scripts["Scatter"]); _add(root, scatter, "Scatter")
 	for c in root.get_children(): _own(c, root)
-	var ps := PackedScene.new(); ps.pack(root)
-	ResourceSaver.save(ps, "res://scenes/world/KettleRidge.tscn")
+	var ps := PackedScene.new()
+	var err := ps.pack(root)
+	if err == OK:
+		err = ResourceSaver.save(ps, scene_dir + "KettleRidge.tscn")
 	root.free()
+	if err != OK:
+		push_error("bake_world: KettleRidge.tscn nicht geschrieben (Fehler %d)." % err)
+	return err == OK

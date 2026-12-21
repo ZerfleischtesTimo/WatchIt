@@ -57,8 +57,9 @@ source tools/test/godot_env.sh
 | `python tools/data/lint_data.py` | Pflichtfelder, eindeutige Ids, Referenzen zwischen den Datendateien, Tageslicht, Tagesphasen. Exit-Code 1 bei Fehlern. |
 | `python tools/balancing/sim.py [--runs 300] [--seed 1]` | Balancing-Simulation, schreibt `docs/balancing/sim_report.md`. |
 | `python tools/data/gen_strings.py` | Erzeugt `godot/locale/strings.csv` aus den Daten-Labels und `locale/strings_manual.csv`. |
-| `tools/test/run_tests.sh [--skip-net]` | Alle automatischen Prüfungen, headless. |
-| `tools/test/capture.sh <szene> <png> [args]` | Bild aus der Engine ohne sichtbares Fenster. |
+| `tools/test/run_tests.sh [--skip-net] [--only=<schritt>]` | Alle automatischen Prüfungen, headless. `--only` wiederholt einzelne Schritte (ersetzt den vollen Lauf nicht). |
+| `tools/test/capture.sh <szene> <png> [args]` | Bild aus der Engine ohne sichtbares Fenster. `--portrait` = 1080x1920, `--hide-hud` = ohne HUD. |
+| `tools/test/capture_series.sh <ordner> [optionen]` | Bildfolge (Tagesablauf, Kamerafahrt) über `capture.sh`, mit `ffmpeg` als MP4. `--dry-run` zeigt nur die Befehle. |
 | `tools/build/export_build.sh [preset] [--debug]` | Build nach `builds/<Datum>_<Zeit>_v<Version>_<Hash>/` und `builds/latest/`. |
 | `tools/blender/*.py` | Modell-Pipeline (nur mit Blender im Hintergrund, siehe `neues_modell.md`). |
 

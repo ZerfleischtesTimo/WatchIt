@@ -229,6 +229,8 @@ public partial class PlayerController : CharacterBody3D
             BotAimed = true;
             return Vector2.Zero;
         }
+        if (CmdArgs.Has("bot-repair"))
+            return Build.TowerRepair.Current?.NearestForBot(GlobalPosition) is { } spot ? BotApproach(spot.GlobalPosition) : Vector2.Zero;
         if (CmdArgs.Has("bot-sleep"))
             return World.SleepService.Current?.StartCot is { } cot ? BotApproach(cot.GlobalPosition) : Vector2.Zero;
         if (_botTime > walkS) return Vector2.Zero;

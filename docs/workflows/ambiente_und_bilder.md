@@ -98,7 +98,17 @@ Hier stehen die Werte, die **nicht** über die Uhrzeit laufen: Tonemapping (AgX,
 
 - Wer den Abend-Look ändert, ändert **beides von Hand**: die Stützstelle 19.0 in `daylight.json` und die Farbwerte in `evening.tres` (plus `light_color` / `light_energy` am Node `Sun` in `KettleRidge.tscn`). Sonst sieht das Menü anders aus als das Spiel um 19 Uhr.
 - Stand 21.12.2026 weichen sie leicht ab: Dunstfarbe `evening.tres` (0.9, 0.72, 0.6) gegen Stützstelle 19.0 (0.93, 0.72, 0.58); Sonnenfarbe am Node `Sun` (1, 0.78, 0.56) gegen (1, 0.76, 0.52). Ob gewollt, ist offen.
-- `evening.tres` ist eine Textdatei und wird von Hand bearbeitet. **Nicht** über `bake_world.gd --env` oder `--scene` neu schreiben: Das Bake-Werkzeug kennt nur den alten Standard-Himmel mit Exponential-Nebel und würde den Himmel-Shader und den Tiefen-Nebel überschreiben; `--scene` baut zudem `KettleRidge.tscn` ohne `Backdrop` neu auf.
+- `evening.tres` ist eine Textdatei und wird von Hand bearbeitet. `godot/tools/bake_world.gd` kennt seit dem 21.12.2026 denselben Stand (Himmel-Shader `sky_stylized` mit allen acht Parametern, Tiefen-Nebel, Materialfarben, in der Szene die Knoten `Backdrop` und `Scatter`, die verschobene `Cam_Game_Clearing`, beide Demo-Rauchsäulen). **Wer `evening.tres`, `mat_*.tres` oder `KettleRidge.tscn` von Hand ändert, trägt dieselbe Änderung in `bake_world.gd` nach** (`_save_env`, `_save_materials`, die Konstanten am Kopf), sonst geht sie beim nächsten `--force` verloren.
+- Schutz im Bake-Werkzeug: `--env` und `--scene` schreiben ohne `--force` **nichts** nach `res://`, sondern legen `evening.tres`, `mat_*.tres` und (bei `--scene`) `KettleRidge.tscn` zum Vergleich nach `user://bake_preview/` (der echte Pfad steht in der Ausgabe). Erst vergleichen, dann mit `--force` wiederholen:
+
+  ```
+  source tools/test/godot_env.sh
+  "$GODOT" --headless --path "$ROOT/godot" --script res://tools/bake_world.gd -- --scene          # Vergleichslauf
+  diff <vorschau>/evening.tres godot/assets/env/evening.tres                                     # ebenso mat_*.tres, KettleRidge.tscn
+  "$GODOT" --headless --path "$ROOT/godot" --script res://tools/bake_world.gd -- --scene --force  # überschreibt die echten Dateien
+  ```
+
+  Erwartete, harmlose Unterschiede: andere `id=`- und `unique_id=`-Werte, andere Reihenfolge der `ext_resource`-Zeilen, `shader_parameter/c_needles` und `c_moss` fallen aus `mat_terrain.tres` weg (der Shader kennt sie nicht mehr). Alles andere ist ein Fehler im Bake-Werkzeug. **Der Vergleichslauf ist noch nie gelaufen** (Stand 21.12.2026); `--scene` braucht ein gebautes C#-Projekt, weil es `Backdrop.cs` und `Scatter.cs` an die Knoten hängt, und bricht sonst ab, ohne zu schreiben.
 
 ## Stützstellen ändern und kontrollieren
 
@@ -127,7 +137,7 @@ tools/test/capture.sh <szene> <ausgabe.png> [weitere Argumente]
 - Startet Godot über `tools/test/hidden_run.py` auf einem unsichtbaren Windows-Desktop: echter Renderer, kein Fenster, kein Fokuswechsel. Nie Godot von Hand mit Fenster starten.
 - Setzt selbst `--no-steam` und `--settings=user://capture.cfg`.
 - Umgebungsvariablen: `SIZE=1920x1080` (Vorgabe `1280x720`), `TIMEOUT=180` (Sekunden, Vorgabe 120).
-- Ausgabe: je Bild eine Zeile `CAPTURED <pfad>`, dazu Zeilen mit `ERROR` oder `SCRIPT` aus dem Godot-Log. **Das Skript bricht bei einem Absturz nicht ab** («Godot endete mit Code …»): Erfolg heisst, dass die `CAPTURED`-Zeile da ist und die Datei existiert.
+- Ausgabe: je Bild eine Zeile `CAPTURED <pfad> <B>x<H>`, Warnungen als `CAPTURE WARN …` (Kamera oder HUD nicht gefunden, Fenstergrösse nicht erreicht), dazu Zeilen mit `ERROR` oder `SCRIPT` aus dem Godot-Log. **Das Skript bricht bei einem Absturz nicht ab** («Godot endete mit Code …»): Erfolg heisst, dass die `CAPTURED`-Zeile da ist und die Datei existiert.
 - Ausgabepfad absolut angeben (Windows-Schreibweise mit Schrägstrichen). Wohin ein relativer Pfad zeigt, ist nicht geprüft (Godot wechselt mit `--path` ins Projektverzeichnis).
 
 ```
@@ -136,14 +146,18 @@ OUT="$(cygpath -m "$PWD")/art/engine"
 
 ### Argumente
 
-Die Aufnahme macht das Autoload `godot/tools/dev_capture.gd`. Es liest nur Argumente der Form `--name=wert`:
+Die Aufnahme macht das Autoload `godot/tools/dev_capture.gd`. Es liest Argumente wie das Spiel (`CmdArgs.cs`): `--name=wert` und blanke Schalter `--name`:
 
 | Argument | Wirkung |
 |---|---|
 | `--frames=40` | So viele Frames warten, dann aufnehmen (Vorgabe 4). Für Spielszenen 40 bis 60, damit Himmel, Schatten und Streuung stehen |
 | `--cam=Name` / `--cams=A,B,C` | Diese `Camera3D` (per Name irgendwo in der Szene) aktiv schalten. Mehrere Kameras = mehrere Bilder in einem Lauf |
 | `{cam}` im Ausgabepfad | Wird durch den Kameranamen ersetzt. Bei `--cams` nötig, sonst überschreiben sich die Bilder |
-| `--size=1600x900` | Setzt `capture.sh` aus `SIZE` |
+| `--size=1600x900` | Bildgrösse. `capture.sh` setzt sie aus `SIZE` (Vorgabe 1280x720); ein `--size=` in den weiteren Argumenten gewinnt |
+| `--portrait` | Hochformat für Shorts: 1080x1920, ausser `SIZE`/`--size` ist schon hochkant (dann gilt das) |
+| `--hide-hud` | Blendet den `CanvasLayer` «Hud» der Spielszene aus (Uhr, Fadenkreuz, Debug-Zeile). In Szenen ohne «Hud» nur eine Warnung |
+
+Ist das gewünschte Bild grösser als der Bildschirm (1080x1920 auf einem 1080p-Schirm), macht `dev_capture.gd` das Fenster rahmenlos. Bekommt das Fenster die Grösse trotzdem nicht, wird das Bild mittig auf das Seitenverhältnis beschnitten und hochgerechnet; im Log steht dann `CAPTURE WARN Fenster ist … statt …`. Der Ausschnitt stimmt (das Sichtfeld ist vertikal definiert), die Schärfe nicht: Für Material, das veröffentlicht wird, darf die Warnung nicht erscheinen. Die Zeile `CAPTURED <pfad> <B>x<H>` nennt die geschriebene Grösse.
 
 Dazu die Argumente des Spiels:
 
@@ -207,12 +221,49 @@ Welt-Szene allein (kein `DayLight`, `--hour` wirkt nicht, Demo-Rauch sichtbar):
 tools/test/capture.sh res://scenes/world/KettleRidge.tscn "$OUT/{cam}.png" --frames=30 --cams=Cam_Hero,Cam_Game_Road
 ```
 
+Hochformat ohne HUD (Standbild für ein Short):
+
+```
+tools/test/capture.sh res://scenes/game/Game.tscn "$OUT/short_{cam}.png" --frames=60 --solo --bot --bot-walk-s=0 --hour=19 --cams=Cam_Game_Clearing --portrait --hide-hud
+```
+
 Die Rezepte folgen dem Code und den vorhandenen Bildern; die genauen Zeilen sind beim Schreiben dieser Anleitung nicht ausgeführt worden. Arbeitsbilder gehören in den Scratch-Ordner, nach `art/engine/` nur, was bleiben soll.
 
 ### Stolpersteine
 
-- **`--solo` und `dev_capture.gd`:** Das Skript wartet nur dann auf den Szenenwechsel der Sitzung, wenn `solo`, `host` oder `join` als `--name=wert` übergeben werden (`--solo=1`); das blanke `--solo` erkennt es nicht und wechselt selbst in die Szene, während `NetSession` dasselbe tut. Bisher ging das gut (genug `--frames`). Wenn ein Bild das Menü oder eine halb geladene Szene zeigt: `--solo=1` versuchen und `--frames` erhöhen. Sauber beheben = offen.
+- **`--solo` und `dev_capture.gd`:** Mit `--solo`, `--host` oder `--join` (blank oder mit `=`) wechselt `NetSession.AutoStartFromArgs` selbst in die Spielszene; `dev_capture.gd` wartet dann nur, bis sie steht. Bis zum 21.12.2026 erkannte das Skript das blanke `--solo` nicht und wechselte parallel dazu selbst die Szene. Behoben, aber **nach der Änderung noch nicht in der Engine geprüft**: das erste Rezept oben einmal laufen lassen. Lädt die Szene nicht, wartet der Lauf bis zum `TIMEOUT` von `capture.sh` (Exit-Code 124).
 - Sporadisch endete Godot bei Nacht-Aufnahmen **nach** dem Speichern mit «Illegal instruction» (`NEXT_TODO.md`, 0a). Das Bild ist dann trotzdem da. Beobachten.
 - `--tp`, `--time-scale`, `--fire-at` wirken nur in Debug-Builds (der Lauf aus dem Projekt ist einer).
 - Rauch leuchtet nachts hell (Material ohne Tageslicht-Bezug), mittags Moiré in den Schatten auf Tannen, Turmholz zu orange: bekannte Schwächen, nicht mit den Stützstellen «wegdrehen».
-- Vergleichsbilder (`Compare_*.png`) setzt kein Skript zusammen (offen).
+- Vergleichsbilder (`Compare_*.png`): `tools/test/compare.py`.
+
+## Bildfolgen für Zeitraffer und Kamerafahrt: `tools/test/capture_series.sh`
+
+```
+tools/test/capture_series.sh <ausgabe-ordner> [optionen] [-- weitere Argumente für capture.sh / das Spiel]
+```
+
+Ruft `capture.sh` je Bild einmal auf, schreibt `<präfix>_0001.png …` in den Ordner und baut mit `ffmpeg` ein MP4, falls `ffmpeg` im Pfad ist (sonst gibt es den Befehl zum späteren Bauen aus; installiert wird nichts). Jedes Bild ist ein eigener Godot-Start (rund 10 bis 20 s): Die Uhrzeit lässt sich nur beim Start setzen. Ein Tagesablauf mit 33 Bildern dauert also etliche Minuten. **Nie parallel zu Tests, Export oder anderen Aufnahmen.**
+
+| Option | Wirkung |
+|---|---|
+| `--hours=VON:BIS:SCHRITT` | Tagesablauf, z. B. `6:22:0.5` = 33 Bilder. `BIS` kleiner als `VON` läuft über Mitternacht |
+| `--tp="x,y,z,gier;x,y,z,gier"` / `--tp-file=<datei>` | Liste von Standorten (in der Datei eine Zeile je Bild, `#` = Kommentar) |
+| `--tp-from=… --tp-to=… --steps=N` | Gerade Fahrt in N Bildern, Gier wird mit interpoliert |
+| `--cam=Name` | Feste Szenen-Kamera. Ohne `--cam` zeigt das Bild den Blick der Figur (mit `--tp`) |
+| `--hour=H` | Uhrzeit, wenn `--hours` fehlt (Vorgabe 19) |
+| `--portrait`, `--size=BxH`, `--hide-hud`, `--frames=N`, `--scene=…` | Wie bei `capture.sh` (Vorgaben: 1280x720, 60 Frames, `Game.tscn`) |
+| `--fps=N`, `--name=<präfix>`, `--mp4=<datei>`, `--no-video` | Video: Vorgabe 12 Bilder/s, `frame`, `<ordner>/<präfix>.mp4` |
+| `--resume` | Vorhandene Bilder nicht neu aufnehmen (nach einem Abbruch) |
+| `--dry-run` | Startet nichts, gibt nur die Befehle aus |
+
+Eine Liste mit einem Eintrag gilt für alle Bilder; zwei Listen müssen gleich lang sein und laufen gemeinsam. Fehlt ein Bild, versucht es das Skript einmal neu (wegen der sporadischen Abstürze nach dem Speichern) und bricht sonst mit Exit-Code 1 ab.
+
+```
+# Tagesablauf vom Balkon, 33 Bilder, 12 Bilder/s
+tools/test/capture_series.sh "$OUT/tag" --hours=6:22:0.5 --cam=Cam_Balcony_View --hide-hud
+# Fahrt über die Lichtung im Hochformat, 48 Bilder, 24 Bilder/s
+tools/test/capture_series.sh "$OUT/fahrt" --tp-from=-20,32.3,20,-45 --tp-to=-6,32.3,8,-45 --steps=48 --hour=19 --portrait --hide-hud --fps=24
+```
+
+Grenzen: Zwischen den Bildern läuft nichts weiter (Wolken stehen an der Stelle der jeweiligen Uhrzeit, Rauch, Gras und Glühwürmchen springen), weil jedes Bild ein neuer Start ist. Für weiche Bewegung in Echtzeit bräuchte es eine Aufnahme innerhalb eines Laufs (Godot `--write-movie`); das ist nicht gebaut. Geprüft ist das Skript nur im Trockenlauf (`--dry-run`), nicht mit echten Aufnahmen und nicht mit `ffmpeg`.

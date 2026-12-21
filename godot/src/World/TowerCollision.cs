@@ -6,7 +6,7 @@ namespace SmokeSpotters.World;
 /// <summary>
 /// Baut beim Start die Kollision fuer ein Turm-Modell: jedes Mesh als Trimesh, intakte Treppenlaeufe
 /// zusaetzlich als Rampe (Stufen einzeln zu steigen ruckelt mit einer Kapsel). Kaputte Laeufe bekommen
-/// keine Rampe und bleiben damit unpassierbar, bis das Bausystem sie repariert.
+/// keine Rampe und bleiben damit unpassierbar, bis sie repariert sind (<c>Build.TowerRepair</c> ruft dann <see cref="Rebuild"/>).
 /// Die Treppenmasse spiegeln <c>stair_flight()</c> in <c>tools/blender/assets_style.py</c>.
 /// </summary>
 public partial class TowerCollision : Node3D
@@ -25,8 +25,17 @@ public partial class TowerCollision : Node3D
     [Export] public float RailHeight = 1.0f;
     [Export] public float RailThickness = 0.06f;
 
-    public override void _Ready()
+    public override void _Ready() => Rebuild();
+
+    /// <summary>Baut die Kollision aus den aktuellen Meshes neu (nach einer Reparatur tauscht <c>TowerRepair</c> Knoten aus).</summary>
+    public void Rebuild()
     {
+        if (GetNodeOrNull("Collision") is { } old)
+        {
+            // Sofort aushaengen, damit der neue Koerper denselben Namen bekommt.
+            RemoveChild(old);
+            old.QueueFree();
+        }
         var body = new StaticBody3D { Name = "Collision", CollisionLayer = WorldLayer, CollisionMask = 0 };
         AddChild(body);
 

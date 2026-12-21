@@ -5,7 +5,7 @@ namespace SmokeSpotters.World;
 
 /// <summary>
 /// Lagerplatz beim Turm: Feuerstelle mit Sitzstaemmen. Das Feuer brennt abends und nachts (gleiche Blendzeiten wie
-/// die Kabinenlampe), mit Flammen, Funken und flackerndem Licht. Reine Stimmung, noch ohne Spielfunktion
+/// die Kabinenlampe), mit kantigen Flammenzungen (Shader fire_flame), Funken und flackerndem Licht. Reine Stimmung, noch ohne Spielfunktion
 /// (Kochen kommt mit dem Bausystem). Lage und Werte: <c>tuning.json</c> → <c>camp</c>.
 /// </summary>
 public partial class Camp : Node3D
@@ -13,7 +13,8 @@ public partial class Camp : Node3D
     [Export] public NodePath WorldPath = "../World";
 
     private OmniLight3D _light = null!;
-    private CpuParticles3D _flames = null!;
+    private Node3D _flames = null!;
+    private ShaderMaterial _flameMat = null!;
     private CpuParticles3D _sparks = null!;
     private FastNoiseLite _flicker = new() { Frequency = 1f };
     private float _energy, _flickerShare, _flickerSpeed;
@@ -54,13 +55,32 @@ public partial class Camp : Node3D
         };
         fire.AddChild(_light);
 
-        _flames = Particles(t.I("camp.flame_amount"), t.F("camp.flame_lifetime_s"), t.F("camp.flame_size_m"), t.F("camp.flame_speed"),
-            new Vector3(0.16f, 0.02f, 0.16f), 12f, shrink: true,
-            new[] { new Color(1f, 0.78f, 0.3f, 0.5f), new Color(1f, 0.42f, 0.1f, 0.42f), new Color(0.7f, 0.15f, 0.03f, 0f) });
+        _flameMat = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shaders/fire_flame.gdshader") };
+        Color Rgb(string path) { var c = t.FArr(path); return new Color(c[0], c[1], c[2]); }
+        _flameMat.SetShaderParameter("color_core", Rgb("camp.flame_color_core"));
+        _flameMat.SetShaderParameter("color_mid", Rgb("camp.flame_color_mid"));
+        _flameMat.SetShaderParameter("color_tip", Rgb("camp.flame_color_tip"));
+        _flameMat.SetShaderParameter("energy", t.F("camp.flame_energy"));
+        _flameMat.SetShaderParameter("sway_m", t.F("camp.flame_sway_m"));
+        _flameMat.SetShaderParameter("speed", t.F("camp.flame_speed"));
+        _flameMat.SetShaderParameter("stretch", t.F("camp.flame_stretch"));
+        _flames = new Node3D { Name = "Flames", Position = Vector3.Up * t.F("camp.flame_height_m"), Visible = false };
+        var sides = t.I("camp.flame_sides");
+        for (var i = 0; i < t.Count("camp.flame_tongues"); i++)
+        {
+            var f = t.FArr($"camp.flame_tongues.{i}");   // x, z, Hoehe, Radius, Phase
+            var tongue = new MeshInstance3D
+            {
+                Name = $"Tongue{i}", Mesh = TongueMesh(f[2], f[3], sides, i), MaterialOverride = _flameMat,
+                Position = new Vector3(f[0], 0f, f[1]), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            };
+            tongue.SetInstanceShaderParameter("phase", f[4]);
+            _flames.AddChild(tongue);
+        }
         _sparks = Particles(t.I("camp.spark_amount"), t.F("camp.spark_lifetime_s"), t.F("camp.spark_size_m"), t.F("camp.spark_speed"),
-            new Vector3(0.12f, 0.05f, 0.12f), 25f, shrink: false,
+            new Vector3(0.12f, 0.05f, 0.12f), 25f,
             new[] { new Color(1f, 0.8f, 0.4f, 1f), new Color(1f, 0.45f, 0.1f, 1f), new Color(1f, 0.3f, 0.05f, 0f) });
-        _flames.Position = _sparks.Position = Vector3.Up * t.F("camp.flame_height_m");
+        _sparks.Position = Vector3.Up * t.F("camp.flame_height_m");
         fire.AddChild(_flames);
         fire.AddChild(_sparks);
     }
@@ -70,15 +90,16 @@ public partial class Camp : Node3D
         if (_light is null) return;
         Burning = DayLight.LampFactor(GameData.Db.Daylight.Lamp, TimeService.Instance.Hour);
         var on = Burning > 0f;
-        _flames.Emitting = _sparks.Emitting = on;
-        _light.Visible = on;
+        _sparks.Emitting = on;
+        _flames.Visible = _light.Visible = on;
+        _flameMat.SetShaderParameter("burn", Burning);
         if (!on) return;
         _time += delta;
         var n = _flicker.GetNoise1D((float)_time * _flickerSpeed);   // -1..1
         _light.LightEnergy = _energy * Burning * (1f - _flickerShare + _flickerShare * n);
     }
 
-    private static CpuParticles3D Particles(int amount, float lifetime, float size, float speed, Vector3 box, float spread, bool shrink, Color[] ramp)
+    private static CpuParticles3D Particles(int amount, float lifetime, float size, float speed, Vector3 box, float spread, Color[] ramp)
     {
         var mat = new StandardMaterial3D
         {
@@ -95,13 +116,38 @@ public partial class Camp : Node3D
             Mesh = new QuadMesh { Size = Vector2.One * size, Material = mat },
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         };
-        if (shrink)
-        {
-            var c = new Curve();
-            c.AddPoint(new Vector2(0f, 1f));
-            c.AddPoint(new Vector2(1f, 0.25f));
-            p.ScaleAmountCurve = c;
-        }
         return p;
+    }
+
+    /// <summary>
+    /// Eine Flammenzunge: vier Ringe (Fuss, Bauch, Hals, Spitze) mit wenigen Seiten, jede Flaeche mit eigenen
+    /// Ecken (flach schattiert). UV.y = Hoehe 0..1, damit der Shader faerben und wiegen kann.
+    /// </summary>
+    private static ArrayMesh TongueMesh(float height, float radius, int sides, int seed)
+    {
+        // Hoehe und Radius der Ringe als Anteil; die Spitze ist ein einzelner Punkt.
+        (float h, float r)[] rings = { (0f, 0.62f), (0.26f, 1f), (0.62f, 0.5f) };
+        var st = new SurfaceTool();
+        st.Begin(Mesh.PrimitiveType.Triangles);
+        Vector3 P(int ring, int k)
+        {
+            var a = Mathf.Tau * (k + ring * 0.5f + seed * 0.37f) / sides;   // Ringe gegeneinander verdreht
+            return new Vector3(Mathf.Cos(a) * radius * rings[ring].r, height * rings[ring].h, Mathf.Sin(a) * radius * rings[ring].r);
+        }
+        void V(Vector3 p) { st.SetUV(new Vector2(0f, p.Y / height)); st.AddVertex(p); }
+        void Tri(Vector3 a, Vector3 b, Vector3 c) { V(a); V(b); V(c); }
+        var tip = new Vector3(0f, height, 0f);
+        for (var k = 0; k < sides; k++)
+        {
+            var n = (k + 1) % sides;
+            for (var ring = 0; ring < rings.Length - 1; ring++)
+            {
+                Tri(P(ring, k), P(ring + 1, k), P(ring, n));
+                Tri(P(ring, n), P(ring + 1, k), P(ring + 1, n));
+            }
+            Tri(P(rings.Length - 1, k), tip, P(rings.Length - 1, n));
+        }
+        st.GenerateNormals();
+        return st.Commit();
     }
 }

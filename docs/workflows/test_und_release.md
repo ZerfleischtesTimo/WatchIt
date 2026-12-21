@@ -28,7 +28,7 @@ Alles läuft in Git Bash aus dem Repo-Wurzelordner. `tools/test/godot_env.sh` se
 
 ## Was `tools/test/run_tests.sh` prüft
 
-Aufruf: `tools/test/run_tests.sh` oder `tools/test/run_tests.sh --skip-net` (lässt alle Schritte mit zwei Instanzen weg). Alles headless und mit `--no-steam`. Das Skript bricht beim ersten Fehler ab (`set -euo pipefail`) und nennt die Log-Datei. Die Logs liegen in einem Temp-Ordner (`mktemp -d`), der bei Fehlern in der Meldung steht. Erfolg = letzte Zeile **«ALLE TESTS OK»**.
+Aufruf: `tools/test/run_tests.sh` oder `tools/test/run_tests.sh --skip-net` (lässt alle Schritte mit zwei Instanzen weg). Einzelne Schritte wiederholen: `--only=<schritt>[,<schritt>…]`, siehe unten. Alles headless und mit `--no-steam`. Das Skript bricht beim ersten Fehler ab (`set -euo pipefail`) und nennt die Log-Datei. Die Logs liegen in einem Temp-Ordner (`mktemp -d`), der bei Fehlern in der Meldung steht. Erfolg = letzte Zeile **«ALLE TESTS OK»**.
 
 Gemeinsames Muster der Engine-Schritte: Godot mit Bot-Argumenten starten, nach `--quit-after=<s>` gibt `GameWorld.ReportAndQuit` eine `NETSTATE`-Zeile aus, das Skript sucht darin und in den `[Bereich]`-Zeilen des Hosts. Zusätzlich gilt jede Zeile mit `SCRIPT ERROR` oder am Zeilenanfang `ERROR:` als Fehlschlag.
 
@@ -50,6 +50,8 @@ Gemeinsames Muster der Engine-Schritte: Godot mit Bot-Argumenten starten, nach `
 | 14 | Melden im Netz | Client markiert und funkt. Host-Log «[Brand] 1 gemeldet von Peer <id>: Stufe 0, +24 CR, +1 V»; Client `fires=1:s0mr… eco=1/84/candidate` | Anfrage Client → Host, Economy-Sync |
 
 Die Schritte 10–14 entfallen mit `--skip-net`.
+
+**Einzelnen Schritt wiederholen:** `tools/test/run_tests.sh --only=sleep` oder mehrere mit Komma (`--only=build,selftest`); sie laufen in der gewohnten Reihenfolge. Namen in der Reihenfolge der Tabelle: `lint`, `build`, `selftest`, `tower`, `forest`, `gather`, `sleep`, `fire`, `report`, `lobby`, `direct`, `net-gather`, `net-sleep`, `net-report` (`--list` gibt sie aus). Ein Teillauf endet mit «NUR … OK», **nicht** mit «ALLE TESTS OK»: Vor einem Commit zählt nur der volle Lauf. `--only` baut nicht von selbst; nach einer C#-Änderung `build` mit angeben. Unbekannte Namen und ein Netz-Schritt zusammen mit `--skip-net` enden mit Exit-Code 64, bevor etwas startet. (Am 21.12.2026 eingebaut, bisher nur die Syntax und die Argumentprüfung getestet, kein Lauf mit Godot.)
 
 **Feste Erwartungen hängen an den Daten.** Wer diese Werte ändert, passt die Muster in `run_tests.sh` im selben Commit an: Belohnung und Startguthaben (`eco=2/84`, `+24 CR, +1 V`), Waldbrand-Strafe (`Vertrauen -12`), Brandstufen-Dauern (Schritt 8 rechnet mit 420 Spielminuten in 12 s), Schlaf- und Weckzeiten, Lage von Feldbett (`--tp=6,32.3,5,0`) und Feldfunkgerät (`--tp=3,32.3,6,0`), Turmhöhen, die Test-Tanne, Wortlaut der `GD.Print`-Zeilen, Reihenfolge der Felder in der NETSTATE-Zeile.
 
@@ -158,7 +160,8 @@ Regeln:
 
 **Welt und Bake**
 
-- `godot/tools/bake_world.gd` mit `--scene` baut `KettleRidge.tscn` neu und verwirft Handänderungen (u. a. `Backdrop`); mit `--env` überschreibt es `evening.tres` und die Materialien. Ohne Argument backt es nur Ressourcen.
+- `godot/tools/bake_world.gd` ohne Schalter backt nur Ressourcen (`godot/assets/map/*.res`). `--env` (Environment, Materialien) und `--scene` (dazu `KettleRidge.tscn`) sind ohne `--force` ein Vergleichslauf nach `user://bake_preview/` und fassen `res://` nicht an; erst `--force` überschreibt. Das Skript bildet den Handstand vom 21.12.2026 nach (Himmel-Shader, Tiefen-Nebel, `Backdrop`, `Scatter`); spätere Handänderungen müssen dort nachgetragen werden. Ablauf in `ambiente_und_bilder.md` («`evening.tres`»). Noch nie ausgeführt.
+- Bildfolgen und Videos: `tools/test/capture_series.sh` (viele Godot-Starts hintereinander, nie parallel zu `run_tests.sh` oder dem Export).
 - `tools/world/gen_map_source.py` erzeugt die Quelldaten der fixen Karte neu. **Nur bei Neuanlage**, die Karte ist ein User-Entscheid («komplett fix»).
 - Widerspruch zum Bake-Aufruf (mit oder ohne `--headless`): siehe `neues_modell.md`, Schritt 5b.
 

@@ -19,6 +19,10 @@ public partial class Scatter : Node3D
     public override void _Ready() => CallDeferred(nameof(Build));
 
     /// <summary>Passt der Boden (Splat-Farbe) zur verlangten Art?</summary>
+    /// <summary>Liegt der Punkt in einem freigehaltenen Kreis (x, z, Radius)?</summary>
+    public static bool InClearing(float[][] clearings, float x, float z) =>
+        clearings.Any(c => (x - c[0]) * (x - c[0]) + (z - c[1]) * (z - c[1]) < c[2] * c[2]);
+
     public static bool GroundFits(string ground, Color splat, float roadMax, float rockMax) =>
         splat.G <= roadMax && splat.A <= rockMax && ground switch
         {
@@ -44,6 +48,8 @@ public partial class Scatter : Node3D
         var towerClear = t.F("scatter.tower_clear_m");
         var sink = t.F("scatter.sink_m");
         var farInset = t.F("scatter.far_inset_m");
+        // Freigehaltene Kreise (Lagerplatz, Feldbett, Funkgeraet): x, z, Radius.
+        var clearings = Enumerable.Range(0, t.Count("scatter.clearings")).Select(i => t.FArr($"scatter.clearings.{i}")).ToArray();
 
         for (var li = 0; li < t.Count("scatter.layers"); li++)
         {
@@ -77,6 +83,7 @@ public partial class Scatter : Node3D
                 if (!far)
                 {
                     if (x * x + z * z < towerClear * towerClear) continue;
+                    if (InClearing(clearings, x, z)) continue;
                     var px = Mathf.Clamp(Mathf.RoundToInt((x + half) / (2f * half) * (splat.GetWidth() - 1)), 0, splat.GetWidth() - 1);
                     var pz = Mathf.Clamp(Mathf.RoundToInt((z + half) / (2f * half) * (splat.GetHeight() - 1)), 0, splat.GetHeight() - 1);
                     if (!GroundFits(ground, splat.GetPixel(px, pz), roadMax, rockMax)) continue;

@@ -173,5 +173,20 @@ public partial class ResourceNodes : Node3D
             SetState(node.Index, false);
     }
 
+    /// <summary>Host: geleerte Stellen fuer den Spielstand (Index -> Tag der Leerung).</summary>
+    public Dictionary<int, int> DepletedDays() => _nodes.Where(n => n.Depleted).ToDictionary(n => n.Index, n => n.DepletedDay);
+
+    /// <summary>Host: Stand aus einem Spielstand uebernehmen und verteilen.</summary>
+    public void Restore(IReadOnlyDictionary<int, int> depleted)
+    {
+        if (!NetSession.Instance.IsHost) return;
+        foreach (var node in _nodes)
+        {
+            var was = depleted.TryGetValue(node.Index, out var day);
+            if (was) node.DepletedDay = day;
+            if (node.Depleted != was) SetState(node.Index, was);
+        }
+    }
+
     public string Describe() => $"{_nodes.Count(n => n.Depleted)}/{_nodes.Count}";
 }
