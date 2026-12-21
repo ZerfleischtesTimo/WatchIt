@@ -29,6 +29,9 @@ public partial class GameWorld : Node3D
         // Die Schau-Kameras der Welt gehoeren zum Menue und zu Screenshots, nicht ins Spiel.
         foreach (var cam in GetNode("World/Cameras").GetChildren().OfType<Camera3D>()) cam.Current = false;
 
+        // Die Demo-Rauchsaeulen sind Kulisse fuers Menue; im Spiel kommt Rauch nur vom FireSystem.
+        if (GetNodeOrNull<Node3D>("World/FX") is { } demoFx) demoFx.Visible = false;
+
         var session = NetSession.Instance;
         if (session.IsHost)
         {
@@ -93,6 +96,7 @@ public partial class GameWorld : Node3D
                  $"inv={Items.InventoryService.Describe(GetNode<Items.InventoryService>("Inventory").Local)} " +
                  $"hostinv={(NetSession.Instance.IsHost ? GetNode<Items.InventoryService>("Inventory").DescribeAll() : "?")} " +
                  $"nodes={GetNode<ResourceNodes>("ResourceNodes").Describe()} sleep={GetNode<SleepService>("Sleep").Describe()} " +
+                 $"fires={GetNode<Fires.FireSystem>("Fires").Describe()} eco={GetNode<Fires.EconomyService>("Economy").Describe()} " +
                  $"time={(TimeService.Instance.Running ? "running" : "stopped")}/{TimeService.Instance.Day}/{TimeService.Instance.ClockText}/{TimeService.Instance.Phase}");
         GetTree().Quit();
     }

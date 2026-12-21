@@ -47,8 +47,25 @@ step "Schlafen (Solo, headless)"
 "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-sleep --hour=5.6 --tp=6,32.3,5,0 --quit-after=14 \
   --settings=user://nettest_host.cfg >"$LOG/sleep.log" 2>&1 || true
 if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/sleep.log"; then echo "Fehler im Log: $LOG/sleep.log"; exit 1; fi
-grep -q "\[Schlaf\] Alle wach, Tag 2" "$LOG/sleep.log" && grep -o -E "sleep=0/1 time=running/2/06:[0-9]+/morning" "$LOG/sleep.log" \
+grep -q "\[Schlaf\] Alle wach, Tag 2" "$LOG/sleep.log" && grep -o -E "sleep=0/1 .*time=running/2/06:[0-9]+/morning" "$LOG/sleep.log" \
   || { echo "Schlafen hat den Tag nicht gewechselt, Log: $LOG/sleep.log"; exit 1; }
+
+step "Brand waechst zum Waldbrand (Solo, Zeitraffer, headless)"
+# 15:00 (keine Patrouille mehr), Brand im Nordosten: 420 Spielminuten bis zum Waldbrand, bei x60 rund 8 s.
+"$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --hour=15 --fire-at=45,400 --time-scale=60 --quit-after=12 \
+  --settings=user://nettest_host.cfg >"$LOG/fire.log" 2>&1 || true
+if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/fire.log"; then echo "Fehler im Log: $LOG/fire.log"; exit 1; fi
+for want in "1 entsteht: Peilung 45, 400 m" "(Tutorial-Brand)" "1 Stufe 3" "1 wird zum Waldbrand, Vertrauen -12"; do
+  grep -q -F "[Brand] $want" "$LOG/fire.log" || grep -q -F "$want" "$LOG/fire.log" || { echo "Fehlt im Log: $want ($LOG/fire.log)"; exit 1; }
+done
+# Der Tutorial-Brand bleibt ohne Meldung auf Stufe 1 stehen.
+grep -o -E "fires=2:s1 eco=0/[0-9]+/candidate" "$LOG/fire.log" || { echo "Tutorial-Brand nicht auf Stufe 1, Log: $LOG/fire.log"; exit 1; }
+
+step "Rauch markieren und melden (Solo, headless)"
+"$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-report --bot-hold-scale=0.2 --hour=15 --fire-at=120,900 \
+  --tp=3,32.3,6,0 --quit-after=14 --settings=user://nettest_host.cfg >"$LOG/report.log" 2>&1 || true
+if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/report.log"; then echo "Fehler im Log: $LOG/report.log"; exit 1; fi
+grep -o -E "fires=1:s0mr\S* eco=2/84/candidate" "$LOG/report.log" || { echo "Meldung nicht gutgeschrieben, Log: $LOG/report.log"; exit 1; }
 
 if [[ "${1:-}" != "--skip-net" ]]; then
   # Steam bleibt in den Tests aus (--no-steam), sonst erscheint der Benutzer als "spielt Spacewar".
@@ -91,8 +108,21 @@ if [[ "${1:-}" != "--skip-net" ]]; then
   if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/host4.log" "$LOG/client4.log"; then echo "Fehler in den Logs: $LOG"; exit 1; fi
   grep -q "schlaeft, 2/2" "$LOG/host4.log" && grep -q "\[Schlaf\] Alle wach, Tag 2" "$LOG/host4.log" \
     || { echo "Host: nicht beide eingeschlafen oder kein Wecken, Log: $LOG/host4.log"; exit 1; }
-  grep -o -E "sleep=0/2 time=running/2/06:[0-9]+/morning" "$LOG/client4.log" \
+  grep -o -E "sleep=0/2 .*time=running/2/06:[0-9]+/morning" "$LOG/client4.log" \
     || { echo "Client: Tag 2 nicht erreicht oder noch im Schlaf, Log: $LOG/client4.log"; exit 1; }
+
+  step "Melden im Netz (Client markiert und funkt, Host schreibt gut)"
+  "$GODOT" "${COMMON[@]}" --hour=15 --fire-at=120,900 --host --quit-after=26 --settings=user://nettest_host.cfg >"$LOG/host5.log" 2>&1 &
+  HOST_PID=$!
+  sleep 4
+  "$GODOT" "${COMMON[@]}" --bot-report --bot-hold-scale=0.2 --tp=3,32.3,6,0 --join=127.0.0.1 --quit-after=16 --settings=user://nettest_client.cfg >"$LOG/client5.log" 2>&1 || true
+  wait $HOST_PID || true
+  if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/host5.log" "$LOG/client5.log"; then echo "Fehler in den Logs: $LOG"; exit 1; fi
+  grep -E "\[Brand\] 1 gemeldet von Peer [0-9]{2,}: Stufe 0, \+24 CR, \+1 V" "$LOG/host5.log" \
+    || { echo "Host: keine Meldung vom Client, Log: $LOG/host5.log"; exit 1; }
+  # Zu zweit gibt es weniger Vertrauen pro Meldung (1 statt 2); der Client muss den Stand des Hosts haben.
+  grep -o -E "fires=1:s0mr\S* eco=1/84/candidate" "$LOG/client5.log" \
+    || { echo "Client: Stand nach der Meldung falsch, Log: $LOG/client5.log"; exit 1; }
 fi
 
 echo; echo "ALLE TESTS OK"

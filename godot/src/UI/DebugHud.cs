@@ -26,6 +26,9 @@ public partial class DebugHud : CanvasLayer
     private float _noticeLeft;
     private ColorRect _dim = null!;
     private Label _sleep = null!;
+    private Label _status = null!;
+    private Fires.EconomyService _economy = null!;
+    private Fires.FireSystem _fires = null!;
 
     public override void _Ready()
     {
@@ -86,6 +89,19 @@ public partial class DebugHud : CanvasLayer
         _sleep.GrowHorizontal = Control.GrowDirection.Both;
         _sleep.OffsetTop = 72;
 
+        // Rang, Vertrauen, Gutschriften und markierte Raeuche oben rechts
+        _status = Text(root, 16);
+        _status.HorizontalAlignment = HorizontalAlignment.Right;
+        _status.SetAnchorsPreset(Control.LayoutPreset.TopRight);
+        _status.GrowHorizontal = Control.GrowDirection.Begin;
+        _status.OffsetRight = -16;
+        _status.OffsetTop = 12;
+        _economy = GetNode<Fires.EconomyService>("../Economy");
+        _fires = GetNode<Fires.FireSystem>("../Fires");
+        _economy.Changed += RefreshStatus;
+        _fires.Changed += RefreshStatus;
+        RefreshStatus();
+
         _inventory = GetNode<InventoryService>("../Inventory");
         _inventory.Changed += RefreshBackpack;
         _inventory.Notice += ShowNotice;
@@ -100,6 +116,13 @@ public partial class DebugHud : CanvasLayer
         label.AddThemeFontSizeOverride("font_size", size);
         parent.AddChild(label);
         return label;
+    }
+
+    private void RefreshStatus()
+    {
+        var lines = _fires.MarkedForHud().Select(m => string.Format(Tr("HUD_MARKED"), Tr($"WORLD_{m.Sector}"), m.Bearing));
+        var rank = Tr($"PROGRESSION_{_economy.Rank.Id}".ToUpperInvariant());
+        _status.Text = string.Join("\n", lines.Prepend(string.Format(Tr("HUD_STATUS"), rank, _economy.Trust, _economy.Credits)));
     }
 
     private void RefreshBackpack()

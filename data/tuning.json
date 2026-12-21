@@ -58,7 +58,7 @@
     ]
   },
   "fire": {
-    "_doc": "Spawnrate pro Spielstunde = base_rate_per_game_hour[phase] * risk_mult[risk-1] * (1 + coop_rate_per_extra_player*(n-1)). Max. gleichzeitige Braende: max_concurrent. Wachstum nachts (21-06 Uhr) mit night_growth_mult (Feuer 'legt sich' nachts).",
+    "_doc": "Spawnrate pro Spielstunde = base_rate_per_game_hour[phase] * risk_mult[risk-1] * (1 + coop_rate_per_extra_player*(n-1)). Max. gleichzeitige Braende: max_concurrent. Wachstum nachts (21-06 Uhr) mit night_growth_mult (Feuer 'legt sich' nachts). risk_default gilt, bis das Wettersystem die Gefahrenstufe liefert. Alle *_s-Werte der Braende laufen in Spielminuten (wie fires.json). mark_cone_deg = halber Winkel, in dem ein Rauch beim Markieren im Blick liegen muss. Gemeldete Braende erloeschen nach extinguish_after_report_s.",
     "base_rate_per_game_hour": {
       "morning": 0.04,
       "midday": 0.1,
@@ -79,7 +79,12 @@
     "no_fire_before_day": 2,
     "tutorial_fire_day": 1,
     "tutorial_fire_hour": 15.0,
-    "night_growth_mult": 0.5
+    "night_growth_mult": 0.5,
+    "risk_default": 3,
+    "min_distance_m": 150.0,
+    "min_tower_distance_m": 200.0,
+    "mark_cone_deg": 8.0,
+    "extinguish_after_report_s": 60.0
   },
   "detection": {
     "_doc": "p_spot pro Sekunde und Beobachter = base_rate_per_s * vis(stage,ring) * optic_mult * tower_view_factor[turmstufe] * light_mult * weather_mult * attention. Kappung: max_rate_per_s.",
@@ -120,7 +125,7 @@
     "_doc_hill": "Turm steht auf Kuppe (+32 m): bereits in tower_view_factor eingerechnet (Sichtlinie ueber die Baumkronen ab Turmstufe 1)."
   },
   "report": {
-    "_doc": "Belohnung = reward_base_credits * stage_factor[stage] * accuracy. Vertrauen = trust_base * stage_factor[stage] * accuracy (gerundet, min 1).",
+    "_doc": "Belohnung = reward_base_credits * stage_factor[stage] * accuracy. Vertrauen = trust_base * stage_factor[stage] * accuracy (gerundet, min 1). field_radio_* = Feldfunkgeraet am Boden beim Turm (Platzhalter), bis die Funkstation in der Kabine erreichbar ist.",
     "reward_base_credits": 40,
     "trust_base": 3.0,
     "stage_factor": [
@@ -134,7 +139,21 @@
     "report_time_s_without_firefinder": 25,
     "report_time_s_with_firefinder": 10,
     "false_report_trust": -2,
-    "far_accuracy_without_firefinder": 0.35
+    "far_accuracy_without_firefinder": 0.35,
+    "field_radio_position_xz": [
+      3.0,
+      9.5
+    ],
+    "field_radio_size_m": [
+      0.5,
+      0.9,
+      0.4
+    ],
+    "field_radio_color": [
+      0.3,
+      0.33,
+      0.28
+    ]
   },
   "survival": {
     "satiety_max": 100,

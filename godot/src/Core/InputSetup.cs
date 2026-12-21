@@ -16,6 +16,7 @@ public static class InputSetup
     public const string Sprint = "sprint";
     public const string Crouch = "crouch";
     public const string Interact = "interact";
+    public const string Mark = "mark";
     public const string Pause = "pause";
     public const string Console = "console";
     public const string ReloadTuning = "reload_tuning";
@@ -30,6 +31,8 @@ public static class InputSetup
         Bind(Sprint, Key.Shift);
         Bind(Crouch, Key.Ctrl, Key.C);
         Bind(Interact, Key.E);
+        Bind(Mark, Key.F);
+        InputMap.ActionAddEvent(Mark, new InputEventMouseButton { ButtonIndex = MouseButton.Middle });
         Bind(Pause, Key.Escape);
         Bind(Console, OS.FindKeycodeFromString(GameData.Tuning.S("debug.console_key")));
         Bind(ReloadTuning, OS.FindKeycodeFromString(GameData.Tuning.S("debug.hot_reload_key")));

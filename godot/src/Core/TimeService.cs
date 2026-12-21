@@ -38,6 +38,10 @@ public partial class TimeService : Node
         NetSession.Instance.PlayerJoined += id => RpcId(id, MethodName.SyncTime, Day, Hour, TimeScale);
     }
 
+    /// <summary>Spielminuten, die in <paramref name="delta"/> Echtsekunden vergehen (0, solange die Uhr steht).</summary>
+    public float GameMinutesFor(double delta) =>
+        Running ? (float)delta / GameData.Tuning.F("time.real_s_per_game_min") * TimeScale : 0f;
+
     public string ClockText => $"{(int)Hour:00}:{(int)(Hour % 1f * MinutesPerHour):00}";
 
     /// <summary>Host: Uhrzeit setzen (Dev-Konsole, spaeter Schlafen). Geht die Zeit dabei ueber den Tageswechsel, zaehlt der Tag hoch.</summary>
@@ -88,7 +92,7 @@ public partial class TimeService : Node
         var t = GameData.Tuning;
         Day = t.I("time.start_day");
         Hour = CmdArgs.Has("hour") ? CmdArgs.GetFloat("hour", 0f) : t.F("time.start_hour");
-        TimeScale = 1f;
+        TimeScale = OS.IsDebugBuild() && CmdArgs.Has("time-scale") ? CmdArgs.GetFloat("time-scale", 1f) : 1f;
         Running = true;
         Phase = "";
         Refresh(dayChanged: true);

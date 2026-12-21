@@ -22,6 +22,8 @@ public partial class PlayerController : CharacterBody3D
     public bool IsLocal => PeerId == Multiplayer.GetUniqueId();
     public float Stamina { get; private set; }
     public Camera3D Camera => _camera;
+    /// <summary>Test-Bot: schaut gerade auf den Rauch, den er markieren soll.</summary>
+    public bool BotAimed { get; private set; }
     /// <summary>Augenpunkt, auch fuer fremde Spieler (Host prueft damit Reichweiten).</summary>
     public Vector3 EyePosition => _head.GlobalPosition;
 
@@ -217,6 +219,16 @@ public partial class PlayerController : CharacterBody3D
         _botTime += dt;
         if (CmdArgs.Has("bot-gather"))
             return GetNodeOrNull<World.ResourceNodes>("../../ResourceNodes")?.Nearest(GlobalPosition) is { } node ? BotApproach(node.GlobalPosition) : Vector2.Zero;
+        if (CmdArgs.Has("bot-report") && Fires.FireSystem.Current is { } fires)
+        {
+            // Erst zum Rauch drehen (der Interactor markiert), dann zum Funkgeraet.
+            var open = System.Linq.Enumerable.FirstOrDefault(fires.Fires, f => !f.Marked && !f.Reported);
+            if (open is null) return BotApproach(fires.RadioNode.GlobalPosition);
+            var to = open.Position - GlobalPosition;
+            Rotation = new Vector3(0, Mathf.Atan2(-to.X, -to.Z), 0);
+            BotAimed = true;
+            return Vector2.Zero;
+        }
         if (CmdArgs.Has("bot-sleep"))
             return World.SleepService.Current?.StartCot is { } cot ? BotApproach(cot.GlobalPosition) : Vector2.Zero;
         if (_botTime > walkS) return Vector2.Zero;

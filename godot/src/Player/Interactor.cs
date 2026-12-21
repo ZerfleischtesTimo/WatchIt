@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 using SmokeSpotters.Core;
 
@@ -22,8 +23,26 @@ public partial class Interactor : Node
 
     public override void _Ready() => _player = GetParent<PlayerController>();
 
+    private float _botMarkWait;
+
+    /// <summary>Test-Bot: solange ein unmarkierter Rauch bekannt ist und er hinschaut, jede Sekunde einmal markieren.</summary>
+    private bool BotShouldMark(Fires.FireSystem fires, float dt)
+    {
+        _botMarkWait -= dt;
+        if (_botMarkWait > 0f || !_player.BotAimed || !fires.Fires.Any(f => !f.Marked && !f.Reported)) return false;
+        _botMarkWait = 1f;
+        return true;
+    }
+
     public override void _PhysicsProcess(double delta)
     {
+        // Rauch in Blickrichtung markieren (GDD Kap. 03). Der Test-Bot markiert einmal, sobald ein Brand bekannt ist.
+        var fires = Fires.FireSystem.Current;
+        if (fires is not null && (CmdArgs.Has("bot")
+                ? CmdArgs.Has("bot-report") && BotShouldMark(fires, (float)delta)
+                : Input.MouseMode == Input.MouseModeEnum.Captured && Input.IsActionJustPressed(InputSetup.Mark)))
+            fires.RequestMark();
+
         var target = Find();
         if (!ReferenceEquals(target, Target))
         {
@@ -33,7 +52,7 @@ public partial class Interactor : Node
 
         var bot = CmdArgs.Has("bot");
         var holding = bot
-            ? CmdArgs.Has("bot-gather") || CmdArgs.Has("bot-sleep")
+            ? CmdArgs.Has("bot-gather") || CmdArgs.Has("bot-sleep") || (CmdArgs.Has("bot-report") && fires is not null && fires.Fires.Any(f => f.Marked && !f.Reported))
             : Input.MouseMode == Input.MouseModeEnum.Captured && Input.IsActionPressed(InputSetup.Interact);
         if (Target is null || !holding)
         {
@@ -43,7 +62,8 @@ public partial class Interactor : Node
         }
         if (_fired) return;
 
-        _held += (float)delta;
+        // Tests duerfen lange Halte-Aktionen abkuerzen (der Host prueft die Dauer noch nicht).
+        _held += (float)delta / (bot ? CmdArgs.GetFloat("bot-hold-scale", 1f) : 1f);
         Progress = Target.HoldTimeS > 0f ? Mathf.Clamp(_held / Target.HoldTimeS, 0f, 1f) : 1f;
         if (_held < Target.HoldTimeS) return;
         _fired = true;

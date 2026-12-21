@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using SmokeSpotters.Core;
+using SmokeSpotters.Fires;
 using SmokeSpotters.Items;
 using SmokeSpotters.Net;
 using SmokeSpotters.World;
@@ -28,6 +29,7 @@ public partial class SelfTest : Node
         Section("Daten", TestData);
         Section("Tuning", TestTuning);
         Section("Rucksack", TestInventory);
+        Section("Braende", TestFires);
         Section("Einstellungen", TestSettings);
         Section("Konsole", TestConsole);
         Section("Szenen", TestScenes);
@@ -182,6 +184,67 @@ public partial class SelfTest : Node
         Check(!inv.Remove("wood", 5) && inv.Remove("wood", 4) && inv.Count("wood") == 0, "Entnehmen nur mit genug Bestand");
         Check(inv.Add(db, "berries", 2, capacity + 2) == 2, "Nahrung passt auch in den Rucksack");
         Check(!Inventory.IsKnown(db, "gibtsnicht"), "Unbekannter Gegenstand wird erkannt");
+    }
+
+    private void TestFires()
+    {
+        var db = GameData.Db;
+        var t = GameData.Tuning;
+        foreach (var path in new[]
+                 {
+                     "fire.min_distance_m", "fire.min_tower_distance_m", "fire.mark_cone_deg", "fire.extinguish_after_report_s",
+                     "fire.min_spawn_gap_s", "fire.night_growth_mult", "fire.tutorial_fire_hour", "fire.coop_rate_per_extra_player",
+                     "patrol.full_from_hour", "patrol.full_to_hour", "patrol.fade_to_hour", "patrol.detect_delay_s",
+                     "report.reward_base_credits", "report.trust_base", "report.accuracy_without_firefinder",
+                     "report.far_accuracy_without_firefinder", "report.report_time_s_without_firefinder",
+                     "coop.fire_rate_bonus_per_extra_player",
+                 })
+            Check(t.Has(path) && t.F(path) is var _, $"tuning '{path}' vorhanden");
+        foreach (var path in new[]
+                 {
+                     "fire.risk_default", "fire.max_concurrent", "fire.no_fire_before_day", "fire.tutorial_fire_day", "economy.credits_start",
+                     "penalties.wildfire.trust_loss", "penalties.wildfire.extra_fire_trust_loss", "penalties.wildfire.max_per_day",
+                     "penalties.guardrails.min_trust",
+                 })
+            Check(t.Has(path) && t.I(path) is var _, $"tuning '{path}' vorhanden");
+        Check(t.FArr("report.field_radio_position_xz").Length == 2 && t.FArr("report.field_radio_size_m").Length == 3 &&
+              t.FArr("report.field_radio_color").Length == 3, "Feldfunkgeraet hat Lage, Groesse und Farbe");
+        Check(t.FArr("fire.risk_mult").Length == 5 && t.FArr("report.stage_factor").Length == db.Fires.Stages.Count, "Gefahrenstufen und Meldewerte vollstaendig");
+        foreach (var key in new[] { "HUD_STATUS", "HUD_MARKED", "HUD_MARK_NONE", "HUD_REPORT_NONE", "HUD_REPORT_DONE", "HUD_WILDFIRE", "HUD_PATROL", "HUD_FIRE_OUT", "HUD_REPORT_FIRE" })
+            Check(Tr(key) != key, $"Text {key} vorhanden");
+        foreach (var s in db.World.Sectors) Check(Tr($"WORLD_{s.Id}") != $"WORLD_{s.Id}", $"Sektor {s.Id} hat einen Namen");
+        foreach (var r in db.Progression.Ranks)
+            Check(Tr($"PROGRESSION_{r.Id}".ToUpperInvariant()) != $"PROGRESSION_{r.Id}".ToUpperInvariant(), $"Rang {r.Id} hat einen Namen");
+        foreach (var phase in new[] { "morning", "midday", "afternoon", "evening", "night" })
+            Check(FireRules.SpawnRatePerHour(t, phase, 3, 1) > 0f, $"Brandrate fuer Phase {phase}");
+
+        var solo = FireRules.SpawnRatePerHour(t, "afternoon", 3, 1);
+        Check(Mathf.IsEqualApprox(FireRules.SpawnRatePerHour(t, "afternoon", 3, 3), solo * (1f + 2f * t.F("fire.coop_rate_per_extra_player"))), "Brandrate steigt pro Zusatzspieler");
+        Check(FireRules.SpawnRatePerHour(t, "afternoon", 5, 1) > solo && FireRules.SpawnRatePerHour(t, "afternoon", 1, 1) < solo, "Gefahrenstufe skaliert die Brandrate");
+        Check(FireRules.PatrolCoverage(t, 8f) == 1f && FireRules.PatrolCoverage(t, 15f) == 0f && FireRules.PatrolCoverage(t, 3f) == 0f, "Patrouille deckt nur den Morgen");
+        Check(FireRules.PatrolCoverage(t, 13f) is > 0f and < 1f, "Patrouille laeuft am Mittag aus");
+
+        var stages = db.Fires.Stages;
+        var total = stages.Sum(s => s.DurationS);
+        Check(FireRules.StageAt(stages, 0f) == 0 && FireRules.StageAt(stages, stages[0].DurationS + 1f) == 1, "Brand waechst nach Alter");
+        Check(FireRules.StageAt(stages, total - 1f) == stages.Count - 1 && FireRules.StageAt(stages, total) == FireRules.BurnedOut, "Nach der letzten Stufe ist es ein Waldbrand");
+        Check(Mathf.IsEqualApprox(FireRules.StageEnd(stages, stages.Count - 1), total), "Stufen-Ende summiert die Dauern");
+
+        Check(FireRules.RingAt(db, 100f) == "near" && FireRules.RingAt(db, 900f) == "mid" && FireRules.RingAt(db, 2000f) == "far" && FireRules.RingAt(db, 99999f) == "far", "Ring nach Distanz");
+        Check(FireRules.SectorAt(db, 0f).Id == "N" && FireRules.SectorAt(db, 350f).Id == "N" && FireRules.SectorAt(db, 45f).Id == "NE" && FireRules.SectorAt(db, 180f).Id == "S", "Sektor nach Peilung");
+        Check(Mathf.IsEqualApprox(FireRules.BearingDeg(Vector3.Zero, new Vector3(0, 0, -10)), 0f) &&
+              Mathf.IsEqualApprox(FireRules.BearingDeg(Vector3.Zero, new Vector3(10, 0, 0)), 90f) &&
+              Mathf.IsEqualApprox(FireRules.BearingDeg(Vector3.Zero, new Vector3(0, 0, 10)), 180f), "Peilung: Nord ist -Z, Ost ist +X");
+        Check(FireRules.Direction(90f).IsEqualApprox(Vector3.Right) && Mathf.IsEqualApprox(FireRules.AngleDiffDeg(350f, 10f), 20f), "Richtung und Winkeldifferenz");
+
+        var (cr, v) = FireRules.Reward(t, 0, "near", 1);
+        Check(cr == 24 && v == 2, $"Meldung Stufe 0 solo: 24 CR, 2 V (ist {cr}/{v})");
+        Check(FireRules.Reward(t, 0, "near", 2).Trust < v && FireRules.Reward(t, 0, "near", 2).Credits == cr, "Coop: weniger Vertrauen, gleiche Gutschriften");
+        Check(FireRules.Reward(t, 3, "near", 1).Credits < cr && FireRules.Reward(t, 0, "far", 1).Credits < cr, "Spaete und ferne Meldungen sind weniger wert");
+        Check(FireRules.Reward(t, 3, "far", 4).Trust >= 1, "Jede Meldung gibt mindestens 1 Vertrauen");
+
+        Check(EconomyService.RankFor(db, 0).Rank == 0 && EconomyService.RankFor(db, db.Progression.Ranks[1].TrustMin).Rank == 1, "Rang folgt dem Vertrauen");
+        Check(EconomyService.RankFor(db, 0, bestRank: 2).Rank == 2, "Rang sinkt nie");
     }
 
     private void TestSettings()

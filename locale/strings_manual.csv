@@ -53,3 +53,11 @@ BED_WAKE,Get up,Aufstehen
 HUD_SLEEP_TOO_EARLY,You can sleep from {0}:00,Schlafen geht ab {0}:00 Uhr
 HUD_SLEEPERS,{0}/{1} asleep,{0}/{1} schlafen
 HUD_SLEEPING,You are asleep,Du schläfst
+HUD_STATUS,{0} · Trust {1} · Credits {2},{0} · Vertrauen {1} · Gutschriften {2}
+HUD_MARKED,Smoke marked: {0} · {1}°,Rauch markiert: {0} · {1}°
+HUD_MARK_NONE,No smoke in that direction,Kein Rauch in dieser Richtung
+HUD_REPORT_NONE,Mark a smoke first (F),Zuerst einen Rauch markieren (F)
+HUD_REPORT_DONE,Fire reported: +{0} credits · +{1} trust,Brand gemeldet: +{0} Gutschriften · +{1} Vertrauen
+HUD_WILDFIRE,Wildfire in sector {0}! −{1} trust,Waldbrand im Sektor {0}! −{1} Vertrauen
+HUD_PATROL,The air patrol reported a fire in sector {0},Die Luftpatrouille hat einen Brand im Sektor {0} gemeldet
+HUD_FIRE_OUT,The fire in sector {0} is out,Der Brand im Sektor {0} ist gelöscht
