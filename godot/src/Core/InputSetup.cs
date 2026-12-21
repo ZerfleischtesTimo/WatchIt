@@ -17,6 +17,8 @@ public static class InputSetup
     public const string Crouch = "crouch";
     public const string Interact = "interact";
     public const string Mark = "mark";
+    /// <summary>Benutzen, was man in der Hand hat (Essen).</summary>
+    public const string Use = "use";
     public const string ToolNext = "tool_next";
     public const string ToolPrev = "tool_prev";
     /// <summary>Zifferntasten 1.. fuer die Hotbar-Plaetze.</summary>
@@ -38,6 +40,8 @@ public static class InputSetup
         Bind(Interact, Key.E);
         Bind(Mark, Key.F);
         InputMap.ActionAddEvent(Mark, new InputEventMouseButton { ButtonIndex = MouseButton.Middle });
+        Bind(Use);
+        InputMap.ActionAddEvent(Use, new InputEventMouseButton { ButtonIndex = MouseButton.Left });
         Bind(ToolNext, Key.Q);
         InputMap.ActionAddEvent(ToolNext, new InputEventMouseButton { ButtonIndex = MouseButton.WheelDown });
         Bind(ToolPrev);

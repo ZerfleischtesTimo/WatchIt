@@ -160,6 +160,7 @@ public partial class SaveService : Node
         if (!_absent.Remove(name, out var saved)) return;
         _inventory.Restore(peer, saved.Inventory);
         ToolService.Current?.Restore(peer, saved.Tools);
+        SurvivalService.Current?.Restore(peer, saved.Satiety);
     }
 
     // ------------------------------------------------------------------ Speichern
@@ -186,6 +187,7 @@ public partial class SaveService : Node
             Pos = new[] { pos.X, pos.Y, pos.Z }, YawDeg = Mathf.RadToDeg(player.Rotation.Y),
             Inventory = _inventory.Of(peer).Items.ToDictionary(kv => kv.Key, kv => kv.Value),
             Tools = ToolService.Current?.Of(peer).ToList() ?? new List<string>(), Equipped = player.NetTool,
+            Satiety = SurvivalService.Current?.Of(peer),
         };
     }
 

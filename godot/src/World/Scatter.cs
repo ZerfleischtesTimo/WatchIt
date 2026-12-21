@@ -40,6 +40,7 @@ public partial class Scatter : Node3D
         var terrain = TerrainSampler.Find(world);
         if (terrain is null) { GD.PushWarning("[Welt] Streuung: kein Gelaende gefunden"); return; }
         var forest = world.GetParent()?.GetNodeOrNull<ForestCollision>("ForestCollision");
+        var nodes = world.GetParent()?.GetNodeOrNull<ResourceNodes>("ResourceNodes");
         var splat = GD.Load<Texture2D>(t.S("scatter.splat")).GetImage();
         if (splat.IsCompressed()) splat.Decompress();
         var half = t.F("scatter.core_half_m");
@@ -61,6 +62,9 @@ public partial class Scatter : Node3D
             var (inner, outer) = (t.F($"{p}.inner_m"), t.F($"{p}.outer_m"));
             var (smin, smax) = (t.F($"{p}.min_scale"), t.F($"{p}.max_scale"));
             var trunkClear = t.F($"{p}.trunk_clear_m");
+            // Optional fest: "collide": [Radius, Hoehe] in Metern bei Skala 1 (Stamm-Zylinder ueber ForestCollision).
+            var collide = t.Has($"{p}.collide") ? t.FArr($"{p}.collide") : null;
+            var nodeClear = collide is null ? 0f : t.F("scatter.node_clear_m");
             var chunk = t.F($"{p}.chunk_m");
             var far = ground == "far";
             var bias = t.F($"{p}.inward_bias");
@@ -89,7 +93,11 @@ public partial class Scatter : Node3D
                     if (!GroundFits(ground, splat.GetPixel(px, pz), roadMax, rockMax)) continue;
                 }
                 var pos = new Vector3(x, terrain.HeightAt(x, z) - sink * scale, z);
-                if (trunkClear > 0f && forest is not null && forest.TrunkNear(pos, trunkClear)) continue;
+                if (trunkClear > 0f && forest is not null && forest.TrunkNear(pos, trunkClear, scattered: true)) continue;
+                if (nodeClear > 0f && nodes is not null && nodes.NodeNear(pos, nodeClear)) continue;
+                if (collide is not null) forest?.AddTrunk(pos, collide[0] * scale, collide[1] * scale);
+                if (collide is not null && CmdArgs.Get("list-scatter") == t.S($"{p}.id"))
+                    GD.Print($"[Welt] Streuung {t.S($"{p}.id")} bei {pos.X:0.0},{pos.Y:0.0},{pos.Z:0.0} Skala {scale:0.00}");
 
                 var basis = new Basis(Vector3.Up, yaw).Scaled(Vector3.One * scale);
                 var key = (model, Mathf.FloorToInt(x / chunk), Mathf.FloorToInt(z / chunk));

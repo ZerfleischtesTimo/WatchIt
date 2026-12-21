@@ -71,7 +71,7 @@ public partial class DebugHud
     {
         var time = TimeService.Instance;
         _clock.Text = time.Running
-            ? string.Format(Tr("HUD_CLOCK"), string.Format(Tr("HUD_DAY"), time.Day), time.ClockText, Tr("PHASE_" + time.Phase.ToUpperInvariant()))
+            ? string.Format(Tr("HUD_CLOCK"), string.Format(Tr("HUD_DAY"), time.Day), time.ClockText, Tr("PHASE_" + time.Phase.ToUpperInvariant())) + DangerSuffix()
             : "";
         if (!_summary.Visible) return;
         _summaryLeft -= (float)delta;

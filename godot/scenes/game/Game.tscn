@@ -19,6 +19,7 @@
 [ext_resource type="Script" path="res://src/Audio/AudioService.cs" id="audio1"]
 [ext_resource type="Script" path="res://src/Save/SaveService.cs" id="save1"]
 [ext_resource type="Script" path="res://src/Core/DutyService.cs" id="duty1"]
+[ext_resource type="Script" path="res://src/Player/SurvivalService.cs" id="survival1"]
 [ext_resource type="Script" path="res://src/Items/OrderService.cs" id="orders1"]
 [ext_resource type="Script" path="res://src/Core/QuestService.cs" id="quests1"]
 [ext_resource type="Script" path="res://src/Items/ToolService.cs" id="tools1"]
@@ -73,6 +74,9 @@ script = ExtResource("audio1")
 
 [node name="Duty" type="Node" parent="."]
 script = ExtResource("duty1")
+
+[node name="Survival" type="Node" parent="."]
+script = ExtResource("survival1")
 
 [node name="Orders" type="Node3D" parent="."]
 script = ExtResource("orders1")

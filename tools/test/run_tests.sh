@@ -8,7 +8,9 @@
 #    store: Lager am Turm (einlagern), Saegebock (aufstellen, saegen), Reparatur zieht aus dem Lager
 #    orders: Bestellen am Anschlagbrett (Gutschriften sinken), Lieferung beim Tageswechsel, Abwurfkiste oeffnen (Werkzeug erhalten)
 #    craft: Werkbank (aufstellen, Axt aus Material herstellen ueber die Liste, ohne Material kein Werkzeug)
+#    food: Hunger und Essen aus der Hand (Bot isst Beeren aus der Hotbar, Saettigung steigt; ueber die Nacht sinkt sie, aber nicht auf 0)
 #    quests: Auftraege (erster Auftrag durch Sammeln erledigt, Sprung per --quest, Reparatur-Auftrag, schon Erfuelltes zaehlt sofort)
+#    danger: Gefahrenstufe des Tages (Tag 1 = Stufe 1, --danger=5 gilt auch nach dem Tageswechsel; die Raten prueft der Selbsttest)
 # Netz, je 2 Instanzen (entfaellt mit --skip-net):
 #   10. Lobbytest (LAN)                11. Direktverbindung --host/--join und Ablehnung fremder Builds
 #   12. Sammeln im Netz                13. Schlafen im Netz               14. Melden im Netz
@@ -18,12 +20,12 @@
 # Aufruf: tools/test/run_tests.sh [--skip-net] [--only=<schritt>[,<schritt>...]] [--list]
 #   --skip-net   Schritte 10-14 auslassen
 #   --only=...   nur die genannten Schritte, in der gewohnten Reihenfolge (zum Wiederholen eines einzelnen Schritts).
-#                Namen: lint build selftest tower forest gather sleep fire report repair store save duty orders craft tools quests | lobby direct net-gather net-sleep net-report net-repair net-store net-state
+#                Namen: lint build selftest tower forest gather sleep fire report repair store save duty food orders craft tools quests danger | lobby direct net-gather net-sleep net-report net-repair net-store net-state
 #                Die letzte Zeile lautet dann "NUR ... OK", NICHT "ALLE TESTS OK": Vor einem Commit zaehlt nur der volle Lauf.
 #                --only baut nicht von selbst: nach C#-Aenderungen "build" mit angeben (--only=build,selftest).
 #   --list       Schrittnamen ausgeben und beenden
 set -euo pipefail
-STEPS_SOLO=(lint build selftest tower forest gather sleep fire report repair store save duty orders craft tools quests)
+STEPS_SOLO=(lint build selftest tower forest gather sleep fire report repair store save duty food orders craft tools quests danger)
 STEPS_NET=(lobby direct net-gather net-sleep net-report net-repair net-store net-state)
 SKIP_NET=0; ONLY=""
 for arg in "$@"; do
@@ -90,6 +92,8 @@ fi
 if step forest "Wald-Kollision (Solo, headless)"; then
   # Tanne bei (-10.20, -14.23) mit freier Anlaufstrecke; ohne Stamm kaeme der Bot bis etwa z = -15.6.
   walk "Tanne haelt den Spieler auf"  "-10.2,32.3,-11.2,0" 3 -14.1 -13.5 z
+  # Gestreute Kiefer (scatter.layers "pine", collide) bei (4.2, 54.9), Skala 1.23; ohne Stamm kaeme der Bot bis etwa z = 53.2.
+  walk "Kiefer haelt den Spieler auf" "4.2,21.4,57.6,0" 3 55.3 55.9 z
 fi
 
 if step gather "Sammeln (Solo, headless)"; then
@@ -118,23 +122,42 @@ if step fire "Brand waechst zum Waldbrand (Solo, Zeitraffer, headless)"; then
     grep -q -F "[Brand] $want" "$LOG/fire.log" || grep -q -F "$want" "$LOG/fire.log" || { echo "Fehlt im Log: $want ($LOG/fire.log)"; exit 1; }
   done
   # Der Tutorial-Brand bleibt ohne Meldung auf Stufe 1 stehen.
-  grep -o -E "fires=2:s1 eco=0/[0-9]+/candidate" "$LOG/fire.log" || { echo "Tutorial-Brand nicht auf Stufe 1, Log: $LOG/fire.log"; exit 1; }
+  grep -o -E "fires=2:s1 danger=[0-9] eco=0/[0-9]+/candidate" "$LOG/fire.log" || { echo "Tutorial-Brand nicht auf Stufe 1, Log: $LOG/fire.log"; exit 1; }
+fi
+
+if step danger "Gefahrenstufe des Tages (Solo, headless)"; then
+  # Dass bei hoher Stufe mehr Braende entstehen, ist in einem kurzen Lauf nicht verlaesslich messbar (Zufall, Obergrenze,
+  # Mindestabstand): die Raten prueft der Selbsttest (Abschnitt "Gefahrenstufe"), hier nur das Feld danger= und der Tageswechsel.
+  # TODO Erwartungen ungemessen. Lauf 1: Tag 1 hat Band-Grundwert 1 und das Startwetter (clear, Zuschlag 0), also Stufe 1.
+  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-walk-s=0 --bot-turn=0 --quit-after=3 \
+    --settings=user://nettest_host.cfg >"$LOG/danger1.log" 2>&1 || true
+  # Lauf 2: Start 05:54, bei x60 beginnt nach 0.1 s Tag 2; die festgesetzte Stufe 5 gilt an beiden Tagen.
+  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-walk-s=0 --bot-turn=0 --danger=5 --hour=5.9 --time-scale=60 \
+    --quit-after=3 --settings=user://nettest_host.cfg >"$LOG/danger2.log" 2>&1 || true
+  if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/danger1.log" "$LOG/danger2.log"; then echo "Fehler im Log: $LOG/danger1.log, danger2.log"; exit 1; fi
+  grep -q -F "[Gefahr] Tag 1: Stufe 1" "$LOG/danger1.log" && grep -o -E "fires=\S+ danger=1 eco=" "$LOG/danger1.log" \
+    || { echo "Tag 1 hat nicht Stufe 1, Log: $LOG/danger1.log"; exit 1; }
+  grep -q -F "[Gefahr] Tag 2: Stufe 5" "$LOG/danger2.log" \
+    && grep -o -E "fires=\S+ danger=5 eco=.* time=running/2/" "$LOG/danger2.log" \
+    || { echo "--danger=5 gilt nicht ueber den Tageswechsel, Log: $LOG/danger2.log"; exit 1; }
 fi
 
 if step report "Rauch markieren und melden (Solo, headless)"; then
   "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-report --bot-hold-scale=0.2 --hour=15 --fire-at=120,900 \
     --tp=3,32.3,6,0 --quit-after=14 --settings=user://nettest_host.cfg >"$LOG/report.log" 2>&1 || true
   if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/report.log"; then echo "Fehler im Log: $LOG/report.log"; exit 1; fi
-  grep -o -E "fires=1:s0mr\S* eco=2/84/candidate" "$LOG/report.log" || { echo "Meldung nicht gutgeschrieben, Log: $LOG/report.log"; exit 1; }
+  grep -o -E "fires=1:s0mr\S* danger=[0-9] eco=2/84/candidate" "$LOG/report.log" || { echo "Meldung nicht gutgeschrieben, Log: $LOG/report.log"; exit 1; }
 fi
 
 if step save "Speichern und Laden (Solo, headless)"; then
   # Lauf 1 sammelt, repariert und hat einen Brand; beim Testende wird in einen eigenen Ordner gespeichert.
   # Lauf 2 laedt den Stand: Lage, Rucksack, geleerte Stellen, Braende, Wirtschaft und Turm muessen gleich sein,
-  # ebenso Werkzeuge im Besitz, Auftrag, Lager, Stationen, Bestellungen und Tageszaehler.
+  # ebenso Werkzeuge im Besitz, Auftrag, Lager, Stationen, Bestellungen und Tageszaehler. Die Saettigung startet in Lauf 1
+  # bei 55 (--hunger, klar unter dem Startwert 80) und darf nach dem Laden hoechstens einen Punkt abweichen (sie sinkt weiter).
+  # TODO Erwartung ungemessen: food rund 54 in Lauf 1 (55 minus 4 pro Spielstunde ueber 14 s), gerechnet, nicht gemessen.
   SAVE_DIR="$(cygpath -m "$LOG" 2>/dev/null || echo "$LOG")/save_test"; rm -rf "$SAVE_DIR"
   "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-gather --hour=15 --fire-at=120,900 \
-    --repaired=stair_2 --stock=wood:6,plank:2 --sawhorse --workbench --order=binoculars_8x --delivered=camera_photo --tools=axe \
+    --repaired=stair_2 --stock=wood:6,plank:2 --sawhorse --workbench --order=binoculars_8x --delivered=camera_photo --tools=axe --hunger=55 \
     --save-dir="$SAVE_DIR" --quit-after=14 --settings=user://nettest_host.cfg >"$LOG/save1.log" 2>&1 || true
   "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-walk-s=0 --bot-turn=0 --load \
     --save-dir="$SAVE_DIR" --quit-after=4 --settings=user://nettest_host.cfg >"$LOG/save2.log" 2>&1 || true
@@ -143,18 +166,21 @@ if step save "Speichern und Laden (Solo, headless)"; then
   "$PYTHON" - "$LOG/save1.log" "$LOG/save2.log" <<'PY' || { echo "Logs: $LOG/save1.log, save2.log"; exit 1; }
 import re, sys
 def state(path):
-    m = re.search(r"NETSTATE .* 1:(-?[\d.]+),(-?[\d.]+),(-?[\d.]+):\S+ .*inv=(\S+) .*nodes=(\S+) .*fires=(\S+) eco=(\S+) tool=[a-z_]+:(\S+) tower=(\S+) quest=(\S+) store=(\S+) craft=(\S+) orders=(\S+) duty=(\S+) time=\w+/(\d+)/",
+    m = re.search(r"NETSTATE .* 1:(-?[\d.]+),(-?[\d.]+),(-?[\d.]+):\S+ .*inv=(\S+) .*nodes=(\S+) .*fires=(\S+) danger=\d+ eco=(\S+) tool=[a-z_]+:(\S+) tower=(\S+) quest=(\S+) store=(\S+) craft=(\S+) orders=(\S+) duty=(\S+) food=(\d+) time=\w+/(\d+)/",
                   open(path, encoding="utf-8", errors="replace").read())
     if not m: sys.exit(f"FEHLER keine NETSTATE-Zeile in {path}")
-    return [float(v) for v in m.groups()[:3]], m.groups()[3:]
-(p1, s1), (p2, s2) = state(sys.argv[1]), state(sys.argv[2])
+    g = m.groups()
+    return [float(v) for v in g[:3]], g[3:-2] + g[-1:], int(g[-2])
+(p1, s1, f1), (p2, s2, f2) = state(sys.argv[1]), state(sys.argv[2])
 if s1 != s2: sys.exit(f"FEHLER Stand nach dem Laden anders: {s1} -> {s2}")
 if s1[0] == "-" or s1[1].startswith("0/") or s1[2] == "-" or not s1[5].endswith("1/" + s1[5].split("/")[1]):
     sys.exit(f"FEHLER Lauf 1 hat nichts Pruefbares gespeichert: {s1}")
 if "axe" not in s1[4] or "-" in (s1[7], s1[8]) or s1[9] != "binoculars_8x/camera_photo":
     sys.exit(f"FEHLER Lauf 1 hat Werkzeug, Lager, Stationen oder Bestellung nicht gesetzt: {s1}")
+if not 40 <= f1 <= 55: sys.exit(f"FEHLER Lauf 1 hat die Saettigung nicht gesetzt (--hunger=55): food={f1}")
+if abs(f1 - f2) > 1: sys.exit(f"FEHLER Saettigung nach dem Laden anders: {f1} -> {f2}")
 if max(abs(a - b) for a, b in zip(p1, p2)) > 0.6: sys.exit(f"FEHLER Lage nach dem Laden anders: {p1} -> {p2}")
-print(f"SPEICHERTEST OK  Rucksack {s1[0]}  Stellen {s1[1]}  Braende {s1[2]}  Turm {s1[5]}  Auftrag {s1[6]}  Lager {s1[7]}  Stationen {s1[8]}  Bestellt {s1[9]}  Lage {p2}")
+print(f"SPEICHERTEST OK  Rucksack {s1[0]}  Stellen {s1[1]}  Braende {s1[2]}  Turm {s1[5]}  Auftrag {s1[6]}  Lager {s1[7]}  Stationen {s1[8]}  Bestellt {s1[9]}  Saettigung {f1}->{f2}  Lage {p2}")
 PY
 fi
 
@@ -236,7 +262,7 @@ if step duty "Tagesdienst und Morgenmeldung (Solo, headless)"; then
   if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/duty1.log"; then echo "Fehler im Log: $LOG/duty1.log"; exit 1; fi
   grep -F "[Dienst] Tag 1 ohne Waldbrand: +2 V, +10 CR" "$LOG/duty1.log" \
     || { echo "Tagesdienst nicht gutgeschrieben, Log: $LOG/duty1.log"; exit 1; }
-  grep -o -E "eco=2/70/candidate .*duty=0/0/0 time=running/2/" "$LOG/duty1.log" \
+  grep -o -E "eco=2/70/candidate .*duty=0/0/0 .*time=running/2/" "$LOG/duty1.log" \
     || { echo "Stand nach dem Tagesdienst falsch, Log: $LOG/duty1.log"; exit 1; }
   # Lauf 2: 08:06 neben dem Feldfunkgeraet, kein Rauch markiert: Der Bot haelt die Morgenmeldung (3 s), einmal, +1 V.
   # TODO Erwartung ungemessen: Der Weg zum Funkgeraet ist derselbe wie im Schritt "report", die Haltezeit hier ungekuerzt.
@@ -245,8 +271,39 @@ if step duty "Tagesdienst und Morgenmeldung (Solo, headless)"; then
   if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/duty2.log"; then echo "Fehler im Log: $LOG/duty2.log"; exit 1; fi
   grep -E "\[Dienst\] Morgenmeldung von Peer [0-9]+: \+1 V" "$LOG/duty2.log" \
     || { echo "Keine Morgenmeldung, Log: $LOG/duty2.log"; exit 1; }
-  grep -o -E "eco=1/60/candidate .*duty=1/0/0 time=" "$LOG/duty2.log" \
+  grep -o -E "eco=1/60/candidate .*duty=1/0/0 .*time=" "$LOG/duty2.log" \
     || { echo "Stand nach der Morgenmeldung falsch, Log: $LOG/duty2.log"; exit 1; }
+fi
+
+if step food "Hunger und Essen aus der Hand (Solo, headless)"; then
+  # Lauf 1: Start mit Saettigung 40 und 3 Beeren (je +6, materials.json). Der Bot waehlt die Beeren in der Hotbar und isst
+  # alle 2 s eine: Rucksack leer, Saettigung ueber 40 (3 x 6 = 58, minus 4 pro Spielstunde = rund 1 Punkt in 10 s).
+  # TODO Erwartung ungemessen: food 50..58 ist aus tuning.json und materials.json gerechnet, nicht in der Engine gemessen;
+  # ebenso, dass der Bot in 10 s alle drei Beeren schafft (erste sofort, dann nach 2 s und 4 s).
+  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --no-save --solo --bot --bot-walk-s=0 --bot-turn=0 --hunger=40 --give=berries:3 \
+    --bot-eat=berries --quit-after=10 --settings=user://nettest_host.cfg >"$LOG/food1.log" 2>&1 || true
+  if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/food1.log"; then echo "Fehler im Log: $LOG/food1.log"; exit 1; fi
+  grep -E "\[Essen\] Peer [0-9]+ isst berries: \+6, Saettigung [0-9.]+" "$LOG/food1.log" \
+    || { echo "Bot hat nicht gegessen, Log: $LOG/food1.log"; exit 1; }
+  grep -o -E "inv=- .*food=5[0-8] time=" "$LOG/food1.log" \
+    || { echo "Beeren nicht verbraucht oder Saettigung nicht gestiegen, Log: $LOG/food1.log"; exit 1; }
+  # Lauf 2 wie der Schritt duty: Start 05:36 im Feldbett mit Saettigung 50, um 06:00 beginnt Tag 2. Ueber die Nacht sinkt
+  # die Saettigung weiter (im Schlaf 1.5 pro Spielstunde, wach 4), bleibt aber ueber 0.
+  # TODO Erwartung ungemessen: food 45..49 gerechnet (14 s Lauf: mindestens rund 1 Punkt, hoechstens rund 2), nicht gemessen.
+  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --no-save --solo --bot --bot-sleep --hunger=50 --hour=5.6 --tp=6,32.3,5,0 --quit-after=14 \
+    --settings=user://nettest_host.cfg >"$LOG/food2.log" 2>&1 || true
+  if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/food2.log"; then echo "Fehler im Log: $LOG/food2.log"; exit 1; fi
+  grep -q "\[Schlaf\] Alle wach, Tag 2" "$LOG/food2.log" || { echo "Nacht nicht durchgeschlafen, Log: $LOG/food2.log"; exit 1; }
+  grep -o -E "food=4[5-9] time=running/2/" "$LOG/food2.log" \
+    || { echo "Saettigung ueber die Nacht nicht gesunken oder zu tief, Log: $LOG/food2.log"; exit 1; }
+  # Lauf 3: Wer unter dem Schlafdeckel (survival.sleep_satiety_floor = 10) einschlaeft, wacht nicht bei 0 auf.
+  # TODO Erwartung ungemessen: food 1..3 gerechnet (Start 3, wach hoechstens rund 1 Punkt, im Schlaf kein Verbrauch unter dem Deckel).
+  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --no-save --solo --bot --bot-sleep --hunger=3 --hour=5.6 --tp=6,32.3,5,0 --quit-after=14 \
+    --settings=user://nettest_host.cfg >"$LOG/food3.log" 2>&1 || true
+  if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/food3.log"; then echo "Fehler im Log: $LOG/food3.log"; exit 1; fi
+  grep -o -E "food=[1-3] time=running/2/" "$LOG/food3.log" \
+    || { echo "Mit leerem Magen eingeschlafen und bei 0 aufgewacht (oder Tag 2 nicht erreicht), Log: $LOG/food3.log"; exit 1; }
+  echo "HUNGERTEST OK"
 fi
 
 if step quests "Auftraege (Solo, headless)"; then
@@ -298,7 +355,7 @@ if step orders "Bestellen und Lieferung (Solo, headless)"; then
     --settings=user://nettest_host.cfg >"$LOG/orders2.log" 2>&1 || true
   if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/orders2.log"; then echo "Fehler im Log: $LOG/orders2.log"; exit 1; fi
   grep -F "[Lieferung] Tag 2: camera_photo" "$LOG/orders2.log" || { echo "Keine Lieferung beim Tageswechsel, Log: $LOG/orders2.log"; exit 1; }
-  grep -o -E "orders=-/camera_photo duty=\S+ time=running/2/" "$LOG/orders2.log" \
+  grep -o -E "orders=-/camera_photo duty=\S+ .*time=running/2/" "$LOG/orders2.log" \
     || { echo "Stand nach der Lieferung falsch, Log: $LOG/orders2.log"; exit 1; }
   # Lauf 3: Die Kiste liegt schon da, der Bot geht hin und haelt sie auf (2 s): Kamera im Besitz, Kiste weg.
   "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --no-save --solo --bot --bot-open-drop --delivered=camera_photo --tp=7,32.3,3.5,0 --quit-after=10 \
@@ -404,7 +461,7 @@ if [[ $SKIP_NET -eq 0 ]]; then
     grep -E "\[Brand\] 1 gemeldet von Peer [0-9]{2,}: Stufe 0, \+24 CR, \+1 V" "$LOG/host5.log" \
       || { echo "Host: keine Meldung vom Client, Log: $LOG/host5.log"; exit 1; }
     # Zu zweit gibt es weniger Vertrauen pro Meldung (1 statt 2); der Client muss den Stand des Hosts haben.
-    grep -o -E "fires=1:s0mr\S* eco=1/84/candidate" "$LOG/client5.log" \
+    grep -o -E "fires=1:s0mr\S* danger=[0-9] eco=1/84/candidate" "$LOG/client5.log" \
       || { echo "Client: Stand nach der Meldung falsch, Log: $LOG/client5.log"; exit 1; }
   fi
 

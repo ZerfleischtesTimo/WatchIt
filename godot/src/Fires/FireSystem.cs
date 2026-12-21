@@ -109,6 +109,7 @@ public partial class FireSystem : Node3D
     {
         if (!NetSession.Instance.IsHost) return;
         var time = TimeService.Instance;
+        if (time.Running) UpdateDanger(time.Day);
         var minutes = time.GameMinutesFor(delta);
         if (minutes <= 0f) return;
         var t = GameData.Tuning;
@@ -130,9 +131,10 @@ public partial class FireSystem : Node3D
 
         // Zufaellige Braende
         _sinceSpawnMin += minutes;
-        var rate = FireRules.SpawnRatePerHour(t, time.Phase, t.I("fire.risk_default"), NetSession.Instance.Players.Count);
-        if (time.Day >= t.I("fire.no_fire_before_day") && _fires.Count < t.I("fire.max_concurrent") &&
-            _sinceSpawnMin >= t.F("fire.min_spawn_gap_s") && _rng.Randf() < rate * minutes / 60f)
+        // Wie die Sim: Gefahrenstufe des Tages, Schonfrist, Obergrenze offener (noch nicht gemeldeter) Braende.
+        var rate = FireRules.SpawnChancePerHour(t, time.Day, time.Phase, Danger, NetSession.Instance.Players.Count,
+            _fires.Values.Count(f => !f.Reported));
+        if (_sinceSpawnMin >= t.F("fire.min_spawn_gap_s") && _rng.Randf() < rate * minutes / 60f)
             SpawnRandom();
 
         var night = time.Phase == "night";
@@ -249,6 +251,7 @@ public partial class FireSystem : Node3D
     {
         if (!NetSession.Instance.IsHost || peer == Multiplayer.GetUniqueId()) return;
         foreach (var f in _fires.Values) RpcId(peer, MethodName.FireState, f.Id, f.Position, f.Stage, f.Marked, f.Reported);
+        SendDangerTo(peer);
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
@@ -399,6 +402,7 @@ public partial class FireSystem : Node3D
         _wildfireDay = save.WildfireDay;
         _wildfiresToday = save.WildfiresToday;
         _sinceSpawnMin = 0f;
+        ResetDanger();
         var stages = GameData.Db.Fires.Stages.Count;
         foreach (var s in save.Active)
         {

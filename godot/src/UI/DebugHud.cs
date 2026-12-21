@@ -119,6 +119,7 @@ public partial class DebugHud : CanvasLayer
         SetupOrders(root);
         SetupCraft(root);
         SetupQuests(root);
+        SetupSurvival(root);
     }
 
     private static Label Text(Control parent, int size)
@@ -189,6 +190,7 @@ public partial class DebugHud : CanvasLayer
         RefreshInteraction(delta);
         RefreshDuty(delta);
         RefreshQuests(delta);
+        RefreshSurvival();
         _timer -= (float)delta;
         if (_timer > 0f || !_label.Visible) return;
         _timer = RefreshS;

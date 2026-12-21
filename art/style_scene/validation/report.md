@@ -7,21 +7,21 @@ Turntables: nicht gerendert (--no-turntable).
 | Modell | Anz. | Tris / Budget | Masse (m) | T1 | T2 | T3 | T4 | T5 | T6 | T7 | S1 | S2 | Hinweise |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | SM_Env_BirchA | 1 | 224 / 400 | 3.18×2.52×6.81 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
-| SM_Env_BushA | 1 | 60 / 300 | 1.58×1.07×0.62 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
+| SM_Env_BushA | 1 | 280 / 300 | 1.46×1.05×0.65 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_FernA | 1 | 100 / 110 | 1.25×1.3×0.42 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
 | SM_Env_FernB | 1 | 100 / 110 | 1.04×1.14×0.82 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
-| SM_Env_FirA | 1 | 132 / 600 | 4.85×5.1×11.0 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
-| SM_Env_FirB | 1 | 156 / 600 | 6.4×6.76×14.0 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
-| SM_Env_FirC | 1 | 108 / 600 | 3.61×3.81×8.0 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
-| SM_Env_FirFar | 1 | 34 / 40 | 5.17×4.48×11.0 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
+| SM_Env_FirA | 1 | 328 / 600 | 3.47×3.49×11.15 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
+| SM_Env_FirB | 1 | 392 / 600 | 6.22×6.49×14.05 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
+| SM_Env_FirC | 1 | 252 / 600 | 2.74×2.36×8.05 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
+| SM_Env_FirFar | 1 | 38 / 40 | 3.81×2.89×11.0 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
 | SM_Env_FlowerPatchA | 1 | 58 / 60 | 0.28×0.29×0.31 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_FlowerPatchB | 1 | 56 / 60 | 0.37×0.26×0.32 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_FlowerPatchC | 1 | 58 / 59 | 0.33×0.39×0.29 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_GrassTuft | 1 | 56 / 800 | 0.32×0.34×0.55 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_LogA | 1 | 128 / 200 | 3.03×0.58×0.59 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_MushroomsA | 1 | 56 / 60 | 0.3×0.3×0.18 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
-| SM_Env_OakA | 1 | 352 / 449 | 9.72×8.55×8.83 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
-| SM_Env_PineA | 1 | 288 / 399 | 7.19×5.16×12.02 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
+| SM_Env_OakA | 1 | 408 / 449 | 9.39×8.27×8.78 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
+| SM_Env_PineA | 1 | 336 / 399 | 7.54×6.37×12.0 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_RockA | 1 | 40 / 400 | 1.7×1.11×0.67 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
 | SM_Env_RockB | 1 | 40 / 400 | 2.87×2.02×1.15 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
 | SM_Env_SnagA | 1 | 120 / 400 | 1.87×1.56×8.0 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
@@ -59,7 +59,7 @@ Turntables: nicht gerendert (--no-turntable).
 | SM_Prop_StorageCrateFull | 1 | 540 / 550 | 0.94×0.71×0.64 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Prop_SupplyCrate | 1 | 484 / 600 | 0.98×0.62×0.59 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Prop_ToolRack | 1 | 408 / 600 | 1.2×0.46×1.5 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
-| SM_Prop_WashLine | 1 | 344 / 400 | 2.94×0.33×1.82 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | Groesse 2.94 m ausserhalb 0.1–2.5 m (S2) |
+| SM_Prop_WashLine | 1 | 344 / 400 | 2.94×0.33×1.82 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Prop_Workbench | 1 | 584 / 600 | 1.6×0.81×1.48 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Res_BerryBush | 1 | 260 / 300 | 0.99×0.8×0.71 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
 | SM_Res_BranchPile | 1 | 148 / 300 | 0.8×0.66×0.3 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
@@ -105,7 +105,7 @@ Turntables: nicht gerendert (--no-turntable).
 | Tower_Ruin › SM_Bld_WindowCross | 3 | 468 / 600 | 0.9×0.04×1.2 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | Tower_Ruin › SM_Bld_WindowCrossBroken | 11 | 420 / 600 | 0.9×0.04×1.2 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 
-**Ergebnis:** 0 harte Fehler (T*), 15 Warnungen (S*).
+**Ergebnis:** 0 harte Fehler (T*), 12 Warnungen (S*).
 
 T1 Naming · T2 Transforms angewendet · T3 Pivot · T4 Tri-Budget · T5 nur Palettenmaterial · T6 geschlossen (keine Kante mit ungerader Flaechenzahl, Ecken ueber die Position verschmolzen) · T7 Normalen aussen · S1 Fasen · S2 Proportionen · – = entfaellt bzw. Ausnahme
 

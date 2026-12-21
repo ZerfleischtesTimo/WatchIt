@@ -7,6 +7,7 @@ import math, random
 import bmesh
 from mathutils import Matrix, Vector
 from stylekit import MeshBuilder
+from assets_style import _island, _fir_trunk, _axis, leaf_ball
 
 UP = Vector((0, 0, 1))
 
@@ -182,71 +183,90 @@ def birch(name="SM_Env_BirchA", seed=81):
         _stick(mb, s, Vector(crown[ci][0]) + UP * 0.05, 0.045, 0.022, "PAL_BirchBark", segs=4)
     return mb.build_object(name)
 
+# Fern-Tanne: Etagen (Ansatz z, Radius, Haengen, Zipfel, Oberseite, Spitze z) fuer 11 m Hoehe. Zusammen mit dem Stamm 38 Dreiecke.
+FAR_TIERS = ((3.3, 1.90, 0.75, 5, "PAL_PinNeedleDark", 6.7), (5.2, 1.50, 0.55, 5, "PAL_PinNeedle", 8.4),
+             (6.9, 1.10, 0.42, 4, "PAL_PinNeedle", 9.7), (8.5, 0.62, 0.28, 3, "PAL_PinNeedleLite", 11.0))
+
 def fir_far(name="SM_Env_FirFar", seed=91, height=11.0):
-    """Sehr billige Fern-Tanne (34 Dreiecke): Dreikant-Stamm und 3 gestapelte Sechskant-Kegel, Gruentoene wie SM_Env_FirA."""
-    rng = random.Random(seed); mb = MeshBuilder()
-    mb.cone(0.26, 0.0, height * 0.36, loc=(0, 0, 0), mat="PAL_Bark", segs=3, flat=True)
-    z = height * 0.2; r = height * 0.235
-    for i, (mat, frac) in enumerate((("PAL_PinNeedleDark", 0.58), ("PAL_PinNeedle", 0.64), ("PAL_PinNeedleLite", 1.0))):
-        h = (height - z) * frac
-        mb.cone(r, 0.0, h, loc=(0, 0, z), mat=mat, segs=6, flat=True, rot=Matrix.Rotation(rng.uniform(0, math.tau), 3, "Z"))
-        z += h * 0.52; r *= 0.74
+    """Sehr billige Fern-Tanne (38 Dreiecke) mit der Silhouette von SM_Env_FirA/B/C: kurzer, sichtbarer Dreikant-Stamm,
+    darueber 4 schlanke, haengende Astkragen mit ungleich langen Zipfeln (jeder ragt ueber den darunter hinaus), unten
+    dunkel, Spitze hell. Unterseiten dunkel wie bei den nahen Tannen."""
+    rng = random.Random(seed); mb = MeshBuilder(); k = height / 11.0
+    mb.cone(0.25 * k, 0.0, 4.6 * k, loc=(0, 0, 0), mat="PAL_Bark", segs=3, flat=True)
+    for zc, R, droop, n, mat, za in FAR_TIERS:
+        yaw = rng.uniform(0, math.tau); off = Vector((rng.uniform(-0.09, 0.09), rng.uniform(-0.09, 0.09), 0)) * k
+        c = Vector((0, 0, zc * k)) + off; verts = [Vector((0, 0, za * k)) + off * 0.4, c]
+        for i in range(n):
+            a = yaw + (i + rng.uniform(-0.15, 0.15)) / n * math.tau; f = (1.0, 0.74)[i % 2] * rng.uniform(0.94, 1.06)
+            verts.append(c + Vector((math.cos(a) * R * f, math.sin(a) * R * f, -droop * f)) * k)
+        faces = [((0, 2 + i, 2 + (i + 1) % n), mat) for i in range(n)]
+        faces += [((1, 2 + (i + 1) % n, 2 + i), "PAL_PinNeedleDark") for i in range(n)]
+        _island(mb, verts, faces)
     return mb.build_object(name)
 
+D_, M_, L_ = "PAL_PinNeedleDark", "PAL_PinNeedle", "PAL_PinNeedleLite"
+
 def pine(name="SM_Env_PineA", seed=101):
-    """Kiefer ca. 12 m: hoher, kahler, leicht geknickter Stamm mit Wurzelanlauf und zwei toten Aststummeln, oben eine
-    flache Schirmkrone aus kantigen Lumps (Unterseite dunkel, Oberseite hell), zwei abgesetzte Polster auf Seitenaesten.
-    Gruentoene wie SM_Env_FirA, damit beide im selben Wald stehen koennen."""
+    """Kiefer ca. 12 m: hoher, kahler Stamm aus einem Stueck (Wurzelanlauf, bis 3 m senkrecht auf dem Pivot, darueber
+    leicht geknickt, verjuengt bis in die Krone), zwei tote Aststummel, oben eine Schirmkrone aus flachen, facettierten
+    Nadelpolstern in drei Lagen: abgesetzte Polster auf Seitenaesten, Schirmrand, Kuppe. Jedes Polster unten dunkel und
+    oben hell, die Kuppe am hellsten. Gruentoene wie SM_Env_FirA."""
     rng = random.Random(seed); mb = MeshBuilder()
-    p0 = Vector((0, 0, 0)); p1 = Vector((0.20, 0.06, 5.6)); p2 = Vector((-0.12, 0.16, 10.5))
-    mb.cone(0.46, 0.27, 0.6, loc=(0, 0, 0), mat="PAL_Bark", segs=7, flat=True, jitter=0.03, rng=rng)      # Wurzelanlauf
-    _stick(mb, p0 + UP * 0.3, p1, 0.29, 0.21, "PAL_Bark", segs=7)
-    _stick(mb, p1 - (p2 - p1).normalized() * 0.3, p2, 0.19, 0.11, "PAL_Bark", segs=7)
-    at = lambda z: (p0.lerp(p1, z / p1.z) if z <= p1.z else p1.lerp(p2, (z - p1.z) / (p2.z - p1.z)))      # Punkt auf der Stammachse
+    axis = [(0, 0, -0.03), (0, 0, 3.0), (0.22, 0.08, 6.2), (-0.10, 0.18, 11.0)]
+    _fir_trunk(mb, rng, axis, [(-0.03, 0.44), (0.6, 0.29), (3.0, 0.25), (6.2, 0.20), (9.3, 0.13), (11.0, 0.0)], segs=7)
+    at = lambda z: _axis(axis, z)
     for z, yaw, ln in ((4.3, 200, 0.75), (6.6, 40, 0.6)):                                                 # tote Aststummel
         y = math.radians(yaw)
         _stick(mb, at(z), at(z) + Vector((math.cos(y) * ln, math.sin(y) * ln, ln * 0.35)), 0.055, 0.0, "PAL_Bark", segs=3)
-    crown = [((-0.10, 0.15, 10.60), 2.10, (1.30, 1.15, 0.42), "PAL_PinNeedle"),        # 0 Schirm
-             ((1.90, -0.60, 9.95), 1.50, (1.20, 1.00, 0.45), "PAL_PinNeedleDark"),     # 1 unterer Rand
-             ((-2.00, -0.90, 10.00), 1.40, (1.15, 1.00, 0.45), "PAL_PinNeedleDark"),   # 2 unterer Rand
-             ((-0.90, 1.90, 10.20), 1.40, (1.10, 1.10, 0.45), "PAL_PinNeedle"),        # 3 hinten
-             ((0.50, 0.20, 11.38), 1.30, (1.20, 1.00, 0.46), "PAL_PinNeedleLite"),     # 4 Kuppe
-             ((-1.10, -0.30, 11.10), 1.00, (1.10, 1.00, 0.50), "PAL_PinNeedleLite"),   # 5 Kuppe
-             ((2.70, 1.20, 8.70), 1.00, (1.20, 1.00, 0.45), "PAL_PinNeedle"),          # 6 abgesetztes Polster
-             ((-2.50, 1.00, 9.00), 0.90, (1.15, 1.00, 0.45), "PAL_PinNeedleDark")]     # 7 abgesetztes Polster
-    for c, r, sc, mat in crown:
-        mb.lump(r, scale=sc, loc=c, mat=mat, subdiv=1, jitter=0.16, rng=rng)
-    for z, ci in ((7.3, 6), (7.8, 7), (8.5, 1), (8.8, 2)):                              # Aeste enden im Inneren ihres Lumps
-        _stick(mb, at(z), Vector(crown[ci][0]), 0.085, 0.045, "PAL_Bark", segs=4)
+    low, mid, top = (D_, D_, M_), (D_, M_, L_), (M_, M_, L_)
+    crown = [((-0.10, 0.18, 10.70), 2.00, (1.30, 1.15, 0.56), mid),      # 0 Schirm
+             ((1.90, -0.60, 10.00), 1.45, (1.20, 1.00, 0.58), low),      # 1 Schirmrand
+             ((-2.00, -0.90, 10.05), 1.40, (1.15, 1.00, 0.58), low),     # 2 Schirmrand
+             ((-0.90, 1.90, 10.25), 1.35, (1.10, 1.10, 0.58), mid),      # 3 hinten
+             ((0.50, 0.20, 11.45), 1.25, (1.20, 1.00, 0.50), top),       # 4 Kuppe
+             ((-1.10, -0.30, 11.20), 1.00, (1.10, 1.00, 0.55), top),     # 5 Kuppe
+             ((2.60, 1.10, 8.60), 1.00, (1.20, 1.00, 0.60), low),        # 6 abgesetztes Polster
+             ((-2.50, 1.00, 8.95), 0.90, (1.15, 1.00, 0.60), low),       # 7 abgesetztes Polster
+             ((0.60, -2.30, 9.10), 0.85, (1.10, 1.15, 0.60), low)]       # 8 abgesetztes Polster
+    for c, r, sc, mats in crown:
+        leaf_ball(mb, rng, c, r, scale=sc, mats=mats, jitter=0.2, cut=0.5)
+    for z, ci in ((7.3, 6), (7.8, 7), (7.5, 8), (8.5, 1), (8.8, 2)):                    # Aeste enden im Inneren ihres Polsters
+        _stick(mb, at(z), Vector(crown[ci][0]), 0.085, 0.04, "PAL_Bark", segs=5)
     return mb.build_object(name)
 
 def oak(name="SM_Env_OakA", seed=111):
-    """Breiter Laubbaum ca. 9 m (Eiche): kurzer, dicker Stamm mit Wurzelkeilen, vier starke Aeste und ein Leittrieb,
-    ausladende Krone aus kantigen Lumps (unten dunkler, Kuppe heller)."""
+    """Breiter Laubbaum ca. 9 m (Eiche): kurzer, dicker Stamm aus einem Stueck (Wurzelanlauf, bis 3 m senkrecht auf dem
+    Pivot, laeuft als Leittrieb in die Krone aus) mit Wurzelkeilen, vier starke Aeste, ausladende Krone aus ungleich
+    grossen, facettierten Laubballen in drei Lagen. Jeder Ballen unten dunkel und oben hell, die Kuppe am hellsten."""
     rng = random.Random(seed); mb = MeshBuilder()
-    fork = Vector((0.10, 0.05, 2.9))
-    _stick(mb, (0, 0, 0), fork + UP * 0.3, 0.50, 0.36, "PAL_Bark", segs=8, jitter=0.04, rng=rng)
+    axis = [(0, 0, -0.02), (0, 0, 3.0), (0.10, 0.05, 6.4)]; fork = Vector((0, 0, 2.9))
+    _fir_trunk(mb, rng, axis, [(-0.02, 0.56), (0.65, 0.42), (3.0, 0.34), (6.4, 0.0)], segs=7)
     for i in range(5):                                                    # Wurzelkeile, Unterseite auf z=0
         a = i / 5 * math.tau + rng.uniform(-0.3, 0.3); w = rng.uniform(0.30, 0.38); reach = rng.uniform(0.85, 1.05)
         p = lambda ang, r, z: (math.cos(ang) * r, math.sin(ang) * r, z)
         _polys(mb, [p(a, 0.34, rng.uniform(0.55, 0.75)), p(a - w, 0.44, 0), p(a + w, 0.44, 0), p(a + rng.uniform(-0.1, 0.1), reach, 0)],
                [(0, 1, 2), (0, 3, 1), (0, 2, 3), (1, 3, 2)], "PAL_Bark")
-    crown = [((0.00, 0.00, 6.30), 2.60, (1.15, 1.10, 0.85), "PAL_Leaf"),             # 0 Mitte
-             ((2.60, 0.60, 5.20), 2.00, (1.10, 1.00, 0.80), "PAL_Leaf"),             # 1
-             ((-2.50, 0.90, 5.00), 2.00, (1.10, 1.00, 0.80), "PAL_PinNeedleLite"),   # 2
-             ((0.70, -2.40, 5.10), 1.90, (1.00, 1.00, 0.80), "PAL_PinNeedleLite"),   # 3
-             ((-0.90, 2.50, 5.30), 1.90, (1.00, 1.00, 0.80), "PAL_Leaf"),            # 4
-             ((-1.90, -1.80, 5.40), 1.70, (1.00, 1.00, 0.85), "PAL_Leaf"),           # 5
-             ((1.90, 2.00, 5.60), 1.60, (1.00, 1.00, 0.85), "PAL_PinNeedleLite"),    # 6
-             ((1.20, -0.60, 7.60), 1.60, (1.10, 1.00, 0.80), "PAL_Moss"),            # 7 Kuppe
-             ((-1.20, 0.50, 7.50), 1.50, (1.10, 1.00, 0.80), "PAL_Moss"),            # 8 Kuppe
-             ((3.70, -1.00, 4.40), 1.20, (1.10, 1.00, 0.80), "PAL_PinNeedleLite"),   # 9 aeusserer Rand
-             ((-3.60, -0.50, 4.30), 1.20, (1.10, 1.00, 0.80), "PAL_Leaf")]           # 10 aeusserer Rand
-    for c, r, sc, mat in crown:
-        mb.lump(r, scale=sc, loc=c, mat=mat, subdiv=1, jitter=0.16, rng=rng)
-    _stick(mb, fork, Vector((0.0, 0.0, 5.6)), 0.30, 0.15, "PAL_Bark", segs=6)          # Leittrieb
-    for ci in (1, 2, 3, 4):                                                            # Hauptaeste enden im Inneren ihres Lumps
+    low = ("PAL_PinNeedle", "PAL_PinNeedleLite", "PAL_Leaf"); mid = ("PAL_PinNeedleLite", "PAL_Leaf", "PAL_Moss")
+    top = ("PAL_Leaf", "PAL_Leaf", "PAL_Moss")
+    crown = [((0.00, 0.00, 6.50), 2.40, (1.15, 1.10, 0.80), mid),        # 0 Mitte
+             ((2.70, 0.50, 5.10), 1.90, (1.15, 1.00, 0.70), low),        # 1
+             ((-2.60, 1.00, 4.95), 2.00, (1.10, 1.00, 0.70), low),       # 2
+             ((0.60, -2.50, 5.00), 1.80, (1.00, 1.05, 0.72), low),       # 3
+             ((-1.00, 2.60, 5.30), 1.80, (1.05, 1.00, 0.72), low),       # 4
+             ((-2.00, -1.90, 5.60), 1.45, (1.00, 1.00, 0.78), mid),      # 5
+             ((2.00, 2.10, 5.80), 1.35, (1.00, 1.00, 0.78), mid),        # 6
+             ((1.30, -0.60, 7.65), 1.50, (1.10, 1.00, 0.75), top),       # 7 Kuppe
+             ((-1.20, 0.60, 7.55), 1.35, (1.10, 1.00, 0.78), top),       # 8 Kuppe
+             ((3.75, -0.90, 4.50), 1.05, (1.10, 1.00, 0.75), low),       # 9 aeusserer Rand
+             ((-3.65, -0.60, 4.40), 1.10, (1.10, 1.00, 0.75), low),      # 10 aeusserer Rand
+             ((0.20, 1.30, 8.00), 0.95, (1.05, 1.00, 0.80), top),        # 11 kleine Kuppe
+             ((-0.50, -3.50, 4.45), 0.85, (1.10, 1.00, 0.80), low)]      # 12 haengender Ballen vorn
+    for c, r, sc, mats in crown:
+        leaf_ball(mb, rng, c, r, scale=sc, mats=mats, jitter=0.22, cut=0.5)
+    for ci in (1, 2, 3, 4):                                                            # Hauptaeste enden im Inneren ihres Ballens
         _stick(mb, fork, Vector(crown[ci][0]), 0.22, 0.10, "PAL_Bark", segs=5)
+    for src, ci in ((1, 9), (2, 10), (3, 12)):                                         # Nebenaeste von Ballen zu Ballen
+        _stick(mb, Vector(crown[src][0]), Vector(crown[ci][0]), 0.09, 0.05, "PAL_Bark", segs=3)
     return mb.build_object(name)
 
 def make_all():

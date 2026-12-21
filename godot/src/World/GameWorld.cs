@@ -100,7 +100,7 @@ public partial class GameWorld : Node3D
                  $"inv={Items.InventoryService.Describe(GetNode<Items.InventoryService>("Inventory").Local)} " +
                  $"hostinv={(NetSession.Instance.IsHost ? GetNode<Items.InventoryService>("Inventory").DescribeAll() : "?")} " +
                  $"nodes={GetNode<ResourceNodes>("ResourceNodes").Describe()} sleep={GetNode<SleepService>("Sleep").Describe()} " +
-                 $"fires={GetNode<Fires.FireSystem>("Fires").Describe()} eco={GetNode<Fires.EconomyService>("Economy").Describe()} " +
+                 $"fires={GetNode<Fires.FireSystem>("Fires").Describe()} danger={GetNode<Fires.FireSystem>("Fires").Danger} eco={GetNode<Fires.EconomyService>("Economy").Describe()} " +
                  $"tool={Items.ToolService.Current?.Describe() ?? "?"} " +
                  $"tower={GetNode<Build.TowerRepair>("Repair").Describe()} " +
                  $"quest={QuestService.Current?.Describe() ?? "?"} " +
@@ -108,6 +108,7 @@ public partial class GameWorld : Node3D
                  $"craft={Build.CraftService.Current?.Describe() ?? "?"} " +
                  $"orders={Items.OrderService.Current?.Describe() ?? "?"} " +
                  $"duty={DutyService.Current?.Describe() ?? "?"} " +
+                 $"food={SurvivalService.Current?.Describe() ?? "?"} " +
                  $"time={(TimeService.Instance.Running ? "running" : "stopped")}/{TimeService.Instance.Day}/{TimeService.Instance.ClockText}/{TimeService.Instance.Phase}");
         GetTree().Quit();
     }

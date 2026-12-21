@@ -60,7 +60,7 @@
     ]
   },
   "fire": {
-    "_doc": "Spawnrate pro Spielstunde = base_rate_per_game_hour[phase] * risk_mult[risk-1] * (1 + coop_rate_per_extra_player*(n-1)). Max. gleichzeitige Braende: max_concurrent. Wachstum nachts (21-06 Uhr) mit night_growth_mult (Feuer 'legt sich' nachts). risk_default gilt, bis das Wettersystem die Gefahrenstufe liefert. Alle *_s-Werte der Braende laufen in Spielminuten (wie fires.json). mark_cone_deg = halber Winkel, in dem ein Rauch beim Markieren im Blick liegen muss. Gemeldete Braende erloeschen nach extinguish_after_report_s.",
+    "_doc": "Spawnrate pro Spielstunde = base_rate_per_game_hour[phase] * risk_mult[risk-1] * (1 + coop_rate_per_extra_player*(n-1)). Max. gleichzeitige Braende: max_concurrent. Wachstum nachts (21-06 Uhr) mit night_growth_mult (Feuer 'legt sich' nachts). Gefahrenstufe des Tages (risk) = Grundwert aus world.weather.risk_by_day_band + risk_mod des Tageswetters, geklemmt; das Spiel zieht das Tageswetter fest aus danger_seed und Tag (Markov-Kette world.weather.transition, Tag 1 = erster Wettertyp). risk_default gilt nur, wenn kein Band zum Tag passt. Alle *_s-Werte der Braende laufen in Spielminuten (wie fires.json). mark_cone_deg = halber Winkel, in dem ein Rauch beim Markieren im Blick liegen muss. Gemeldete Braende erloeschen nach extinguish_after_report_s.",
     "base_rate_per_game_hour": {
       "morning": 0.04,
       "midday": 0.1,
@@ -83,6 +83,7 @@
     "tutorial_fire_hour": 15.0,
     "night_growth_mult": 0.5,
     "risk_default": 3,
+    "danger_seed": 1907,
     "min_distance_m": 150.0,
     "min_tower_distance_m": 200.0,
     "mark_cone_deg": 8.0,
@@ -164,8 +165,13 @@
     "satiety_start": 80,
     "satiety_decay_per_game_hour_awake": 4.0,
     "satiety_decay_per_game_hour_sleep": 1.5,
+    "sleep_satiety_floor": 10,
+    "hungry_threshold": 30,
+    "hungry_stamina_regen_mult": 0.6,
     "weak_threshold": 15,
     "weak_move_mult": 0.7,
+    "weak_stamina_regen_mult": 0.4,
+    "starving_stamina_regen_mult": 0.2,
     "zero_to_faint_s": 60,
     "revive_window_s": 60,
     "stamina_max": 100,
@@ -456,7 +462,7 @@
     "start_cot_model": "SM_Prop_FieldCot"
   },
   "scatter": {
-    "_doc": "Kleinbewuchs und Fern-Tannen (Scatter.cs), reine Darstellung. ground: meadow (Gras), forest (Nadelstreu), edge (Uebergang), any (Kern ausser Weg/Fels), far (ausserhalb der Kernkarte). inner_m/outer_m = Abstand vom Turm; inward_bias 0.5 = gleichmaessig, groesser = dichter innen. visibility_m 0 = immer sichtbar; sonst blendet das Feld (chunk_m) dahinter aus. Fehlt ein Modell, entfaellt die Schicht. far_inset_m: Fern-Tannen beginnen so weit innerhalb der Kernkante, damit kein kahler Streifen bleibt.",
+    "_doc": "Kleinbewuchs und Fern-Tannen (Scatter.cs), reine Darstellung. ground: meadow (Gras), forest (Nadelstreu), edge (Uebergang), any (Kern ausser Weg/Fels), far (ausserhalb der Kernkarte). inner_m/outer_m = Abstand vom Turm; inward_bias 0.5 = gleichmaessig, groesser = dichter innen. collide [Radius, Hoehe] macht den Stamm fest (nahe am Spieler, wie die Tannen) und haelt node_clear_m Abstand zu Sammelstellen; tint [r, g, b] faerbt die Schicht. visibility_m 0 = immer sichtbar; sonst blendet das Feld (chunk_m) dahinter aus. Fehlt ein Modell, entfaellt die Schicht. far_inset_m: Fern-Tannen beginnen so weit innerhalb der Kernkante, damit kein kahler Streifen bleibt.",
     "seed": 9137,
     "splat": "res://assets/map/splat_core.png",
     "core_half_m": 320.0,
@@ -539,7 +545,7 @@
         "cast_shadow": false
       },
       {
-        "id": "stump",
+        "id": "stump", "collide": [0.34, 0.6],
         "models": [
           "SM_Env_StumpA"
         ],
@@ -573,7 +579,7 @@
         "cast_shadow": true
       },
       {
-        "id": "birch",
+        "id": "birch", "collide": [0.16, 4.0],
         "models": [
           "SM_Env_BirchA"
         ],
@@ -590,7 +596,7 @@
         "cast_shadow": true
       },
       {
-        "id": "snag",
+        "id": "snag", "collide": [0.24, 4.0],
         "models": [
           "SM_Env_SnagA"
         ],
@@ -617,9 +623,17 @@
       {
         "id": "meadow_grass", "models": ["SM_Env_GrassTuft"], "tint": [0.72, 0.95, 0.55], "count": 1300, "ground": "meadow", "inner_m": 4, "outer_m": 60,
         "min_scale": 0.6, "max_scale": 1.25, "trunk_clear_m": 0.0, "inward_bias": 1.0, "visibility_m": 90, "chunk_m": 64, "cast_shadow": false
+      },
+      {
+        "id": "pine", "collide": [0.3, 4.0], "models": ["SM_Env_PineA"], "count": 240, "ground": "forest", "inner_m": 30, "outer_m": 300,
+        "min_scale": 0.85, "max_scale": 1.3, "trunk_clear_m": 1.7, "inward_bias": 0.6, "visibility_m": 0, "chunk_m": 320, "cast_shadow": true
+      },
+      {
+        "id": "oak", "collide": [0.3, 4.0], "models": ["SM_Env_OakA"], "count": 18, "ground": "any", "inner_m": 28, "outer_m": 140,
+        "min_scale": 0.85, "max_scale": 1.2, "trunk_clear_m": 2.2, "inward_bias": 0.5, "visibility_m": 0, "chunk_m": 320, "cast_shadow": true
       }
     ],
-    "far_inset_m": 40.0,
+    "far_inset_m": 40.0, "node_clear_m": 2.5,
     "clearings": [
       [-1.2, 9.0, 2.6],
       [6.0, 9.0, 1.6],
@@ -634,7 +648,7 @@
   "tint": {
     "_doc": "Farbvariation des Waldes je Instanz (VegetationTint.cs). nodes = MultiMesh-Knoten unter World/Vegetation. Grosse Flecken von patch_m Metern mischen zwischen cool und warm (Faktoren auf die Materialfarbe), per_tree hellt jeden Baum zusaetzlich um bis zu diesen Anteil auf oder ab. models = Knoten → Modell: Der Knoten zeigt das aktuelle Mesh aus der .glb statt der gebackenen Kopie.",
     "nodes": ["Forest_FirA", "Forest_FirB", "Forest_FirC", "Bushes", "GrassTufts"],
-    "models": { "Forest_FirA": "SM_Env_FirA", "Forest_FirB": "SM_Env_FirB", "Forest_FirC": "SM_Env_FirC" },
+    "models": { "Forest_FirA": "SM_Env_FirA", "Forest_FirB": "SM_Env_FirB", "Forest_FirC": "SM_Env_FirC", "Bushes": "SM_Env_BushA" },
     "seed": 9,
     "patch_m": 70.0,
     "cool": [0.72, 0.86, 0.92],

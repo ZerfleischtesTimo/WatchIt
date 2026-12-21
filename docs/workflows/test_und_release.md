@@ -38,16 +38,16 @@ Gemeinsames Muster der Engine-Schritte: Godot mit Bot-Argumenten starten, nach `
 | 2 | C#-Build | `dotnet build godot/SmokeSpotters.csproj` | Compilerfehler; die letzten 3 Zeilen der Ausgabe werden gezeigt |
 | 3 | Selbsttest | `-- --selftest` → `SelfTest.cs`: Daten, Tuning-Pfade, Rucksack, Schlaf-Regeln, Brand-Formeln, Einstellungen, Konsole, Szenen ladbar. Erwartet `SELFTEST OK` und **keine** Zeile mit `ERROR:` im ganzen Log | `SELFTEST FAIL <Text>` nennt die Prüfung. Häufig: neuer Tuning-Pfad fehlt, Übersetzung fehlt (kein `--import`), Datenfeld ohne Record (Ladefehler) |
 | 4 | Turm-Kollision | Bot läuft: intakte Treppe hinauf (Höhe 34.8–35.3) und hinunter (31.9–32.3), kaputter Lauf sperrt (34.9–35.6), Kabinenboden trägt (40.9–41.2). Auswertung `check_pos.py` | Turm-Modell, `TowerCollision.cs`, Spielerbewegung oder Startpunkte geändert |
-| 5 | Wald-Kollision | Bot läuft gegen die Tanne bei (−10.20, −14.23), muss bei z zwischen −14.1 und −13.5 stehen bleiben | `ForestCollision.cs`, `world_collision.*` oder der gebackene Wald geändert |
+| 5 | Wald-Kollision | Bot läuft gegen die Tanne bei (−10.20, −14.23), muss bei z zwischen −14.1 und −13.5 stehen bleiben; dazu die gestreute Kiefer bei (4.2, 54.9), Halt bei z 55.3 bis 55.9 | `ForestCollision.cs`, `world_collision.*` oder der gebackene Wald geändert |
 | 6 | Sammeln solo | `--bot-gather`: NETSTATE mit nicht leerem `inv=`, `hostinv=` und mindestens einer geleerten Stelle (`nodes=N/…`) | `ResourceNodes`, `InventoryService`, `Interactor` oder `interact.*` |
 | 7 | Schlafen solo | Start 05:36 am Feldbett, `--bot-sleep`: Log «[Schlaf] Alle wach, Tag 2», NETSTATE `sleep=0/1 … time=running/2/06:…/morning` | `SleepService`, `TimeService`, `time.sleep_*`, `sleep.*` (Lage des Betts) |
-| 8 | Brand → Waldbrand | 15:00, `--fire-at=45,400 --time-scale=60`: Log «entsteht: Peilung 45, 400 m», «(Tutorial-Brand)», «1 Stufe 3», «1 wird zum Waldbrand, Vertrauen -12»; NETSTATE `fires=2:s1 eco=0/…/candidate` (Tutorial-Brand bleibt auf Stufe 1) | `FireSystem`, `FireRules`, `fires.json`, `fire.*`, `penalties.wildfire.*` |
-| 9 | Markieren und melden solo | `--bot-report --bot-hold-scale=0.2 --fire-at=120,900`: NETSTATE `fires=1:s0mr… eco=2/84/candidate` | Meldung, Belohnung (`report.*`), Startguthaben (`economy.credits_start`), Lage des Feldfunkgeräts |
+| 8 | Brand → Waldbrand | 15:00, `--fire-at=45,400 --time-scale=60`: Log «entsteht: Peilung 45, 400 m», «(Tutorial-Brand)», «1 Stufe 3», «1 wird zum Waldbrand, Vertrauen -12»; NETSTATE `fires=2:s1 danger=… eco=0/…/candidate` (Tutorial-Brand bleibt auf Stufe 1) | `FireSystem`, `FireRules`, `fires.json`, `fire.*`, `penalties.wildfire.*` |
+| 9 | Markieren und melden solo | `--bot-report --bot-hold-scale=0.2 --fire-at=120,900`: NETSTATE `fires=1:s0mr… danger=… eco=2/84/candidate` | Meldung, Belohnung (`report.*`), Startguthaben (`economy.credits_start`), Lage des Feldfunkgeräts |
 | 10 | Lobbytest (LAN) | Instanz A `--lobby-host=Testturm`, Instanz B `--lobby-join`. `check_netstate.py`: Rollen, gleicher Build, Client sieht 2 Spieler, Positionen stimmen auf 0.5 m, Spawn-Versatz, Client-Uhr läuft (Tag 1, 06–07 Uhr, Morgen) | `LobbyService`, `LanLobbyBackend`, `NetSession`, Spieler-Sync, `TimeService` |
 | 11 | Direktverbindung und fremder Build | `--host` / `--join=127.0.0.1` (wieder `check_netstate.py`); dritter Lauf mit `--build-hash=fremd` muss «NETSTATE ended reason=Anderer Build» melden | ENet-Transport, Build-Handshake |
 | 12 | Sammeln im Netz | Beide `--bot-gather`. `check_gather.py`: Rucksack des Clients = Gutschriften im Host-Log («[Sammeln] Peer …»), Host hat gesammelt, gleiche Anzahl Stellen, Client sieht fremde geleerte Stellen | Host-Autorität oder Verteilung beim Sammeln |
 | 13 | Schlafen im Netz | Host «schlaeft, 2/2» und «Alle wach, Tag 2»; Client `sleep=0/2 … time=running/2/06:…/morning` | Zeitraffer erst bei allen, Sync zum Client |
-| 14 | Melden im Netz | Client markiert und funkt. Host-Log «[Brand] 1 gemeldet von Peer <id>: Stufe 0, +24 CR, +1 V»; Client `fires=1:s0mr… eco=1/84/candidate` | Anfrage Client → Host, Economy-Sync |
+| 14 | Melden im Netz | Client markiert und funkt. Host-Log «[Brand] 1 gemeldet von Peer <id>: Stufe 0, +24 CR, +1 V»; Client `fires=1:s0mr… danger=… eco=1/84/candidate` | Anfrage Client → Host, Economy-Sync |
 
 Die Schritte 10–14 entfallen mit `--skip-net`.
 
@@ -107,7 +107,7 @@ wait $HOST_PID
 Lesehilfe NETSTATE:
 
 ```
-NETSTATE role=Host me=1 build=0.1.0+abc123 players=1 1:6.0,32.1,5.2:Name trunks=… inv=wood=3 hostinv=1:wood=3 nodes=1/78 sleep=0/1 fires=1:s0mr eco=2/84/candidate time=running/1/06:14/morning
+NETSTATE role=Host me=1 build=0.1.0+abc123 players=1 1:6.0,32.1,5.2:Name trunks=… inv=wood=3 hostinv=1:wood=3 nodes=1/78 sleep=0/1 fires=1:s0mr danger=1 eco=2/84/candidate time=running/1/06:14/morning
 ```
 
 `fires`: `<id>:s<stufe>`, `m` = markiert, `r` = gemeldet. `eco`: Vertrauen/Gutschriften/Rang. `nodes`: geleert/alle. `sleep`: schlafend/alle. Endet eine Sitzung vorzeitig, steht `NETSTATE ended reason=…` oder `NETSTATE failed reason=…` im Log.

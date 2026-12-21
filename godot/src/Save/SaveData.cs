@@ -117,4 +117,6 @@ public sealed class PlayerSave
     public Dictionary<string, int> Inventory { get; set; } = new();
     public List<string> Tools { get; set; } = new();
     public string Equipped { get; set; } = "";
+    /// <summary>Saettigung (SurvivalService). Fehlt in aelteren Staenden: dann gilt der Startwert.</summary>
+    public float? Satiety { get; set; }
 }

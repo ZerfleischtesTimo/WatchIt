@@ -201,9 +201,11 @@ public partial class PlayerController : CharacterBody3D
 
         var moving = input.LengthSquared() > 0.0001f;
         var sprinting = wantsSprint && moving && input.Y < 0f && Stamina > 0f && IsOnFloor();
-        Stamina = Mathf.Clamp(Stamina + (sprinting ? -_staminaDrain : _staminaRegen) * dt, 0f, _staminaMax);
+        // Hunger (SurvivalService): Die Ausdauer kommt langsamer zurueck, wer schwach ist, geht auch langsamer.
+        var hunger = SurvivalService.Current;
+        Stamina = Mathf.Clamp(Stamina + (sprinting ? -_staminaDrain : _staminaRegen * (hunger?.LocalRegenFactor ?? 1f)) * dt, 0f, _staminaMax);
 
-        var wish = (Basis * new Vector3(input.X, 0, input.Y)).Normalized() * (sprinting ? _sprint : _walk);
+        var wish = (Basis * new Vector3(input.X, 0, input.Y)).Normalized() * (sprinting ? _sprint : _walk) * (hunger?.LocalMoveFactor ?? 1f);
         if (!moving) wish = Vector3.Zero;
 
         var velocity = Velocity;

@@ -221,6 +221,16 @@ public partial class ToolService : Node
         Changed?.Invoke();
     }
 
+    /// <summary>Hotbar-Eintrag direkt waehlen (Test-Bot fuers Essen). Falsch, wenn er nicht in der Hotbar liegt.</summary>
+    public bool Select(string id)
+    {
+        if (!_slots.Contains(id)) return false;
+        if (Selected == id) return true;
+        Selected = id;
+        Changed?.Invoke();
+        return true;
+    }
+
     /// <summary>Zum naechsten oder vorherigen Hotbar-Platz wechseln (die leere Hand ist Platz 0).</summary>
     public void Cycle(int dir)
     {

@@ -22,9 +22,12 @@ public partial class ForestCollision : Node3D
     [Export] public NodePath VegetationPath = "../World/Vegetation";
     [Export] public NodePath PlayersPath = "../Players";
 
-    private readonly record struct Trunk(Vector3 Position, float Scale);
+    private readonly record struct Trunk(Vector3 Position, float Radius, float Height);
 
     private readonly Dictionary<(int, int), List<Trunk>> _grid = new();
+    // Gestreute Einzelbaeume und Struenke (Scatter.cs, Feld "collide"). Eigenes Raster, damit die Lage der
+    // Sammelstellen (TrunkNear ohne scattered) nicht von der Streuung abhaengt.
+    private readonly Dictionary<(int, int), List<Trunk>> _scattered = new();
     private readonly List<CollisionShape3D> _pool = new();
     private StaticBody3D _trees = null!;
     private Node _players = null!;
@@ -34,6 +37,7 @@ public partial class ForestCollision : Node3D
     /// <summary>Aktive Stamm-Zylinder (fuer Tests und das Debug-HUD).</summary>
     public int ActiveTrunks { get; private set; }
     public int TotalTrunks { get; private set; }
+    public int ScatteredTrunks { get; private set; }
 
     public override void _Ready()
     {
@@ -70,7 +74,8 @@ public partial class ForestCollision : Node3D
             {
                 foreach (var xf in Instances(node))
                 {
-                    var trunk = new Trunk(xf.Origin, xf.Basis.Y.Length());
+                    var scale = xf.Basis.Y.Length();
+                    var trunk = new Trunk(xf.Origin, _trunkRadius * scale, _trunkHeight * scale);
                     var key = Cell(trunk.Position);
                     if (!_grid.TryGetValue(key, out var list)) _grid[key] = list = new List<Trunk>();
                     list.Add(trunk);
@@ -106,10 +111,11 @@ public partial class ForestCollision : Node3D
         var (cx, cz) = Cell(center);
         var reach = Mathf.CeilToInt(_radius / _cell);
         var limit = _radius * _radius;
+        foreach (var grid in new[] { _scattered, _grid })
         for (var x = cx - reach; x <= cx + reach && used < _pool.Count; x++)
         for (var z = cz - reach; z <= cz + reach && used < _pool.Count; z++)
         {
-            if (!_grid.TryGetValue((x, z), out var list)) continue;
+            if (!grid.TryGetValue((x, z), out var list)) continue;
             foreach (var trunk in list)
             {
                 var d = trunk.Position - center;
@@ -117,8 +123,8 @@ public partial class ForestCollision : Node3D
                 if (used >= _pool.Count) break;
                 var shape = _pool[used++];
                 var cylinder = (CylinderShape3D)shape.Shape;
-                cylinder.Radius = _trunkRadius * trunk.Scale;
-                cylinder.Height = _trunkHeight * trunk.Scale;
+                cylinder.Radius = trunk.Radius;
+                cylinder.Height = trunk.Height;
                 shape.GlobalPosition = trunk.Position + Vector3.Up * (cylinder.Height / 2f);
                 shape.Disabled = false;
             }
@@ -127,17 +133,31 @@ public partial class ForestCollision : Node3D
         for (var i = used; i < _pool.Count; i++) _pool[i].Disabled = true;
     }
 
-    /// <summary>Steht im Umkreis (waagrecht) ein Stamm? Fuer das Setzen von Sammelstellen.</summary>
-    public bool TrunkNear(Vector3 p, float radius)
+    /// <summary>Steht im Umkreis (waagrecht) ein Stamm? Fuer das Setzen von Sammelstellen (nur Tannen) und fuer die
+    /// Streuung (<paramref name="scattered"/>: auch schon gestreute Einzelbaeume).</summary>
+    public bool TrunkNear(Vector3 p, float radius, bool scattered = false) =>
+        Near(_grid, p, radius) || (scattered && Near(_scattered, p, radius));
+
+    private bool Near(Dictionary<(int, int), List<Trunk>> grid, Vector3 p, float radius)
     {
         var (cx, cz) = Cell(p);
         var reach = Mathf.CeilToInt(radius / _cell);
         for (var x = cx - reach; x <= cx + reach; x++)
         for (var z = cz - reach; z <= cz + reach; z++)
-            if (_grid.TryGetValue((x, z), out var list) &&
+            if (grid.TryGetValue((x, z), out var list) &&
                 list.Any(t => new Vector2(t.Position.X - p.X, t.Position.Z - p.Z).Length() < radius))
                 return true;
         return false;
+    }
+
+    /// <summary>Meldet einen gestreuten Stamm an (Zylinder ab Boden); er wird wie die Tannen nur nahe am Spieler fest.</summary>
+    public void AddTrunk(Vector3 position, float radius, float height)
+    {
+        var key = Cell(position);
+        if (!_scattered.TryGetValue(key, out var list)) _scattered[key] = list = new List<Trunk>();
+        list.Add(new Trunk(position, radius, height));
+        ScatteredTrunks++;
+        _lastCenter = Vector3.Inf;   // beim naechsten Physikschritt neu auswaehlen
     }
 
     private (int, int) Cell(Vector3 p) => (Mathf.FloorToInt(p.X / _cell), Mathf.FloorToInt(p.Z / _cell));

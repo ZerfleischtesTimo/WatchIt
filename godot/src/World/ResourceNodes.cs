@@ -120,6 +120,10 @@ public partial class ResourceNodes : Node3D
 
     private static Vector3 Vec(float[] v) => new(v[0], v[1], v[2]);
 
+    /// <summary>Liegt eine Sammelstelle im Umkreis (waagrecht)? Fuer die Streuung fester Baeume.</summary>
+    public bool NodeNear(Vector3 p, float radius) =>
+        _nodes.Any(n => new Vector2(n.Position.X - p.X, n.Position.Z - p.Z).Length() < radius);
+
     /// <summary>Naechste nicht geleerte Sammelstelle (fuer den Test-Bot).</summary>
     public ResourceNode? Nearest(Vector3 from) =>
         _nodes.Where(n => n.Available && (CmdArgs.Has("bot-gather-type") ? n.Def.Id == CmdArgs.Get("bot-gather-type") : LocalToolFits(n.Def)))

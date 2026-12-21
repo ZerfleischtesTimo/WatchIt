@@ -7,7 +7,7 @@ using SmokeSpotters.Core;
 namespace SmokeSpotters.Fires;
 
 /// <summary>Formeln fuer Braende (GDD Kap. 03), dieselben wie in <c>tools/balancing/sim.py</c>. Reine Logik, im Selbsttest geprueft.</summary>
-public static class FireRules
+public static partial class FireRules
 {
     /// <summary>Wert fuer "abgebrannt": nach der letzten Stufe.</summary>
     public const int BurnedOut = -1;

@@ -451,12 +451,62 @@ def pickup(name="SM_Veh_Pickup"):
         mb.cone(0.11, 0.11, 0.05, loc=(sx * 0.62, -2.42, 0.98), mat="PAL_RadioFace", segs=12, rot=Matrix.Rotation(math.radians(90), 3, "X"))
     return mb.build_object(name)
 
+def leaf_ball(mb, rng, loc, r, scale=(1, 1, 1), mats=("PAL_PinNeedleDark", "PAL_PinNeedle", "PAL_PinNeedleLite"), jitter=0.2,
+              cut=0.5, lims=(-0.3, 0.42), squash=None):
+    """Facettierter Blattballen (20 Dreiecke, eine geschlossene Insel): Ikosaeder, zufaellig gedreht und verbeult, Unterseite
+    bei -cut * Hoehe flach gekappt. Material je Flaeche nach Neigung: mats = (Unterseite, Flanke, Oberseite); lims = Grenzen
+    der Normalen-Z dafuer. So liest sich jeder Ballen von oben hell und von unten dunkel. squash = (x, y, z) verzerrt den
+    Ikosaeder vor dem Drehen, damit er nicht als regelmaessiger Wuerfel-Koerper lesbar bleibt."""
+    tb = bmesh.new(); bmesh.ops.create_icosphere(tb, subdivisions=1, radius=1.0)
+    rot = Matrix.Rotation(rng.uniform(0, math.tau), 3, "Z") @ Matrix.Rotation(rng.uniform(0, math.pi), 3, "X") @ \
+          Matrix.Rotation(rng.uniform(0, math.tau), 3, "Z")
+    zc = -cut * r * scale[2]
+    for v in tb.verts:
+        q = Vector((v.co.x * squash[0], v.co.y * squash[1], v.co.z * squash[2])) if squash else v.co
+        p = (rot @ q) * (r * (1 + rng.uniform(-jitter, jitter)))
+        p = Vector((p.x * scale[0], p.y * scale[1], p.z * scale[2]))
+        if p.z < zc: p.z = zc * rng.uniform(0.92, 1.08); p.x *= 0.85; p.y *= 0.85
+        v.co = p + Vector(loc)
+    bmesh.ops.recalc_face_normals(tb, faces=tb.faces); tb.normal_update()
+    for f in tb.faces:
+        f.smooth = False
+        f.material_index = mb._mat_index(mats[0] if f.normal.z < lims[0] else mats[2] if f.normal.z > lims[1] else mats[1])
+    tb.to_mesh(mb._tmp_me); tb.free(); mb.bm.from_mesh(mb._tmp_me)
+
+def _twig(mb, p0, p1, r0, r1, segs=3):
+    """Aestchen als Kegelstumpf (oder Spitze bei r1 = 0) von p0 nach p1, Rinde, flach schattiert."""
+    p0, p1 = Vector(p0), Vector(p1); d = p1 - p0
+    mb.cone(r0, r1, d.length, loc=p0, mat="PAL_Bark", segs=segs, flat=True, rot=Vector((0, 0, 1)).rotation_difference(d.normalized()).to_matrix())
+
+# Blattballen des Strauchs: (x, y, z, Radius, Hoehenfaktor, Lage: 0 = unten/dunkel, 1 = oben/hell)
+BUSH_BALLS = ((0.05, 0.03, 0.38, 0.29, 0.92, 1), (0.47, 0.12, 0.29, 0.25, 0.95, 0), (-0.45, 0.16, 0.31, 0.26, 0.95, 1),
+              (-0.19, -0.29, 0.26, 0.22, 1.0, 0), (0.22, 0.30, 0.27, 0.21, 1.0, 0), (0.29, -0.27, 0.22, 0.18, 1.0, 0))
+# Kahle Triebe mit kleinem Blattschopf am Ende: (Richtung rad, Auslage, Hoehe, Schopf-Radius)
+BUSH_SHOOTS = ((1.30, 0.20, 0.60, 0.085), (3.85, 0.62, 0.36, 0.10), (5.45, 0.60, 0.40, 0.09), (0.15, 0.74, 0.47, 0.10))
+BUSH_SIZE = (1.58, 1.07, 0.62)   # Breite, Tiefe, Hoehe wie das Modell bis 21.12.2026: die Buesche sind mit festen Lagen und Skalen gebacken
+
 def bush(name="SM_Env_BushA", seed=4):
-    """Niedriger Busch/Unterholz aus 3 weichen Klumpen. Pivot Boden-Mitte."""
+    """Lockerer Strauch: 6 gegeneinander versetzte, facettierte Blattballen verschiedener Groesse auf kurzen, sichtbaren
+    Aestchen aus einem gemeinsamen Stock, dazu 4 duenne Triebe mit kleinem Blattschopf, die aus dem Umriss ragen.
+    Unterseiten dunkel, Oberseiten hell. Pivot Boden-Mitte."""
     rng = random.Random(seed); mb = MeshBuilder()
-    for i, (x, y, r) in enumerate(((0, 0, 0.55), (0.45, 0.15, 0.4), (-0.4, 0.2, 0.38))):
-        mb.lump(r, scale=(1, 1, 0.75), loc=(x, y, r * 0.75 * 0.55), mat="PAL_PinNeedleLite" if i else "PAL_PinNeedle", subdiv=1, jitter=0.12, rng=rng, flat=True)
-    return mb.build_object(name)
+    low = ("PAL_PinNeedle", "PAL_PinNeedle", "PAL_PinNeedleLite"); high = ("PAL_PinNeedle", "PAL_PinNeedleLite", "PAL_Fern")
+    for i, (x, y, z, r, sz, hi) in enumerate(BUSH_BALLS):
+        a = math.atan2(y, x); foot = Vector((math.cos(a) * 0.05, math.sin(a) * 0.05, 0.0)) if i else Vector((0, 0, 0))
+        _twig(mb, foot, (x, y, z), 0.034, 0.016)                               # endet im Inneren des Ballens
+        sq = (rng.uniform(1.05, 1.3), rng.uniform(0.75, 0.95), 1.0)
+        leaf_ball(mb, rng, (x, y, z), r, scale=(1.0, 1.0, sz), mats=high if hi else low, jitter=0.24, cut=0.72,
+                  lims=(-0.3, 0.3) if hi else (-0.3, 0.15), squash=sq)
+    for a, ln, up, r in BUSH_SHOOTS:
+        tip = Vector((math.cos(a) * ln, math.sin(a) * ln, up))
+        _twig(mb, (0, 0, 0), tip, 0.024, 0.010)
+        leaf_ball(mb, rng, tip, r, mats=high, jitter=0.3, cut=0.8, squash=(1.3, 0.8, 1.0))
+    ob = mb.build_object(name); vs = ob.data.vertices                          # Umriss auf das alte Mass bringen (Pivot bleibt)
+    ext = [max(abs(v.co[k]) for v in vs) for k in (0, 1)]; top = max(v.co.z for v in vs)
+    for v in vs:
+        v.co.x *= BUSH_SIZE[0] / 2 / ext[0]; v.co.y *= BUSH_SIZE[1] / 2 / ext[1]
+        if v.co.z > 0: v.co.z *= BUSH_SIZE[2] / top
+    return ob
 
 def grass_tuft(name="SM_Env_GrassTuft", seed=6):
     """Grasbueschel: 7 schmale, leicht gebogene Halm-Keile (geschlossene Prismen), 0.35-0.6 m. Pivot Boden-Mitte."""

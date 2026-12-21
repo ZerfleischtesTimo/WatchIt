@@ -27,6 +27,8 @@ public partial class SleepService : Node3D
     /// <summary>Spielerzahl, wie sie der Host zuletzt gemeldet hat.</summary>
     public int Total { get; private set; } = 1;
     public bool LocalSleeping => _sleepers.Contains(Multiplayer.GetUniqueId());
+    /// <summary>Host: Dieser Spieler schlaeft gerade (fuer den Hunger).</summary>
+    public bool IsSleeping(long peer) => _sleepers.Contains(peer);
     public Bed? StartCot { get; private set; }
 
     public event Action? Changed;

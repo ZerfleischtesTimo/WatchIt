@@ -87,6 +87,13 @@ HUD_ANN_PATROL_SOON,Dispatch: patrol turns back in {0} minutes,Zentrale: Patroui
 HUD_ANN_FOREST_YOURS,Dispatch: patrol is gone. The forest is yours.,Zentrale: Patrouille ist weg. Der Wald gehört euch.
 HUD_ANN_SLEEP,You can sleep now,Ihr könnt jetzt schlafen
 HUD_ANN_SMOKE,Smoke is rising somewhere,Irgendwo steigt Rauch auf
+HUD_ANN_DANGER,Dispatch: fire danger today {0},Zentrale: Brandgefahr heute {0}
+HUD_DANGER,Danger: {0},Gefahr: {0}
+DANGER_1,low,gering
+DANGER_2,moderate,mässig
+DANGER_3,considerable,erheblich
+DANGER_4,high,gross
+DANGER_5,very high,sehr gross
 SUMMARY_TITLE,Day {0} · Log,Tag {0} · Bilanz
 SUMMARY_REPORTS,Fires reported: {0},Brände gemeldet: {0}
 SUMMARY_WILDFIRES,Wildfires: {0},Waldbrände: {0}
@@ -144,3 +151,12 @@ HUD_TOWER_STAGE,Tower stage {0}: {1},Turmstufe {0}: {1}
 HUD_QUEST,Task: {0},Auftrag: {0}
 HUD_QUEST_COUNT,Task: {0} ({1}/{2}),Auftrag: {0} ({1}/{2})
 HUD_QUEST_DONE,Done: {0} · +{1} trust · +{2} credits,Erledigt: {0} · +{1} Vertrauen · +{2} Gutschriften
+HUD_SATIETY,Fed {0} %,Satt {0} %
+HUD_EAT_HINT,[{0}] Eat,[{0}] Essen
+HUD_EAT_RAW,Needs cooking first,Muss gekocht werden
+HUD_EAT_FULL,Not hungry,Kein Hunger
+HUD_ATE,Ate {0}: +{1},{0} gegessen: +{1}
+HUD_MOUSE_LEFT,Left click,Linksklick
+HUD_HUNGER_HUNGRY,You are getting hungry,Du bekommst Hunger
+HUD_HUNGER_WEAK,Weak from hunger. Eat something,Schwach vor Hunger. Iss etwas
+HUD_HUNGER_STARVING,Stomach empty. You can barely walk,Magen leer. Du kommst kaum noch voran
