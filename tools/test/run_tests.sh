@@ -22,13 +22,13 @@
 # Aufruf: tools/test/run_tests.sh [--skip-net] [--only=<schritt>[,<schritt>...]] [--list]
 #   --skip-net   Schritte 10-14 auslassen
 #   --only=...   nur die genannten Schritte, in der gewohnten Reihenfolge (zum Wiederholen eines einzelnen Schritts).
-#                Namen: lint build selftest tower forest gather sleep fire report repair store save duty food faint orders craft cook tools binoculars quests danger | lobby direct net-gather net-sleep net-report net-repair net-store net-food net-order net-craft net-cook net-state
+#                Namen: lint build selftest tower forest gather sleep fire report repair store save duty food faint orders craft cook tools binoculars quests danger | lobby direct net-gather net-sleep net-report net-repair net-store net-food net-order net-craft net-cook net-tools net-duty net-state
 #                Die letzte Zeile lautet dann "NUR ... OK", NICHT "ALLE TESTS OK": Vor einem Commit zaehlt nur der volle Lauf.
 #                --only baut nicht von selbst: nach C#-Aenderungen "build" mit angeben (--only=build,selftest).
 #   --list       Schrittnamen ausgeben und beenden
 set -euo pipefail
 STEPS_SOLO=(lint build selftest tower forest gather sleep fire report repair store save duty food faint orders craft cook tools binoculars quests danger)
-STEPS_NET=(lobby direct net-gather net-sleep net-report net-repair net-store net-food net-order net-craft net-cook net-state)
+STEPS_NET=(lobby direct net-gather net-sleep net-report net-repair net-store net-food net-order net-craft net-cook net-tools net-duty net-state)
 SKIP_NET=0; ONLY=""
 for arg in "$@"; do
   case "$arg" in
@@ -635,6 +635,19 @@ if [[ $SKIP_NET -eq 0 ]]; then
     grep -E "\[Kochen\] Peer [0-9]{2,} kocht cook_mushroom_pan" "$LOG/host_cook.log" || { echo "Host: Client hat nicht gekocht, Log: $LOG/host_cook.log"; exit 1; }
     grep -E "\[Kochen\] Peer [0-9]{2,} fertig: cook_mushroom_pan" "$LOG/host_cook.log" || { echo "Host: Kochzeit nicht abgelaufen, Log: $LOG/host_cook.log"; exit 1; }
     grep -o -E "inv=mushroom_pan=1 " "$LOG/client_cook.log" || { echo "Client: Rucksack falsch, Log: $LOG/client_cook.log"; exit 1; }
+  fi
+
+  if step net-tools "Werkzeug-Stelle im Netz (Client angelt am Weiher, Host fuehrt Besitz und Rucksack)"; then
+    # Der Host gibt jedem Spieler die Rute (--tools); der Client steht am Steg (Stelle 92) und haelt die Taste verkuerzt.
+    net_pair tools "--tools=rod" "--bot-gather --bot-gather-type=fishing_spot --bot-hold-scale=0.2 --tp=-33.7,23.0,52.5,50"
+    grep -E "\[Sammeln\] Peer [0-9]{2,} \+1 fish_raw Stelle 92" "$LOG/host_tools.log" || { echo "Host: Client hat nicht geangelt, Log: $LOG/host_tools.log"; exit 1; }
+    grep -o -E "inv=fish_raw=1 " "$LOG/client_tools.log" || { echo "Client: Rucksack falsch, Log: $LOG/client_tools.log"; exit 1; }
+  fi
+
+  if step net-duty "Morgenmeldung im Netz (Client meldet am Funkgeraet, Host schreibt Vertrauen gut)"; then
+    net_pair duty "--hour=8.1" "--bot-checkin --tp=3,32.3,6,0"
+    grep -E "\[Dienst\] Morgenmeldung von Peer [0-9]{2,}: \+1 V" "$LOG/host_duty.log" || { echo "Host: keine Morgenmeldung vom Client, Log: $LOG/host_duty.log"; exit 1; }
+    grep -o -E "eco=1/60/candidate .*duty=1/0/0 " "$LOG/client_duty.log" || { echo "Client: Stand nach der Morgenmeldung falsch, Log: $LOG/client_duty.log"; exit 1; }
   fi
 
   if step net-state "Nachzuegler bekommt den Stand (Lager, Stationen, Lieferung, Auftrag, Turm)"; then
