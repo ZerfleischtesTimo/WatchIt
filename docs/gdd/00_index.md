@@ -1,4 +1,4 @@
-# Smoke Spotters (Arbeitstitel): Game Design Document
+# Watch It (temporärer Titel, vorher «Smoke Spotters»): Game Design Document
 
 **Stand:** 21.12.2026 · **Version:** 0.1 · **Kürzel:** `smsp` · **Engine:** Godot 4.8 .NET (C#, .NET 10)
 

@@ -1,18 +1,16 @@
-# NEXT_TODO · Smoke Spotters
+# NEXT_TODO · Watch It (vorher Smoke Spotters)
 
-**Stand:** 21.12.2026, 12:45 · Repo: github.com/ZerfleischtesTimo/WatchIt (Branch `main`) · GDD v0.2
+**Stand:** 21.12.2026, Nachmittag · Repo: github.com/ZerfleischtesTimo/WatchIt (Branch `main`) · GDD v0.2 · Meilenstein **M0 erledigt** bis auf den Steam-Test mit zwei Accounts
 
-## Übergabe (für Weiterarbeit auf einem anderen Account / in einer neuen Session)
-1. Repo klonen oder das letzte ZIP entpacken. Alles Relevante ist committet.
-2. Regeln: `CLAUDE.md`. Design: `docs/gdd/00_index.md`. Daten: `data/*.json`.
-3. Werkzeuge im Linux-Workspace einrichten (alles hier verifiziert):
-   - Python-Pakete: `pip install bpy numpy pillow scipy --break-system-packages` (bpy = Blender 5.3 als Modul)
-   - Godot 4.8: `curl -L -o g.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip && unzip g.zip`
-   - Software-Grafik für Screenshots: `apt-get update && apt-get install -y xvfb mesa-vulkan-drivers libvulkan1`
-   - Import: `godot --headless --path godot --import`
-   - Screenshot: `xvfb-run -a godot --path godot res://scenes/world/KettleRidge.tscn -- --capture=res://scenes/world/KettleRidge.tscn --cams=Cam_Hero --out=/tmp/{cam}.png --frames=3 --size=1280x720` (ca. 1 min pro Lauf)
-   - **Bake immer mit Xvfb (nicht `--headless`)**, sonst bleiben die MultiMesh-Transformationen leer.
-4. Weiter mit „Nächste Arbeitspakete“ unten.
+## Übergabe (für eine neue Session)
+1. Regeln: `CLAUDE.md`. Design: `docs/gdd/00_index.md`. Daten: `data/*.json`. Architektur-Iststand: `docs/gdd/12_architecture.md`.
+2. Werkzeuge auf diesem Windows-Rechner (alles eingerichtet und geprüft):
+   - Godot 4.8 .NET: `Desktop\Godot App\Godot_v4.8-stable_mono_win64\` (self-contained per `._sc_`, Export-Vorlagen in `editor_data\export_templates\4.8.stable.mono`)
+   - .NET 10 SDK, Python 3.13, Git Bash. `git remote origin` zeigt auf GitHub, lokaler Branch heisst `main`.
+   - Die Skripte finden Godot über `tools/test/godot_env.sh` (sonst `GODOT=<pfad>` setzen).
+3. Nach jeder Änderung: `tools/test/run_tests.sh` → committen → pushen → `tools/build/export_build.sh`.
+4. **Godot nie im Vordergrund starten**, wenn der User arbeitet: Tests laufen headless, Screenshots nur mit `tools/test/capture.sh`.
+5. Linux-Workspace (frühere Sessions): `pip install bpy numpy pillow scipy`, Godot 4.8 Linux, `xvfb-run` für Screenshots. Bake immer mit Fenster/Xvfb, nicht `--headless`.
 
 ## Entscheide
 | Thema | Entscheid | Quelle |
@@ -24,40 +22,61 @@
 | Turm | Auf Kuppe (+32 m), klassischer Lookout, Start heruntergekommen (nicht zerstört) | User |
 | Vibe | Cozy, Ambiente zuerst | User |
 | Hauptmenü | Reduziert: Szene + Wortmarke + 4 Textknöpfe (Fraunces), keine Zettel/Stempel | User-Feedback |
+| **Titel** | **„Watch It“ (temporär)**. Code-Namen (`SmokeSpotters`, `smsp`, .exe) bleiben bis zum endgültigen Titel | User, 21.12.2026 |
+| **Multiplayer** | **Über Lobbysystem, nicht über Adresseingabe.** Steam-Lobbys, ohne Steam LAN-Lobbys | User, 21.12.2026 |
+| **Spielen-Ansicht** | Kartentafel bleibt frei sichtbar, UI steht daneben (rechte Spalte) | User, 21.12.2026 |
+| Steam-Anbindung | GodotSteam GDExtension direkt über das Singleton, keine C#-Bindings | Claude (Risiko aus Kap. 09 gelöst) |
+| Daten im Export | `data/` bleibt im Repo-Wurzelordner; das Export-Skript kopiert nach `res://data` | Claude |
+| Treppen | Intakte Läufe = Rampe als Kollision, kaputte Läufe sperren bis zur Reparatur | Claude |
 | Rauch | Shader-Säule (deterministisch, 4 Stufen), eigener Dunst für Lesbarkeit | Claude, nach Feedback |
 | Fahrzeug | Abes Pickup, reparierbar ab Rang 1, feste Forstwege (max. 11 %) | User-Idee |
 | Engine | Godot 4.8 stable (.NET 10 für C#) | Standard |
-| Arbeitstitel | Smoke Spotters (Repo heisst WatchIt) | offen |
 
 ## Fertig
-- GDD 00–14 (v0.2), Daten + Lint + Lokalisierung, Balancing-Sim (alle Ziele OK)
-- Blender-Pipeline: Stylekit, Assets (Turm-Zustände, Tannen, Felsen, Büsche, Grasbüschel, Pickup, Kiste, Masten), Validator grün
-- **Godot-Projekt:** MainMenu.tscn, KettleRidge.tscn (Terrain 640 m + Fernkulisse 6 km, Kollision, Serpentine, ~25 800 Tannen, Gras, Büsche, Felsen, 9 Strommasten + Leitungen, Turm, Pickup, Kisten, Rauch-Demos, 5 Kameras, POI-Marker), Turm-Szenen, Rauch-Szenen (4 Stufen), Shader (Terrain, Fern, Weg, Rauch), Environment „Abend“
-- Engine-Screenshots: `art/engine/`
+**Vor dieser Session:** GDD 00–14, Daten + Lint, Balancing-Sim (alle Ziele OK), Blender-Pipeline + Validator, Welt `KettleRidge.tscn` (Terrain, Wald ~45 000 Tannen, Weg, Turm, Rauch-Szenen, Shader, Environment „Abend“), Menü-Szene mit Kamerafahrten.
+
+**Diese Session (21.12.2026, M0):**
+- C#-Projekt baut und läuft in Godot 4.8 .NET (Assembly-Name, Solution-Datei, Export-Preset Windows).
+- `GameData`: alle `data/*.json` als typisierte Records (streng: unbekannte Felder = Fehler), `Tuning` mit Punkt-Pfaden, Hot-Reload F5.
+- `Settings` (`user://settings.cfg`): Sichtfeld, Maus, Lautstärke, Vollbild, VSync, Y umkehren, Sprache, Name. Standard-Tastenbelegung in `InputSetup`.
+- Netz: `INetworkTransport` + ENet, `NetSession` (Solo, Host, Client, Build-Handshake, Ablehnung fremder Builds, Rückkehr ins Menü mit Hinweis).
+- **Lobbysystem:** `LobbyService` mit `SteamLobbyBackend` (GodotSteam 4.24, AppID 480, Filter `game`/`build`) und `LanLobbyBackend` (UDP-Broadcast + ENet). Menü: Lobby-Liste, Lobby erstellen, Beitreten per Klick.
+- Spieler: First-Person-Controller (Gehen, Sprint mit Ausdauer, Sprung, Maus), Synchronisation mit Interpolation, Namensschild, Spawn am Landeplatz mit Blick zum Turm.
+- Turm begehbar: Kollision aus den Modellen, Treppenrampe + Geländer, kaputte Läufe sperren.
+- Menü: Spielen (Solo, Lobbys) neben der Kartentafel, echte Einstellungen, Pausenmenü (Esc), Titel „Watch It“, Lokalisierung DE/EN (`godot/locale/strings.csv`).
+- Dev: Konsole F1 (`help`, `tuning`, `set`, `solo`, `host`, `join`, `leave`, `players`, `reload`, `data`, `build`), Debug-HUD.
+- Tests: `tools/test/run_tests.sh` (Lint, Build, Selbsttest mit 143 Prüfungen, Turm-Kollision, Lobbytest, Netztest, Build-Ablehnung), `capture.sh`, CI-Vorlage (`tools/ci/github_ci.yml`).
+- Build: `tools/build/export_build.sh` packt Daten + Hash ein, Build in `builds/latest/` geprüft (Host + Client über Lobby).
+- Screenshots: `art/engine/MainMenu.png`, `MainMenu_Play.png`, `MainMenu_Settings.png`, `Game_FirstPerson.png`.
 
 ## Offene Entscheide des Users
-1. Engine-Screenshots abnehmen (`art/engine/MainMenu.png`, `Cam_Hero.png`, `Cam_Game_Clearing.png`, `Cam_Balcony_View.png`, `Cam_Game_Road.png`, `SmokeStages.png`).
-2. Titel: „Smoke Spotters“ behalten oder an den Repo-Namen „WatchIt“ anlehnen?
-3. Vegetations-Stil: facettiert (aktuell) beibehalten?
-4. 2–3 Referenzbilder für die Spielfigur.
-5. Pickup schadensfrei (aktuell) oder mit Pannen?
+1. **Steam-Lobby testen:** Steam starten, Spiel starten (Lobby-Titel zeigt dann „Lobbys · Steam“), Lobby erstellen, mit zweitem Account/Rechner beitreten. Bisher nur gegen die API geprüft, nicht live (Steam lief nicht, und es braucht zwei Accounts).
+2. Endgültiger Titel („Watch It“ ist temporär). Danach Code-Namen, .exe und Spiel-Code umbenennen?
+3. Engine-Screenshots abnehmen (`art/engine/*.png`), insbesondere das neue Layout der Spielen-Ansicht.
+4. Vegetations-Stil: facettiert (aktuell) beibehalten?
+5. 2–3 Referenzbilder für die Spielfigur (aktuell grüne Kapsel).
+6. Pickup schadensfrei (aktuell) oder mit Pannen?
+7. Einstellungen als Panel (aktuell) oder diegetisch am Funkgerät?
+8. **CI aktivieren:** `tools/ci/github_ci.yml` nach `.github/workflows/ci.yml` kopieren. Mein Push wurde abgelehnt, weil dem Git-Token der Scope `workflow` fehlt (`gh auth refresh -s workflow` oder Datei im GitHub-Webinterface anlegen).
 
 ## Bekannte Schwächen (ehrlich)
-- Fernberge: noch eine Dunst-Silhouette ohne Wald/Fels-Detail. Nächster Schritt: Fernwald-Impostors + 2. Kammschicht.
-- Weg: Fahrspuren gut, aber noch ohne Steine/Pfützen am Rand. Die Kurven der Kehren könnten weiter ausholen.
-- Turmholz ist zu hell/orange im Engine-Licht → Holzfarben für Godot nachkalibrieren (AgX).
-- Kein Wasser (See im Osten fehlt noch), keine Tiere, keine Wind-Animation für Bäume/Gras.
-- Rauch: in der Nähe (< 150 m) noch ohne Funken/Partikel. Säulenform könnte sich oben mehr zum Schirm verbreitern.
-- Software-Rendering: ca. 1 min pro Screenshot-Lauf. Performance auf echter Hardware noch nicht gemessen (25 k Tannen-Instanzen).
-
-## Neu (12:30–13:00)
-- Menü mit Kamerafahrten: `src/UI/MainMenu.cs` (C#, Tween-Bogenflug, Esc = zurück), Ziele `Targets/Cam_Saves|Cam_Settings|Cam_Credits` in `MainMenu.tscn`, Wanderkarten-Tafel mit Spielstand-Pins (`SaveBoard`, Textur `assets/textures/trail_map.png`), Credits als aufsteigender `Label3D`.
-- **C#-Skript nicht kompiliert/getestet** (im Workspace nur Standard-Godot). Erster Schritt in M0: mit Godot 4.8 .NET öffnen, bauen, testen.
-- Boden-/Weg-Shader v2 (ruhige Flächen), Wald dichter (~45 000 Tannen, Abstand 2.55 m).
-- Offen: Credits-Text höher und direkt vor eine grössere Rauchsäule setzen (verschwindet aktuell teils hinter Baumkronen); Einstellungen noch als Panel statt diegetisch (z. B. am Funkgerät).
+- **Steam live ungetestet** (siehe oben). Overlay-Einladungen, private Lobbys, Freunde-Liste fehlen. Ein Peer, der nie `Hello` schickt, wird noch nicht nach Zeitlimit getrennt.
+- LAN-Suche: Zwei suchende Instanzen auf demselben Rechner teilen sich den Discovery-Port nicht (die zweite sieht keine Liste). Über mehrere Rechner unkritisch. Beim ersten Start kann die Windows-Firewall nachfragen.
+- Spieler: kein Ducken, keine Stufen-Logik (Schritthöhe 0.35 m aus Kap. 08 fehlt; Treppen gehen über Rampen), kein Gamepad, kein Rebinding-Menü, Figur ist eine Kapsel.
+- Kartentafel: Die Pins zeigen noch Beispiel-Spielstände. Es gibt kein Speichern/Laden.
+- Menü: Lobby-Einträge und Eingabefelder nutzen noch das Standard-Aussehen von Godot (kein Logbuch-Stil).
+- Tests laufen über einen eigenen Selbsttest statt GdUnit4. Die CI-Vorlage ist noch nicht aktiv und startet die Engine nicht.
+- Performance: 59 fps (VSync) auf RTX 2070 bei 1280×720 in der Spielszene. Auf Zielhardware (GTX 1060 / Steam Deck) nicht gemessen, Tannen ohne LOD/Chunks.
+- Grafik (unverändert): Fernberge ohne Detail, Weg ohne Steine/Pfützen, Turmholz zu hell/orange (AgX), kein Wasser, keine Tiere, kein Wind, Rauch ohne Nah-Partikel.
+- Credits im Menü verschwinden teils hinter Baumkronen.
 
 ## Nächste Arbeitspakete
-1. Feedback zu den Engine-Screenshots einarbeiten (Holzfarben, Fernberge, Wind-Shader für Tannen/Gras).
-2. **M0 Fundament:** C#-Setup (.NET 10), GameData-Loader, ENet/Steam-Transport, Menü-Logik (Buttons → Untermenüs), Dev-Konsole.
-3. Spieler-Controller (First-Person) auf der Welt-Kollision, Turm begehbar (Treppen-Kollision).
-4. Fernwald-Impostors, See, Wind, Tageszeit-Kurve (Environment pro Phase).
+1. **Steam-Lobby live prüfen** (User, 2 Accounts) und Fehler daraus beheben. Danach Overlay-Einladungen (`join_requested`), Freunde-Lobbys, Zeitlimit für stumme Peers.
+2. **M1 Zeit & Tag:** `TimeService` (Host-autoritativ, Phasen aus `tuning.time`, Sync 1 Hz), Tageslicht pro Phase (Environment-Kurve), Schlaf-Zeitraffer, Uhr im HUD.
+3. **M1 Interaktion & Inventar:** `Interactor` (Blickstrahl, E), `PlayerInventory` (Host-autoritativ), 3 Ressourcen-Knoten aus `world.resource_nodes`, Tragen.
+4. **M1 Bausystem:** Raster auf Ebene L3, Slots floor/wall/insert/stair, `BuildOp`-RPC, Host-Validierung, Reparatur der kaputten Treppenläufe.
+5. **M1 Brände:** `FireSystem` (Spawn/Wachstum nach Sim-Formeln), Rauch-Szenen anbinden, Fernglas, Markieren, Funkmeldung.
+6. **Speichern:** `SaveService` nach Schema in Kap. 12, Kartentafel-Pins = echte Spielstände, Autosave.
+7. **Spieler-Feinschliff:** Stufen-Logik, Ducken, Gamepad, Rebinding, Kopfwippen (abschaltbar).
+8. **Grafik-Feedback:** Holzfarben für AgX, Fernwald-Impostors + 2. Kammschicht, Wind-Shader, See im Osten, LOD/Chunks für die Tannen.
+9. **Technik:** GdUnit4 einbinden und Selbsttest migrieren, CI mit Godot-Export (Windows + Linux), Linux-Preset.

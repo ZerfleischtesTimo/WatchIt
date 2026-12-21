@@ -1,4 +1,4 @@
-# Regeln für dieses Repo (Smoke Spotters)
+# Regeln für dieses Repo (Watch It, vorher Smoke Spotters)
 
 ## Allgemein
 - Sprache: Deutsch (Schweizer Schreibweise, kein „ß“). Code-Bezeichner Englisch. Code im Chat ohne Sprach-Tag in Code-Blöcken.
@@ -8,14 +8,20 @@
 
 ## Stack (fix)
 - Godot **4.8** stable .NET, C# mit **.NET 10**, Nullable an, Forward+.
-- GodotSteam GDExtension (Codeberg) + C#-Bindings. **AppID 480** bis zur eigenen App, nur in `SteamService.AppId` ändern. `steam_appid.txt` (480) neben der .exe.
-- Lobby-Tags `game=smsp`, `build=<version>+<hash>`, Suche filtert beide + Worldwide. Nur exakt gleicher Build joinbar. Achievements/Stats nur loggen.
-- Dev-Netz: ENet `--host` / `--join=127.0.0.1`, Abstraktion `INetworkTransport`.
+- GodotSteam GDExtension (Codeberg, `godot/addons/godotsteam`), **ohne** die Community-C#-Bindings: Zugriff direkt über das Singleton (`SteamService`, `SteamLobbyBackend`). **AppID 480** bis zur eigenen App, nur in `SteamService.AppId` ändern. `steam_appid.txt` (480) neben der .exe.
+- **Multiplayer läuft über Lobbys**, nicht über Adresseingabe: `LobbyService` mit Backend Steam (wenn Steam läuft) oder LAN (UDP-Broadcast). Lobby-Tags `game=smsp`, `build=<version>+<hash>`, Suche filtert beide + Worldwide. Nur exakt gleicher Build sichtbar und joinbar (Host prüft zusätzlich beim Beitritt). Achievements/Stats nur loggen.
+- Dev-Netz: ENet `--host` / `--join=127.0.0.1`, Abstraktion `INetworkTransport`. Nur als Startargument, nicht im Menü.
 - Host-autoritativ; Bewegung (Spieler, Pickup-Fahrer) client-autoritativ; Interaktionen = RPC-Request an Host.
 
 ## Daten
 - `data/*.json` = Single Source of Truth. Keine Magic Numbers im Code. `tuning.json` gilt für Spiel **und** Sim.
 - Nach Datenänderung: `python3 tools/data/lint_data.py` und `python3 tools/balancing/sim.py` (Zielprüfung muss OK bleiben), Report committen.
+
+## Tests
+- Vor jedem Commit am Spiel: `tools/test/run_tests.sh` (Lint, C#-Build, Selbsttest, Turm-Kollision, Lobby- und Netztest). Muss «ALLE TESTS OK» melden.
+- Neue Tuning-Pfade, die der Code liest, in `src/Debug/SelfTest.cs` eintragen. Neue Datenfelder auch in `src/Core/Defs.cs` (unbekannte Felder sind ein Ladefehler).
+- **Godot nie im Vordergrund starten, wenn der User arbeitet:** Tests headless, Screenshots nur über `tools/test/capture.sh`. In Tests immer `--no-steam`.
+- UI-Texte als Schlüssel in `locale/strings_manual.csv`, danach `python tools/data/gen_strings.py`.
 
 ## Builds
 - Nach jeder Änderung am Spiel: `tools/build/export_build.sh` → `builds/<JJJJ-MM-TT>_<HHMM>_v<version>_<hash>/` + `builds/latest/`. Alte Builds bleiben. `builds/` ist in `.gitignore`.
@@ -31,3 +37,4 @@
 ## Lizenzen
 - Fonts/Icons/Sounds nur mit Steam-tauglicher Lizenz (OFL, CC0, MIT). Lizenzdatei ins Repo, Eintrag in `CREDITS.md`.
 - Nicht verwenden: „Firewatch“ (Spieletitel), „Smokey“ (Smokey Bear) im Namen.
+- Titel aktuell **„Watch It“** (temporär, User-Entscheid 21.12.2026). Code-Namen (`SmokeSpotters`-Namespace, .exe, Spiel-Code `smsp`) bleiben bis zum endgültigen Titel.

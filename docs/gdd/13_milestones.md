@@ -2,13 +2,17 @@
 
 Grundregel: Nach jeder Änderung wird committet, gepusht und ein Build exportiert. Jede Phase endet mit einem spielbaren Build in `builds/` und einem Eintrag in `NEXT_TODO.md`.
 
-## M0 · Fundament
-- Godot 4.8 .NET-Projekt, .NET 10, Nullable, Ordnerstruktur (Kap. 12), `GameData` lädt alle JSONs (+ Test, dass alle Records parsen).
-- GodotSteam GDExtension + C#-Bindings mit Godot 4.8 verifizieren (**Risiko**, Kap. 09). Bei Problemen: Fallback-Wrapper.
-- `INetworkTransport` (ENet + Steam), `--host/--join`, 2 Kapseln laufen synchron.
-- Hauptmenü-Gerüst (Theme-Stub), Einstellungen (Persistenz), Dev-Konsole F1, Hot-Reload F5.
-- CI: Lint, Sim, Godot-Export headless, GdUnit4 läuft. `export_build.sh`.
-**DoD:** Zwei Instanzen (ENet) und zwei Steam-Accounts (480) treffen sich in einer Lobby. Der Build-Ordner entsteht automatisch.
+## M0 · Fundament (Stand 21.12.2026: bis auf den Steam-Zweitaccount-Test erledigt)
+- [x] Godot 4.8 .NET-Projekt, .NET 10, Nullable, Ordnerstruktur (Kap. 12), `GameData` lädt alle JSONs (+ Test, dass alle Records parsen).
+- [x] GodotSteam GDExtension mit Godot 4.8 verifiziert. C#-Bindings nicht nötig (eigener dünner Wrapper).
+- [x] `INetworkTransport` (ENet), `--host/--join`, 2 Kapseln laufen synchron (automatischer Test).
+- [x] Lobbysystem: `LobbyService` mit Steam- und LAN-Backend, Lobby-Liste im Menü.
+- [x] Hauptmenü angebunden, Einstellungen (Persistenz), Pausenmenü, Dev-Konsole F1, Hot-Reload F5, Lokalisierung DE/EN.
+- [x] `export_build.sh`, `run_tests.sh`. CI-Vorlage für Lint/Sim/C#-Build liegt bereit (`tools/ci/github_ci.yml`, noch nicht aktiviert).
+- [ ] Steam-Lobby mit zwei echten Accounts (480) testen. CI: Godot-Export headless, GdUnit4.
+**DoD:** Zwei Instanzen (ENet/LAN) ✔ und zwei Steam-Accounts (480) treffen sich in einer Lobby (offen). Der Build-Ordner entsteht automatisch ✔.
+
+Vorgezogen aus M1: First-Person-Controller auf der fertigen Welt, Turm-Kollision mit Treppenrampe.
 
 ## M1 · Graubox-Loop
 - Graubox-Terrain (Heightmap 6×6 km, Ringe markiert), Turm-Ruine aus Graubox-Kernteilen, 3 POIs.

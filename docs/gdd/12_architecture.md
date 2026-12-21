@@ -2,39 +2,42 @@
 
 **Engine:** Godot **4.8** stable (.NET-Edition, seit 10.12.2026), Renderer Forward+. **C#** mit **.NET 10** (Pflicht ab Godot 4.8), C# 14, `<Nullable>enable</Nullable>`.
 
-## Ordner
+## Ordner (Ist-Stand M0; geplante Ordner kursiv)
 
 ```
 godot/
-  project.godot  SmokeSpotters.csproj
-  addons/godotsteam/  addons/godotsteam_csharpbindings/  addons/gdUnit4/
-  autoload/                       (Autoload-Szenen)
+  project.godot  SmokeSpotters.csproj  SmokeSpotters.sln  export_presets.cfg
+  addons/godotsteam/            GodotSteam GDExtension 4.24 (win64, linux64)
+  locale/strings.csv            generiert aus data/ + locale/strings_manual.csv
+  data/                         nur waehrend des Exports (Kopie von ../data + build_hash.txt), nicht im Git
   src/
-    Core/        GameData.cs  Tuning.cs  Rng.cs  TimeService.cs  EventBus.cs
-    Net/         INetworkTransport.cs  SteamTransport.cs  EnetTransport.cs  NetSession.cs  Snapshot.cs
-    Steam/       SteamService.cs  LobbyService.cs  VoiceService.cs
-    World/       WorldBuilder.cs  ResourceNode.cs  WeatherSystem.cs  PatrolSystem.cs
-    Fire/        FireSystem.cs  Fire.cs  DetectionModel.cs  ReportService.cs
-    Build/       BuildGrid.cs  BuildOp.cs  PartInstance.cs  PlacementRules.cs  PaintSystem.cs  FurnitureSystem.cs  TowerStageEvaluator.cs
-    Economy/     Economy.cs  Catalog.cs  DeliverySystem.cs  RankSystem.cs  QuestSystem.cs
-    Player/      PlayerController.cs  PlayerInventory.cs  Survival.cs  Interactor.cs  Tools/*.cs  Optics.cs
-    Story/       TapeSystem.cs  EndingSystem.cs  RadioDirector.cs
-    Lategame/    PowerGrid.cs  ForestCamera.cs  SmokeSensor.cs  Drone.cs
-    UI/          (Screens, Theme-Helper, HUD)
-    Save/        SaveService.cs  SaveSchema.cs  Migrations/*.cs
-    Debug/       DevConsole.cs  Telemetry.cs
-  scenes/  ui/theme_logbook.tres  assets/(glb, fonts, audio)
-  tests/       (GdUnit4)
+    Core/     GameDb.cs (Lader, ohne Godot)  Defs.cs (Records)  Tuning.cs  GameData.cs (Autoload)
+              Settings.cs (Autoload)  InputSetup.cs  BuildInfo.cs  CmdArgs.cs
+    Net/      INetworkTransport.cs  EnetTransport.cs  NetSession.cs (Autoload)
+    Net/Lobby/ ILobbyBackend.cs  LobbyService.cs (Autoload)  SteamLobbyBackend.cs  LanLobbyBackend.cs
+    Steam/    SteamService.cs (Autoload)
+    World/    GameWorld.cs  TowerCollision.cs
+    Player/   PlayerController.cs
+    UI/       MainMenu.cs  PauseMenu.cs  DebugHud.cs
+    Debug/    DevConsole.cs (Autoload)  SelfTest.cs (Autoload)
+    geplant:  Fire/  Build/  Economy/  Story/  Lategame/  Save/  (Inhalt siehe Kap. 03-07)
+  scenes/     ui/MainMenu.tscn  game/Game.tscn  player/Player.tscn  world/KettleRidge.tscn  tower/  fx/
+  tools/      bake_world.gd  dev_capture.gd  (Dev, GDScript)
+tools/        test/run_tests.sh  test/capture.sh  build/export_build.sh  data/  balancing/  blender/  world/
 ```
+
+**Daten im Spiel:** Im Editor und im Dev-Lauf liest `GameData` direkt aus `<repo>/data` (Hot-Reload mit F5). Im Export aus `res://data`: `export_build.sh` kopiert die JSONs und den Commit-Hash vor dem Export dorthin. `Defs.cs` ist streng: Ein Feld in den Daten, das kein Record kennt, ist ein Ladefehler.
 
 ## Szenen & Assets (Stand v0.2, im Editor öffnenbar)
 
 ```
 godot/
   project.godot                      Godot 4.8, Forward+, Main Scene = scenes/ui/MainMenu.tscn
-  scenes/ui/MainMenu.tscn            Welt + ausgebauter Turm + Menü-UI
+  scenes/ui/MainMenu.tscn            Welt + ausgebauter Turm + Menü-UI (Kamerafahrten, Lobby-Liste)
+  scenes/game/Game.tscn              Spielszene: Welt + Players + MultiplayerSpawner + HUD + Pausenmenü
+  scenes/player/Player.tscn          CharacterBody3D, Kamera, MultiplayerSynchronizer
   scenes/world/KettleRidge.tscn      die fixe Welt (Quelle der Wahrheit)
-  scenes/tower/Tower_Ruin.tscn       Turm heruntergekommen (Start)
+  scenes/tower/Tower_Ruin.tscn       Turm heruntergekommen (Start), Kollision per TowerCollision.cs
   scenes/tower/Tower_Restored.tscn   Turm ausgebaut (Zielbild)
   scenes/fx/Smoke_Stage0..3_*.tscn   Rauch je Brandstufe;  SmokeTest.tscn = Prüfszene
   assets/models/*.glb                aus tools/blender/export_godot_assets.py
@@ -46,21 +49,24 @@ godot/
 ```
 Dev-Werkzeuge sind bewusst GDScript (laufen auch mit der Standard-Edition und headless). Spielcode bleibt C#.
 
-**Screenshots aus der Engine (auch ohne GPU):**
-`xvfb-run -a godot --path godot res://scenes/world/KettleRidge.tscn -- --capture=res://scenes/world/KettleRidge.tscn --cams=Cam_Hero,Cam_Game_Road --out=/tmp/{cam}.png --frames=3 --size=1280x720`
+**Screenshots aus der Engine:** `tools/test/capture.sh res://scenes/ui/MainMenu.tscn out.png --frames=30 [--menu-view=play] [--solo --bot]` (Fenster ohne Fokus, ausserhalb des Bildschirms).
 
-## Autoloads
+## Autoloads (Reihenfolge wie in project.godot)
 
-| Autoload | Aufgabe |
-|---|---|
-| `GameData` | Lädt alle `data/*.json` beim Start (aus `res://data`, im Export eingebettet), typisiert in Records, Hot-Reload `tuning.json` (F5). |
-| `SteamService` | Init (AppId 480), Callbacks pumpen, Persona, Overlay. Fällt ohne Steam auf Offline/ENet zurück. |
-| `NetSession` | Transport-Wahl, Host/Client-Rolle, RPC-Routing, Late-Join. |
-| `TimeService` | Spielzeit (Host-autoritativ), Phasen-Events, Schlaf-Zeitraffer. |
-| `EventBus` | Typisierte C#-Events (Brand gespawnt, gemeldet, Stufe erreicht …), UI hört hier. |
-| `SaveService` | Laden/Speichern/Autosave/Steam Cloud. |
-| `Settings` | `user://settings.cfg`, Input-Rebinding. |
-| `Telemetry` | Zählt Spielwerte (Spotting-Zeiten, Waldbrände, Sammelraten) für Playtest-Abgleich mit der Sim. |
+| Autoload | Stand | Aufgabe |
+|---|---|---|
+| `GameData` | fertig | Lädt alle `data/*.json`, typisiert in Records (`GameData.Db`), `GameData.Tuning` mit Punkt-Pfaden, Hot-Reload (F5, Event `Reloaded`). |
+| `Settings` | fertig | `user://settings.cfg`, Standard-Tastenbelegung (`InputSetup`). Rebinding-Menü offen. |
+| `SteamService` | fertig | Init (AppId 480), Callbacks pumpen, Persona. Ohne Steam: `IsReady = false`, LAN-Lobbys. |
+| `NetSession` | fertig | Solo/Host/Client, Build-Handshake, Spielerliste, Sitzungsende zurück ins Menü. Late-Join-Snapshot offen. |
+| `LobbyService` | fertig | Lobby-Liste, Erstellen, Beitreten über `ILobbyBackend` (Steam oder LAN). |
+| `DevConsole` | fertig | F1, Befehle (`help`), andere Systeme melden Befehle per `Register` an. Nur Debug-Builds. |
+| `SelfTest` | fertig | `-- --selftest`: Prüfungen headless, Exit-Code. Platzhalter bis GdUnit4. |
+| `DevCapture` | fertig | Screenshots per Kommandozeile (GDScript). |
+| `TimeService` | geplant | Spielzeit (Host-autoritativ), Phasen-Events, Schlaf-Zeitraffer. |
+| `EventBus` | geplant | Typisierte C#-Events (Brand gespawnt, gemeldet, Stufe erreicht …), UI hört hier. |
+| `SaveService` | geplant | Laden/Speichern/Autosave/Steam Cloud. |
+| `Telemetry` | geplant | Zählt Spielwerte für den Playtest-Abgleich mit der Sim. |
 
 ## Daten-Records (Auszug)
 
@@ -131,13 +137,20 @@ QuestSystem / RankSystem / EndingSystem (Event-getrieben)
 | Speicher | ≤ 3 GB RAM, ≤ 2 GB VRAM (Texture-Streaming 4.8 aktiv für UI/Fotos) |
 | Savegame | ≤ 1 MB |
 
-## Tests (GdUnit4, C#) & CI
+## Tests & CI
 
-- **Unit:** DetectionModel-Formel vs. Sim-Werte (gleiche Inputs → gleiche Rate), Patrol-Coverage, Brandwachstum Tag/Nacht, Report-Belohnung, Rang-Schwellen, PlacementRules (Stütze, Fits), Kostenabzug Inventar+Lager, Paint-Kosten, Save-Roundtrip + Migration.
-- **Integration (headless):** 2 Instanzen via ENet (`--host`, `--join`), Skript platziert 20 Teile, spawnt Brand, meldet und vergleicht danach die Zustände.
-- **Daten:** `tools/data/lint_data.py` in CI, `tools/balancing/sim.py --runs 100` in CI (bricht bei VERFEHLT-Zielen nicht ab, hängt aber den Report als Artefakt an).
-- **GitHub Actions:** Godot 4.8 .NET headless Export (Windows + Linux), Tests, Lint, Sim. Tag `v*` → Release mit Builds.
+**Ist-Stand:** `tools/test/run_tests.sh` (alles headless, rund 90 s):
+1. Daten-Lint (`lint_data.py`)
+2. C#-Build (`dotnet build`)
+3. Selbsttest in der Engine (`SelfTest.cs`): Daten-Records und Referenzen, alle vom Code gelesenen Tuning-Pfade, Einstellungen, Konsole, Szenen ladbar
+4. Turm-Kollision: Bot läuft die intakte Treppe hoch und runter, kaputter Lauf sperrt, Kabinenboden trägt
+5. Lobbytest: Instanz A öffnet eine LAN-Lobby, Instanz B findet sie und tritt bei; beide melden Spieler und Positionen (`check_netstate.py`)
+6. Direktverbindung `--host` / `--join` und Ablehnung eines fremden Builds
+
+**CI:** Vorlage `tools/ci/github_ci.yml` (Lint, Sim, C#-Build bei jedem Push). Noch **nicht aktiv**: Sie muss nach `.github/workflows/ci.yml`, was das Git-Token dieser Maschine nicht darf (Scope `workflow` fehlt). Engine-Tests und Export in CI folgen.
+
+**Geplant (GdUnit4, C#):** DetectionModel-Formel vs. Sim-Werte, Patrol-Coverage, Brandwachstum Tag/Nacht, Report-Belohnung, Rang-Schwellen, PlacementRules, Kostenabzug, Paint-Kosten, Save-Roundtrip + Migration. Integration: Skript platziert 20 Teile, spawnt Brand, meldet und vergleicht die Zustände beider Instanzen.
 
 ## Build-Export
 
-`tools/build/export_build.sh` nach jeder Änderung am Spiel: exportiert nach `builds/<JJJJ-MM-TT>_<HHMM>_v<version>_<hash>/`, kopiert `steam_appid.txt` (480) + `BUILD_INFO.txt` (Version, Commit, Datum, Godot-Version) und aktualisiert `builds/latest/`. Alte Builds bleiben. `builds/` ist in `.gitignore`.
+`tools/build/export_build.sh [--debug]` nach jeder Änderung am Spiel: kopiert `data/*.json` und den Commit-Hash nach `godot/data` (temporär), exportiert nach `builds/<JJJJ-MM-TT>_<HHMM>_v<version>_<hash>/`, legt `steam_appid.txt` (480) + `BUILD_INFO.txt` dazu und aktualisiert `builds/latest/`. Bei Exportfehlern bricht es ab und benennt den Ordner in `….FEHLGESCHLAGEN` um. Uncommittete Änderungen hängen `-dirty` an den Hash (solche Builds finden nur einander). Alte Builds bleiben. `builds/` ist in `.gitignore`.

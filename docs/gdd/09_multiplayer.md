@@ -1,16 +1,22 @@
 # 09 · Multiplayer & Steam
 
-## Standard-Stack (übernommen)
+## Standard-Stack (Stand M0, umgesetzt)
 
-- **Steam:** GodotSteam GDExtension (Repo auf Codeberg: `codeberg.org/godotsteam/godotsteam`) + Community-C#-Bindings. Transport `SteamMultiplayerPeer` → Godot High-Level-Multiplayer (RPCs, `MultiplayerSpawner`, `MultiplayerSynchronizer`).
+- **Steam:** GodotSteam GDExtension 4.24 (`codeberg.org/godotsteam/godotsteam`, liegt in `godot/addons/godotsteam`, nur win64 + linux64). **Ohne** Community-C#-Bindings: `SteamService` und `SteamLobbyBackend` rufen das Singleton `Steam` direkt auf (rund 20 Aufrufe, per Introspektion gegen 4.24 geprüft). Transport `SteamMultiplayerPeer` (`host_with_lobby` / `connect_to_lobby`) → Godot High-Level-Multiplayer.
 - **AppID 480 (Spacewar)** bis zur eigenen App. `steam_appid.txt` mit `480` neben der .exe. Umstellung nur in `SteamService.AppId`.
-- **Spacewar-Pflichtregeln:** Lobby-Daten `game=smsp`, `build=<version>+<commit>`; Lobby-Suche filtert beide (Equal) + `Worldwide`. Nur exakt gleicher Build ist sichtbar/joinbar. Achievements/Stats nur loggen. Freunde-Liste via `GetFriendGamePlayed` + Lobby-Daten (Rich Presence bei 480 eingeschränkt).
-- **Dev-Netz:** `ENetMultiplayerPeer` (localhost), Startargumente `--host` / `--join=127.0.0.1`. Abstraktion `INetworkTransport` (Steam/ENet).
-- **Modell:** Host-autoritativ (Listen-Server). Spielerbewegung client-autoritativ, alle Interaktionen als RPC-Request an den Host. NPCs/Brände/Wetter nur auf dem Host. Late-Join per Snapshot. Keine Host-Migration im MVP (Host verlässt → Clients zurück ins Menü, Save gehört dem Host).
-- **Lobby-Typen:** Privat (Invite), Freunde, Öffentlich (Browser). Overlay-Invites, `lobby_join_requested`, `+connect_lobby <id>`.
-- **Max. Spieler:** 4.
+- **Multiplayer läuft über Lobbys** (User-Entscheid 21.12.2026), nie über Adresseingabe im Menü. `LobbyService` (Autoload) wählt das Backend:
+  - **Steam** (wenn Steam läuft): Lobby-Daten `game=smsp`, `build=<version>+<commit>`, `name`. Suche filtert `game` und `build` (Equal) + `Worldwide`. Sichtbarkeit Öffentlich oder Nur Freunde.
+  - **LAN** (ohne Steam oder mit `--lan`): Der Host meldet die Lobby jede Sekunde per UDP-Broadcast (Port `net.lan_discovery_port`), Verbindung über ENet. Gleicher Filter auf Spiel-Code und Build. Dient auch als Testweg auf einem Rechner.
+- **Build-Prüfung doppelt:** Nur Lobbys mit exakt gleichem Build erscheinen in der Liste, und der Host prüft beim Beitritt nochmals (`NetSession.Hello` → `Welcome` / `Refused`).
+- **Dev-Netz:** `ENetMultiplayerPeer`, Startargumente `--host` / `--join=127.0.0.1`. Abstraktion `INetworkTransport`. Nur für Entwicklung und Tests.
+- **Modell:** Host-autoritativ (Listen-Server). Spielerbewegung client-autoritativ, alle Interaktionen als RPC-Request an den Host. NPCs/Brände/Wetter nur auf dem Host. Late-Join per Snapshot. Keine Host-Migration im MVP (Host verlässt → Clients zurück ins Menü mit Hinweis, Save gehört dem Host).
+- **Max. Spieler:** 4 (`coop.max_players`).
 
-**Risiko (zu prüfen in M0):** Die C#-Bindings hinken GodotSteam-Versionen hinterher. Laut Repo sind sie noch Open Beta und auf GodotSteam 4.6.1 / Godot 4.4+ ausgelegt. Mit Godot 4.8 + .NET 10 muss das im M0 verifiziert werden. Fallback: Die Bindings mit dem `CSharp-Wrapper-Generator-for-GDExtension` selbst neu generieren oder dünne eigene Wrapper nur für die benötigten ~30 Aufrufe schreiben (Lobby, Freunde, Overlay, Networking Messages).
+**Risiko aus der Planung, erledigt:** GodotSteam lädt in Godot 4.8 (.NET 10). Die C#-Bindings werden nicht gebraucht.
+
+**Noch offen (Steam):** Test mit zwei echten Accounts, Overlay-Einladungen (`join_requested`, `+connect_lobby <id>`), private Lobbys, Freunde-Liste, Persona-Namen der Mitspieler, Zeitlimit für Peers ohne `Hello`.
+
+**Ablauf Beitritt:** Client lädt zuerst die Spielszene und verbindet erst dann (der Spawner des Hosts braucht die Knoten). `connected_to_server` → `Hello(build, name)` → Host nimmt an und spawnt die Figur über den `MultiplayerSpawner` (Spawn-Funktion mit Id, Name, Position, Blickrichtung).
 
 ## Sprachchat
 

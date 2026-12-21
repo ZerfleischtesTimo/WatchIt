@@ -1,0 +1,41 @@
+# VORLAGE: nach .github/workflows/ci.yml kopieren, um sie zu aktivieren. Das Git-Token dieser Maschine darf keine
+# Workflow-Dateien pushen (fehlender Scope "workflow"): entweder `gh auth refresh -s workflow` oder die Datei im
+# GitHub-Webinterface anlegen.
+# Prueft bei jedem Push: Daten-Lint, Balancing-Sim, C#-Build.
+# Engine-Tests (tools/test/run_tests.sh) und der Export folgen, sobald Godot 4.8 .NET im Runner eingerichtet ist.
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  daten:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Daten-Lint
+        run: python tools/data/lint_data.py
+      - name: Strings aktuell
+        run: |
+          python tools/data/gen_strings.py
+          git diff --exit-code godot/locale/strings.csv
+      - name: Balancing-Sim
+        run: python tools/balancing/sim.py --runs 100
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sim-report
+          path: docs/balancing/sim_report.md
+
+  csharp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: C#-Build
+        run: dotnet build godot/SmokeSpotters.csproj -warnaserror

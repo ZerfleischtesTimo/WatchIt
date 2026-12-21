@@ -2,6 +2,8 @@
 
 ## Titel
 
+**Stand 21.12.2026:** Der User hat den Titel temporär auf **„Watch It“** gesetzt (Menü, Fenstertitel, Repo-Name). Die Tabelle unten bleibt als Entscheidungsgrundlage für den endgültigen Titel.
+
 **Arbeitstitel: SMOKE SPOTTERS**: „Rauch-Späher“. Er ist kurz, sagt das Verb des Spiels, passt zu Coop (Plural) und ist als Hashtag sowie gesprochen in Shorts eingängig.
 
 | Kandidat | Pro | Contra | Status der Kurzprüfung (21.12.2026) |
