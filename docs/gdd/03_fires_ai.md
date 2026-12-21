@@ -1,0 +1,86 @@
+# 03 · Brände, Entdeckung & KI
+
+Werte: `data/fires.json`, `data/tuning.json → fire, detection, report`, `data/world.json → sectors, ring_fire_weight`.
+
+## Brand-Spawn (nur Host)
+
+```
+pro Tick (1 s):  p = λ / 3600,  λ = base_rate[phase] × risk_mult[risk−1] × (1 + 0.35(n−1))
+Ring  ~ ring_fire_weight {near .25, mid .45, far .30}
+Sektor ~ sectors[].fire_weight  (× biome-Bonus: campground abends ×1.5, storm: lightning ×4)
+Position = zufälliger Brandherd-Kandidat (vorgebakte Punkte pro Sektor×Ring, Seed) mit Mindestabstand 150 m zu aktivem Brand
+Bedingungen: Tag ≥ no_fire_before_day, aktive Brände < max_concurrent, seit letztem Spawn ≥ min_spawn_gap_s
+```
+**Tutorial-Brand:** Tag 1, 15:00, Ring Nah, Sektor mit freier Sicht vom Turm. Er wächst nicht über Stufe 1, bis die erste Meldung gemacht ist.
+
+## Brandstufen
+
+| Stufe | Name | Dauer (gmin) | Rauchhöhe | Sicht Nah / Mittel / Fern | Meldewert |
+|---|---|---|---|---|---|
+| 0 | Glimmen | 90 | 15 m | 0.55 / 0.20 / 0.0 | 100 % |
+| 1 | Rauchsäule | 120 | 45 m | 1.0 / 0.55 / 0.25 | 80 % |
+| 2 | Brand | 120 | 90 m | 1.0 / 0.9 / 0.5 | 50 % |
+| 3 | Grossbrand | 90 | 160 m | 1.0 / 1.0 / 0.9 | 25 % |
+| → | **Waldbrand** | nach 420 gmin gesamt | – | – | Strafe (Kap. 01/04) |
+
+Nachts (21–06) wachsen Brände halb so schnell. Visuell: Rauch-Partikel (GPU-Partikel, 2 LOD-Stufen), ab Stufe 2 orange Bodenglut, ab Stufe 3 Funkenflug + dunkler Rauchschirm. Brände sind **reine Fernobjekte**. Löschen tun NPC-Trupps (unsichtbar) bzw. Löschflugzeug als Fly-by nach der Meldung.
+
+## Entdeckung (Formel)
+
+Pro Sekunde und Beobachter `i`:
+```
+r_i = base_rate_per_s (0.04)
+    × vis[stage][ring]
+    × optic_mult (Hände 1.0 · Abes Fernglas 1.5 · 8x 2.0 · Spektiv 2.8)
+    × tower_view_factor[turmstufe] (0.6, 0.8, 0.95, 1.05, 1.15, 1.25)
+    × light (Tag 1.0 · Dämmerung 19–21 0.75 · Nacht Rauch 0.3 · Nacht Glut ab Stufe 1: 1.6)
+    × weather (klar 1.0 · Dunst .75 · Regen .6 · Nebel .4 · Gewitter .7)
+    × attention (scannen 1.0 · im Turm bauen .45 · Balkon .8 · am Boden nahe Turm .15)
+    × (1 − view_block der Wand in Blickrichtung)        ← nur im Spiel, nicht in der Sim
+r_i = min(r_i, 0.12)
+Mehrere Beobachter: R = Σ r_(k) × 0.8^k (absteigend sortiert)
+Kameras: + 0.6 × Basiswerte pro Kamera, die den Sektor abdeckt
+P(entdeckt in dt) = 1 − e^(−R·dt)
+```
+
+**Wichtig: Im Spiel ist das keine Würfelei.** Die Formel steuert nur, *wann* der Rauch sichtbar und gut erkennbar wird (Partikeldichte, Kontrast). Der Spieler entdeckt ihn selbst. Damit die Erfahrung der Sim entspricht, gibt es eine **Aufmerksamkeits-Hilfe**: Hat ein Brand im Sichtfeld eines Spielers kumuliert `P ≥ 0.6` erreicht, ohne dass er markiert wurde, bekommt der Spieler einen dezenten Hinweis: ein kurzes Rauch-Flimmern am Bildschirmrand in Richtung des Brands und ein leiser Glocken-Ton. Die Barrierefreiheits-Option „Rauch-Hinweise“ (Aus / Dezent / Deutlich) steuert das.
+
+### Markieren
+Fernglas → Rauch ins Fadenkreuz → **Markieren** (Taste) → Markierung (Stecknadel im HUD-Kompass mit grober Richtung ± 15°). Die Markierung wird an alle Spieler synchronisiert.
+
+## Melden (Kernritual)
+
+1. **Peilen.** *Ohne Feuerpeiler:* Kompassrichtung der Markierung (± 15°) → Genauigkeit 0.6 (Ring Fern: 0.35), Meldedauer 25 s. *Mit Feuerpeiler (Turmstufe 3):* Am Peiler das Visier drehen (Maus/Stick), bis Kimme und Faden auf dem Rauch liegen. Die Gradzahl wird auf der Scheibe abgelesen → Genauigkeit 1.0, Meldedauer 10 s.
+2. **Funken.** An der Funkstation Sektor + Peilung (+ optional Entfernungsring per Strichplatte des 8x-Fernglases) eintragen und „Senden“ halten. Gesprochen wird automatisch ein kurzer Funk-Dialog.
+3. **Ergebnis.** `CR = 40 × stage_factor × accuracy`, `V = max(1, round(3 × stage_factor × accuracy / (1 + 0.35(n−1))))`. Liegt die Peilung mehr als 10° neben einem echten Brand, ist es eine Fehlmeldung (−2 V).
+
+**Coop-Arbeitsteilung:** Einer späht mit dem Fernglas auf dem Balkon, einer steht am Peiler, einer funkt. Alle Rollen kann man auch allein erledigen.
+
+## Fehl-Rauch (ab Rang 1)
+
+`false_smoke.rate_per_game_hour = 0.03`: Nebelschwaden über dem See, Staub vom Holzlaster, Kamin einer Jagdhütte. Er sieht ähnlich aus, ist aber unterscheidbar: Nebel ist weiss und flach, Staub zieht seitlich, der Kamin steht an fester Stelle. Das lehrt Hinschauen.
+
+## NPC/KI
+
+Es gibt keine bewaffneten Gegner. KI-Akteure:
+
+| Akteur | Logik | Netz |
+|---|---|---|
+| **Helikopter** | Spline-Anflug (Süd) → Schwebe am Abwurfpunkt → Netz absenken (physikalisch) → Abflug. Zustände: `Inbound, Hover, Drop, Outbound`. | Host simuliert, Clients interpolieren Transform |
+| **Patrouillenflugzeug** | Kreist 06–14 Uhr auf einem Spline in grosser Höhe, rein visuell und Audio | Host-Zeit, Clients deterministisch aus Zeit |
+| **Löschflugzeug** | Fly-by zum gemeldeten Brand, Wasserabwurf-Effekt, Brand-Partikel klingen über 60 s ab | Host-Event, Client-Effekt |
+| **Tiere** (Rehe, Vögel, Bär, Eichhörnchen) | Boids/Wander-Steering mit NavMesh. Der Bär besucht nachts das Aussenlager (Ereignis `ev_bear_visit`) und flieht vor Glocke oder Taschenlampe. | Host, Transform-Sync 10 Hz, nur im Umkreis 150 m |
+| **Der Nachbar** | Selten (nur nach Kassette 7, nachts, Neumond-Tage): erscheint am Hainrand, verschwindet bei Annäherung < 40 m. Fotos zählen nur bei Sichtbarkeit > 30 % des Bildes. | Host |
+| **Zentrale (Funk)** | Dialog-Director: Warteschlange von Funksprüchen mit Prioritäten (Brand > Auftrag > Smalltalk), nie zwei gleichzeitig | Host → RPC an alle |
+
+### Helikopter-Zustandsmaschine
+```
+Idle ──(09:57 am Liefertag)──▶ Inbound (Spline 90 s)
+Inbound ──(am Ziel)──▶ Hover (20 s, Abwind-Partikel, Bäume schwanken)
+Hover ──▶ Drop (Netz senkt sich 8 s, Kisten werden Rigidbodies)
+Drop ──▶ Outbound (Spline 60 s) ──▶ Idle
+Sonderfall: Ablösung (Ende 1) → Hover wird Landing, Cutscene-Trigger
+```
+
+### Navigation
+Tiere nutzen eine gebackene NavigationMesh pro Terrain-Chunk (Godot NavigationRegion3D, Agent-Radius 0.4 m). Spieler laufen frei (CharacterBody3D). Der Helikopter nutzt Splines (Path3D) und kein NavMesh.
