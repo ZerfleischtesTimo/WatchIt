@@ -73,7 +73,7 @@ public partial class VegetationTint : Node
     }
 
     /// <summary>Kopie des Meshes, deren Materialien die Instanzfarbe als Albedo-Faktor lesen.</summary>
-    private static Mesh WithInstanceColor(Mesh mesh)
+    public static Mesh WithInstanceColor(Mesh mesh)
     {
         var copy = (Mesh)mesh.Duplicate();
         for (var s = 0; s < copy.GetSurfaceCount(); s++)

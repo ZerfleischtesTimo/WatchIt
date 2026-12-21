@@ -11,6 +11,12 @@ uniform vec4 c_dirt : source_color = vec4(0.54, 0.43, 0.31, 1.0);
 uniform vec4 c_forest_floor : source_color = vec4(0.30, 0.33, 0.21, 1.0);
 uniform vec4 c_rock : source_color = vec4(0.47, 0.46, 0.43, 1.0);
 uniform vec4 c_grass_lush : source_color = vec4(0.36, 0.52, 0.30, 1.0);
+uniform vec4 c_moss : source_color = vec4(0.33, 0.44, 0.22, 1.0);
+uniform vec4 c_needles : source_color = vec4(0.42, 0.33, 0.21, 1.0);
+uniform vec4 c_forest_bare : source_color = vec4(0.24, 0.21, 0.16, 1.0);
+uniform float floor_moss = 0.85;
+uniform float floor_needles = 0.7;
+uniform float floor_bare = 0.6;
 uniform float variation = 0.10;
 uniform float patch_dry = 0.45;
 uniform float patch_lush = 0.55;
@@ -27,7 +33,16 @@ void fragment() {
 	float dry = clamp(smoothstep(0.55, 0.8, n) * 0.6 + smoothstep(0.56, 0.66, m) * patch_dry, 0.0, 1.0);
 	vec3 grass = mix(c_grass.rgb, c_grass_dry.rgb, dry);
 	grass = mix(grass, c_grass_lush.rgb, smoothstep(0.44, 0.34, m) * patch_lush);
-	vec3 col = grass * s.r + c_dirt.rgb * s.g + c_forest_floor.rgb * s.b + c_rock.rgb * s.a;
+	// Waldboden: Nadelstreu als Grundton, darin Moospolster (gruen, weich begrenzt) und kahle, dunklere Erdstellen.
+	// Zwei Massstaebe: Flecken von rund 6 bis 12 m und kleinere von 2 bis 4 m, damit es aus der Naehe nicht leer wirkt.
+	float f1 = texture(noise_tex, wpos.xz * 0.047 + vec2(0.71, 0.23)).r;
+	float f2 = texture(noise_tex, wpos.zx * 0.17 + vec2(0.13, 0.59)).r;
+	float moss = smoothstep(0.52, 0.6, f1 * 0.7 + f2 * 0.3) * floor_moss;
+	float bare = smoothstep(0.42, 0.34, f1 * 0.55 + f2 * 0.45) * floor_bare;
+	vec3 forest = mix(c_forest_floor.rgb, c_moss.rgb, moss);
+	forest = mix(forest, c_needles.rgb, smoothstep(0.45, 0.6, f2) * floor_needles * (1.0 - moss));
+	forest = mix(forest, c_forest_bare.rgb, bare * (1.0 - moss));
+	vec3 col = grass * s.r + c_dirt.rgb * s.g + forest * s.b + c_rock.rgb * s.a;
 	col /= max(s.r + s.g + s.b + s.a, 0.001);
 	col *= 1.0 + (n - 0.5) * variation * 2.0;
 	ALBEDO = col;

@@ -98,12 +98,23 @@ public partial class Scatter : Node3D
                 placed++;
             }
 
+            var tint = t.Has($"{p}.tint") ? t.FArr($"{p}.tint") : null;
             var visible = t.F($"{p}.visibility_m");
             var shadows = t.B($"{p}.cast_shadow");
             foreach (var (key, list) in cells)
             {
-                var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = meshes[key.Model].Mesh, InstanceCount = list.Count };
-                for (var i = 0; i < list.Count; i++) mm.SetInstanceTransform(i, list[i]);
+                // Optionaler Farbfaktor je Schicht ("tint": [r, g, b]), z. B. gruenere Grasbueschel auf der Wiese.
+                var tinted = tint is not null && DisplayServer.GetName() != "headless";
+                var mm = new MultiMesh
+                {
+                    TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = tinted,
+                    Mesh = tinted ? VegetationTint.WithInstanceColor(meshes[key.Model].Mesh) : meshes[key.Model].Mesh, InstanceCount = list.Count,
+                };
+                for (var i = 0; i < list.Count; i++)
+                {
+                    mm.SetInstanceTransform(i, list[i]);
+                    if (tinted) mm.SetInstanceColor(i, new Color(tint![0], tint[1], tint[2]));
+                }
                 var node = new MultiMeshInstance3D
                 {
                     Name = $"{t.S($"{p}.id")}_{key.Model}_{key.X}_{key.Z}", Multimesh = mm,

@@ -490,7 +490,7 @@
           "SM_Env_FernA",
           "SM_Env_FernB"
         ],
-        "count": 5200,
+        "count": 9000,
         "ground": "forest",
         "inner_m": 10,
         "outer_m": 300,
@@ -605,6 +605,18 @@
         "visibility_m": 0,
         "chunk_m": 320,
         "cast_shadow": true
+      },
+      {
+        "id": "forest_grass", "models": ["SM_Env_GrassTuft"], "tint": [0.5, 0.72, 0.42], "count": 7000, "ground": "forest", "inner_m": 12, "outer_m": 260,
+        "min_scale": 0.7, "max_scale": 1.3, "trunk_clear_m": 0.0, "inward_bias": 0.6, "visibility_m": 90, "chunk_m": 64, "cast_shadow": false
+      },
+      {
+        "id": "pebbles", "models": ["SM_Env_RockA", "SM_Env_RockB"], "tint": [0.85, 0.82, 0.76], "count": 1600, "ground": "forest", "inner_m": 14, "outer_m": 280,
+        "min_scale": 0.1, "max_scale": 0.3, "trunk_clear_m": 0.6, "inward_bias": 0.5, "visibility_m": 110, "chunk_m": 64, "cast_shadow": false
+      },
+      {
+        "id": "meadow_grass", "models": ["SM_Env_GrassTuft"], "tint": [0.72, 0.95, 0.55], "count": 1300, "ground": "meadow", "inner_m": 4, "outer_m": 60,
+        "min_scale": 0.6, "max_scale": 1.25, "trunk_clear_m": 0.0, "inward_bias": 1.0, "visibility_m": 90, "chunk_m": 64, "cast_shadow": false
       }
     ],
     "far_inset_m": 40.0,
@@ -621,7 +633,7 @@
   },
   "tint": {
     "_doc": "Farbvariation des Waldes je Instanz (VegetationTint.cs). nodes = MultiMesh-Knoten unter World/Vegetation. Grosse Flecken von patch_m Metern mischen zwischen cool und warm (Faktoren auf die Materialfarbe), per_tree hellt jeden Baum zusaetzlich um bis zu diesen Anteil auf oder ab.",
-    "nodes": ["Forest_FirA", "Forest_FirB", "Forest_FirC", "Bushes"],
+    "nodes": ["Forest_FirA", "Forest_FirB", "Forest_FirC", "Bushes", "GrassTufts"],
     "seed": 9,
     "patch_m": 70.0,
     "cool": [0.72, 0.86, 0.92],
