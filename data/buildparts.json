@@ -1,5 +1,5 @@
 {
-  "_doc": "Bauteile mit Varianten. slot: floor (Zelle), wall (Zellkante), stair (1x2 Zellen, verbindet Ebenen), roof (Ebenen-Abschluss pro Zelle oder ganze Kabine), railing (Kante, aussen), insert (in Wandoeffnung), deco_ext (frei an Wand/Kante). core=true: Turmkern, kann beschaedigt aber nie zerstoert/abgebaut werden. unlock: {tower_stage|rank|catalog|tape}. paint_m2 -> Farbkosten = paint_m2 * tuning.build.paint_units_per_m2 pro Slot. effects: Gameplay-Wirkung.",
+  "_doc": "Bauteile mit Varianten. slot: floor (Zelle), wall (Zellkante), stair (1x2 Zellen, verbindet Ebenen), roof (Ebenen-Abschluss pro Zelle oder ganze Kabine), railing (Kante, aussen), insert (in Wandoeffnung), deco_ext (frei an Wand/Kante). core=true: Turmkern, kann beschaedigt aber nie zerstoert/abgebaut werden. unlock: {tower_stage|rank|catalog|tape}. paint_m2 -> Farbkosten = paint_m2 * tuning.build.paint_units_per_m2 pro Slot. effects: Gameplay-Wirkung. damaged-Zustand: Teil steht, Funktion eingeschraenkt (siehe tower.ruin_start.damage); Reparatur = repair_cost_share der Kosten.",
   "categories": [
     {
       "id": "structure",
@@ -773,6 +773,55 @@
       "label_en": "Balcony cell",
       "unlock": {
         "tower_stage": 3
+      }
+    },
+    {
+      "id": "window_boards_small",
+      "category": "window",
+      "slot": "insert",
+      "fits": "window_small",
+      "cost": {
+        "plank": 1,
+        "small_parts": 1
+      },
+      "paint_m2": 0.3,
+      "label_de": "Vernagelte Bretter (klein)",
+      "label_en": "Boarded up (small)",
+      "effects": {
+        "view_block": 0.9,
+        "weather_tight": true
+      }
+    },
+    {
+      "id": "window_boards_large",
+      "category": "window",
+      "slot": "insert",
+      "fits": "window_large",
+      "cost": {
+        "plank": 2,
+        "small_parts": 1
+      },
+      "paint_m2": 0.6,
+      "label_de": "Vernagelte Bretter (gross)",
+      "label_en": "Boarded up (large)",
+      "effects": {
+        "view_block": 0.9,
+        "weather_tight": true
+      }
+    },
+    {
+      "id": "roof_patch",
+      "category": "roof",
+      "slot": "roof_patch",
+      "cost": {
+        "plank": 3,
+        "small_parts": 1
+      },
+      "paint_m2": 1.0,
+      "label_de": "Dachflicken",
+      "label_en": "Roof patch",
+      "effects": {
+        "closes": "roof_hole"
       }
     }
   ]

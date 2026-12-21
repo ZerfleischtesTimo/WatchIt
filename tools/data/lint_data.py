@@ -75,12 +75,18 @@ for f in furn["furniture"]:
 
 for c in tower["ruin_start"]["core"]:
     if c["part"] not in part_ids: err(f"tower.ruin_start: Teil '{c['part']}' unbekannt")
-    if c["intact"] > c["total"]: err(f"tower.ruin_start: {c['part']} intact > total")
+    if c["intact"] + c.get("damaged", 0) > c["total"]: err(f"tower.ruin_start: {c['part']} intact+damaged > total")
+dmg_ids = set()
+for d in tower["ruin_start"].get("damage", []):
+    dmg_ids.add(d["id"])
+    for k in ("fix_part", "alt_fix_part"):
+        if k in d and d[k] not in part_ids: err(f"tower.damage.{d['id']}: {k} '{d[k]}' unbekannt")
 furn_tags = {t for f in furn["furniture"] for t in f["tags"]}
 for s in tower["stages"]:
     for r in s["requirements"]:
         w = f"tower.stage{s['stage']}"
         if r["type"] in ("core_complete", "parts") and r["part"] not in part_ids: err(f"{w}: Teil '{r['part']}' unbekannt")
+        if r["type"] == "damage_max" and r["damage"] not in dmg_ids: err(f"{w}: Schaden '{r['damage']}' unbekannt")
         if r["type"] == "furniture_tag" and r["tag"] not in furn_tags: err(f"{w}: Moebel-Tag '{r['tag']}' existiert nicht")
         if r["type"] == "equipment_installed" and r["item"] not in eq_ids: err(f"{w}: Ausruestung '{r['item']}' unbekannt")
         if r["type"] == "any_part_of_category" and r["category"] not in cat_ids: err(f"{w}: Kategorie unbekannt")

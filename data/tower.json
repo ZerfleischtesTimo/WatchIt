@@ -66,41 +66,100 @@
     }
   ],
   "ruin_start": {
-    "_doc": "Kernteile: total = Soll-Anzahl, intact = beim Start intakt. Fehlende muessen gebaut werden (Kosten aus buildparts).",
+    "_doc": "Der Turm ist HERUNTERGEKOMMEN, nicht zerstoert: Geruest, Kabine, Dach und Treppen stehen. intact = in Ordnung, damaged = steht, muss repariert werden (repair_cost_share), missing = fehlt. Alte Farbe (Margits Rot/Creme) ist verblasst (weathering 0.8).",
+    "repair_cost_share": 0.5,
     "core": [
       {
         "part": "core_leg_brace",
         "total": 12,
-        "intact": 9
+        "intact": 11,
+        "damaged": 0
       },
       {
         "part": "core_stair_flight",
         "total": 3,
-        "intact": 1
+        "intact": 1,
+        "damaged": 2
       },
       {
         "part": "core_platform_beam",
         "total": 6,
-        "intact": 3
+        "intact": 5,
+        "damaged": 1
       },
       {
         "part": "core_cabin_post",
         "total": 8,
-        "intact": 3
+        "intact": 8,
+        "damaged": 0
       },
       {
         "part": "core_roof_frame",
         "total": 1,
-        "intact": 0
+        "intact": 1,
+        "damaged": 0
       },
       {
         "part": "core_antenna_mast",
         "total": 1,
-        "intact": 0
+        "intact": 0,
+        "damaged": 1
       }
     ],
-    "cabin_floor_cells_intact": 6,
-    "cabin_wall_edges_intact": 3,
+    "damage": [
+      {
+        "id": "roof_holes",
+        "fix_part": "roof_patch",
+        "count": 6,
+        "label_de": "Löcher im Dach"
+      },
+      {
+        "id": "broken_windows",
+        "fix_part": "window_cross",
+        "alt_fix_part": "window_boards_large",
+        "count": 13,
+        "of": 16,
+        "label_de": "Kaputte Fenster (Glas gebrochen)"
+      },
+      {
+        "id": "damaged_walls",
+        "fix_part": "wall_window_large",
+        "count": 3,
+        "label_de": "Wände mit losen/fehlenden Brettern"
+      },
+      {
+        "id": "missing_door",
+        "fix_part": "door_plank",
+        "count": 1,
+        "label_de": "Tür fehlt (Rahmen steht)"
+      },
+      {
+        "id": "rotten_floor",
+        "fix_part": "floor_planks",
+        "count": 6,
+        "of": 21,
+        "label_de": "Morsche Dielen"
+      },
+      {
+        "id": "missing_balcony",
+        "fix_part": "util_balcony_cell",
+        "count": 10,
+        "of": 24,
+        "label_de": "Fehlende Balkonzellen"
+      },
+      {
+        "id": "missing_railing",
+        "fix_part": "railing_wood",
+        "count": 16,
+        "of": 28,
+        "label_de": "Fehlendes Geländer"
+      }
+    ],
+    "faded_paint": {
+      "wall_A": "#9E3B2C",
+      "wall_B": "#EFE6CF",
+      "weathering": 0.8
+    },
     "found_items": [
       "radio_broken",
       "binoculars_old",
@@ -136,9 +195,9 @@
           "part": "core_leg_brace"
         },
         {
-          "type": "floor_cells",
-          "level": 3,
-          "min": 12
+          "type": "damage_max",
+          "damage": "rotten_floor",
+          "max": 3
         },
         {
           "type": "item_repaired",
@@ -164,27 +223,24 @@
           "part": "core_platform_beam"
         },
         {
-          "type": "core_complete",
-          "part": "core_cabin_post"
+          "type": "damage_max",
+          "damage": "roof_holes",
+          "max": 0
         },
         {
-          "type": "core_complete",
-          "part": "core_roof_frame"
+          "type": "damage_max",
+          "damage": "damaged_walls",
+          "max": 0
         },
         {
-          "type": "any_part_of_slot",
-          "slot": "roof_cabin",
-          "min": 1
+          "type": "damage_max",
+          "damage": "missing_door",
+          "max": 0
         },
         {
-          "type": "wall_edges",
+          "type": "weather_tight_openings",
           "level": 3,
-          "min": 18
-        },
-        {
-          "type": "inserts",
-          "fits": "door",
-          "min": 1
+          "min": 16
         },
         {
           "type": "furniture_tag",
@@ -219,7 +275,7 @@
         {
           "type": "glass_inserts_or_panorama",
           "level": 3,
-          "min": 6
+          "min": 10
         },
         {
           "type": "rank",
@@ -239,14 +295,14 @@
       "label_en": "Outfitted",
       "requirements": [
         {
-          "type": "parts",
-          "part": "util_balcony_cell",
-          "min": 12
+          "type": "damage_max",
+          "damage": "missing_balcony",
+          "max": 0
         },
         {
-          "type": "any_part_of_category",
-          "category": "railing",
-          "min": 12
+          "type": "damage_max",
+          "damage": "missing_railing",
+          "max": 0
         },
         {
           "type": "parts",

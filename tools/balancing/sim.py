@@ -40,21 +40,27 @@ def bundle(items):
         se += a; cr += b
     return se, cr
 
-core = {c["part"]: c["total"] - c["intact"] for c in TW["ruin_start"]["core"]}
-# Referenz-Bauweg (plausibler Spielerpfad, an Turmstufen-Anforderungen aus tower.json gekoppelt)
+RS = TW["ruin_start"]; REP = RS["repair_cost_share"]
+DMG = {d["id"]: d for d in RS["damage"]}
+CORE = {c["part"]: c for c in RS["core"]}
+def rep(part, n): return ("part", part, n * REP)          # Reparatur = Anteil der Neukosten
+def missing(part): return CORE[part]["total"] - CORE[part]["intact"] - CORE[part]["damaged"]
+# Referenz-Bauweg ab heruntergekommenem Turm (reparieren zuerst, ausbauen spaeter)
 STAGE_BUNDLES = {
-    1: bundle([("part", "core_stair_flight", core["core_stair_flight"]), ("part", "core_leg_brace", core["core_leg_brace"]),
-               ("part", "floor_planks", 12 - TW["ruin_start"]["cabin_floor_cells_intact"]), ("furn", "radio_station", 1)]),
-    2: bundle([("part", "core_platform_beam", core["core_platform_beam"]), ("part", "core_cabin_post", core["core_cabin_post"]),
-               ("part", "core_roof_frame", 1), ("part", "roof_pyramid", 1), ("part", "wall_planks", 8), ("part", "wall_window_small", 4),
-               ("part", "wall_window_large", 2), ("part", "wall_door_frame", 1), ("part", "door_plank", 1), ("furn", "bed_cot", 1),
-               ("furn", "crate_storage", 2)]),
-    3: bundle([("part", "core_antenna_mast", 1), ("buy", "firefinder_kit", 1), ("furn", "map_table", 1), ("furn", "firefinder_stand", 1),
-               ("part", "window_single", 4), ("part", "window_cross", 2), ("furn", "stove_wood", 1), ("furn", "workbench", 1)]),
-    4: bundle([("part", "util_balcony_cell", 12), ("part", "railing_wood", 12), ("part", "util_pulley", 1),
-               ("part", "wall_window_large", 6), ("part", "window_cross", 6), ("part", "wall_panorama", 4),
-               ("furn", "chair_wood", 1), ("furn", "armchair", 1), ("furn", "rug_round", 1), ("furn", "lamp_oil", 2), ("furn", "plant_pot", 2),
-               ("furn", "table_small", 1), ("furn", "curtains", 2)]),
+    1: bundle([rep("core_stair_flight", CORE["core_stair_flight"]["damaged"]), ("part", "core_leg_brace", missing("core_leg_brace")),
+               ("part", "floor_planks", DMG["rotten_floor"]["count"] - 3), ("furn", "radio_station", 1)]),
+    2: bundle([rep("core_platform_beam", CORE["core_platform_beam"]["damaged"]), ("part", "roof_patch", DMG["roof_holes"]["count"]),
+               rep("wall_window_large", DMG["damaged_walls"]["count"]), ("part", "door_plank", 1),
+               ("part", "window_boards_large", DMG["broken_windows"]["count"]), ("part", "floor_planks", 3),
+               ("furn", "bed_cot", 1), ("furn", "crate_storage", 2)]),
+    3: bundle([rep("core_antenna_mast", 1), ("buy", "firefinder_kit", 1), ("furn", "map_table", 1), ("furn", "firefinder_stand", 1),
+               ("part", "window_cross", 10 - (DMG["broken_windows"]["of"] - DMG["broken_windows"]["count"])),
+               ("furn", "stove_wood", 1), ("furn", "workbench", 1), ("furn", "sawhorse", 1)]),
+    4: bundle([("part", "util_balcony_cell", DMG["missing_balcony"]["count"]), ("part", "railing_wood", DMG["missing_railing"]["count"]),
+               ("part", "util_pulley", 1), ("part", "window_cross", DMG["broken_windows"]["count"] - 7),
+               ("part", "wall_panorama", 4), ("furn", "chair_wood", 1), ("furn", "armchair", 1), ("furn", "rug_round", 1),
+               ("furn", "lamp_oil", 2), ("furn", "plant_pot", 2), ("furn", "table_small", 1), ("furn", "curtains", 2),
+               ("furn", "hat_rack", 1), ("furn", "shelf_wall", 2)]),
     5: bundle([("part", "roof_deck", 1), ("part", "util_solar_mount", 2), ("buy", "solar_panel", 2), ("buy", "battery_bank", 1),
                ("buy", "camera", 4), ("furn", "monitor_desk", 1), ("furn", "bed_wood", 1), ("furn", "lamp_string", 3)]),
 }
