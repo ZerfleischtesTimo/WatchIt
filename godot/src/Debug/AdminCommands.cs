@@ -110,7 +110,7 @@ public static class AdminCommands
 
     public static void Register(DevConsole console)
     {
-        console.Register("tp", "tp foot|cabin|<x y z>", "Versetzt den eigenen Spieler (Turmfuss, Kabine oder Koordinaten)", Teleport);
+        console.Register("tp", "tp foot|cabin|<x y z [gier [neigung]]>", "Versetzt den eigenen Spieler (Turmfuss, Kabine oder Koordinaten; Blick in Grad)", Teleport);
         console.Register("giveall", "giveall [menge]", "Von jedem Material und jeder Nahrung so viele in den Rucksack (Host)", GiveAll);
         console.Register("clearinv", "clearinv", "Leert den eigenen Rucksack (Host)", _ => Host(() =>
         {
@@ -127,6 +127,12 @@ public static class AdminCommands
         console.Register("repair", "repair all|stage [n]", "Turm: alle Stellen reparieren, oder Beispiel-Turm fuer die naechste Stufe bzw. Stufe n setzen (ersetzt alle gesetzten Teile; Host)", Repair);
         console.Register("fire", "fire [peilung distanz]", "Setzt einen Brand; ohne Angabe in Blickrichtung (Host)", Fire);
         console.Register("nofires", "nofires", "Loescht alle Braende (Host)", _ => Host(NoFires));
+        console.Register("weather", "weather <id>|off", "Legt das Wetter fuer alle Tage fest (nur Anzeige, dieser Rechner); off = nach Kalender", args =>
+        {
+            if (args.Length != 1 || (args[0] != "off" && !GameData.Tuning.Has($"weather_look.types.{args[0]}"))) return "Aufruf: weather clear|haze|rain|fog|storm|off";
+            WorldWeather.Forced = args[0] == "off" ? "" : args[0];
+            return $"Wetter: {args[0]}";
+        });
         console.Register("danger", "danger <stufe>", "Setzt die Gefahrenstufe fuer heute (Host)", Danger);
         console.Register("trust", "trust <+/-n>", "Aendert das Vertrauen (Host)", args => Eco(args, trust: true));
         console.Register("credits", "credits <+/-n>", "Aendert die Gutschriften (Host)", args => Eco(args, trust: false));
@@ -162,9 +168,10 @@ public static class AdminCommands
             if (Terrain is { } terrain) at.Y = terrain.HeightAt(at.X, at.Z) + t.FArr("debug.admin.tp_foot_offset_m")[1];
         }
         else if (args.Length == 1 && args[0] == "cabin") at = Offset(TowerFoot(), t.FArr("debug.admin.tp_cabin_offset_m"));
-        else if (args.Length == 3 && args.All(a => a.IsValidFloat())) at = new Vector3(args[0].ToFloat(), args[1].ToFloat(), args[2].ToFloat());
-        else return "Aufruf: tp foot | tp cabin | tp <x> <y> <z>";
+        else if (args.Length is >= 3 and <= 5 && args.All(a => a.IsValidFloat())) at = new Vector3(args[0].ToFloat(), args[1].ToFloat(), args[2].ToFloat());
+        else return "Aufruf: tp foot | tp cabin | tp <x> <y> <z> [gier [neigung]]";
         me.TeleportTo(at);
+        if (args.Length > 3) me.LookTo(args[3].ToFloat(), args.Length > 4 ? args[4].ToFloat() : 0f);
         return $"Versetzt nach {at.X:0.0} / {at.Y:0.0} / {at.Z:0.0}";
     }
 

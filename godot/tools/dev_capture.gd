@@ -6,6 +6,8 @@ extends Node
 ##     [--frames=60]               Bilder abwarten, bevor gespeichert wird (je Kamera)
 ##     [--size=1600x900]           Bildgroesse
 ##     [--portrait]                Hochformat fuer Shorts: 1080x1920, falls --size nicht schon hochkant ist
+##     [--shots=<datei>]           Mehrere Bilder in einem Start: je Zeile "name: befehl; befehl; ..." (Konsolenbefehle wie
+##                                 tp x y z gier neigung, time 18, weather rain, repair stage 4). --out ist dann ein Ordner.
 ##     [--hide-hud]                CanvasLayer 'Hud' der Spielszene ausblenden (Uhr, Fadenkreuz, Debug-Zeile)
 ## Mit --solo, --host oder --join (auch ohne '=') wechselt NetSession selbst in die Spielszene; dann wird nur gewartet.
 ## Ohne --capture tut das Autoload nichts. Bewusst GDScript, weil es auch mit der Standard-Edition laufen muss.
@@ -50,6 +52,10 @@ func _ready() -> void:
 			(hud as CanvasLayer).visible = false
 		else:
 			print("CAPTURE WARN kein CanvasLayer 'Hud' in ", args["capture"])
+	if args.has("shots"):
+		await _shots(args, want)
+		get_tree().quit()
+		return
 	var cams: Array = str(args.get("cams", args.get("cam", ""))).split(",", false)
 	if cams.is_empty():
 		cams = [""]
@@ -114,6 +120,42 @@ func _ready() -> void:
 		img.save_png(out)
 		print("CAPTURED ", out, " ", img.get_width(), "x", img.get_height())
 	get_tree().quit()
+
+## Mehrere Aufnahmen in einem Start: vor jedem Bild die Konsolenbefehle der Zeile ausfuehren, dann --frames Bilder warten.
+func _shots(args: Dictionary, want: Vector2i) -> void:
+	var f := FileAccess.open(str(args["shots"]), FileAccess.READ)
+	if f == null:
+		print("CAPTURE ERROR --shots nicht lesbar: ", args["shots"])
+		return
+	var console := get_node_or_null("/root/DevConsole")
+	var vp := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(vp, true)
+	for i in 60:                     # Welt fertig aufbauen lassen (Gras, Streuung)
+		await get_tree().process_frame
+	for raw in f.get_as_text().split("\n"):
+		var line := raw.strip_edges()
+		if line == "" or line.begins_with("#"):
+			continue
+		var cut := line.find(":")
+		var shot := line.substr(0, cut).strip_edges() if cut > 0 else line
+		for cmd in (line.substr(cut + 1).split(";", false) if cut > 0 else PackedStringArray()):
+			var answer := str(console.call("Execute", cmd.strip_edges())) if console != null else "keine Konsole"
+			if answer.begins_with("Unbekannt") or answer.begins_with("Aufruf") or answer.begins_with("Fehler") or console == null:
+				print("CAPTURE ERROR ", shot, ": ", cmd, " -> ", answer)
+		var total := maxi(int(args.get("frames", "60")), 30)
+		var cpu := 0.0; var gpu := 0.0
+		for i in total:
+			if i >= total - 20:
+				cpu += RenderingServer.viewport_get_measured_render_time_cpu(vp) / 20.0
+				gpu += RenderingServer.viewport_get_measured_render_time_gpu(vp) / 20.0
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var img := _fit(get_viewport().get_texture().get_image(), want)
+		var path := str(args["out"]).path_join(shot + ".png")
+		img.save_png(path)
+		print("CAPTURED %s cpu_ms=%.2f gpu_ms=%.2f draws=%d prims=%d" % [path, cpu, gpu,
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 
 func _wanted_size(args: Dictionary) -> Vector2i:
 	var want := Vector2i(1600, 900)

@@ -62,7 +62,9 @@ public partial class NetSession : Node
         Callable.From(AutoStartFromArgs).CallDeferred();
     }
 
-    public static INetworkTransport DevTransport() => new EnetTransport(GameData.Tuning.I("net.enet_port"));
+    /// <summary>ENet-Weg fuer <c>--host</c>/<c>--join</c>. Dev/Test: <c>--port=N</c> nimmt einen anderen Port (parallele Testlaeufe).</summary>
+    public static INetworkTransport DevTransport() =>
+        new EnetTransport(OS.IsDebugBuild() && CmdArgs.Has("port") ? (int)CmdArgs.GetFloat("port", 0f) : GameData.Tuning.I("net.enet_port"));
 
     // ---------- Starten ----------
 

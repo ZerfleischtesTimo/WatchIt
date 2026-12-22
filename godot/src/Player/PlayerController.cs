@@ -367,6 +367,16 @@ public partial class PlayerController : CharacterBody3D
         NetPosition = at;
     }
 
+    /// <summary>Lokaler Spieler: Blickrichtung setzen (Grad; Konsole <c>tp</c>, Bildaufnahmen).</summary>
+    public void LookTo(float yawDeg, float pitchDeg)
+    {
+        if (!IsLocal) return;
+        Rotation = new Vector3(0, Mathf.DegToRad(yawDeg), 0);
+        _head.Rotation = new Vector3(Mathf.DegToRad(pitchDeg), 0, 0);
+        NetYaw = Rotation.Y;
+        NetPitch = _head.Rotation.X;
+    }
+
     /// <summary>Dev/Test: Startpunkt per <c>--tp=x,y,z[,gierwinkel]</c> setzen.</summary>
     private void ApplyTeleportArg()
     {

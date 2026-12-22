@@ -14,11 +14,15 @@ public static class WorldWeather
 {
     private static DangerTable? _table;
 
+    /// <summary>Per Konsole festgelegtes Wetter (leer = nach Kalender).</summary>
+    public static string Forced { get; set; } = "";
+
     private static DangerTable Table => _table ??= DangerTable.From(GameData.Db.World.Weather);
 
     /// <summary>Wetter des Tages (Kennung aus <c>world.json → weather.types</c>).</summary>
     public static string On(int day)
     {
+        if (Forced.Length > 0) return Forced;
         if (OS.IsDebugBuild() && CmdArgs.Has("weather") && GameData.Tuning.Has($"weather_look.types.{CmdArgs.Get("weather")}"))
             return CmdArgs.Get("weather");
         return FireRules.WeatherOf(Table, Mathf.Max(day, 1), GameData.Tuning.I("fire.danger_seed"));

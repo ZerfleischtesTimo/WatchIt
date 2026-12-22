@@ -1,0 +1,9 @@
+# Feste Vergleichsblicke fuer Modelle und Ambiente (tools/test/shots.sh tools/test/views.txt <ordner>)
+start: time 9; tp 7.3 32.6 6.7 150
+wald: time 10; tp 46 36 52 200
+rand: time 17; tp 14 33 16 40
+turm: time 17.5; tp 9 32.8 9 45 18
+lager: time 19; tp 1.5 32.6 11.5 60 -8
+nacht: time 22; tp 4 32.6 14 110
+kabine: repair stage 4; time 18; tp 0.5 41.2 1.5 200 -8
+balkon: time 19; tp -1 44.5 0 200
