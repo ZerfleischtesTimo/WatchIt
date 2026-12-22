@@ -82,6 +82,11 @@ public sealed class TowerSave
 {
     /// <summary>Erledigte Reparaturstellen (Kennungen aus tuning.json → repair.spots).</summary>
     public List<string> Repaired { get; set; } = new();
+    /// <summary>
+    /// Die Huelle des Turms steht als Startteile in <c>built</c> (seit dem Umbau «Turm = Kern + Startteile»). Fehlt in aelteren
+    /// Staenden (falsch): Dann setzt das Laden die Startteile neu und uebernimmt <see cref="Repaired"/> auf sie.
+    /// </summary>
+    public bool Parts { get; set; }
 }
 
 public sealed class DutySave
@@ -134,6 +139,10 @@ public sealed class BuiltSave
     public float[] Pos { get; set; } = new float[3];
     /// <summary>Drehung um die Hochachse in Grad.</summary>
     public float YawDeg { get; set; }
+    /// <summary>Zustand: <c>ok</c>, <c>broken</c> oder <c>boarded</c> (Build.PartState). Fehlt in aelteren Staenden: dann heil.</summary>
+    public string State { get; set; } = "ok";
+    /// <summary>Startteil des Turms: Knotenname aus <c>tower_parts.json</c> (Zuordnung zu den Reparaturstellen). Sonst leer.</summary>
+    public string Node { get; set; } = "";
 }
 
 public sealed class PlayerSave

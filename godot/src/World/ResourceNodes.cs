@@ -156,7 +156,7 @@ public partial class ResourceNodes : Node3D
             }
         GD.Print($"[Welt] {_nodes.Count} Sammelstellen gesetzt");
         if (CmdArgs.Has("list-nodes"))
-            foreach (var n in _nodes.Where(n => n.Def.Tool is not null))
+            foreach (var n in _nodes.Where(n => n.Def.Tool is not null || CmdArgs.Get("list-nodes") == "all"))
                 GD.Print($"[Welt] Stelle {n.Index} {n.Def.Id} {n.Position.X:0.0},{n.Position.Y:0.0},{n.Position.Z:0.0}");
     }
 

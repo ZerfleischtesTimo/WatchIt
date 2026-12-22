@@ -131,6 +131,18 @@ public static class BuildCatalog
             .Where(x => x.Count > 0).ToDictionary(x => x.Key, x => x.Count);
 
     /// <summary>
+    /// Rueckgabe eines Teils in seinem Zustand: Ein kaputtes oder vernageltes Bauteil gibt nur zurueck, was die Reparatur nicht
+    /// gekostet haette (Kosten minus Reparaturkosten, <c>tower.ruin_start.repair_cost_share</c> aufgerundet), davon den Anteil
+    /// <paramref name="share"/>. So lohnt es sich nie, Kaputtes abzubauen statt zu flicken: Abbauen plus neu setzen kostet gleich viel.
+    /// </summary>
+    public static Dictionary<string, int> Refund(IReadOnlyDictionary<string, int> cost, float share, string state, float repairShare)
+    {
+        if (state == PartState.Ok || repairShare <= 0f) return Refund(cost, share);
+        var repair = TowerRules.Cost(cost, TowerRules.ModeRepair, repairShare);
+        return Refund(cost.ToDictionary(kv => kv.Key, kv => Math.Max(0, kv.Value - repair.GetValueOrDefault(kv.Key))), share);
+    }
+
+    /// <summary>
     /// Passt die Rueckgabe in Rucksack und Lager? Spielt es auf Kopien durch (erst Rucksack, Rest ins Lager, wenn
     /// <paramref name="pull"/>). Falsch = es fiele etwas weg, der Abbau wird verweigert.
     /// </summary>

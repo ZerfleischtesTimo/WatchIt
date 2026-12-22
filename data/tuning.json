@@ -230,17 +230,29 @@
     "furniture_rot_snap_deg": 15,
     "paint_units_per_m2": 0.5,
     "paint_slots_per_part": 2,
+    "statics": {
+      "_doc": "Einfache Statik beim Abbauen (Build/BuildGrid.cs BuildRules.Supported, GDD Kap. 05): Ein Teil darf nur weg, wenn danach kein anderes die Auflage verliert. cantilever_cells = so viele Zellen weit darf ein Boden ueber Nachbarboeden an einem aufliegenden Boden haengen (Auskragung). core_floors = Felder, die der Turmkern traegt: y_m = Hoehe der Oberkante ueber dem Turmfuss, half_cells = halbe Kantenlaenge des Felds in Zellen um die Turmachse (Kabine samt Umgang: 7x7 Zellen, die Traeger des Kerns reichen bis 3.5 m, also 3; der Rand des Felds zaehlt mit, dort stehen Waende und Gelaender), core_tolerance_m = Toleranz der Hoehe. Neue Teile in so einem Feld uebernehmen y_m als Hoehe und gelten als aufliegend. Alles andere (Gelaende, Podeste, Balken) findet ein Taststrahl ohne die gesetzten Teile.",
+      "cantilever_cells": 2,
+      "core_tolerance_m": 0.3,
+      "core_floors": [
+        { "y_m": 9.045, "half_cells": 3 }
+      ]
+    },
     "menu": {
-      "_doc": "Baumenue im Inventar (UI/BuildTab.cs): columns = Kacheln je Reihe, tile_width_px = Breite einer Kachel, icon_px = Kantenlaenge des Icons, lock_px = Kantenlaenge des Schlosses auf gesperrten Kacheln, category_width_px = Breite der Kategorienliste links, locked_alpha = Deckkraft gesperrter Kacheln.",
+      "_doc": "Baumenue im Inventar (UI/BuildTab.cs): columns = Kacheln je Reihe, tile_width_px = Breite einer Kachel, icon_px = Kantenlaenge des Icons, lock_px = Kantenlaenge des Schlosses auf gesperrten Kacheln, category_width_px = Breite der Kategorienliste links, locked_alpha = Deckkraft gesperrter Kacheln. tile_height_px = Mindesthoehe (alle Kacheln gleich hoch), category_icon_px = Icon vor der Kategorie, cost_icon_px = Icon der Kosten-Paare (Icon + vorhanden/noetig), name_lines = hoechstens so viele Zeilen fuer den Namen.",
       "columns": 4,
-      "tile_width_px": 172,
-      "icon_px": 52,
-      "lock_px": 26,
-      "category_width_px": 160,
+      "tile_width_px": 208,
+      "tile_height_px": 260,
+      "icon_px": 80,
+      "lock_px": 36,
+      "category_width_px": 210,
+      "category_icon_px": 30,
+      "cost_icon_px": 26,
+      "name_lines": 2,
       "locked_alpha": 0.55
     },
     "place": {
-      "_doc": "Freies Bausystem (Build/BuildService.cs, GDD Kap. 05, docs/plan_bausystem.md). Das Baumenue ist ein Reiter im Inventar; Auswahl = Bauplanphase mit Vorschau. deconstruct_refund (oben) = Anteil der Kosten, der beim Abbauen zurueckkommt (User-Entscheid 21.12.2026: alles). range_m = so weit reicht der Blickstrahl der Vorschau, distance_m = Abstand der Vorschau ohne Treffer, host_slack_m = Zugabe bei der Reichweitenpruefung des Hosts. Raster der Bauteile: grid_cell_m (Zellen, Mitte auf ganzen Metern ab Turmmitte), height_snap_m (Hoehenstufen ab Turmfuss), Drehung part_rot_snap_deg; Moebel: furniture_snap_m / furniture_rot_snap_deg. ground_tolerance_m = so tief darf Boden/Gelaende unter einem Bauteil liegen, damit es als aufliegend gilt; support_tolerance_m = Toleranz beim Andocken an fremde Geometrie (Turm); occupied_tolerance_m = liegt fremde Geometrie so knapp unter der Oberkante, ist der Platz belegt; probe_up_m = Starthoehe der Tastrays ueber dem Teil. floor_thickness_m / wall_thickness_m / railing_height_m / furniture_height_m (Moebel ohne height_m) = Masse der Platzhalter-Quader und der Kollision. door_* / window_* = Oeffnungen in Wandteilen (Breite, Hoehe, Bruestung). stair_* = Rampe der Treppe (wie World/TowerCollision.cs): Lauf = footprint[1] Zellen, Steigung level_height_m. slots = Bauteil-Slots, die das System heute setzen kann; stair_parts = Treppen, die es heute gibt; hidden = Moebel, die nicht im Katalog stehen (alte Stationen); alles andere bleibt sichtbar mit Schloss «kommt spaeter». dismantle_hold_s / pickup_hold_s = Haltezeit zum Abbauen (Taste dismantle) bzw. Aufheben (Interagieren). max_pieces = Obergrenze gesetzter Teile (Netz, Spielstand). colors = Platzhalterfarbe je Material der Kosten (erstes Material zaehlt), glass = Scheiben; ghost_ok / ghost_bad / ghost_alpha = Vorschau. bot_distance_m = Abstand, in dem der Test-Bot setzt (--bot-build).",
+      "_doc": "Freies Bausystem (Build/BuildService.cs, GDD Kap. 05, docs/plan_bausystem.md). Das Baumenue ist ein Reiter im Inventar; Auswahl = Bauplanphase mit Vorschau. deconstruct_refund (oben) = Anteil der Kosten, der beim Abbauen zurueckkommt (User-Entscheid 21.12.2026: alles). range_m = so weit reicht der Blickstrahl der Vorschau, distance_m = Abstand der Vorschau ohne Treffer, host_slack_m = Zugabe bei der Reichweitenpruefung des Hosts. Raster der Bauteile: grid_cell_m (Zellen, Mitte auf ganzen Metern ab Turmmitte), height_snap_m (Hoehenstufen ab Turmfuss), Drehung part_rot_snap_deg; Moebel: furniture_snap_m / furniture_rot_snap_deg. ground_tolerance_m = so tief darf Boden/Gelaende unter einem Bauteil liegen, damit es als aufliegend gilt; support_tolerance_m = Toleranz beim Andocken an fremde Geometrie (Turm); occupied_tolerance_m = liegt fremde Geometrie so knapp unter der Oberkante, ist der Platz belegt; probe_up_m = Starthoehe der Tastrays ueber dem Teil. floor_thickness_m / wall_thickness_m / railing_height_m / furniture_height_m (Moebel ohne height_m) = Masse der Platzhalter-Quader und der Kollision. door_* / window_* = Oeffnungen in Wandteilen (Breite, Hoehe, Bruestung). stair_* = Rampe der Treppe (wie World/TowerCollision.cs): Lauf = footprint[1] Zellen, Steigung level_height_m. slots = Bauteil-Slots, die das System heute setzen kann; stair_parts = Treppen, die es heute gibt; hidden = Moebel, die nicht im Katalog stehen (alte Stationen); alles andere bleibt sichtbar mit Schloss «kommt spaeter». dismantle_hold_s / pickup_hold_s = Haltezeit zum Abbauen (Taste dismantle) bzw. Aufheben (Interagieren). max_pieces = Obergrenze gesetzter Teile (Netz, Spielstand). colors = Platzhalterfarbe je Material der Kosten (erstes Material zaehlt), glass = Scheiben; ghost_ok / ghost_bad / ghost_alpha = Vorschau. bot_distance_m = Abstand, in dem der Test-Bot setzt (--bot-build). Turm als Startteile (data/tower_parts.json): dock_cells = ein neues Bauteil uebernimmt die Hoehe des naechsten gesetzten Teils derselben Hoehenstufe, wenn eines hoechstens so viele Zellen entfernt liegt (Podeste 3.045 / 6.045 statt 3.0 / 6.0); start_paint = Anstrich der Startteile (PAINT_A / PAINT_B der Modelle; Waende und Fenster wall_a / wall_b, Boeden und Treppen floor_a). Modelle: SM_Build_<id>[_Broken|_Boarded] bzw. SM_Furn_<id>, Quader nur als Rueckfall.",
       "range_m": 5.0,
       "distance_m": 2.5,
       "host_slack_m": 2.0,
@@ -248,7 +260,8 @@
       "part_rot_snap_deg": 90,
       "ground_tolerance_m": 0.75,
       "support_tolerance_m": 0.15,
-      "occupied_tolerance_m": 0.08,
+      "occupied_tolerance_m": 0.03,
+      "dock_cells": 3,
       "probe_up_m": 0.25,
       "floor_thickness_m": 0.1,
       "wall_thickness_m": 0.1,
@@ -257,11 +270,22 @@
       "door_width_m": 0.8,
       "door_height_m": 2.0,
       "window_small_m": [0.5, 0.7, 1.0],
-      "window_large_m": [0.8, 1.2, 0.8],
+      "window_large_m": [0.9, 1.2, 0.95],
       "stair_width_m": 0.9,
       "stair_lead_in_m": 0.3,
       "stair_thickness_m": 0.12,
       "stair_steps": 12,
+      "_doc_stair": "Kollision der Treppe (wie frueher World/TowerCollision.cs): stair_top_extra_m = so weit endet die Rampe ueber der Ebene (Dielenstaerke, kein Absatz), stair_rail_* = Gelaender-Quader beidseits (Hoehe senkrecht zum Lauf, Dicke), stair_rail_start_m = das Gelaender beginnt erst so weit nach dem Antritt (sonst ragt es unten ins Podest, User-Befund 21.12.2026). dock_cells (oben) = so viele Zellen weit uebernimmt ein neues Bauteil die Hoehe eines gesetzten Teils derselben Hoehenstufe (Turm-Startteile liegen 4.5 cm ueber dem Raster). occupied_tolerance_m ist kleiner als diese 4.5 cm, damit ein Boden auf den Kabinentraegern (9.0) als aufliegend gilt und nicht als belegt.",
+      "stair_top_extra_m": 0.03,
+      "stair_rail_height_m": 1.0,
+      "stair_rail_thickness_m": 0.06,
+      "stair_rail_start_m": 0.75,
+      "start_paint": {
+        "_doc": "Farben der Anmal-Slots an den Startteilen des Turms (Ruine, aus tower_parts.json _doc): wall_a / wall_b = PAINT_A / PAINT_B an Waenden, Fenstern, Gelaendern; floor_a = PAINT_A an Boeden und vernagelten Fenstern. RGB 0..1 (sRGB). Selbst gesetzte Teile behalten die Farben des Modells, bis es das Anmalen gibt.",
+        "wall_a": [0.549, 0.329, 0.275],
+        "wall_b": [0.812, 0.765, 0.667],
+        "floor_a": [0.557, 0.478, 0.4]
+      },
       "slots": ["floor", "wall", "railing", "insert", "stair"],
       "stair_parts": ["stair_straight"],
       "hidden": ["sawhorse", "workbench"],
@@ -326,11 +350,27 @@
     "perfect_season_min_cameras": 8
   },
   "debug": {
-    "_doc": "Dev-Konsole (Admin-Menue) und Hot-Reload. console_in_release = Konsole auch im normalen Build (vor dem Release true, damit man testen kann; zum Release auf false).",
+    "_doc": "Dev-Konsole (F1), Admin-Panel (F2, Block admin) und Hot-Reload. console_in_release = Konsole auch im normalen Build (vor dem Release true, damit man testen kann; zum Release auf false).",
     "console_in_release": true,
     "console_key": "F1",
     "hot_reload_key": "F5",
-    "max_time_scale": 600.0
+    "max_time_scale": 600.0,
+    "admin": {
+      "_doc": "Admin-Panel (godot/src/Debug/AdminPanel.cs, Taste admin_key, aktiv wie die Konsole). window_px = [Breite, Hoehe] bezogen auf 1920x1080, columns = Spalten der Gruppen, button_height_px = Hoehe der Knoepfe. hours = Uhrzeiten der Knoepfe Morgen/Mittag/Abend/Nacht, time_scales = Zeitraffer-Knoepfe, give_count = Stueck bei «Von allem», amounts = Auswahl der Menge fuer ein einzelnes Material, trust_step/credits_step = Schritt der Plus/Minus-Knoepfe. fire_distance_m = Abstand des ausgeloesten Brandes vom Turm (Peilung = Blickrichtung des Spielers). tp_foot_offset_m / tp_cabin_offset_m = Teleportziele relativ zu world.tower_position, y ueber dem Gelaende am Turm (Kabinenboden liegt 9.05 m ueber dem Turmfuss, dazu etwas Luft).",
+      "admin_key": "F2",
+      "window_px": [1240, 800],
+      "columns": 3,
+      "button_height_px": 40,
+      "hours": [7.0, 12.0, 18.5, 23.0],
+      "time_scales": [1.0, 10.0, 60.0],
+      "give_count": 10,
+      "amounts": [1, 5, 10, 50],
+      "trust_step": 10,
+      "credits_step": 100,
+      "fire_distance_m": 900.0,
+      "tp_foot_offset_m": [-5.0, 0.4, 2.5],
+      "tp_cabin_offset_m": [-1.5, 9.2, -1.5]
+    }
   },
   "vehicle": {
     "_doc": "Pickup (VehicleBody3D, Arcade). Verbrauch in Litern pro km.",
@@ -433,6 +473,10 @@
   "interact": {
     "_doc": "Interaktion und Sammelstellen (GDD Kap. 08). Sammelstellen liegen fest (gleicher Startwert auf allen Peers). density_near wird vorlaeufig als Anzahl im Sammelradius um den Turm gelesen; Typen mit Werkzeug folgen mit den Werkzeugen. node_placeholder = Platzhalter-Quader (Groesse m, Farbe RGB) bis die Modelle stehen.",
     "range_m": 2.5,
+    "_doc_assist": "Zielhilfe: trifft der Blickstrahl nichts, gilt die Stelle mit dem kleinsten Winkel zur Blickrichtung innerhalb assist_deg und assist_range_m (ab Kamera). assist_block_slack_m = so viel weiter als das, was der Strahl trifft (Boden, Wand), darf sie liegen.",
+    "assist_deg": 22.0,
+    "assist_range_m": 3.2,
+    "assist_block_slack_m": 1.2,
     "host_range_slack_m": 1.5,
     "notice_s": 2.5,
     "summary_s": 6.0,
@@ -802,7 +846,7 @@
     "terrain_node": "Terrain/TerrainCore",
     "tile_m": 16.0, "radius_m": 64.0, "tile_keep_m": 8.0, "builds_per_frame": 2,
     "density_per_m2": 7.0, "thin_start_m": 16.0, "far_share": 0.14, "thin_curve": 0.6, "fade_m": 10.0, "rank_band": 0.06, "far_widen": 1.6,
-    "min_cover": 0.3, "forest_share": 0.35, "forest_scale": 0.55, "forest_min_scale": 0.45,
+    "min_cover": 0.3, "forest_share": 0.5, "forest_scale": 0.8, "forest_min_scale": 0.45,
     "min_scale": 0.7, "max_scale": 1.35, "height_jitter": 0.25, "sink_m": 0.03, "pond_margin_m": 0.1,
     "blade": { "count": 6, "height_m": 0.34, "width_m": 0.07, "tuft_radius_m": 0.13, "lean_m": 0.16, "seed": 4711 },
     "sway_m": 0.09,
@@ -834,7 +878,7 @@
     "reticle_color": [0.05, 0.04, 0.03]
   },
   "hud": {
-    "_doc": "Spiel-HUD (godot/src/UI/HudTheme.cs, DebugHud*.cs, HudTabs.cs): Stil «Forst-Logbuch». Farben als [r, g, b] oder [r, g, b, a]; Pixel bezogen auf 1920x1080 (das Bild skaliert). panel_* = Tafeln, slot_bg = Plaetze und Balkengrund, text/text_dim = Schrift, accent = Bernstein (Auswahl, Zahlen), warn = Hunger und fast voller Rucksack, shade = Abdunklung hinter dem Inventar-Fenster, shadow = Schriftschatten, danger_colors = Farbe je Gefahrenstufe (so viele wie fire.risk_mult). slot_px = Hotbar-Platz, grid_* = Raster im Rucksack-Reiter (grid_slots = Mindestzahl Plaetze), name_hold_s/name_fade_s = wie lange der Name des gewaehlten Eintrags steht und ausblendet, weight_warn = ab diesem Anteil des Traggewichts faerbt sich der Gewichtsbalken, icon_* = Platzhalter-Icons (Saettigung, Helligkeit, Schrift als Anteil der Kante), *_bar_px/pip_px/window_px = [Breite, Hoehe].",
+    "_doc": "Spiel-HUD (godot/src/UI/HudTheme.cs, DebugHud*.cs, HudTabs.cs): Stil «Forst-Logbuch». Farben als [r, g, b] oder [r, g, b, a]; Pixel bezogen auf 1920x1080 (das Bild skaliert). panel_* = Tafeln, slot_bg = Plaetze und Balkengrund, text/text_dim = Schrift, accent = Bernstein (Auswahl, Zahlen), warn = Hunger und fast voller Rucksack, shade = Abdunklung hinter dem Inventar-Fenster, shadow = Schriftschatten, danger_colors = Farbe je Gefahrenstufe (so viele wie fire.risk_mult). slot_px = Hotbar-Platz, grid_* = Raster im Rucksack-Reiter (grid_slots = Mindestzahl Plaetze), name_hold_s/name_fade_s = wie lange der Name des gewaehlten Eintrags steht und ausblendet, weight_warn = ab diesem Anteil des Traggewichts faerbt sich der Gewichtsbalken, icon_* = Platzhalter-Icons (Saettigung, Helligkeit, Schrift als Anteil der Kante), *_bar_px/pip_px/window_px = [Breite, Hoehe]. Stand 22.12.2026 (User: Fenster klein und leer, Schrift schwer lesbar): Schrift eine Stufe groesser, Fenster rund 60 % der Bildbreite. count_font_px/count_outline_px = Stapelzahl unten rechts im Platz (mit Kontur, damit sie auf jedem Icon lesbar ist). tool_slot_px/tool_columns = Werkzeug-Plaetze rechts im Rucksack-Reiter, tool_icon_px = Icon in der Detailzeile, detail_height_px = Hoehe der Detailzeile unter dem Raster. ring_px/ring_width_px = Fortschrittsring beim Abbauen, hit_dot_px = Punkte fuer Schlaege im Interaktions-Hinweis. debug_line = Debug-Zeile (Rolle, fps, Position) unter der Uhr von Anfang an zeigen; sonst nur mit --debug-hud oder dem Schalter im Admin-Panel (F2).",
     "panel_bg": [0.13, 0.09, 0.06, 0.84],
     "panel_border": [0.97, 0.93, 0.85, 0.26],
     "slot_bg": [0.07, 0.05, 0.03, 0.66],
@@ -851,15 +895,17 @@
     "menu_pad_px": 24,
     "margin_px": 20,
     "gap_px": 8,
-    "font_px": 20,
-    "font_small_px": 16,
-    "font_title_px": 26,
+    "font_px": 24,
+    "font_small_px": 19,
+    "font_title_px": 30,
+    "count_font_px": 22,
+    "count_outline_px": 5,
     "debug_font_px": 12,
     "slot_px": 64,
     "slot_gap_px": 6,
     "icon_pad_px": 9,
     "glyph_px": 20,
-    "select_border_px": 2,
+    "select_border_px": 3,
     "crosshair_px": 4,
     "prompt_top_px": 28,
     "pip_px": [5, 14],
@@ -867,13 +913,20 @@
     "bar_px": [140, 8],
     "hold_bar_px": [120, 4],
     "weight_bar_px": [44, 6],
-    "quest_width_px": 300,
-    "window_px": [860, 520],
+    "quest_width_px": 340,
+    "window_px": [1160, 680],
     "grid_columns": 6,
     "grid_slots": 24,
-    "grid_slot_px": 72,
-    "tool_icon_px": 36,
-    "tools_width_px": 240,
+    "grid_slot_px": 96,
+    "tool_icon_px": 44,
+    "tools_width_px": 420,
+    "tool_slot_px": 96,
+    "tool_columns": 4,
+    "detail_height_px": 64,
+    "ring_px": 64,
+    "ring_width_px": 6,
+    "hit_dot_px": 9,
+    "debug_line": false,
     "name_hold_s": 1.2,
     "name_fade_s": 0.6,
     "weight_warn": 0.9,
@@ -882,19 +935,18 @@
     "icon_font_scale": 0.4
   },
   "tools": {
-    "_doc": "Was man in der Hand haelt (ToolService, PlayerController.ShowTool): Arbeitswerkzeuge von selbst an der passenden Stelle, sonst der Hotbar-Eintrag (Handgeraet oder Gegenstand aus dem Rucksack). view_* = Lage, Drehung und Massstab vor der Kamera des eigenen Spielers (bewusst groesser als echt, sonst wirkt es winzig), remote_* = am Kopf-Knoten fremder Spieler. *_item_scale gilt fuer Gegenstaende (SM_Item_…), *_scale fuer Werkzeuge (SM_Tool_…). hud_* = Hotbar-Zeile unten rechts.",
+    "_doc": "Was man in der Hand haelt (ToolService, PlayerController.ShowTool): Arbeitswerkzeuge von selbst an der passenden Stelle, sonst der Hotbar-Eintrag (Handgeraet oder Gegenstand aus dem Rucksack). view_* = Lage, Drehung und Massstab vor der Kamera des eigenen Spielers (bewusst groesser als echt, sonst wirkt es winzig), remote_* = am Kopf-Knoten fremder Spieler. *_item_scale gilt fuer Gegenstaende (SM_Item_…), *_scale fuer Werkzeuge (SM_Tool_…).",
     "view_offset_m": [0.42, -0.5, -0.75],
     "view_scale": 1.8,
+    "_doc_view_max_len": "view_max_len_m = laengste sichtbare Ausdehnung eines Werkzeugs vor der Kamera; laengere Modelle werden darauf verkleinert.",
+    "view_max_len_m": 0.8,
     "view_item_scale": 0.55,
     "remote_scale": 1.0,
     "remote_item_scale": 1.0,
     "view_rotation_deg": [-12.0, 195.0, 4.0],
     "remote_offset_m": [0.32, -0.55, -0.25],
     "remote_rotation_deg": [-10.0, 180.0, 0.0],
-    "placeholder_size_m": [0.05, 0.6, 0.05],
-    "hud_font_size": 16,
-    "hud_margin_px": 16,
-    "hud_color": [0.98, 0.93, 0.84]
+    "placeholder_size_m": [0.05, 0.6, 0.05]
   },
   "save": {
     "_doc": "Speichern (SaveService): ein Spielstand unter user://saves/<slot>/save.json. Der Host speichert beim Aufwachen, beim Verlassen und alle autosave_interval_s Echtsekunden.",
@@ -1137,9 +1189,9 @@
     "flare_fade_s": 2.0
   },
   "repair": {
-    "_doc": "Turm-Reparatur an festen Stellen (GDD Kap. 04/05, docs/plan_kernloop.md Paket 1), bis das freie Bausystem steht. restored_model = ausgebautes Turmmodell (assets/models), aus dem die reparierten Teile kommen. spots: id = Kennung (Spielstand, Tests), part = Bauteil aus buildparts.json (Kosten), mode repair = Teil steht und wird geflickt (Kosten x tower.ruin_start.repair_cost_share, aufgerundet), build = Teil fehlt (volle Kosten) oder place = Geraet wird aufgestellt (part ist dann ein Moebel aus furniture.json, volle Kosten; nodes[0] ist nur der Ankerpunkt und wird nicht getauscht; sichtbar wird model an model_offset_m mit model_yaw_deg, im Koordinatensystem des Ankers; die Id der Stelle erfuellt item_repaired der Turmstufen), nodes = Knotennamen, die Tower_Ruin.glb und Tower_Restored.glb gemeinsam haben (werden getauscht bzw. ergaenzt), requires = Ids der Stellen, die vorher gemacht sein muessen, count = Stueckzahl (Kosten x count; zaehlt fuer core_complete und damage_max der Turmstufen), label = Textschluessel fuer den Hinweis, box_center_m / box_size_m = Interaktions-Quader im Koordinatensystem des ersten Knotens (Godot: Y oben; Treppenlauf: Lauf +X; Wand: Dicke Z). Der Quader muss ueber die Turm-Geometrie hinausragen, damit der Blickstrahl ihn zuerst trifft. Die Reihenfolge der Liste ist die Netz-Kennung: neue Stellen hinten anfuegen.",
+    "_doc": "Turm-Reparatur an festen Stellen (GDD Kap. 04/05, docs/plan_kernloop.md Paket 1). Seit «Turm = Kern + Startteile» (docs/plan_bausystem.md) zwei Arten: Kern-Stellen (nodes[0] steht im Kernmodell: Strebe, Dach; dazu Geraete mit mode place) tauschen Knoten zwischen Tower_Core_Ruin.glb und restored_model; Stellen der Huelle (nodes[0] steht in data/tower_parts.json: Treppenlauf, Wand, Diele) flicken bzw. setzen das Startteil des Bausystems und gelten als erledigt, sobald dort kein kaputtes Teil mehr steht bzw. in der Luecke ein Boden liegt (Build/TowerRules.ShellDone). restored_model = ausgebauter Turmkern (assets/models), aus dem die reparierten Kern-Teile kommen. spots: id = Kennung (Spielstand, Tests), part = Bauteil aus buildparts.json (Kosten), mode repair = Teil steht und wird geflickt (Kosten x tower.ruin_start.repair_cost_share, aufgerundet), build = Teil fehlt (volle Kosten) oder place = Geraet wird aufgestellt (part ist dann ein Moebel aus furniture.json, volle Kosten; nodes[0] ist nur der Ankerpunkt und wird nicht getauscht; sichtbar wird model an model_offset_m mit model_yaw_deg, im Koordinatensystem des Ankers; die Id der Stelle erfuellt item_repaired der Turmstufen), nodes = Knotennamen: im Kern solche, die Tower_Core_Ruin.glb und restored_model gemeinsam haben (werden getauscht bzw. ergaenzt), in der Huelle genau ein Knotenname aus tower_parts.json (der Anker liegt dann an dessen Lage; Treppe um 90 Grad gedreht, damit der Lauf wie frueher nach +X zeigt), requires = Ids der Stellen, die vorher gemacht sein muessen, count = Stueckzahl (Kosten x count; zaehlt fuer core_complete und damage_max der Turmstufen), label = Textschluessel fuer den Hinweis, box_center_m / box_size_m = Interaktions-Quader im Koordinatensystem des ersten Knotens (Godot: Y oben; Treppenlauf: Lauf +X; Wand: Dicke Z). Der Quader muss ueber die Turm-Geometrie hinausragen, damit der Blickstrahl ihn zuerst trifft. Die Reihenfolge der Liste ist die Netz-Kennung: neue Stellen hinten anfuegen.",
     "hold_time_s": 3.0,
-    "restored_model": "Tower_Restored",
+    "restored_model": "Tower_Core_Restored",
     "spots": [
       { "id": "stair_2", "part": "core_stair_flight", "mode": "repair", "nodes": ["Flight2"], "requires": [], "count": 1, "label": "REPAIR_STAIR",
         "box_center_m": [0.55, 0.9, 0.0], "box_size_m": [1.3, 1.6, 1.2] },
@@ -1228,5 +1280,11 @@
       "flock_count": 5, "flock_distance_m": 9.0, "flock_height_m": 1.0, "flock_radius_m": 3.5,
       "perch_range_m": 14.0, "ground_distance_m": 3.5, "hawk_height_m": 9.0, "hawk_radius_m": 11.0
     }
+  },
+  "intro": {
+    "_doc": "Einstieg in ein neues Spiel und Funk-Einblendungen (Core/IntroService.cs, UI/RadioCaption.cs, docs/plan_intro_freischalten.md). Einstieg: black_s = so lange bleibt das Bild schwarz mit der Zeile zum Ort (title_fade_s = die Zeile blendet so lange ein, title_font_px = ihre Schrift), fade_s = Aufblende, radio_delay_s = Stille danach, bevor sich die Zentrale meldet. layer = Ebene der Blende (ueber dem HUD, unter dem Pausenmenue 50), black_color = [r, g, b]. Funk-Tafel unten Mitte: caption_width_px breit, Unterkante caption_bottom_px ueber dem Bildrand (ueber Hotbar und Meldungen; Pixel bezogen auf 1920x1080). Ein Satz steht Zeichen x caption_s_per_char Sekunden, mindestens caption_min_s; caption_gap_s Pause bis zum naechsten, caption_fade_s Ein- und Ausblenden. caption_queue_max = so viele Saetze warten hoechstens (der aelteste faellt weg).",
+    "black_s": 2.8, "title_fade_s": 0.9, "fade_s": 1.8, "radio_delay_s": 1.5, "title_font_px": 30, "layer": 40, "black_color": [0.03, 0.02, 0.02],
+    "caption_width_px": 720, "caption_bottom_px": 200, "caption_min_s": 2.6, "caption_s_per_char": 0.062, "caption_gap_s": 0.5,
+    "caption_fade_s": 0.25, "caption_queue_max": 8
   }
 }

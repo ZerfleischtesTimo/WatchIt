@@ -20,16 +20,18 @@ Volltext, Ursachen und Entscheide: `docs/feedback/2026-12-21_playtest.md`. Plän
 |---|---|
 | Treppe → Podest, Podest → nächster Lauf, Kopf an der Kabinendiele | behoben (`PlayerController.StepUp`, `TowerCollision.RailStart`, Treppenloch), Test «Aufstieg bis in die Kabine» im Schritt `tower` |
 | Sammeln ohne Ladebalken, Baum und Fels mit Schlägen | gebaut (`world.json` → `hits`, `interact.hit_*`), Tests `gather`, `tools`, `net-gather`, `net-tools` |
-| HUD: Hotbar, Inventar (Tab), Status als Tafeln statt Textzeilen | gebaut (`src/UI/Hud*.cs`, `tuning.hud`), 145 Icons (`godot/assets/icons`, `docs/workflows/icons.md`) |
-| Baumenü im Inventar, Herstellen ohne Station, Bauplan-Vorschau, Abbauen, Schloss | gebaut (`src/Build/BuildService*.cs`, `UI/BuildTab.cs`); Bauteile sind noch farbige Quader, Möbel ohne Funktion |
-| Turm selbst umbauen (Wände, Böden, Treppe versetzen) | in Arbeit: Bauteil-Modelle und Turm-Aufteilung in Kern + Teile, danach Code (Plan Schritte 3–7) |
+| HUD: Hotbar, Inventar (Tab), Status als Tafeln statt Textzeilen | gebaut (`src/UI/Hud*.cs`, `tuning.hud`), 145 Icons; zweiter Durchgang: grösseres Fenster, Kosten als Icon + Zahl, Bauplan-Hilfe, Debug-Zeile standardmässig aus |
+| Baumenü im Inventar, Herstellen ohne Station, Bauplan-Vorschau, Abbauen, Schloss | gebaut (`src/Build/BuildService*.cs`, `UI/BuildTab.cs`), Bauteile und 8 Möbel mit Modellen (`SM_Build_*`, `SM_Furn_*`); Möbel noch ohne Funktion (Kiste, Bett, Ofen: Plan in `docs/plan_bausystem.md`) |
+| Turm selbst umbauen (Wände, Böden, Treppe versetzen) | gebaut: Turm = Kern (`Tower_Core_*.glb`) + 91 Startteile aus `data/tower_parts.json`, jedes Teil abbaubar/reparierbar, einfache Statik; im Bild und in den Tests geprüft, **von Hand noch nicht umgebaut** (Wand raus, Treppe versetzen) |
 | Boden ohne Rauschmuster, dichtes Gras, fallendes Laub | gebaut (`terrain.gdshader` v3, `GrassField`, `LeafFall`), im Bild geprüft |
 | Bäume, Felsen, Props, Werkzeuge detaillierter | überarbeitet, Review in `docs/art/modell_review_2026-12-21.md` |
 | Vögel als Deko, Spielerfigur | gebaut (`Birds.cs`, `PlayerAvatar.cs`, `SM_Char_Ranger`) |
-| Admin-Menü | Konsole F1 jetzt auch im normalen Build (`debug.console_in_release`); ein Panel mit Knöpfen folgt |
-| Intro, Tutorial, Freischalten | geplant (`docs/plan_intro_freischalten.md`), noch nicht gebaut |
+| Admin-Menü | F1 Konsole, **F2 Admin-Panel** mit Knöpfen (Zeit, Material, Turm, Welt, Ansicht, Aufträge), auch im Pausenmenü; Anleitung `docs/workflows/admin.md` |
+| Intro, Tutorial | gebaut: Schwarzblende, Funk-Sätze der Zentrale (`UI/RadioCaption.cs`), 16 Aufträge mit Funksatz und Bedienhinweis, 11 davon Einführung; Freischalten über Rang/Fundstücke noch offen |
+| Angenehmes Sammeln | Zielhilfe (`interact.assist_*`): kleine Dinge muss man nicht exakt anvisieren; Werkzeug in der Hand auf `tools.view_max_len_m` begrenzt |
+| Waldboden, Weiher | Waldboden grün mit Gras statt grosser kahler Flächen, Schatten heller (`daylight.json` ambient); Weiher angesehen, Ufer hat noch graue Fels-Dreiecke |
 
-Live-Tests mit sichtbarem Fenster sind erlaubt, solange der User nicht am PC ist (Aussage vom 21.12.2026 nachts); sonst gilt weiter: kein Fenster, kein Ton.
+Von Hand spielen ohne Fenster: `tools/test/play.sh <eingabe.txt> <bildordner>` spielt echte Tasten- und Mauseingaben ab (`godot/tools/dev_play.gd`) und legt Bilder ab. Live-Tests mit sichtbarem Fenster sind erlaubt, solange der User nicht am PC ist (Aussage vom 21.12.2026 nachts); sonst gilt weiter: kein Fenster, kein Ton.
 
 ## Entscheide
 | Thema | Entscheid | Quelle |

@@ -43,7 +43,6 @@ public partial class ToolService : Node
     private readonly List<string> _slots = new();
     private Node _players = null!;
     private InventoryService _inventory = null!;
-    private Label _hotbar = null!;
 
     public override void _EnterTree() => Current = this;
 
@@ -51,8 +50,6 @@ public partial class ToolService : Node
     {
         _players = GetNode(PlayersPath);
         _inventory = GetNode<InventoryService>(InventoryPath);
-        BuildHotbar();
-        Changed += RefreshHotbar;
         _inventory.Changed += OnInventoryChanged;
         var session = NetSession.Instance;
         session.PlayerJoined += OnPlayerJoined;
@@ -264,43 +261,6 @@ public partial class ToolService : Node
         var held = work is { Length: > 0 } && _local.Contains(work) ? work : Selected.Length > 0 ? Selected : Hands;
         if (me.NetTool == held) return;
         me.NetTool = held;
-        RefreshHotbar();
-    }
-
-    // ------------------------------------------------------------------ Anzeige
-
-    /// <summary>Kleine Hotbar unten rechts: Platznummer, Menge und Name; der gewaehlte Eintrag in eckigen Klammern.</summary>
-    private void BuildHotbar()
-    {
-        var t = GameData.Tuning;
-        var layer = new CanvasLayer { Name = "Hotbar" };
-        AddChild(layer);
-        var rgb = t.FArr("tools.hud_color");
-        _hotbar = new Label { HorizontalAlignment = HorizontalAlignment.Right, AutoTranslateMode = AutoTranslateModeEnum.Disabled };
-        _hotbar.AddThemeFontSizeOverride("font_size", t.I("tools.hud_font_size"));
-        _hotbar.AddThemeColorOverride("font_color", new Color(rgb[0], rgb[1], rgb[2]));
-        _hotbar.AddThemeColorOverride("font_outline_color", new Color(0f, 0f, 0f, 0.6f));
-        _hotbar.AddThemeConstantOverride("outline_size", 4);
-        _hotbar.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomRight, Control.LayoutPresetMode.Minsize, t.I("tools.hud_margin_px"));
-        _hotbar.GrowHorizontal = Control.GrowDirection.Begin;
-        _hotbar.GrowVertical = Control.GrowDirection.Begin;
-        layer.AddChild(_hotbar);
-    }
-
-    private void RefreshHotbar()
-    {
-        var held = LocalEquipped;
-        var db = GameData.Db;
-        var line = string.Join("   ", _slots.Select((id, i) =>
-        {
-            var tool = db.ToolById.ContainsKey(id);
-            var name = Tr(tool ? $"EQUIPMENT_{id}".ToUpperInvariant() : Inventory.Info(db, id).NameKey);
-            if (!tool) name = $"{_inventory.Local.Items.GetValueOrDefault(id)} {name}";
-            return id == Selected ? $"[{i + 1} {name}]" : $"{i + 1} {name}";
-        }));
-        // Arbeitswerkzeug, das gerade von selbst in der Hand liegt, steht als eigene Zeile darueber.
-        _hotbar.Text = held != Hands && held != Selected && db.ToolById.ContainsKey(held)
-            ? Tr($"EQUIPMENT_{held}".ToUpperInvariant()) + "\n" + line : line;
     }
 
     public string Describe() => $"{LocalEquipped}:{(_local.Count == 0 ? "-" : string.Join(",", _local))}";

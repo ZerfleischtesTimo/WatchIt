@@ -11,7 +11,8 @@ namespace SmokeSpotters.Core;
 /// Tagesrahmen (GDD Kap. 02 und 04): zaehlt pro Spieltag Gesammeltes, Meldungen und Waldbraende, schreibt beim
 /// Tageswechsel den Tagesdienst gut (<c>economy.daily_duty_*</c>, nur ohne Waldbrand) und schickt allen die Tagesbilanz.
 /// Morgenmeldung am Funkgeraet im Fenster ab <c>time.radio_checkin_hour</c>, einmal pro Tag.
-/// Host-autoritativ: Clients fragen an und bekommen den Stand. Die Ansagen zur Uhrzeit rechnet jeder Peer selbst.
+/// Host-autoritativ: Clients fragen an und bekommen den Stand. Die Ansagen zur Uhrzeit rechnet jeder Peer selbst;
+/// sie laufen wie «Irgendwo steigt Rauch auf» als Funk-Einblendung der Zentrale (<see cref="UI.RadioCaption"/>).
 /// </summary>
 public partial class DutyService : Node
 {
@@ -99,7 +100,7 @@ public partial class DutyService : Node
         {
             var leadMin = Mathf.RoundToInt((t.F("patrol.fade_to_hour") - t.F("time.handover_warning_hour")) * MinutesPerHour);
             foreach (var (hour, key) in Announcements(t))
-                if (Crossed(_lastDayHour, now, DayHour(hour, wake))) _inventory.ShowLocal(string.Format(Tr(key), leadMin));
+                if (Crossed(_lastDayHour, now, DayHour(hour, wake))) UI.RadioCaption.Say(UI.RadioCaption.Dispatch, key, leadMin);
         }
         _lastDayHour = now;
     }
@@ -138,7 +139,7 @@ public partial class DutyService : Node
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    private void Announce(string key) => _inventory.ShowLocal(Tr(key));
+    private void Announce(string key) => UI.RadioCaption.Say(UI.RadioCaption.Dispatch, key);
 
     // ------------------------------------------------------------------ Host: Tageswechsel
 

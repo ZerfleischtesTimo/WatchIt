@@ -49,6 +49,28 @@ public static class Hud
     /// <summary>Den sichtbaren Reiter neu fuellen (fuer Reiter, deren Daten sich ausserhalb der HUD-Ereignisse aendern).</summary>
     public static void RefreshTabs() => _active?.RefreshActiveTab();
 
+    /// <summary>Ganzes HUD zeigen oder verstecken (Admin-Panel, saubere Bilder). Ohne Spielszene wahr.</summary>
+    public static bool Shown
+    {
+        get => _active?.Visible ?? true;
+        set
+        {
+            if (_active is not { } hud) return;
+            if (!value) hud.CloseInventory();
+            hud.Visible = value;
+        }
+    }
+
+    /// <summary>Debug-Zeile unter der Uhr (Rolle, Build, fps, Position); normal aus.</summary>
+    public static bool DebugLine
+    {
+        get => _active?.DebugLineVisible == true;
+        set
+        {
+            if (_active is { } hud) hud.DebugLineVisible = value;
+        }
+    }
+
     /// <summary>Uebersetzung fuer Reiter, die keine Nodes sind.</summary>
     public static string T(string key) => TranslationServer.Translate(key);
 

@@ -371,7 +371,7 @@ if step food "Hunger und Essen aus der Hand (Solo, headless)"; then
 fi
 
 if step quests "Auftraege (Solo, headless)"; then
-  # Reihe aus data/quests.json: gather_wood (8 Holz sammeln, +0 V/+1 CR) -> store_wood -> sawhorse -> saw_planks -> repair_stair (+1 V/+2 CR) -> first_report ...
+  # Reihe aus data/quests.json: reach_tower (0/0) -> gather_wood (8 Holz, +0 V/+1 CR) -> saw_planks -> find_parts -> repair_stair (+1 V/+2 CR) -> build_crate ...
   # Lauf 1: wie im Schritt "tools" neben dem umgestuerzten Baum, Axt in der Hand (dort gemessen: 13 Holz). Der erste Auftrag
   # wird erledigt, der zweite (6 Holz einlagern) ist aktiv und steht bei 0.
   # TODO Erwartung ungemessen: eco=0/61 ist aus den Daten gerechnet (Start 0/60 + Belohnung gather_wood); die 13 Holz stammen aus dem Schritt "tools".
@@ -381,7 +381,7 @@ if step quests "Auftraege (Solo, headless)"; then
   if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/quest1.log"; then echo "Fehler im Log: $LOG/quest1.log"; exit 1; fi
   grep -F "[Auftrag] gather_wood erledigt: +0 V, +1 CR" "$LOG/quest1.log" \
     || { echo "Erster Auftrag nicht erledigt, Log: $LOG/quest1.log"; exit 1; }
-  grep -o -E "eco=0/61/candidate .*quest=store_wood:0/6 " "$LOG/quest1.log" \
+  grep -o -E "eco=0/61/candidate .*quest=saw_planks:0/4 " "$LOG/quest1.log" \
     || { echo "Stand nach dem ersten Auftrag falsch, Log: $LOG/quest1.log"; exit 1; }
   # Lauf 2: Sprung zum Reparatur-Auftrag, Bot und Material wie im Schritt "repair": Lauf 2 repariert -> Auftrag erledigt.
   # TODO Erwartung ungemessen: eco=1/62 gerechnet (0/60 + repair_stair); tower 1/N oder 2/N wie im Schritt "repair".
@@ -390,14 +390,14 @@ if step quests "Auftraege (Solo, headless)"; then
   if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/quest2.log"; then echo "Fehler im Log: $LOG/quest2.log"; exit 1; fi
   grep -F "[Auftrag] Sprung zu repair_stair" "$LOG/quest2.log" && grep -F "[Auftrag] repair_stair erledigt: +1 V, +2 CR" "$LOG/quest2.log" \
     || { echo "Reparatur-Auftrag nicht erledigt, Log: $LOG/quest2.log"; exit 1; }
-  grep -o -E "eco=1/62/candidate .*tower=0:[12]/[0-9]+ quest=first_report:0/1 " "$LOG/quest2.log" \
+  grep -o -E "eco=1/62/candidate .*tower=0:[12]/[0-9]+ quest=build_crate:0/1 " "$LOG/quest2.log" \
     || { echo "Stand nach dem Reparatur-Auftrag falsch, Log: $LOG/quest2.log"; exit 1; }
   # Lauf 3: Was beim Aktivieren schon erfuellt ist, zaehlt sofort (Lauf 2 steht per --repaired schon), ohne dass der Bot etwas tut.
   # TODO Erwartung ungemessen (gerechnet wie Lauf 2).
   "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-turn=0 --bot-walk-s=0 --quest=repair_stair --repaired=stair_2 \
     --quit-after=4 --settings=user://nettest_host.cfg >"$LOG/quest3.log" 2>&1 || true
   if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/quest3.log"; then echo "Fehler im Log: $LOG/quest3.log"; exit 1; fi
-  grep -o -E "eco=1/62/candidate .*tower=0:1/[0-9]+ quest=first_report:0/1 " "$LOG/quest3.log" \
+  grep -o -E "eco=1/62/candidate .*tower=0:1/[0-9]+ quest=build_crate:0/1 " "$LOG/quest3.log" \
     || { echo "Schon reparierter Lauf zaehlt nicht sofort, Log: $LOG/quest3.log"; exit 1; }
 fi
 

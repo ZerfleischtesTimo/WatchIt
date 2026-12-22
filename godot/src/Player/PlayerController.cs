@@ -182,8 +182,31 @@ public partial class PlayerController : CharacterBody3D
             RotationDegrees = new Vector3(rot[0], rot[1], rot[2]),
             Scale = Vector3.One * t.F(isTool ? $"tools.{key}_scale" : $"tools.{key}_item_scale"),
         };
-        _toolView.AddChild(World.ModelLib.Visual(Items.ToolService.HeldModel(db, id), new Vector3(size[0], size[1], size[2]), new Color(0.5f, 0.4f, 0.3f)));
+        var visual = World.ModelLib.Visual(Items.ToolService.HeldModel(db, id), new Vector3(size[0], size[1], size[2]), new Color(0.5f, 0.4f, 0.3f));
+        _toolView.AddChild(visual);
+        // Lange Werkzeuge (Spitzhacke, Angelrute) wuerden mit dem festen Massstab quer durchs Bild ragen: auf view_max_len_m begrenzen.
+        if (IsLocal && isTool)
+        {
+            var longest = LongestExtent(visual, Transform3D.Identity);
+            var max = t.F("tools.view_max_len_m");
+            if (longest * _toolView.Scale.X > max) _toolView.Scale = Vector3.One * (max / longest);
+        }
         (IsLocal ? (Node)_camera : _head).AddChild(_toolView);
+    }
+
+    /// <summary>Laengste Ausdehnung aller Meshes unter <paramref name="node"/> (in dessen Elternraum).</summary>
+    private static float LongestExtent(Node3D node, Transform3D parent)
+    {
+        var xf = parent * node.Transform;
+        var longest = 0f;
+        if (node is MeshInstance3D { Mesh: not null } mi)
+        {
+            var size = (xf * mi.Mesh.GetAabb()).Size;
+            longest = Mathf.Max(size.X, Mathf.Max(size.Y, size.Z));
+        }
+        foreach (var child in node.GetChildren())
+            if (child is Node3D c) longest = Mathf.Max(longest, LongestExtent(c, xf));
+        return longest;
     }
 
     public override void _PhysicsProcess(double delta)

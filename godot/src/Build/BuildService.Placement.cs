@@ -174,6 +174,8 @@ public partial class BuildService
         }
         var t = GameData.Tuning;
         var (pos, yaw, aimed) = Aim(me, entry);
+        // Bauteile: wie der Host sie annimmt (Raster, Hoehe vom Nachbarn uebernommen), damit Vorschau und Ergebnis gleich liegen.
+        if (entry.Kind == BuildKind.Part) (pos, yaw) = Normalize(entry, pos, yaw);
         (_ghostPos, _ghostYaw) = (pos, yaw);
         _ghostProblem = aimed ? Problem(entry, pos, yaw, _movedUid) : "BUILD_BAD_GROUND";
         var missing = _movedUid != 0 ? new Dictionary<string, int>() : BuildCatalog.Missing(entry.Cost, LocalHave);
@@ -343,14 +345,16 @@ public partial class BuildService
     // ------------------------------------------------------------------ Test-Bot
 
     private float _botTime, _botWait;
-    private int _botBuildIndex, _botTries, _botCountBefore = -1, _botDismantleTries;
+    private int _botBuildIndex, _botTries, _botCountBefore = -1, _botDismantleTries, _botNodeTries;
     private bool _botMade;
 
     /// <summary>
     /// Test-Bot (Startargumente, nur mit <c>--bot</c>): <c>--bot-make=a,b</c> stellt jedes Rezept einmal her;
     /// <c>--bot-craft=&lt;rezept&gt;</c> und <c>--bot-saw</c> (alte Namen) fragen alle 2 s erneut an;
     /// <c>--bot-build=a,b,c</c> setzt die Teile der Reihe nach <c>build.place.bot_distance_m</c> vor sich (Boden in die Zelle dort,
-    /// Kantenteile an deren ferne Kante, Treppe an die nahe); <c>--bot-dismantle</c> baut danach das zuletzt gesetzte Teil ab.
+    /// Kantenteile an deren ferne Kante, Treppe an die nahe); <c>--bot-dismantle</c> baut danach das zuletzt gesetzte Teil ab;
+    /// <c>--bot-dismantle-node=Wall3,Win3</c> baut Startteile des Turms ueber ihren Knotennamen ab (der Reihe nach, je Durchgang
+    /// alle noch stehenden; der Bot muss in Reichweite stehen); <c>--bot-repair-node=Win1</c> repariert kaputte Startteile ebenso.
     /// </summary>
     private void BotTick(float dt)
     {
@@ -394,10 +398,20 @@ public partial class BuildService
             }
             return;
         }
-        if (CmdArgs.Has("bot-dismantle") && _botDismantleTries < 3 && _pieces.Count > 0)
+        // Nur selbst Gesetztes: Startteile des Turms (mit Knotennamen) baut --bot-dismantle-node ab.
+        if (CmdArgs.Has("bot-dismantle") && _botDismantleTries < 3 && _pieces.Values.Where(p => p.Tag.Length == 0).Select(p => p.Uid).DefaultIfEmpty(0).Max() is > 0 and var last)
         {
             _botDismantleTries++;
-            RequestDismantle(_pieces.Keys.Max());
+            RequestDismantle(last);
+        }
+        if ((CmdArgs.Has("bot-dismantle-node") || CmdArgs.Has("bot-repair-node")) && _botNodeTries < 3)
+        {
+            _botNodeTries++;
+            const System.StringSplitOptions clean = System.StringSplitOptions.RemoveEmptyEntries | System.StringSplitOptions.TrimEntries;
+            foreach (var tag in CmdArgs.Get("bot-repair-node").Split(',', clean))
+                if (ByTag(tag) is { } broken && PartState.Repairable(broken.State)) RequestRepair(broken.Uid);
+            foreach (var tag in CmdArgs.Get("bot-dismantle-node").Split(',', clean))
+                if (ByTag(tag) is { } piece) RequestDismantle(piece.Uid);
         }
     }
 

@@ -303,7 +303,9 @@ public partial class MainMenu : Node3D
         list.AddChild(SliderRow("SET_FOV", Settings.Fov, t.F("player.fov_min_deg"), t.F("player.fov_max_deg"), 1f, "0"));
         list.AddChild(SliderRow("SET_MOUSE", Settings.MouseSens, t.F("player.mouse_sens_min"), t.F("player.mouse_sens_max"), 0.01f, "0.00"));
         list.AddChild(SliderRow("SET_VOLUME", Settings.MasterVolume, 0f, 1f, 0.05f, "0%"));
+        list.AddChild(SliderRow("SET_GRASS", Settings.GrassDensity, 0f, 1f, 0.05f, "0%"));
         list.AddChild(ToggleRow("SET_INVERT_Y", Settings.InvertY));
+        list.AddChild(ToggleRow("SET_SKIP_INTRO", Settings.SkipIntro));
         list.AddChild(ToggleRow("SET_FULLSCREEN", Settings.Fullscreen));
         list.AddChild(ToggleRow("SET_VSYNC", Settings.VSync));
         list.AddChild(ToggleRow("SET_HAZE", Settings.Haze));

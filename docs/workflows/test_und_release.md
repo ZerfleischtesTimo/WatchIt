@@ -297,3 +297,23 @@ Regeln:
 - [ ] Nur eigene Dateien im Commit, Meldung Deutsch, keine Zusatzzeilen
 - [ ] Push
 - [ ] `tools/build/export_build.sh` meldet `Build: …` (kein `.FEHLGESCHLAGEN`)
+
+## Von Hand spielen, ohne Fenster (`play.sh`)
+
+`tools/test/play.sh <eingabe.txt> <bildordner> [Spielargumente]` startet das Spiel wie `capture.sh` unsichtbar und ohne Ton und spielt eine Eingabefolge ab (`godot/tools/dev_play.gd`): echte Tasten- und Mausereignisse, dazwischen Bilder. Damit prüft man Abläufe so, wie ein Spieler sie erlebt (Zielen, Aufheben, Menü per Maus), nicht nur über Bot-Logs.
+
+Zeilen der Eingabedatei: `wait 1.5`, `down W` / `up W`, `tap E`, `hold X 1.2`, `look 200 -40` (Maus relativ), `move 571 208` + `click left` (Menü), `mdown left` / `mup left`, `wheel up`, `shot name`, `state` (Eingabezustand ins Log). Tasten kurz antippen reicht nicht immer: `tap` hält 0.25 s.
+
+Beispiel (Ast aufheben, Inventar öffnen):
+
+```
+wait 4
+look 0 120
+tap E
+shot aufgehoben
+tap Tab
+wait 0.8
+shot inventar
+```
+
+`bash tools/test/play.sh eingabe.txt bilder --hour=11 --tp=10.6,32.3,3.2,-90`. Stellen in der Welt: `--list-nodes=all` listet alle Sammelstellen mit Koordinaten. Das Skript gibt die Zeilen `[Sammeln]`, `[Bau]`, `[Reparatur]`, `[Auftrag]`, `[Funk]` aus dem Log aus.

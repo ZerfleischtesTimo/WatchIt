@@ -313,6 +313,30 @@ public sealed record TowerFile
     public required List<TowerStageDef> Stages { get; init; }
 }
 
+// ---------- tower_parts.json ----------
+/// <summary>Ein Teil der Turmhuelle (erzeugt von <c>tools/blender/export_build.py</c>): Bauteil, Lage relativ zum Turmfuss, Zustand.</summary>
+public sealed record TowerPartDef
+{
+    /// <summary>Id aus <c>buildparts.json</c>.</summary>
+    public required string Part { get; init; }
+    /// <summary>Godot-Koordinaten relativ zum Turmfuss.</summary>
+    public required float[] Pos { get; init; }
+    public required float YawDeg { get; init; }
+    /// <summary><c>ok | broken | boarded | missing</c> (missing = Luecke, freier Bauplatz).</summary>
+    public required string State { get; init; }
+    /// <summary>Knotenname des Teils im ganzen Turmmodell; Kennung des Startteils (Reparaturstellen, Tests).</summary>
+    public required string Node { get; init; }
+}
+
+public sealed record TowerPartsFile
+{
+    [JsonPropertyName("_doc")] public string? Doc { get; init; }
+    /// <summary>Zustand bei Spielstart.</summary>
+    public required List<TowerPartDef> Ruin { get; init; }
+    /// <summary>Zielbild (ausgebauter Turm).</summary>
+    public required List<TowerPartDef> Restored { get; init; }
+}
+
 // ---------- world.json ----------
 public sealed record RingDef
 {
@@ -489,11 +513,32 @@ public sealed record QuestStepDef
     public required QuestRewardDef Reward { get; init; }
     public required string LabelDe { get; init; }
     public required string LabelEn { get; init; }
+    /// <summary>Gehoert zur Einfuehrung (zusammenhaengend am Anfang der Reihe); «Einfuehrung ueberspringen» beginnt dahinter.</summary>
+    public bool Tutorial { get; init; }
+    /// <summary>Textschluessel: Satz der Zentrale, wenn der Auftrag aktiv wird (Funk-Einblendung).</summary>
+    public required string Radio { get; init; }
+    /// <summary>Textschluessel: Satz der Zentrale beim Abschluss (optional).</summary>
+    public string? RadioDone { get; init; }
+    /// <summary>Textschluessel eines Bedienhinweises, einmal beim Aktivieren; {0}, {1} ... = Tasten der <see cref="HintActions"/>.</summary>
+    public string? Hint { get; init; }
+    public List<string> HintActions { get; init; } = new();
+}
+
+/// <summary>Ort fuer Auftraege der Art <c>reach</c>: waagrechter Kreis um <see cref="CenterXz"/>, optional erst ab einer Hoehe ueber dem Gelaende dort.</summary>
+public sealed record QuestPlaceDef
+{
+    public required string Id { get; init; }
+    public required float[] CenterXz { get; init; }
+    public required float RadiusM { get; init; }
+    public float? MinHeightM { get; init; }
 }
 
 public sealed record QuestsFile
 {
     [JsonPropertyName("_doc")] public string? Doc { get; init; }
     public required float DoneNoticeS { get; init; }
+    /// <summary>So oft prueft der Host, ob jemand an einem Ort steht (Zielart <c>reach</c>).</summary>
+    public required float ReachCheckS { get; init; }
+    public required List<QuestPlaceDef> Places { get; init; }
     public required List<QuestStepDef> Quests { get; init; }
 }

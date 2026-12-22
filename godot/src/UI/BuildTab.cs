@@ -8,8 +8,9 @@ using SmokeSpotters.Items;
 namespace SmokeSpotters.UI;
 
 /// <summary>
-/// Reiter «Bauen» im Inventar (GDD Kap. 05): links die Kategorien (Herstellen, Moebel, Boeden, Waende ...), rechts die Kacheln
-/// mit Icon, Name und Kosten. Fehlendes Material ist rot, Gesperrtes traegt ein Schloss und den Grund («ab Rang Ranger»,
+/// Reiter «Bauen» im Inventar (GDD Kap. 05): links die Kategorien (Herstellen, Moebel, Boeden, Waende ...) mit kleinem Icon,
+/// rechts gleich hohe Kacheln mit grossem Icon, Name und den Kosten als Paare «Icon + vorhanden/noetig» (rot, wenn es fehlt;
+/// Rezepte zeigen dahinter «→ Icon + Menge»). Gesperrtes traegt ein Schloss und den Grund («ab Rang Ranger»,
 /// «ab Turmstufe 2», «kommt spaeter»). Klick auf ein Rezept stellt sofort her (kein Ladebalken); Klick auf ein Moebel oder
 /// Bauteil schliesst das Inventar und beginnt die Bauplanphase (<see cref="BuildService.BeginPlace"/>).
 /// </summary>
@@ -73,7 +74,12 @@ public sealed class BuildTab : IHudTab
                 {
                     Text = Hud.T(BuildCatalog.CategoryKey(id)), ToggleMode = true, FocusMode = Control.FocusModeEnum.None,
                     Alignment = HorizontalAlignment.Left, AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled,
+                    // Kleines Icon: das erste Ding der Kategorie steht fuer sie
+                    Icon = build.Rows(id).Select(r => HudIcons.TextureOf(IconId(r.Entry))).FirstOrDefault(tex => tex is not null),
+                    ExpandIcon = true,
                 };
+                button.AddThemeConstantOverride("icon_max_width", GameData.Tuning.I("build.menu.category_icon_px"));
+                button.AddThemeConstantOverride("h_separation", HudTheme.Gap);
                 var captured = id;
                 button.Pressed += () =>
                 {
@@ -101,6 +107,9 @@ public sealed class BuildTab : IHudTab
 
     // ------------------------------------------------------------------ Kachel
 
+    /// <summary>Kennung des Icons einer Kachel: bei Rezepten das Werkzeug bzw. das erste Ergebnis, sonst der Eintrag selbst.</summary>
+    public static string IconId(BuildEntry entry) => entry.Tool ?? entry.Outputs.Keys.FirstOrDefault() ?? entry.Id;
+
     private Control Tile(BuildService build, BuildService.Row row)
     {
         var t = GameData.Tuning;
@@ -112,11 +121,11 @@ public sealed class BuildTab : IHudTab
 
         var tile = new PanelContainer
         {
-            CustomMinimumSize = new Vector2(t.I("build.menu.tile_width_px"), 0f), MouseFilter = Control.MouseFilterEnum.Stop,
+            CustomMinimumSize = new Vector2(t.I("build.menu.tile_width_px"), t.I("build.menu.tile_height_px")), MouseFilter = Control.MouseFilterEnum.Stop,
             MouseDefaultCursorShape = locked ? Control.CursorShape.Arrow : Control.CursorShape.PointingHand,
         };
         tile.AddThemeStyleboxOverride("panel", HudTheme.Slot(false));
-        tile.MouseEntered += () => tile.AddThemeStyleboxOverride("panel", HudTheme.Slot(!locked));
+        tile.MouseEntered += () => tile.AddThemeStyleboxOverride("panel", locked ? HudTheme.Slot(false) : HudTheme.SlotHover());
         tile.MouseExited += () => tile.AddThemeStyleboxOverride("panel", HudTheme.Slot(false));
         tile.GuiInput += e =>
         {
@@ -129,10 +138,10 @@ public sealed class BuildTab : IHudTab
         tile.AddChild(margin);
         var column = HudTheme.MakeColumn(margin, HudTheme.Gap / 2);
 
-        // Icon, bei Gesperrtem blass mit Schloss darueber
+        // Icon gross, bei Gesperrtem blass mit Schloss darueber
         var iconBox = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Ignore, CustomMinimumSize = new Vector2(iconPx, iconPx) };
         column.AddChild(iconBox);
-        var icon = HudIcons.For(entry.Tool ?? entry.Outputs.Keys.FirstOrDefault() ?? entry.Id, name, iconPx);
+        var icon = HudIcons.For(IconId(entry), name, iconPx);
         iconBox.AddChild(icon);
         if (locked)
         {
@@ -144,23 +153,32 @@ public sealed class BuildTab : IHudTab
         title.Text = name;
         title.AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled;
         title.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        title.MaxLinesVisible = t.I("build.menu.name_lines");
+        title.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
 
-        // Kosten: je Material eine Zeile «2 Bretter», rot, wenn es fehlt. Kostenloses zeigt nichts.
-        foreach (var (id, need) in entry.Cost)
+        // Kosten als Paare «Icon + vorhanden/noetig», rot, wenn es fehlt; Rezepte zeigen dahinter «→ Icon + Menge».
+        if (entry.Cost.Count > 0 || entry.Outputs.Count > 0)
         {
-            var missing = !locked && row.Missing.ContainsKey(id);
-            var line = HudTheme.MakeLabel(column, HudTheme.FontSmallPx, missing ? HudTheme.Warn : HudTheme.InkDim);
-            line.Text = string.Format(Hud.T("BUILD_TILE_COST"), need, Hud.T(Inventory.Info(db, id).NameKey), build.LocalHave(id));
-            line.AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled;
-        }
-        if (entry.Outputs.Count > 0)
-        {
-            var result = HudTheme.MakeLabel(column, HudTheme.FontSmallPx, HudTheme.Ink);
-            result.Text = string.Format(Hud.T("BUILD_TILE_RESULT"), build.MaterialList(entry.Outputs));
-            result.AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled;
+            var flow = new HFlowContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Alignment = FlowContainer.AlignmentMode.Center };
+            flow.AddThemeConstantOverride("h_separation", HudTheme.Gap);
+            flow.AddThemeConstantOverride("v_separation", HudTheme.Gap / 4);
+            column.AddChild(flow);
+            foreach (var (id, need) in entry.Cost)
+            {
+                var missing = !locked && row.Missing.ContainsKey(id);
+                Pair(flow, db, id, CostText(build.LocalHave(id), need), missing ? HudTheme.Warn : locked ? HudTheme.InkDim : HudTheme.Ink);
+            }
+            if (entry.Outputs.Count > 0)
+            {
+                var arrow = HudTheme.MakeLabel(flow, HudTheme.FontSmallPx, HudTheme.Accent);
+                arrow.Text = "→";
+                arrow.AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled;
+                foreach (var (id, count) in entry.Outputs) Pair(flow, db, id, count.ToString(), HudTheme.Accent);
+            }
         }
 
-        // Zustand: Grund der Sperre bzw. «schon vorhanden»
+        // Zustand unten: Grund der Sperre bzw. «schon vorhanden»
+        column.AddChild(new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore });
         var note = locked ? build.LockText(row.Lock) : row.Owned ? Hud.T(CraftService.BlockKey(CraftService.Block.Owned)) : "";
         if (note.Length > 0)
         {
@@ -169,9 +187,35 @@ public sealed class BuildTab : IHudTab
             label.AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled;
             label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         }
-        if (locked || row.Owned) tile.Modulate = new Color(1f, 1f, 1f, Mathf.Lerp(t.F("build.menu.locked_alpha"), 1f, 0.5f));
-        tile.TooltipText = locked ? note : name;
+        if (row.Owned && !locked) tile.Modulate = new Color(1f, 1f, 1f, Mathf.Lerp(t.F("build.menu.locked_alpha"), 1f, 0.5f));
+        tile.TooltipText = locked ? $"{name}\n{note}" : Tooltip(build, entry, name);
         return tile;
+    }
+
+    /// <summary>«7/4»: vorhanden/noetig (im Selbsttest geprueft).</summary>
+    public static string CostText(int have, int need) => $"{have}/{need}";
+
+    /// <summary>Tooltip einer freien Kachel: Name, darunter die Kosten in Worten (die Kachel selbst zeigt nur Icons).</summary>
+    private static string Tooltip(BuildService build, BuildEntry entry, string name)
+    {
+        var text = name;
+        if (entry.Cost.Count > 0) text += "\n" + build.MaterialList(entry.Cost);
+        if (entry.Outputs.Count > 0) text += "\n" + string.Format(Hud.T("BUILD_TILE_RESULT"), build.MaterialList(entry.Outputs));
+        return text;
+    }
+
+    /// <summary>Kleines Icon mit Zahl dahinter (Kosten, Ergebnis).</summary>
+    private static void Pair(Control parent, GameDb db, string id, string text, Color color)
+    {
+        var px = GameData.Tuning.I("build.menu.cost_icon_px");
+        var pair = HudTheme.MakeRow(parent, HudTheme.Gap / 4);
+        var name = HudIcons.NameOf(db, id);
+        var icon = HudIcons.For(id, name, px);
+        icon.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        pair.AddChild(icon);
+        var label = HudTheme.MakeLabel(pair, HudTheme.FontSmallPx, color);
+        label.Text = text;
+        label.AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled;
     }
 
     /// <summary>Klick: Rezept sofort herstellen; Moebel oder Bauteil in die Bauplanphase nehmen. Was nicht geht, sagt vorher warum.</summary>

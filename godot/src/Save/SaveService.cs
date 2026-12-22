@@ -142,10 +142,13 @@ public partial class SaveService : Node
         if (data.Nodes.Count == _nodes.Nodes.Count) { _nodes.Restore(data.Nodes.Depleted); _nodes.RestoreHits(data.Nodes.Hits); }
         else GD.Print($"[Speichern] Sammelstellen nicht uebernommen: gespeichert {data.Nodes.Count}, jetzt {_nodes.Nodes.Count}");
         _fires.Restore(data.Fires);
-        Build.TowerRepair.Current?.Restore(data.Tower.Repaired);
         Stockpile.Current?.Restore(data.Storage.Items); Build.CraftService.Current?.Restore(data.Storage.BuiltStations(GameData.Tuning.S("craft.station_furniture")));
         Build.CraftService.Current?.RestoreCooking(data.Storage.Cooking);
-        Build.BuildService.Current?.Restore(data.Built);
+        // Erst die Teile, dann die Reparaturstellen: Die Stellen der Turmhuelle lesen ihren Stand aus den Teilen.
+        // Alter Stand ohne Startteile (tower.parts fehlt): Huelle neu setzen, die gespeicherten Reparaturen darauf uebernehmen.
+        Build.BuildService.Current?.Restore(data.Built, data.Tower.Parts);
+        if (!data.Tower.Parts) GD.Print($"[Speichern] Alter Stand ohne Turmteile: Startteile neu gesetzt, {data.Tower.Repaired.Count} Reparaturen uebernommen");
+        Build.TowerRepair.Current?.Restore(data.Tower.Repaired, shell: !data.Tower.Parts);
         DutyService.Current?.Restore(data.Duty);
         OrderService.Current?.Restore(data.Orders);
         QuestService.Current?.Restore(data.Quests);
@@ -203,7 +206,7 @@ public partial class SaveService : Node
             Progress = new ProgressSave { Trust = _economy.Trust, Credits = _economy.Credits, BestRank = _economy.BestRank },
             Nodes = new NodesSave { Count = _nodes.Nodes.Count, Depleted = _nodes.DepletedDays(), Hits = _nodes.HitStates() },
             Fires = _fires.Snapshot(),
-            Tower = new TowerSave { Repaired = Build.TowerRepair.Current?.DoneIds.ToList() ?? new List<string>() },
+            Tower = new TowerSave { Repaired = Build.TowerRepair.Current?.DoneIds.ToList() ?? new List<string>(), Parts = Build.BuildService.Current is not null },
             Storage = new StorageSave { Items = Stockpile.Current?.Snapshot() ?? new Dictionary<string, int>(), SawhorseBuilt = Build.CraftService.Current?.Built ?? false,
                 Stations = Build.CraftService.Current?.Snapshot() ?? new List<string>(),
                 Cooking = Build.CraftService.Current?.SnapshotCooking() ?? new CookSave() },

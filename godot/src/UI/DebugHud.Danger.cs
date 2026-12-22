@@ -7,7 +7,7 @@ namespace SmokeSpotters.UI;
 /// <summary>
 /// Teil des HUD: kleine Tafel oben links mit Tag, Uhrzeit und der Gefahrenstufe des Tages. Die Stufe steht nicht
 /// als Wort da, sondern als Flamme mit Strichen (so viele gefuellt wie die Stufe, Farbe <c>hud.danger_colors</c>).
-/// Darunter in Debug-Builds die kleine Debug-Zeile.
+/// Darunter die kleine Debug-Zeile, wenn sie eingeschaltet ist (<c>--debug-hud</c>, <c>hud.debug_line</c>, Admin-Panel).
 /// </summary>
 public partial class DebugHud
 {
@@ -46,7 +46,8 @@ public partial class DebugHud
         _debug = HudTheme.MakeLabel(col, HudTheme.DebugFontPx, HudTheme.InkDim);
         _debug.HorizontalAlignment = HorizontalAlignment.Left;
         _debug.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
-        _debug.Visible = OS.IsDebugBuild();
+        // Normal aus (auch im Debug-Build, damit Bilder sauber sind): --debug-hud, hud.debug_line oder der Schalter im Admin-Panel.
+        _debug.Visible = CmdArgs.Has("debug-hud") || GameData.Tuning.B("hud.debug_line");
 
         _fires.DangerChanged += RefreshDanger;
         RefreshDanger();

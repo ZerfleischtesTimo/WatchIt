@@ -44,6 +44,10 @@ public static class HudIcons
         return field;
     }
 
+    /// <summary>Icon-Datei als Textur (fuer Knoepfe mit Bild); null, wenn es keine gibt.</summary>
+    public static Texture2D? TextureOf(string id) =>
+        ResourceLoader.Exists(PathOf(id)) ? GD.Load<Texture2D>(PathOf(id)) : null;
+
     /// <summary>Uebersetzter Name eines Werkzeugs, Materials oder einer Nahrung; Unbekanntes behaelt die Kennung.</summary>
     public static string NameOf(GameDb db, string id)
     {
@@ -71,8 +75,9 @@ public static class HudIcons
 }
 
 /// <summary>
-/// Ein Platz in Hotbar oder Rucksack: Rahmen, Icon, kleine Nummer oben links, Anzahl unten rechts.
-/// Leere Plaetze bleiben als leerer Rahmen sichtbar.
+/// Ein Platz in Hotbar oder Rucksack: Rahmen, Icon, kleine Nummer oben links, Anzahl unten rechts (groesser, mit Kontur,
+/// damit sie auf jedem Icon lesbar ist). Leere Plaetze bleiben als leerer Rahmen sichtbar. Mit <c>hover</c> hebt sich der
+/// Platz unter der Maus ab und meldet seine Kennung an <c>onHover</c> (leer beim Verlassen) fuer die Detailzeile.
 /// </summary>
 public sealed class HudSlot
 {
@@ -82,9 +87,12 @@ public sealed class HudSlot
     private readonly Label _count;
     private readonly int _px;
     private string? _id;
-    private bool _selected;
+    private bool _selected, _hovered;
 
-    public HudSlot(Control parent, int px, string number = "", bool hover = false)
+    /// <summary>Kennung des Inhalts (leer = leerer Platz).</summary>
+    public string Id => _id ?? "";
+
+    public HudSlot(Control parent, int px, string number = "", bool hover = false, System.Action<string>? onHover = null)
     {
         _px = px;
         Root = new PanelContainer
@@ -94,6 +102,21 @@ public sealed class HudSlot
         };
         Root.AddThemeStyleboxOverride("panel", HudTheme.Slot(false));
         parent.AddChild(Root);
+        if (hover)
+        {
+            Root.MouseEntered += () =>
+            {
+                _hovered = true;
+                Restyle();
+                onHover?.Invoke(Id);
+            };
+            Root.MouseExited += () =>
+            {
+                _hovered = false;
+                Restyle();
+                onHover?.Invoke("");
+            };
+        }
 
         _iconBox = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         foreach (var side in new[] { "margin_left", "margin_right", "margin_top", "margin_bottom" })
@@ -113,7 +136,9 @@ public sealed class HudSlot
             label.VerticalAlignment = VerticalAlignment.Top;
             label.AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled;
         }
-        _count = HudTheme.MakeLabel(corners, HudTheme.FontSmallPx);
+        _count = HudTheme.MakeLabel(corners, HudTheme.CountFontPx);
+        _count.AddThemeColorOverride("font_outline_color", new Color(HudTheme.Shadow, 1f));
+        _count.AddThemeConstantOverride("outline_size", HudTheme.CountOutline);
         _count.HorizontalAlignment = HorizontalAlignment.Right;
         _count.VerticalAlignment = VerticalAlignment.Bottom;
         _count.AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled;
@@ -136,6 +161,9 @@ public sealed class HudSlot
         _count.Text = count > 0 ? count.ToString() : "";
         if (selected == _selected) return;
         _selected = selected;
-        Root.AddThemeStyleboxOverride("panel", HudTheme.Slot(selected));
+        Restyle();
     }
+
+    private void Restyle() =>
+        Root.AddThemeStyleboxOverride("panel", _selected ? HudTheme.Slot(true) : _hovered && Id.Length > 0 ? HudTheme.SlotHover() : HudTheme.Slot(false));
 }

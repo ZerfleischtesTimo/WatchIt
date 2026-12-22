@@ -7,7 +7,7 @@
   "moon_elevation_deg": 42.0,
   "moon_azimuth_deg": 150.0,
   "update_interval_s": 0.25,
-  "ambient_sky_contribution": 0.55,
+  "ambient_sky_contribution": 0.2,
   "keys": [
     {
       "hour": 0.0,
@@ -17,7 +17,7 @@
         0.7,
         0.95
       ],
-      "ambient_energy": 0.38,
+      "ambient_energy": 0.46,
       "sky_top": [
         0.035,
         0.06,
@@ -54,7 +54,7 @@
         0.7,
         0.95
       ],
-      "ambient_energy": 0.38,
+      "ambient_energy": 0.46,
       "sky_top": [
         0.05,
         0.08,
@@ -91,7 +91,7 @@
         0.62,
         0.55
       ],
-      "ambient_energy": 0.42,
+      "ambient_energy": 0.5,
       "sky_top": [
         0.2,
         0.26,
@@ -128,7 +128,7 @@
         0.7,
         0.52
       ],
-      "ambient_energy": 0.55,
+      "ambient_energy": 0.8,
       "sky_top": [
         0.36,
         0.48,
@@ -165,7 +165,7 @@
         0.87,
         0.68
       ],
-      "ambient_energy": 0.66,
+      "ambient_energy": 0.96,
       "sky_top": [
         0.33,
         0.55,
@@ -202,7 +202,7 @@
         0.93,
         0.78
       ],
-      "ambient_energy": 0.7,
+      "ambient_energy": 1.01,
       "sky_top": [
         0.27,
         0.5,
@@ -239,7 +239,7 @@
         0.84,
         0.62
       ],
-      "ambient_energy": 0.64,
+      "ambient_energy": 0.93,
       "sky_top": [
         0.38,
         0.54,
@@ -276,7 +276,7 @@
         0.76,
         0.52
       ],
-      "ambient_energy": 0.7,
+      "ambient_energy": 1.01,
       "sky_top": [
         0.5,
         0.58,
@@ -313,7 +313,7 @@
         0.52,
         0.32
       ],
-      "ambient_energy": 0.5,
+      "ambient_energy": 0.72,
       "sky_top": [
         0.3,
         0.3,
@@ -350,7 +350,7 @@
         0.5,
         0.5
       ],
-      "ambient_energy": 0.42,
+      "ambient_energy": 0.5,
       "sky_top": [
         0.11,
         0.13,
@@ -387,7 +387,7 @@
         0.7,
         0.95
       ],
-      "ambient_energy": 0.38,
+      "ambient_energy": 0.46,
       "sky_top": [
         0.035,
         0.06,

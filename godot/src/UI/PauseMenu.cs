@@ -42,6 +42,13 @@ public partial class PauseMenu : CanvasLayer
         list.AddChild(title);
 
         _resume = AddButton(list, "PAUSE_RESUME", Close);
+        // Admin-Panel (F2): nur, wenn es aktiv ist (Debug-Build oder debug.console_in_release)
+        if (Debug.AdminPanel.Enabled)
+            AddButton(list, "PAUSE_ADMIN", () =>
+            {
+                Close();
+                Debug.AdminPanel.Instance?.Open();
+            });
         AddButton(list, "PAUSE_TO_MENU", () => NetSession.Instance.Leave());
         AddButton(list, "MENU_QUIT", () => GetTree().Quit());
     }

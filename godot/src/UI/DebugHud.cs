@@ -12,7 +12,8 @@ namespace SmokeSpotters.UI;
 /// (<see cref="HudTheme"/>): oben links Tag, Uhr und Gefahr, oben rechts Rang, Vertrauen, Gutschriften und der
 /// Auftrag, unten links die Saettigung, unten Mitte die Hotbar mit Meldungen darueber, unter dem Fadenkreuz der
 /// Interaktions-Hinweis. Das Inventar-Fenster (Tab) steht in <c>DebugHud.Inventory.cs</c>, Zugang von aussen ueber <see cref="Hud"/>.
-/// Nur Debug-Builds zeigen zusaetzlich eine kleine Zeile mit Rolle, Build, Position und fps.
+/// Die kleine Debug-Zeile (Rolle, Build, Position, fps) ist normal aus: an mit <c>--debug-hud</c>, <c>hud.debug_line</c>
+/// oder dem Schalter im Admin-Panel (<see cref="Hud.DebugLine"/>).
 /// </summary>
 public partial class DebugHud : CanvasLayer
 {
@@ -36,7 +37,9 @@ public partial class DebugHud : CanvasLayer
     private Node _players = null!;
     private PlayerController? _me;
     private bool _storageNear;
-    private bool _oldHotbarHidden;
+    private HudGlyph _promptMouse = null!;
+    private HBoxContainer _hitDots = null!;
+    private int _dotsDone = -1, _dotsTotal = -1;
 
     public override void _Ready()
     {
@@ -86,12 +89,24 @@ public partial class DebugHud : CanvasLayer
         SetupQuests();
         SetupFaint(root);
         SetupBinoculars(root);
+        SetupBuildHelp(root);
         SetupInventory(root);
         RefreshBackpack();
         RefreshStatus();
     }
 
     public override void _ExitTree() => Hud.Detach(this);
+
+    /// <summary>Debug-Zeile unter der Uhr an oder aus (Admin-Panel).</summary>
+    internal bool DebugLineVisible
+    {
+        get => _debug.Visible;
+        set
+        {
+            _debug.Visible = value;
+            _debugTimer = 0f;
+        }
+    }
 
     /// <summary>Zeile in der HUD-Schrift (creme mit Schatten), mittig.</summary>
     private static Label Text(Control parent, int size) => HudTheme.MakeLabel(parent, size);
@@ -103,7 +118,10 @@ public partial class DebugHud : CanvasLayer
         label.Visible = text.Length > 0;
     }
 
-    /// <summary>Hinweis unter dem Fadenkreuz: Pille mit Tastenkappe und Ziel, darunter ein schmaler Haltebalken.</summary>
+    /// <summary>
+    /// Hinweis unter dem Fadenkreuz: Pille mit Tastenkappe und Ziel, darunter ein schmaler Haltebalken. Ziele zum Schlagen
+    /// (<see cref="IInteractable.Repeat"/>) zeigen zusaetzlich das Maus-Zeichen (linke Taste) und den Stand als Punkte.
+    /// </summary>
     private void SetupPrompt(Control root)
     {
         var box = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -118,12 +136,14 @@ public partial class DebugHud : CanvasLayer
         var col = HudTheme.MakeColumn(_promptPill, HudTheme.Gap / 2);
         var row = HudTheme.MakeRow(col);
         row.Alignment = BoxContainer.AlignmentMode.Center;
-        var cap = HudTheme.Flat(new Color(HudTheme.Ink, 0.12f), HudTheme.Corner, HudTheme.Gap, 0);
-        cap.BorderColor = HudTheme.PanelBorder;
-        cap.SetBorderWidthAll(HudTheme.Border);
-        _promptKey = HudTheme.MakeLabel(HudTheme.MakePanel(row, cap), HudTheme.FontSmallPx, HudTheme.Accent);
-        _promptKey.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
+        _promptMouse = HudGlyph.Make(row, HudGlyph.Kind.Mouse, HudTheme.Accent, HudTheme.GlyphPx + HudTheme.Gap / 2);
+        _promptMouse.Visible = false;
+        _promptKey = HudTheme.MakeKeyCap(row, "");
         _prompt = Text(row, HudTheme.FontPx);
+        _prompt.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
+        _hitDots = HudTheme.MakeRow(col, HudTheme.Gap / 2);
+        _hitDots.Alignment = BoxContainer.AlignmentMode.Center;
+        _hitDots.Visible = false;
         _hold = HudTheme.MakeBar(col, HudTheme.HoldBarSize, HudTheme.Accent, out _);
         _hold.SizeFlagsHorizontal = Control.SizeFlags.Fill;
         _hold.Visible = false;
@@ -163,9 +183,42 @@ public partial class DebugHud : CanvasLayer
         _promptPill.Visible = target is not null;
         if (target is null) return;
         _promptKey.Text = KeyName(InputSetup.Interact);
-        _prompt.Text = target.PromptText;
+        _promptMouse.Visible = target.Repeat;
+        // Stellen zum Schlagen: der Stand steht als Punkte darunter, nicht als «(2/4)» im Text.
+        if (target is World.ResourceNode { Repeat: true } node)
+        {
+            _prompt.Text = string.Format(Tr("NODE_HIT"), Tr($"WORLD_{node.Def.Id}".ToUpperInvariant()));
+            ShowHitDots(node.HitsDone, node.HitsTotal);
+        }
+        else
+        {
+            _prompt.Text = target.PromptText;
+            ShowHitDots(0, 0);
+        }
         _hold.Visible = target.HoldTimeS > 0f && interactor!.Progress > 0f;
         _hold.Value = interactor!.Progress;
+    }
+
+    /// <summary>Punkte fuer Schlaege: gefuellt = sitzt schon, leer = fehlt noch. 0 Schlaege insgesamt = keine Punkte.</summary>
+    private void ShowHitDots(int done, int total)
+    {
+        _hitDots.Visible = total > 0;
+        if (done == _dotsDone && total == _dotsTotal) return;
+        (_dotsDone, _dotsTotal) = (done, total);
+        foreach (var child in _hitDots.GetChildren())
+        {
+            _hitDots.RemoveChild(child);
+            child.QueueFree();
+        }
+        for (var i = 0; i < total; i++)
+        {
+            var dot = new Panel { CustomMinimumSize = new Vector2(HudTheme.HitDotPx, HudTheme.HitDotPx), MouseFilter = Control.MouseFilterEnum.Ignore };
+            var box = HudTheme.Flat(i < done ? HudTheme.Accent : new Color(HudTheme.InkDim, 0.3f), HudTheme.HitDotPx / 2);
+            box.BorderColor = i < done ? HudTheme.Accent : HudTheme.PanelBorder;
+            box.SetBorderWidthAll(HudTheme.Border);
+            dot.AddThemeStyleboxOverride("panel", box);
+            _hitDots.AddChild(dot);
+        }
     }
 
     private static string KeyName(string action) =>
@@ -174,12 +227,6 @@ public partial class DebugHud : CanvasLayer
     public override void _Process(double delta)
     {
         _me = _players.GetChildren().OfType<PlayerController>().FirstOrDefault(p => p.IsLocal);
-        // Die alte Text-Hotbar des ToolService ist durch die Platz-Hotbar ersetzt.
-        if (!_oldHotbarHidden && ToolService.Current?.GetNodeOrNull<CanvasLayer>("Hotbar") is { } old)
-        {
-            old.Visible = false;
-            _oldHotbarHidden = true;
-        }
         RefreshInteraction(delta);
         RefreshClock();
         RefreshDuty(delta);
@@ -187,6 +234,7 @@ public partial class DebugHud : CanvasLayer
         RefreshFaint(delta);
         RefreshBinoculars();
         RefreshHotbarFrame(delta);
+        RefreshBuildHelp();
         RefreshDebug(delta);
     }
 

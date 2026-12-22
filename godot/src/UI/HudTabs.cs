@@ -7,9 +7,10 @@ using SmokeSpotters.Items;
 namespace SmokeSpotters.UI;
 
 /// <summary>
-/// Reiter «Rucksack»: links das Raster der Gegenstaende (Icon, Anzahl, Name beim Ueberfahren) mit dem Gewicht als
-/// Balken darunter, rechts die Werkzeuge im Besitz als Icon-Liste. Der Rucksack ist nach Gewicht begrenzt, nicht
-/// nach Plaetzen; das Raster zeigt darum mindestens <c>hud.grid_slots</c> Plaetze und waechst bei Bedarf.
+/// Reiter «Rucksack»: links das Raster der Gegenstaende (Icon, Anzahl) mit dem Gewicht als Balken darunter, rechts die
+/// Werkzeuge im Besitz als grosse Plaetze. Unten eine Detailzeile fuer den Platz unter der Maus: Name, Gewicht je Stueck,
+/// bei Nahrung die Saettigung, bei Werkzeugen wofuer sie taugen. Der Rucksack ist nach Gewicht begrenzt, nicht nach
+/// Plaetzen; das Raster zeigt darum mindestens <c>hud.grid_slots</c> Plaetze und waechst bei Bedarf.
 /// </summary>
 public sealed class HudBackpackTab : IHudTab
 {
@@ -20,16 +21,26 @@ public sealed class HudBackpackTab : IHudTab
     private ProgressBar _weightBar = null!;
     private StyleBoxFlat _weightFill = null!;
     private Label _weight = null!;
-    private VBoxContainer _tools = null!;
+    private GridContainer _tools = null!;
+    private readonly List<HudSlot> _toolSlots = new();
+    private Label _noTools = null!;
+    private CenterContainer _detailIcon = null!;
+    private Label _detailName = null!;
+    private Label _detailInfo = null!;
+    private string _detailId = "";
 
     public Control Build()
     {
-        var root = new HBoxContainer();
-        root.AddThemeConstantOverride("separation", HudTheme.MenuPad);
+        var root = new VBoxContainer();
+        root.AddThemeConstantOverride("separation", HudTheme.Gap);
+
+        var top = new HBoxContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        top.AddThemeConstantOverride("separation", HudTheme.MenuPad);
+        root.AddChild(top);
 
         var left = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         left.AddThemeConstantOverride("separation", HudTheme.Gap);
-        root.AddChild(left);
+        top.AddChild(left);
         var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         left.AddChild(scroll);
         _grid = new GridContainer { Columns = HudTheme.GridColumns };
@@ -38,7 +49,7 @@ public sealed class HudBackpackTab : IHudTab
         scroll.AddChild(_grid);
 
         var weightRow = HudTheme.MakeRow(left);
-        HudGlyph.Make(weightRow, HudGlyph.Kind.Weight, HudTheme.InkDim, HudTheme.GlyphPx);
+        HudGlyph.Make(weightRow, HudGlyph.Kind.Backpack, HudTheme.InkDim, HudTheme.GlyphPx);
         _weightBar = HudTheme.MakeBar(weightRow, HudTheme.BarSize, HudTheme.Ink, out _weightFill);
         _weightBar.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         _weight = HudTheme.MakeLabel(weightRow, HudTheme.FontSmallPx, HudTheme.InkDim);
@@ -46,12 +57,40 @@ public sealed class HudBackpackTab : IHudTab
 
         var right = new VBoxContainer { CustomMinimumSize = new Vector2(HudTheme.ToolsWidth, 0f) };
         right.AddThemeConstantOverride("separation", HudTheme.Gap);
-        root.AddChild(right);
-        var title = HudTheme.MakeLabel(right, HudTheme.FontSmallPx, HudTheme.InkDim);
+        top.AddChild(right);
+        var title = HudTheme.MakeLabel(right, HudTheme.FontSmallPx, HudTheme.Accent);
         title.Text = "HUD_INV_TOOLS";
         title.HorizontalAlignment = HorizontalAlignment.Left;
-        _tools = HudTheme.MakeColumn(right, HudTheme.Gap / 2);
+        _tools = new GridContainer { Columns = HudTheme.ToolColumns };
+        _tools.AddThemeConstantOverride("h_separation", HudTheme.SlotGap);
+        _tools.AddThemeConstantOverride("v_separation", HudTheme.SlotGap);
+        right.AddChild(_tools);
+        _noTools = HudTheme.MakeLabel(right, HudTheme.FontSmallPx, HudTheme.InkDim);
+        _noTools.Text = "HUD_INV_NO_TOOLS";
+        _noTools.HorizontalAlignment = HorizontalAlignment.Left;
+
+        // Detailzeile: feste Hoehe, damit das Fenster beim Ueberfahren nicht springt
+        root.AddChild(new ColorRect { Color = HudTheme.PanelBorder, CustomMinimumSize = new Vector2(0f, HudTheme.Border), MouseFilter = Control.MouseFilterEnum.Ignore });
+        var detail = HudTheme.MakeRow(root, HudTheme.Pad);
+        detail.CustomMinimumSize = new Vector2(0f, HudTheme.DetailHeight);
+        _detailIcon = new CenterContainer { CustomMinimumSize = new Vector2(HudTheme.ToolIconPx, HudTheme.ToolIconPx), MouseFilter = Control.MouseFilterEnum.Ignore };
+        detail.AddChild(_detailIcon);
+        var lines = HudTheme.MakeColumn(detail, 0);
+        lines.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        lines.Alignment = BoxContainer.AlignmentMode.Center;
+        _detailName = Line(lines, HudTheme.FontPx, HudTheme.Ink);
+        _detailInfo = Line(lines, HudTheme.FontSmallPx, HudTheme.InkDim);
+        ShowDetail("");
         return root;
+    }
+
+    private static Label Line(Control parent, int size, Color color)
+    {
+        var label = HudTheme.MakeLabel(parent, size, color);
+        label.HorizontalAlignment = HorizontalAlignment.Left;
+        label.AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled;
+        label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        return label;
     }
 
     public void Refresh()
@@ -60,7 +99,7 @@ public sealed class HudBackpackTab : IHudTab
         var db = GameData.Db;
         var items = inventory.Local.Items.Where(kv => kv.Value > 0).OrderBy(kv => kv.Key, System.StringComparer.Ordinal).ToList();
         var wanted = SlotCount(items.Count, HudTheme.GridSlots, HudTheme.GridColumns);
-        while (_slots.Count < wanted) _slots.Add(new HudSlot(_grid, HudTheme.GridSlotPx, hover: true));
+        while (_slots.Count < wanted) _slots.Add(new HudSlot(_grid, HudTheme.GridSlotPx, hover: true, onHover: ShowDetail));
         for (var i = 0; i < _slots.Count; i++)
         {
             _slots[i].Root.Visible = i < wanted;
@@ -73,27 +112,65 @@ public sealed class HudBackpackTab : IHudTab
         _weightFill.BgColor = fill >= HudTheme.WeightWarn ? HudTheme.Warn : HudTheme.Ink;
         _weight.Text = string.Format(Hud.T("HUD_INV_WEIGHT"), $"{inventory.LocalWeight:0.#}", $"{inventory.Capacity:0.#}");
 
-        foreach (var child in _tools.GetChildren())
+        var owned = ToolService.Current?.Local ?? System.Array.Empty<string>();
+        while (_toolSlots.Count < owned.Count) _toolSlots.Add(new HudSlot(_tools, HudTheme.ToolSlotPx, hover: true, onHover: ShowDetail));
+        for (var i = 0; i < _toolSlots.Count; i++)
         {
-            _tools.RemoveChild(child);
+            _toolSlots[i].Root.Visible = i < owned.Count;
+            if (i < owned.Count) _toolSlots[i].Set(owned[i], 0, HudIcons.NameOf(db, owned[i]), false);
+        }
+        _noTools.Visible = owned.Count == 0;
+        ShowDetail(_detailId);
+    }
+
+    /// <summary>Detailzeile fuer eine Kennung fuellen; leer = Hinweis, dass man ueber einen Platz fahren kann.</summary>
+    private void ShowDetail(string id)
+    {
+        var db = GameData.Db;
+        if (id.Length > 0 && !db.ToolById.ContainsKey(id) && !Inventory.IsKnown(db, id)) id = "";
+        _detailId = id;
+        foreach (var child in _detailIcon.GetChildren())
+        {
+            _detailIcon.RemoveChild(child);
             child.QueueFree();
         }
-        var owned = ToolService.Current?.Local ?? System.Array.Empty<string>();
-        foreach (var id in owned)
+        if (id.Length == 0)
         {
-            var name = HudIcons.NameOf(db, id);
-            var row = HudTheme.MakeRow(_tools);
-            row.AddChild(HudIcons.For(id, name, HudTheme.ToolIconPx));
-            var label = HudTheme.MakeLabel(row, HudTheme.FontSmallPx);
-            label.Text = name;
-            label.AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled;
+            _detailName.Text = "";
+            _detailName.Visible = false;
+            _detailInfo.Text = Hud.T("HUD_DETAIL_HINT");
+            return;
         }
-        if (owned.Count == 0)
+        var name = HudIcons.NameOf(db, id);
+        _detailIcon.AddChild(HudIcons.For(id, name, HudTheme.ToolIconPx));
+        _detailName.Text = name;
+        _detailName.Visible = true;
+        var have = InventoryService.Current?.Local.Count(id) ?? 0;
+        _detailInfo.Text = string.Join(" · ", DetailParts(db, id, have, Hud.T));
+    }
+
+    /// <summary>
+    /// Angaben der Detailzeile (im Selbsttest geprueft): Material und Nahrung mit Gewicht je Stueck (und zusammen, wenn man
+    /// mehrere traegt), Nahrung mit Saettigung bzw. «muss gekocht werden», Werkzeuge mit ihrem Zweck.
+    /// </summary>
+    public static List<string> DetailParts(GameDb db, string id, int have, System.Func<string, string> tr)
+    {
+        var parts = new List<string>();
+        if (db.ToolById.TryGetValue(id, out var tool))
         {
-            var none = HudTheme.MakeLabel(_tools, HudTheme.FontSmallPx, HudTheme.InkDim);
-            none.Text = "HUD_INV_NO_TOOLS";
-            none.HorizontalAlignment = HorizontalAlignment.Left;
+            if (tool.GatherMult is { Count: > 0 } gather)
+                parts.Add(string.Format(tr("HUD_DETAIL_TOOL_GATHER"), string.Join(", ", gather.Keys.Select(m => Inventory.IsKnown(db, m) ? tr(Inventory.Info(db, m).NameKey) : m))));
+            if (tool.Zoom is { } zoom) parts.Add(string.Format(tr("HUD_DETAIL_TOOL_ZOOM"), zoom));
+            parts.Add(tr(tool.Hand ? "HUD_DETAIL_TOOL_HAND" : "HUD_DETAIL_TOOL_WORK"));
+            return parts;
         }
+        if (!Inventory.IsKnown(db, id)) return parts;
+        var weight = Inventory.Info(db, id).Weight;
+        parts.Add(string.Format(tr("HUD_DETAIL_WEIGHT"), $"{weight:0.##}"));
+        if (have > 1) parts.Add(string.Format(tr("HUD_DETAIL_TOTAL"), have, $"{weight * have:0.##}"));
+        if (db.Materials.Food.FirstOrDefault(f => f.Id == id) is { } food)
+            parts.Add(food.CookTo is { Length: > 0 } ? tr("HUD_DETAIL_RAW") : string.Format(tr("HUD_DETAIL_SATIETY"), food.Satiety));
+        return parts;
     }
 
     /// <summary>Plaetze im Raster: mindestens <paramref name="min"/>, sonst genug fuer alle Stapel, auf volle Reihen gerundet.</summary>

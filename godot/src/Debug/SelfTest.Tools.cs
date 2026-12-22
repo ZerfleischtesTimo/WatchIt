@@ -12,14 +12,13 @@ public partial class SelfTest
     {
         var db = GameData.Db;
         var t = GameData.Tuning;
-        foreach (var path in new[] { "tools.view_offset_m", "tools.view_rotation_deg", "tools.remote_offset_m", "tools.remote_rotation_deg", "tools.placeholder_size_m", "tools.hud_color" })
+        foreach (var path in new[] { "tools.view_offset_m", "tools.view_rotation_deg", "tools.remote_offset_m", "tools.remote_rotation_deg", "tools.placeholder_size_m" })
             Check(t.Has(path) && t.FArr(path).Length == 3, $"tuning '{path}' hat drei Werte");
-        Check(t.I("tools.hud_font_size") > 0 && t.I("tools.hud_margin_px") >= 0, "Hotbar-Schrift und Rand gesetzt");
 
         var start = ToolService.StartTools(db).ToList();
         Check(start.Contains("hammer") && !start.Contains(ToolService.Hands), "Hammer ist Startwerkzeug, die leere Hand kein Werkzeug");
         Check(db.Equipment.HotbarSlots <= InputSetup.HotbarKeys, "Jeder Hotbar-Platz hat eine Zifferntaste");
-        foreach (var path in new[] { "tools.view_scale", "tools.view_item_scale", "tools.remote_scale", "tools.remote_item_scale" })
+        foreach (var path in new[] { "tools.view_scale", "tools.view_max_len_m", "tools.view_item_scale", "tools.remote_scale", "tools.remote_item_scale" })
             Check(t.Has(path) && t.F(path) > 0f, $"tuning '{path}' positiv");
         // Arbeitswerkzeuge belegen keinen Platz: Die Hotbar zeigt Handgeraete und den Rucksack.
         Check(ToolService.IsHandheld(db, "flashlight") && !ToolService.IsHandheld(db, "axe") && !ToolService.IsHandheld(db, "hammer"), "Taschenlampe ist Handgeraet, Axt und Hammer nicht");

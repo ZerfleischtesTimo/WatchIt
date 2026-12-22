@@ -112,7 +112,36 @@ public partial class Interactor : Node
         // Wer in einem Interaktions-Quader steht (Reparaturstelle am Treppenantritt, Asthaufen), trifft ihn trotzdem.
         query.HitFromInside = true;
         var hit = _player.GetWorld3D().DirectSpaceState.IntersectRay(query);
-        if (hit.Count == 0) return null;
-        return hit["collider"].AsGodotObject() is IInteractable { Available: true } found ? found : null;
+        if (hit.Count > 0 && hit["collider"].AsGodotObject() is IInteractable { Available: true } found) return found;
+        return Assist(cam, from, hit.Count > 0 ? from.DistanceTo(hit["position"].AsVector3()) : float.MaxValue);
+    }
+
+    private SphereShape3D? _assistShape;
+
+    /// <summary>Zielhilfe: Trifft der Strahl nichts Brauchbares, gilt die Stelle, die am naechsten an der Blickrichtung liegt
+    /// (innerhalb interact.assist_deg und interact.assist_range_m). Kleine Dinge am Boden muss man so nicht genau anvisieren.
+    /// Was hinter einer Wand liegt (Strahl endet vorher), zaehlt nicht.</summary>
+    private IInteractable? Assist(Camera3D cam, Vector3 from, float blockedAt)
+    {
+        var t = GameData.Tuning;
+        float range = t.F("interact.assist_range_m");
+        _assistShape ??= new SphereShape3D();
+        _assistShape.Radius = range;
+        var q = new PhysicsShapeQueryParameters3D { Shape = _assistShape, Transform = new Transform3D(Basis.Identity, from), CollisionMask = InteractLayer };
+        var dir = -cam.GlobalBasis.Z;
+        float best = Mathf.Cos(Mathf.DegToRad(t.F("interact.assist_deg")));
+        IInteractable? pick = null;
+        foreach (var r in _player.GetWorld3D().DirectSpaceState.IntersectShape(q, 16))
+        {
+            if (r["collider"].AsGodotObject() is not Node3D node || node is not IInteractable { Available: true } cand) continue;
+            var to = node.GlobalPosition - from;
+            float dist = to.Length();
+            if (dist < 0.01f || dist > range || dist > blockedAt + t.F("interact.assist_block_slack_m")) continue;
+            float dot = to.Normalized().Dot(dir);
+            if (dot <= best) continue;
+            best = dot;
+            pick = cand;
+        }
+        return pick;
     }
 }

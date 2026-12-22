@@ -17,6 +17,7 @@ TimeService="*res://src/Core/TimeService.cs"
 DevConsole="*res://src/Debug/DevConsole.cs"
 SelfTest="*res://src/Debug/SelfTest.cs"
 DevCapture="*res://tools/dev_capture.gd"
+DevPlay="*res://tools/dev_play.gd"
 
 [display]
 window/size/viewport_width=1920

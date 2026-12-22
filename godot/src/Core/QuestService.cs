@@ -21,7 +21,10 @@ public static class QuestRules
     /// <summary>Ein Moebel oder Bauteil frei gesetzt (BuildService; target = Id aus furniture.json oder buildparts.json, zaehlt seit Spielbeginn).</summary>
     public const string Built = "built";
 
-    public static readonly string[] Types = { Gathered, Stored, StationBuilt, Crafted, Built, Repaired, Reported, Checkin, Slept, OwnsTool, TowerStage };
+    /// <summary>Jemand aus dem Team war an einem Ort (target = Id aus <c>quests.places</c>); der Host merkt es sich als Zaehler.</summary>
+    public const string Reach = "reach";
+
+    public static readonly string[] Types = { Gathered, Stored, StationBuilt, Crafted, Built, Repaired, Reported, Checkin, Slept, OwnsTool, TowerStage, Reach };
 
     /// <summary>
     /// Was die Regeln von der Welt wissen muessen. <see cref="Counters"/> zaehlen Ereignisse seit Spielbeginn
@@ -34,7 +37,7 @@ public static class QuestRules
     /// <summary>Zaehlerschluessel eines Ereignis-Ziels («gathered:wood», «reported»); null = das Ziel liest einen Zustand.</summary>
     public static string? CounterKey(string type, string? target = null) => type switch
     {
-        Gathered or Crafted or Built => $"{type}:{target}",
+        Gathered or Crafted or Built or Reach => $"{type}:{target}",
         Reported or Checkin or Slept => type,
         _ => null,
     };
@@ -66,6 +69,22 @@ public static class QuestRules
     }
 
     public static string LabelKey(QuestStepDef quest) => $"QUESTS_{quest.Id}".ToUpperInvariant();
+
+    /// <summary>Erster Auftrag hinter der Einfuehrung (Anzahl = alles ist Einfuehrung).</summary>
+    public static int TutorialEnd(IReadOnlyList<QuestStepDef> quests)
+    {
+        var at = 0;
+        while (at < quests.Count && quests[at].Tutorial) at++;
+        return at;
+    }
+
+    /// <summary>Steht <paramref name="pos"/> am Ort? <paramref name="groundY"/> = Gelaendehoehe in der Mitte des Orts.</summary>
+    public static bool Inside(QuestPlaceDef place, Vector3 pos, float groundY)
+    {
+        var (dx, dz) = (pos.X - place.CenterXz[0], pos.Z - place.CenterXz[1]);
+        if (dx * dx + dz * dz > place.RadiusM * place.RadiusM) return false;
+        return place.MinHeightM is not { } min || pos.Y - groundY >= min;
+    }
 }
 
 /// <summary>
@@ -73,13 +92,21 @@ public static class QuestRules
 /// Kern-Loop fuehrt. Immer genau ein Auftrag ist aktiv, das Team teilt den Fortschritt. Host-autoritativ: Der Host hoert
 /// auf die Ereignisse der Dienste, zaehlt, schreibt die Belohnung ueber <see cref="EconomyService"/> gut und schickt
 /// den Stand (aktiver Auftrag, Fortschritt) an alle und an Nachzuegler.
+/// Erzaehlt wird ueber Funk (<see cref="UI.RadioCaption"/>): Wird ein Auftrag im laufenden Spiel aktiv, sagt die Zentrale
+/// seinen Satz (<c>radio</c>) und es folgt hoechstens ein Bedienhinweis (<c>hint</c>); nach dem Laden und fuer Nachzuegler bleibt es still.
+/// Haengt ausserdem den Einstieg (<see cref="IntroService"/>) und die Funk-Tafel an.
 /// </summary>
 public partial class QuestService : Node
 {
     public static QuestService? Current { get; private set; }
 
+    /// <summary>Gruppe der Auftragssaetze in der Funk-Schlange (wartende eines ueberholten Auftrags fallen weg).</summary>
+    private const string RadioGroup = "quest";
+
     [Export] public NodePath EconomyPath = "../Economy";
     [Export] public NodePath NodesPath = "../ResourceNodes";
+    [Export] public NodePath PlayersPath = "../Players";
+    [Export] public NodePath WorldPath = "../World";
 
     /// <summary>Stand hat sich geaendert (alle Peers).</summary>
     public event Action? Changed;
@@ -92,6 +119,11 @@ public partial class QuestService : Node
     // nur Host
     private readonly Dictionary<string, int> _counters = new();
     private bool _restored;
+    private float _reachTimer;
+    private TerrainSampler? _terrain;
+    private List<QuestPlaceDef> _openPlaces = new();
+    // jeder Peer: fuer diesen Auftrag ist der Funkspruch schon gesagt (-1 = noch keiner)
+    private int _announced = -1;
 
     /// <summary>Index des aktiven Auftrags; gleich der Anzahl, wenn alle erledigt sind.</summary>
     public int Index { get; private set; }
@@ -106,7 +138,13 @@ public partial class QuestService : Node
         _economy = GetNode<EconomyService>(EconomyPath);
         _nodes = GetNodeOrNull<ResourceNodes>(NodesPath);
         NetSession.Instance.PlayerJoined += OnPlayerJoined;
-        if (!NetSession.Instance.IsHost) return;
+        UI.RadioCaption.Attach(this);
+        AddChild(new IntroService { Name = "Intro" });
+        if (!NetSession.Instance.IsHost)
+        {
+            SetProcess(false);
+            return;
+        }
 
         // Zaehler: Ereignisse der Dienste. Zustand: deren Changed, danach wird neu gerechnet.
         if (_nodes is not null) _nodes.Gathered += OnGathered;
@@ -131,6 +169,15 @@ public partial class QuestService : Node
                 GD.Print($"[Auftrag] Sprung zu {want}");
             }
         }
+        // Wer die Einfuehrung kennt (Einstellung) oder sie im Test ueberspringt, beginnt hinter ihr. Nicht nach dem Laden.
+        else if (Save.SaveService.Loaded is null && (Settings.Instance.GetBool(Settings.SkipIntro) || (OS.IsDebugBuild() && CmdArgs.Has("tutorial-done"))))
+        {
+            Index = QuestRules.TutorialEnd(_quests);
+            GD.Print($"[Auftrag] Einfuehrung uebersprungen, weiter bei {Active?.Id ?? "done"}");
+        }
+        // Orte fuer «reach», die in der Reihe vorkommen
+        var wanted = _quests.Where(q => q.Goal.Type == QuestRules.Reach).Select(q => q.Goal.Target).ToHashSet();
+        _openPlaces = GameData.Db.QuestLine.Places.Where(p => wanted.Contains(p.Id)).ToList();
         // Erst rechnen, wenn alle Dienste ihren Startzustand haben (--repaired, --stock ...); ein Spielstand kommt ueber Restore.
         if (!LoadPending) Callable.From(Evaluate).CallDeferred();
     }
@@ -152,6 +199,30 @@ public partial class QuestService : Node
 
     /// <summary>Ein Spielstand wird geladen, <see cref="Restore"/> kommt noch: bis dahin nichts abschliessen.</summary>
     private bool LoadPending => Save.SaveService.Loaded is not null && !_restored;
+
+    // ------------------------------------------------------------------ Host: Orte (reach)
+
+    public override void _Process(double delta)
+    {
+        if (_openPlaces.Count == 0 || LoadPending) return;
+        _reachTimer -= (float)delta;
+        if (_reachTimer > 0f) return;
+        _reachTimer = GameData.Db.QuestLine.ReachCheckS;
+        if (GetNodeOrNull(PlayersPath) is not { } players) return;
+        _terrain ??= GetNodeOrNull(WorldPath) is { } world ? TerrainSampler.Find(world) : null;
+        for (var i = _openPlaces.Count - 1; i >= 0; i--)
+        {
+            var place = _openPlaces[i];
+            var key = QuestRules.CounterKey(QuestRules.Reach, place.Id)!;
+            var ground = _terrain?.HeightAt(place.CenterXz[0], place.CenterXz[1]) ?? 0f;
+            var reached = _counters.GetValueOrDefault(key) > 0;
+            if (!reached && !players.GetChildren().OfType<Node3D>().Any(p => QuestRules.Inside(place, p.GlobalPosition, ground))) continue;
+            _openPlaces.RemoveAt(i);
+            if (reached) continue;
+            GD.Print($"[Auftrag] Ort erreicht: {place.Id}");
+            Count(key, 1);
+        }
+    }
 
     // ------------------------------------------------------------------ Host: Zaehlen
 
@@ -189,40 +260,63 @@ public partial class QuestService : Node
             var quest = _quests[i];
             _economy.Add(quest.Reward.Trust, quest.Reward.Credits);
             GD.Print($"[Auftrag] {quest.Id} erledigt: +{quest.Reward.Trust} V, +{quest.Reward.Credits} CR");
-            Finished(i);
-            if (!NetSession.Instance.IsSolo) Rpc(MethodName.Finished, i);
+            // Faellt eine ganze Kette auf einmal, spricht die Zentrale nur zum letzten.
+            Finished(i, i == next - 1);
+            if (!NetSession.Instance.IsSolo) Rpc(MethodName.Finished, i, i == next - 1);
         }
         var progress = next < _quests.Count ? QuestRules.Progress(_quests[next].Goal, state) : 0;
-        if (next == Index && progress == Progress) return;
+        if (next == Index && progress == Progress)
+        {
+            Announce(); // erster Auftrag eines neuen Spiels: aktiv, ohne dass sich der Stand aendert
+            return;
+        }
         Publish(next, progress);
     }
 
     // ------------------------------------------------------------------ Verteilen
 
-    private void Publish(int index, int progress)
+    private void Publish(int index, int progress, bool quiet = false)
     {
-        Apply(index, progress);
-        if (!NetSession.Instance.IsSolo) Rpc(MethodName.Apply, index, progress);
+        Apply(index, progress, quiet);
+        if (!NetSession.Instance.IsSolo) Rpc(MethodName.Apply, index, progress, quiet);
     }
 
+    /// <summary><paramref name="quiet"/> = Stand nur uebernehmen (Laden, Nachzuegler), kein Funkspruch.</summary>
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    private void Apply(int index, int progress)
+    private void Apply(int index, int progress, bool quiet)
     {
         Index = Math.Clamp(index, 0, _quests.Count);
         Progress = progress;
+        if (quiet) _announced = Index;
+        else Announce();
         Changed?.Invoke();
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    private void Finished(int index)
+    private void Finished(int index, bool say)
     {
-        if (index >= 0 && index < _quests.Count) Completed?.Invoke(_quests[index]);
+        if (index < 0 || index >= _quests.Count) return;
+        if (say && _quests[index].RadioDone is { } done) UI.RadioCaption.Say(UI.RadioCaption.Dispatch, done);
+        Completed?.Invoke(_quests[index]);
+    }
+
+    /// <summary>Funkspruch und Bedienhinweis des aktiven Auftrags, einmal je Auftrag (jeder Peer).</summary>
+    private void Announce()
+    {
+        if (_announced == Index) return;
+        _announced = Index;
+        // Wer schneller ist als der Funk, hoert nur den Satz zum Auftrag, der jetzt gilt.
+        UI.RadioCaption.Drop(RadioGroup);
+        if (Active is not { } quest) return;
+        UI.RadioCaption.SayIn(RadioGroup, UI.RadioCaption.Dispatch, quest.Radio);
+        if (quest.Hint is { } hint)
+            UI.RadioCaption.SayIn(RadioGroup, UI.RadioCaption.Hint, hint, quest.HintActions.Select(a => (object)UI.RadioCaption.KeyName(a)).ToArray());
     }
 
     private void OnPlayerJoined(long peer)
     {
         if (!NetSession.Instance.IsHost) return;
-        if (peer != Multiplayer.GetUniqueId()) RpcId(peer, MethodName.Apply, Index, Progress);
+        if (peer != Multiplayer.GetUniqueId()) RpcId(peer, MethodName.Apply, Index, Progress, true);
         // Ein neuer Spieler kann ein Werkzeug mitbringen (owns_tool); seine Liste steht erst nach diesem Signal sicher.
         Callable.From(Evaluate).CallDeferred();
     }
@@ -251,7 +345,7 @@ public partial class QuestService : Node
         var at = list.FindIndex(q => q.Id == save.Active);
         // Aktiver Auftrag unbekannt (Daten geaendert) oder alle erledigt: hinter dem letzten bekannten erledigten weitermachen.
         if (at < 0) at = save.Done.Count == 0 ? 0 : list.FindLastIndex(q => save.Done.Contains(q.Id)) + 1;
-        Publish(at, 0);
+        Publish(at, 0, quiet: true);
         Evaluate();
         GD.Print($"[Auftrag] Stand gesetzt: {Describe()}");
     }

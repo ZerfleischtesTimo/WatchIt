@@ -21,7 +21,8 @@ public static class HudTheme
         "hud.corner_px", "hud.border_px", "hud.pad_px", "hud.menu_pad_px", "hud.margin_px", "hud.gap_px", "hud.font_px", "hud.font_small_px",
         "hud.font_title_px", "hud.debug_font_px", "hud.slot_px", "hud.slot_gap_px", "hud.icon_pad_px", "hud.glyph_px", "hud.select_border_px",
         "hud.grid_columns", "hud.grid_slots", "hud.grid_slot_px", "hud.tool_icon_px", "hud.quest_width_px", "hud.tools_width_px", "hud.prompt_top_px",
-        "hud.pip_gap_px", "hud.crosshair_px",
+        "hud.pip_gap_px", "hud.crosshair_px", "hud.count_font_px", "hud.count_outline_px", "hud.tool_slot_px", "hud.tool_columns",
+        "hud.detail_height_px", "hud.ring_px", "hud.ring_width_px", "hud.hit_dot_px",
     };
     public static readonly string[] SizePaths = { "hud.bar_px", "hud.hold_bar_px", "hud.weight_bar_px", "hud.window_px", "hud.pip_px" };
     public static readonly string[] FloatPaths = { "hud.name_hold_s", "hud.name_fade_s", "hud.weight_warn", "hud.icon_saturation", "hud.icon_value", "hud.icon_font_scale" };
@@ -29,11 +30,12 @@ public static class HudTheme
     public static Color PanelBg, PanelBorder, SlotBg, Ink, InkDim, Accent, Warn, Shade, Shadow;
     public static Color[] DangerColors = System.Array.Empty<Color>();
     public static int Corner, Border, Pad, MenuPad, Margin, Gap, FontPx, FontSmallPx, FontTitlePx, DebugFontPx, SlotPx, SlotGap, IconPad, GlyphPx,
-        SelectBorder, GridColumns, GridSlots, GridSlotPx, ToolIconPx, QuestWidth, ToolsWidth, PromptTop, PipGap, CrosshairPx;
+        SelectBorder, GridColumns, GridSlots, GridSlotPx, ToolIconPx, QuestWidth, ToolsWidth, PromptTop, PipGap, CrosshairPx,
+        CountFontPx, CountOutline, ToolSlotPx, ToolColumns, DetailHeight, RingPx, RingWidth, HitDotPx;
     public static Vector2 BarSize, HoldBarSize, WeightBarSize, WindowSize, PipSize;
     public static float NameHoldS, NameFadeS, WeightWarn, IconSaturation, IconValue, IconFontScale;
 
-    private static StyleBoxFlat? _slot, _slotSelected;
+    private static StyleBoxFlat? _slot, _slotSelected, _slotHover;
 
     public static void Load(Tuning t)
     {
@@ -73,6 +75,14 @@ public static class HudTheme
         PromptTop = t.I("hud.prompt_top_px");
         PipGap = t.I("hud.pip_gap_px");
         CrosshairPx = t.I("hud.crosshair_px");
+        CountFontPx = t.I("hud.count_font_px");
+        CountOutline = t.I("hud.count_outline_px");
+        ToolSlotPx = t.I("hud.tool_slot_px");
+        ToolColumns = t.I("hud.tool_columns");
+        DetailHeight = t.I("hud.detail_height_px");
+        RingPx = t.I("hud.ring_px");
+        RingWidth = t.I("hud.ring_width_px");
+        HitDotPx = t.I("hud.hit_dot_px");
 
         BarSize = SizeOf(t, "hud.bar_px");
         HoldBarSize = SizeOf(t, "hud.hold_bar_px");
@@ -86,7 +96,7 @@ public static class HudTheme
         IconSaturation = t.F("hud.icon_saturation");
         IconValue = t.F("hud.icon_value");
         IconFontScale = t.F("hud.icon_font_scale");
-        _slot = _slotSelected = null;
+        _slot = _slotSelected = _slotHover = null;
     }
 
     /// <summary>Farbe aus drei oder vier Werten (ohne vierten Wert deckend).</summary>
@@ -135,11 +145,59 @@ public static class HudTheme
             _slot = Flat(SlotBg, Corner, 0, 0);
             _slot.BorderColor = PanelBorder;
             _slot.SetBorderWidthAll(Border);
-            _slotSelected = Flat(PanelBg.Lightened(0.12f), Corner, 0, 0);
+            // Gewaehlt: Rand und ein Hauch Bernstein im Grund, damit der Platz auch auf hellem Gras auffaellt
+            _slotSelected = Flat(new Color(PanelBg.Lerp(Accent, 0.22f), PanelBg.A), Corner, 0, 0);
             _slotSelected.BorderColor = Accent;
             _slotSelected.SetBorderWidthAll(SelectBorder);
         }
         return selected ? _slotSelected! : _slot;
+    }
+
+    /// <summary>Platz unter der Maus (Rucksack, Baumenue): heller Rand, ohne die Auswahlfarbe.</summary>
+    public static StyleBoxFlat SlotHover()
+    {
+        if (_slotHover is null)
+        {
+            _slotHover = Flat(PanelBg.Lightened(0.08f), Corner, 0, 0);
+            _slotHover.BorderColor = new Color(Ink, 0.7f);
+            _slotHover.SetBorderWidthAll(Border + 1);
+        }
+        return _slotHover;
+    }
+
+    /// <summary>Tastenkappe («E», «R», «Linksklick») fuer Hinweise: helles Feld mit Rand, Schrift bernstein.</summary>
+    public static Label MakeKeyCap(Control parent, string text)
+    {
+        var cap = Flat(new Color(Ink, 0.12f), Corner, Gap, 0);
+        cap.BorderColor = PanelBorder;
+        cap.SetBorderWidthAll(Border);
+        cap.BorderWidthBottom = Border + 2;
+        var panel = MakePanel(parent, cap);
+        panel.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        var label = MakeLabel(panel, FontSmallPx, Accent);
+        label.Text = text;
+        label.AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled;
+        return label;
+    }
+
+    /// <summary>Knopf als Flaeche (Admin-Panel, Pausenmenue im HUD-Stil) statt als Reiter mit Strich.</summary>
+    public static void StyleAsButton(Button button)
+    {
+        StyleBoxFlat Box(Color bg, Color border)
+        {
+            var box = Flat(bg, Corner, Pad, Gap / 2);
+            box.BorderColor = border;
+            box.SetBorderWidthAll(Border);
+            return box;
+        }
+        button.AddThemeStyleboxOverride("normal", Box(SlotBg, PanelBorder));
+        button.AddThemeStyleboxOverride("hover", Box(PanelBg.Lightened(0.12f), new Color(Ink, 0.7f)));
+        button.AddThemeStyleboxOverride("pressed", Box(PanelBg.Lightened(0.18f), Accent));
+        button.AddThemeStyleboxOverride("hover_pressed", Box(PanelBg.Lightened(0.18f), Accent));
+        button.AddThemeStyleboxOverride("disabled", Box(new Color(SlotBg, SlotBg.A * 0.5f), new Color(PanelBorder, PanelBorder.A * 0.5f)));
+        button.AddThemeColorOverride("font_color", Ink);
+        button.AddThemeFontSizeOverride("font_size", FontSmallPx);
+        button.FocusMode = Control.FocusModeEnum.None;
     }
 
     public static StyleBoxFlat Flat(Color color, int radius, int padX = 0, int padY = 0)
@@ -189,6 +247,15 @@ public static class HudTheme
         theme.SetColor("font_hover_pressed_color", "Button", Accent);
         theme.SetColor("font_disabled_color", "Button", new Color(InkDim, 0.5f));
         theme.SetFontSize("font_size", "Button", FontPx);
+
+        // Rollbalken: schmal, im Ton der Tafeln
+        foreach (var type in new[] { "VScrollBar", "HScrollBar" })
+        {
+            theme.SetStylebox("scroll", type, Flat(SlotBg, Corner / 2, Gap / 2, Gap / 2));
+            theme.SetStylebox("grabber", type, Flat(new Color(Ink, 0.35f), Corner / 2));
+            theme.SetStylebox("grabber_highlight", type, Flat(new Color(Ink, 0.55f), Corner / 2));
+            theme.SetStylebox("grabber_pressed", type, Flat(Accent, Corner / 2));
+        }
 
         theme.SetStylebox("background", "ProgressBar", Flat(SlotBg, Corner / 2));
         theme.SetStylebox("fill", "ProgressBar", Flat(Ink, Corner / 2));

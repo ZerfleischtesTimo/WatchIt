@@ -87,10 +87,10 @@ HUD_CLOCK,{0} · {1} · {2},{0} · {1} · {2}
 HUD_CHECKIN_DONE,Check-in logged: +{0} trust,Morgenmeldung durch: +{0} Vertrauen
 HUD_CHECKIN_ALREADY,Already checked in today,Heute schon gemeldet
 HUD_CHECKIN_CLOSED,No check-in at this hour,Um diese Zeit keine Morgenmeldung
-HUD_ANN_PATROL_SOON,Dispatch: patrol turns back in {0} minutes,Zentrale: Patrouille dreht in {0} Minuten ab
-HUD_ANN_FOREST_YOURS,Dispatch: patrol is gone. The forest is yours.,Zentrale: Patrouille ist weg. Der Wald gehört euch.
-HUD_ANN_SLEEP,You can sleep now,Ihr könnt jetzt schlafen
-HUD_ANN_SMOKE,Smoke is rising somewhere,Irgendwo steigt Rauch auf
+HUD_ANN_PATROL_SOON,Patrol turns back in {0} minutes.,Patrouille dreht in {0} Minuten ab.
+HUD_ANN_FOREST_YOURS,Patrol is gone. The forest is yours.,Patrouille ist weg. Der Wald gehört euch.
+HUD_ANN_SLEEP,You can sleep now.,Ihr könnt jetzt schlafen.
+HUD_ANN_SMOKE,Smoke is rising somewhere.,Irgendwo steigt Rauch auf.
 HUD_ANN_DANGER,Dispatch: fire danger today {0},Zentrale: Brandgefahr heute {0}
 HUD_DANGER,Danger: {0},Gefahr: {0}
 DANGER_1,low,gering
@@ -155,6 +155,7 @@ HUD_TOWER_STAGE,Tower stage {0}: {1},Turmstufe {0}: {1}
 HUD_QUEST,Task: {0},Auftrag: {0}
 HUD_QUEST_COUNT,Task: {0} ({1}/{2}),Auftrag: {0} ({1}/{2})
 HUD_QUEST_DONE,Done: {0} · +{1} trust · +{2} credits,Erledigt: {0} · +{1} Vertrauen · +{2} Gutschriften
+HUD_QUEST_DONE_PLAIN,Done: {0},Erledigt: {0}
 HUD_SATIETY,Fed {0} %,Satt {0} %
 HUD_EAT_HINT,[{0}] Eat,[{0}] Essen
 HUD_EAT_RAW,Needs cooking first,Muss gekocht werden
@@ -210,7 +211,93 @@ BUILD_BAD_SUPPORT_FLOOR,A floor needs support: a floor next to it · a wall belo
 BUILD_BAD_SUPPORT_WALL,Needs a floor or solid ground,Braucht einen Boden oder festen Grund
 BUILD_BAD_NEEDS_FRAME,Needs a wall with a matching opening,Braucht eine Wand mit passender Öffnung
 BUILD_BAD_HAS_INSERT,Remove the door or window first,Zuerst Tür oder Fenster ausbauen
+BUILD_BAD_CARRIES,Still carries other parts · remove those first,Trägt noch andere Teile · zuerst diese abbauen
 BUILD_BAD_GROUND,Needs solid ground,Braucht festen Grund
 BUILD_BAD_BLOCKED,No room here,Hier ist kein Platz
 BUILD_PROMPT_FURNITURE,{0} · hold [{1}] pick up · hold [{2}] dismantle,{0} · [{1}] halten: aufheben · [{2}] halten: abbauen
 BUILD_PROMPT_PART,{0} · hold [{2}] dismantle,{0} · [{2}] halten: abbauen
+SET_SKIP_INTRO,Skip introduction,Einführung überspringen
+INTRO_PLACE,"Kettle Ridge, first day of the season.","Kettle Ridge, erster Tag der Saison."
+INTRO_SKIP,[{0}] skip,[{0}] überspringen
+RADIO_SPEAKER_DISPATCH,Dispatch,Zentrale
+RADIO_SPEAKER_HINT,Hint,Hinweis
+RADIO_INTRO_1,"Dispatch to Kettle Ridge. The post stood empty for two years, the tower is run down.","Zentrale an Kettle Ridge. Der Posten war zwei Jahre unbesetzt, der Turm ist heruntergekommen."
+RADIO_INTRO_2,"Margit, the last lookout, painted it red and cream. Not much of that is left.","Margit, die letzte Wächterin, hat ihn rot und creme gestrichen. Viel ist davon nicht übrig."
+RADIO_INTRO_3,"Settle in. Once you are up top, call in on the radio.","Richte dich ein. Wenn du oben bist, melde dich über Funk."
+RADIO_Q_REACH_TOWER,The tower is up on the knoll. Go take a look.,Der Turm steht auf der Kuppe. Schau ihn dir an.
+RADIO_Q_GATHER_WOOD,"There is wood everywhere. Take what you can carry.","Holz liegt überall. Nimm mit, was du tragen kannst."
+RADIO_Q_SAW_PLANKS,You make your own planks.,Bretter machst du dir selbst.
+RADIO_Q_FIND_PARTS,The stairs need small parts. Check the old crates in the woods.,Für die Treppe brauchst du Kleinteile. Schau in die alten Kisten im Wald.
+RADIO_Q_REPAIR_STAIR,"No stairs, no way up.",Ohne Treppe kommst du nicht hoch.
+RADIO_Q_BUILD_CRATE,Put it wherever you like. It is your post.,"Stell sie hin, wo du willst. Es ist dein Posten."
+RADIO_Q_REPAIR_STAIR_3,"One more flight, then you are up.","Noch ein Lauf, dann bist du oben."
+RADIO_Q_REACH_CABIN,Up top you will see what you are here for.,"Oben siehst du, wofür du hier bist."
+RADIO_Q_FIRST_REPORT,"If you see smoke: take a bearing, call it in.","Wenn du Rauch siehst: Richtung peilen, melden."
+RADIO_Q_FIRST_REPORT_DONE,"Copy, Kettle Ridge. We are sending someone.","Verstanden, Kettle Ridge. Wir schicken jemanden."
+RADIO_Q_SLEEP,Get some sleep. I want to hear from you at eight tomorrow.,Leg dich hin. Morgen um acht will ich dich hören.
+RADIO_Q_CHECKIN,Every morning between eight and ten: check in on the radio.,Jeden Morgen zwischen acht und zehn: Meldung am Funkgerät.
+RADIO_Q_CHECKIN_DONE,Dispatch copies.,Zentrale hört.
+RADIO_Q_AXE,An axe gets you wood out of fallen trees.,Mit einer Axt holst du Holz aus umgestürzten Bäumen.
+RADIO_Q_BUILD_CHAIR,A chair will not hurt. You will be sitting here a while.,Ein Stuhl schadet nicht. Du sitzt hier noch lange.
+RADIO_Q_STORE_WOOD,"Build up a stock. What is in storage, you do not have to carry.","Leg dir einen Vorrat an. Was im Lager liegt, musst du nicht tragen."
+RADIO_Q_RADIO_STATION,The field radio is a stopgap. The radio station belongs in the tower.,Das Feldfunkgerät ist ein Notbehelf. Die Funkstation gehört in den Turm.
+RADIO_Q_TOWER_STAGE_1,"Braces, floorboards, radio. Then the tower counts as walkable.","Streben, Dielen, Funk. Dann gilt der Turm als begehbar."
+HINT_PICKUP,[{0}] pick up,[{0}] aufheben
+HINT_INVENTORY,"[{0}] inventory, tab Build","[{0}] Inventar, Reiter Bauen"
+HINT_REPAIR,[{0}] hold: repair,[{0}] halten: reparieren
+HINT_BUILD,[{0}] build · [{1}] rotate · [{2}] take down,[{0}] bauen · [{1}] drehen · [{2}] abbauen
+HINT_MARK,"[{0}] mark smoke, then report it at the radio","[{0}] Rauch markieren, dann am Funkgerät melden"
+HUD_DETAIL_HINT,Hover a slot for details,Fahre über einen Platz für Details
+HUD_DETAIL_WEIGHT,{0} kg each,{0} kg je Stück
+HUD_DETAIL_TOTAL,{0} carried · {1} kg,{0} dabei · {1} kg
+HUD_DETAIL_SATIETY,Satiety +{0},Sättigung +{0}
+HUD_DETAIL_RAW,Must be cooked first,Muss erst gekocht werden
+HUD_DETAIL_TOOL_GATHER,For: {0},Für: {0}
+HUD_DETAIL_TOOL_ZOOM,{0}x magnification,{0}-fache Vergrösserung
+HUD_DETAIL_TOOL_HAND,Handheld · pick it in the hotbar,Handgerät · in der Hotbar wählen
+HUD_DETAIL_TOOL_WORK,Work tool · used automatically,Arbeitswerkzeug · wird von selbst benutzt
+HUD_PLACE_SET,place,setzen
+HUD_PLACE_ROTATE,rotate,drehen
+HUD_PLACE_CANCEL,cancel,abbrechen
+PAUSE_ADMIN,Admin,Admin
+ADMIN_TITLE,Admin,Admin
+ADMIN_KEYS,{0} console · {1} admin,{0} Konsole · {1} Admin
+ADMIN_HOST_ONLY,Only the host can change the game state,Nur der Host kann den Spielzustand ändern
+ADMIN_CLOSE,Close,Schliessen
+ADMIN_G_TIME,Time,Zeit
+ADMIN_G_ITEMS,Materials,Material
+ADMIN_G_TOWER,Tower,Turm
+ADMIN_G_WORLD,World,Welt
+ADMIN_G_VIEW,View,Ansicht
+ADMIN_G_QUESTS,Tasks,Aufträge
+ADMIN_TIME_STATE,Day {0} · {1} · speed ×{2},Tag {0} · {1} · Tempo ×{2}
+ADMIN_MORNING,Morning,Morgen
+ADMIN_NOON,Noon,Mittag
+ADMIN_EVENING,Evening,Abend
+ADMIN_NIGHT,Night,Nacht
+ADMIN_NEXT_DAY,Next day,Nächster Tag
+ADMIN_GIVE_ALL,{0} of everything,Von allem {0}
+ADMIN_CLEAR_INV,Empty backpack,Rucksack leeren
+ADMIN_GIVE,Give,Geben
+ADMIN_ALL_TOOLS,All tools,Alle Werkzeuge
+ADMIN_TOWER_STATE,Tower stage {0} · {1}/{2} repaired,Turmstufe {0} · {1}/{2} repariert
+ADMIN_REPAIR_ALL,Repair everything,Alles reparieren
+ADMIN_STAGE_UP,Tower stage +1,Turmstufe +1
+ADMIN_TP_FOOT,To the tower base,Zum Turmfuss
+ADMIN_TP_CABIN,Into the cabin,In die Kabine
+ADMIN_WORLD_STATE,{0} · trust {1} · {2} CR · fires {3},{0} · Vertrauen {1} · {2} CR · Brände {3}
+ADMIN_FIRE,Start a fire,Brand auslösen
+ADMIN_NO_FIRES,Put out fires,Brände löschen
+ADMIN_FIRE_OUT,Fire put out · {0},Brand gelöscht · {0}
+ADMIN_DANGER,Danger level,Gefahrenstufe
+ADMIN_TRUST,Trust,Vertrauen
+ADMIN_CREDITS,Credits,Gutschriften
+ADMIN_RANK,Rank,Rang
+ADMIN_V_HUD,HUD,HUD
+ADMIN_V_DEBUG,Debug line (fps),Debug-Zeile (fps)
+ADMIN_V_BIRDS,Birds,Vögel
+ADMIN_V_GRASS,Grass,Gras
+ADMIN_V_LEAVES,Falling leaves,Laub
+ADMIN_QUEST_DONE,Complete current task,Aktuellen Auftrag erledigen
+ADMIN_QUEST_SKIP,Skip the introduction,Einführung überspringen
+ADMIN_QUEST_NONE,No open task,Kein offener Auftrag

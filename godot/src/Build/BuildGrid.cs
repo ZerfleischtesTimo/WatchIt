@@ -6,14 +6,35 @@ using SmokeSpotters.Core;
 
 namespace SmokeSpotters.Build;
 
-/// <summary>Ein gesetztes Teil (Moebel oder Bauteil): Kennung im Netz, Daten-Id, Lage in der Welt, Drehung um die Hochachse in Grad.</summary>
-public sealed record Placed(int Uid, string Id, Vector3 Pos, float YawDeg);
+/// <summary>
+/// Ein gesetztes Teil (Moebel oder Bauteil): Kennung im Netz, Daten-Id, Lage in der Welt, Drehung um die Hochachse in Grad,
+/// Zustand (<see cref="PartState"/>) und bei Startteilen des Turms der Knotenname aus <c>tower_parts.json</c> (<see cref="Tag"/>, sonst leer).
+/// </summary>
+public sealed record Placed(int Uid, string Id, Vector3 Pos, float YawDeg, string State = PartState.Ok, string Tag = "");
+
+/// <summary>Zustand eines gesetzten Teils. <see cref="Missing"/> steht nur in <c>tower_parts.json</c> (Luecke, dort wird nichts gesetzt).</summary>
+public static class PartState
+{
+    public const string Ok = "ok", Broken = "broken", Boarded = "boarded", Missing = "missing";
+
+    /// <summary>Zustaende, die ein gesetztes Teil haben kann.</summary>
+    public static bool Placeable(string state) => state is Ok or Broken or Boarded;
+    /// <summary>Nur Kaputtes wird repariert; Vernageltes ist dicht und bleibt, bis man es abbaut.</summary>
+    public static bool Repairable(string state) => state == Broken;
+    /// <summary>Endung des Modellnamens: <c>SM_Build_&lt;id&gt;_Broken</c> / <c>_Boarded</c>.</summary>
+    public static string ModelSuffix(string state) => state switch { Broken => "_Broken", Boarded => "_Boarded", _ => "" };
+}
 
 /// <summary>Quader eines Teils im eigenen Koordinatensystem (Godot: Y oben). <see cref="Glass"/> = Scheibe statt Grundfarbe.</summary>
 public readonly record struct BuildBox(Vector3 Center, Vector3 Size, bool Glass = false);
 
-/// <summary>Rampe einer Treppe im eigenen Koordinatensystem: Antritt im Ursprung, Lauf nach −Z, Steigung nach +Y.</summary>
-public readonly record struct BuildRamp(float Run, float Rise, float LeadIn, float Width, float Thickness);
+/// <summary>
+/// Rampe einer Treppe im eigenen Koordinatensystem: Antritt im Ursprung, Lauf nach −Z, Steigung nach +Y. Die Kollision endet
+/// <see cref="TopExtra"/> ueber der Ebene (kein Absatz zur aufliegenden Diele) und hat beidseits ein Gelaender, das erst
+/// <see cref="RailStart"/> nach dem Antritt beginnt (sonst ragt es unten ins Podest). Masse wie frueher in <c>World/TowerCollision.cs</c>.
+/// </summary>
+public readonly record struct BuildRamp(float Run, float Rise, float LeadIn, float Width, float Thickness,
+    float TopExtra = 0f, float RailHeight = 0f, float RailThickness = 0f, float RailStart = 0f);
 
 /// <summary>Gestalt eines Teils: was man sieht, was im Weg steht, und bei Treppen die Rampe.</summary>
 public sealed record BuildShape(IReadOnlyList<BuildBox> Visual, IReadOnlyList<BuildBox> Solid, BuildRamp? Ramp = null);
@@ -69,7 +90,9 @@ public readonly record struct BuildGrid(Vector3 Origin, float Cell, float Step)
 /// <item>Tuer, Fenster (Einsatz): braucht eine Wand mit passender Oeffnung auf derselben Kante.</item>
 /// <item>Treppe: Antritt auf einer Zellkante, Auflage wie eine Wand.</item>
 /// </list>
-/// Abbauen geht immer, ausser eine Wand traegt noch einen Einsatz. Es gibt keine Statik: Was danach frei haengt, bleibt stehen.
+/// Abbauen: eine Wand erst ohne Einsatz (<see cref="DismantleProblem"/>), und nichts darf danach ohne Auflage sein
+/// (<see cref="SupportProblem"/>, einfache Statik). Startteile des Turms liegen neben dem Raster (Kabinenboden 4.5 cm ueber der
+/// Hoehenstufe): Die Regeln rechnen mit Rasterschluesseln (gerundet), neue Teile uebernehmen die Hoehe des Nachbarn (<see cref="Dock"/>).
 /// </summary>
 public static class BuildRules
 {
@@ -77,7 +100,8 @@ public static class BuildRules
     public delegate float? Probe(Vector3 from, float length);
 
     public const string BadGrid = "BUILD_BAD_GRID", BadOccupied = "BUILD_BAD_OCCUPIED", BadFloor = "BUILD_BAD_SUPPORT_FLOOR",
-        BadWall = "BUILD_BAD_SUPPORT_WALL", BadFrame = "BUILD_BAD_NEEDS_FRAME", BadHasInsert = "BUILD_BAD_HAS_INSERT";
+        BadWall = "BUILD_BAD_SUPPORT_WALL", BadFrame = "BUILD_BAD_NEEDS_FRAME", BadHasInsert = "BUILD_BAD_HAS_INSERT",
+        BadCarries = "BUILD_BAD_CARRIES";
 
     private static readonly (int X, int Z)[] Sides = { (0, -1), (-1, 0), (0, 1), (1, 0) };
 
@@ -109,13 +133,15 @@ public static class BuildRules
             {
                 if (!BuildGrid.IsCell(x2, z2)) return BadGrid;
                 if (Floor(key)) return BadOccupied;
-                var at = g.World(x2, z2, h);
+                // Hoehe wie uebergeben (angedockte Teile liegen neben der Hoehenstufe), xz auf dem Raster.
+                var at = g.World(x2, z2, h) with { Y = pos.Y };
                 var below = probe(at + up, up.Y + ground);
                 if (below is { } y) return y > at.Y - occupied ? BadOccupied : "";
+                if (CoreBears(t, g, pos)) return "";
                 foreach (var (dx, dz) in Sides)
                 {
                     if (Floor((x2 + 2 * dx, z2 + 2 * dz, h))) return "";
-                    if (probe(g.World(x2 + 2 * dx, z2 + 2 * dz, h) + up, up.Y + support) is not null) return "";
+                    if (probe(g.World(x2 + 2 * dx, z2 + 2 * dz, h) with { Y = pos.Y } + up, up.Y + support) is not null) return "";
                 }
                 // Wand unter einer Kante: ihre Oberkante plus Bodenstaerke ergibt diese Hoehe.
                 foreach (var w in all.Where(p => p.Part.Slot == BuildCatalog.SlotWall))
@@ -135,7 +161,8 @@ public static class BuildRules
                 // Die Kante liegt zwischen zwei Zellen: entlang X, wenn x2 ungerade ist, sonst entlang Z.
                 var (ax, az) = (x2 & 1) != 0 ? (1, 0) : (0, 1);
                 if (Floor((x2 - ax, z2 - az, h)) || Floor((x2 + ax, z2 + az, h))) return "";
-                var at = g.World(x2, z2, h);
+                if (!stair && CoreBears(t, g, pos)) return "";
+                var at = g.World(x2, z2, h) with { Y = pos.Y };
                 var quarterCell = new Vector3(ax, 0, az) * (g.Cell / 4f);
                 foreach (var p in new[] { at, at - quarterCell, at + quarterCell })
                     if (probe(p + up, up.Y + ground) is not null) return "";
@@ -160,6 +187,155 @@ public static class BuildRules
         return Index(db, g, pieces).Any(p => p.Part.Slot == BuildCatalog.SlotInsert && p.Key == key) ? BadHasInsert : "";
     }
 
+    /// <summary>
+    /// Andocken: Ein Rasterpunkt uebernimmt die Hoehe des naechsten gesetzten Bauteils auf derselben Hoehenstufe, wenn eines
+    /// hoechstens <paramref name="dockCells"/> Zellen entfernt liegt (Turm: Kabinenboden bei 9.045 statt 9.0, Podeste bei 3.045 / 6.045).
+    /// So schliessen neue Teile buendig an Teile mit Versatz an. Bei gleichem Abstand gewinnt die kleinere Kennung (auf allen Peers gleich).
+    /// </summary>
+    public static Vector3 Dock(GameDb db, BuildGrid g, Vector3 snapped, IEnumerable<Placed> pieces, int dockCells)
+    {
+        var key = g.Key(snapped);
+        Placed? best = null;
+        var bestDistance = int.MaxValue;
+        foreach (var p in pieces.OrderBy(p => p.Uid))
+        {
+            if (!db.PartById.ContainsKey(p.Id)) continue;
+            var k = g.Key(p.Pos);
+            if (k.H != key.H) continue;
+            var distance = Math.Max(Math.Abs(k.X2 - key.X2), Math.Abs(k.Z2 - key.Z2));
+            if (distance > 2 * dockCells || distance >= bestDistance) continue;
+            (best, bestDistance) = (p, distance);
+        }
+        return best is null ? snapped : snapped with { Y = best.Pos.Y };
+    }
+
+    // ------------------------------------------------------------------ Statik
+
+    /// <summary>
+    /// Traegt der Turmkern ein Bauteil an dieser Stelle? <c>build.statics.core_floors</c>: je Eintrag die Hoehe ueber dem Turmfuss
+    /// und die halbe Kantenlaenge des Felds in Zellen um die Turmachse (Kabine: die Traeger zwischen den Pfosten). Das Feld
+    /// schliesst seinen Rand ein: Waende auf den Aussenkanten stehen auf dem Rahmen des Kerns, auch wenn daneben eine Diele fehlt.
+    /// </summary>
+    public static bool CoreBears(Tuning t, BuildGrid g, Vector3 pos)
+    {
+        var (x2, z2, _) = g.Key(pos);
+        var tolerance = t.F("build.statics.core_tolerance_m");
+        for (var i = 0; i < t.Count("build.statics.core_floors"); i++)
+        {
+            var half = t.I($"build.statics.core_floors.{i}.half_cells");
+            if (Mathf.Abs(pos.Y - g.Origin.Y - t.F($"build.statics.core_floors.{i}.y_m")) <= tolerance && Math.Abs(x2) <= 2 * half + 1 && Math.Abs(z2) <= 2 * half + 1) return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Hoehe des Kernfelds an dieser Stelle (Welt), wenn der Kern hier traegt; sonst null. Neue Teile uebernehmen sie, auch wenn
+    /// kein Startteil mehr in der Naehe steht (alles abgebaut): So liegt ein Boden immer auf den Traegern statt buendig in ihnen.
+    /// </summary>
+    public static float? CoreHeight(Tuning t, BuildGrid g, Vector3 pos)
+    {
+        var (x2, z2, _) = g.Key(pos);
+        var tolerance = t.F("build.statics.core_tolerance_m");
+        for (var i = 0; i < t.Count("build.statics.core_floors"); i++)
+        {
+            var (y, half) = (g.Origin.Y + t.F($"build.statics.core_floors.{i}.y_m"), t.I($"build.statics.core_floors.{i}.half_cells"));
+            if (Mathf.Abs(pos.Y - y) <= tolerance && Math.Abs(x2) <= 2 * half + 1 && Math.Abs(z2) <= 2 * half + 1) return y;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Einfache Statik: Kennungen aller Teile, die Auflage haben. <paramref name="anchored"/> sagt, ob ein Bauteil direkt auf
+    /// Kern oder Gelaende liegt (Welt-Abfrage des Dienstes, im Selbsttest eine Liste).
+    /// <list type="bullet">
+    /// <item>Boden: liegt auf (Kern, Gelaende, tragende Wand unter einer Kante) oder haengt ueber Nachbarboeden gleicher Hoehe an
+    /// einem aufliegenden Boden, hoechstens <c>build.statics.cantilever_cells</c> Zellen weit (Auskragung laut GDD).</item>
+    /// <item>Wand, Gelaender, Treppe: Boden mit Auflage an der Kante (Treppe: am Antritt) oder direkt auf Kern/Gelaende.</item>
+    /// <item>Einsatz (Tuer, Fenster): Wand mit Auflage auf derselben Kante.</item>
+    /// <item>Moebel zaehlen nicht mit (sie haben immer Auflage).</item>
+    /// </list>
+    /// </summary>
+    public static HashSet<int> Supported(GameDb db, Tuning t, BuildGrid g, IEnumerable<Placed> pieces, Func<Placed, bool> anchored)
+    {
+        var cantilever = t.I("build.statics.cantilever_cells");
+        var wallExtra = t.F("build.place.floor_thickness_m");
+        var ok = new HashSet<int>();
+        var parts = new List<(Placed Piece, BuildPartDef Part, (int X2, int Z2, int H) Key)>();
+        foreach (var p in pieces)
+        {
+            if (db.PartById.TryGetValue(p.Id, out var part)) parts.Add((p, part, g.Key(p.Pos)));
+            else ok.Add(p.Uid);
+        }
+        var floorAt = new Dictionary<(int, int, int), List<int>>();
+        foreach (var f in parts.Where(a => a.Part.Slot == BuildCatalog.SlotFloor))
+        {
+            if (!floorAt.TryGetValue(f.Key, out var list)) floorAt[f.Key] = list = new List<int>();
+            list.Add(f.Piece.Uid);
+        }
+        // Hoehenstufe, auf der eine Decke ueber dieser Wand liegt.
+        var walls = parts.Where(a => a.Part.Slot == BuildCatalog.SlotWall)
+            .Select(w => (w.Piece.Uid, w.Key, Top: g.HeightIndex(w.Piece.Pos.Y + WallHeight(t, w.Part) + wallExtra))).ToList();
+        var anchor = parts.ToDictionary(a => a.Piece.Uid, a => anchored(a.Piece));
+        var reach = new Dictionary<int, int>(); // Boden -> Zellen bis zur naechsten Auflage (0 = liegt auf)
+
+        bool FloorOk((int, int, int) key) => floorAt.TryGetValue(key, out var list) && list.Any(ok.Contains);
+
+        for (var changed = true; changed;)
+        {
+            changed = false;
+            foreach (var (piece, part, key) in parts)
+            {
+                var uid = piece.Uid;
+                var (x2, z2, h) = key;
+                switch (part.Slot)
+                {
+                    case BuildCatalog.SlotFloor:
+                    {
+                        var best = int.MaxValue;
+                        if (anchor[uid] || walls.Any(w => ok.Contains(w.Uid) && w.Top == h && Sides.Any(s => w.Key.X2 == x2 + s.X && w.Key.Z2 == z2 + s.Z))) best = 0;
+                        else
+                            foreach (var (dx, dz) in Sides)
+                                if (floorAt.TryGetValue((x2 + 2 * dx, z2 + 2 * dz, h), out var near))
+                                    foreach (var n in near)
+                                        if (reach.TryGetValue(n, out var r) && r + 1 < best) best = r + 1;
+                        if (best > cantilever || best >= reach.GetValueOrDefault(uid, int.MaxValue)) break;
+                        reach[uid] = best;
+                        ok.Add(uid);
+                        changed = true;
+                        break;
+                    }
+                    case BuildCatalog.SlotInsert:
+                        if (!ok.Contains(uid) && walls.Any(w => w.Key == key && ok.Contains(w.Uid))) changed |= ok.Add(uid);
+                        break;
+                    default:
+                    {
+                        if (ok.Contains(uid)) break;
+                        // Kante zwischen zwei Zellen: entlang X, wenn x2 ungerade ist, sonst entlang Z (Startteile neben dem Raster: nur Kern/Gelaende).
+                        var (ax, az) = (x2 & 1) != 0 ? (1, 0) : (0, 1);
+                        var onEdge = BuildGrid.IsEdge(x2, z2);
+                        if (anchor[uid] || (onEdge && (FloorOk((x2 - ax, z2 - az, h)) || FloorOk((x2 + ax, z2 + az, h))))) changed |= ok.Add(uid);
+                        break;
+                    }
+                }
+            }
+        }
+        return ok;
+    }
+
+    /// <summary>
+    /// Darf das Teil weg, ohne dass ein anderes die Auflage verliert? Vergleicht die Statik mit und ohne das Teil: Was vorher
+    /// schon ohne Auflage war (das gibt es in der Ruine nicht, aber nach Datenaenderungen), haelt den Abbau nicht auf. Leer = geht.
+    /// </summary>
+    public static string SupportProblem(GameDb db, Tuning t, BuildGrid g, Placed piece, IReadOnlyCollection<Placed> pieces, Func<Placed, bool> anchored)
+    {
+        if (!db.PartById.ContainsKey(piece.Id)) return "";
+        var cache = new Dictionary<int, bool>();
+        bool Anchor(Placed p) => cache.TryGetValue(p.Uid, out var a) ? a : cache[p.Uid] = anchored(p);
+        var before = Supported(db, t, g, pieces, Anchor);
+        var after = Supported(db, t, g, pieces.Where(p => p.Uid != piece.Uid), Anchor);
+        return before.Any(uid => uid != piece.Uid && !after.Contains(uid)) ? BadCarries : "";
+    }
+
     /// <summary>Die Wand mit passender Oeffnung auf dieser Kante (ein Einsatz uebernimmt ihre Drehung).</summary>
     public static Placed? FrameFor(GameDb db, BuildGrid g, BuildPartDef insert, Vector3 pos, IEnumerable<Placed> pieces)
     {
@@ -170,7 +346,8 @@ public static class BuildRules
 }
 
 /// <summary>
-/// Gestalt der Teile aus Quadern (Platzhalter, bis es Modelle gibt; die Kollision bleibt auch danach so). Koordinaten des Teils:
+/// Gestalt der Teile aus Quadern: Kollision und Rueckfall fuers Bild, wenn ein Modell fehlt (<see cref="BuildVisual"/> nimmt sonst
+/// <c>SM_Build_&lt;id&gt;</c> bzw. <c>SM_Furn_&lt;id&gt;</c>, exakt in diesen Massen: <c>tools/blender/build_shapes.py</c>). Koordinaten des Teils:
 /// Boden = Oberkante Mitte, Wand/Gelaender/Einsatz = Kantenmitte unten (Breite entlang X), Treppe = Antritt (Lauf nach −Z),
 /// Moebel = Boden Mitte.
 /// </summary>
@@ -253,7 +430,9 @@ public static class BuildShapes
     /// <summary>Rampe einer Treppe: Lauf = <c>footprint[1]</c> Zellen, Steigung = eine Ebene (<c>build.level_height_m</c>).</summary>
     public static BuildRamp Ramp(Tuning t, BuildPartDef part) => new(
         (part.Footprint is { Length: > 1 } f ? f[1] : 1) * t.F("build.grid_cell_m"), t.F("build.level_height_m"),
-        t.F("build.place.stair_lead_in_m"), t.F("build.place.stair_width_m"), t.F("build.place.stair_thickness_m"));
+        t.F("build.place.stair_lead_in_m"), t.F("build.place.stair_width_m"), t.F("build.place.stair_thickness_m"),
+        t.F("build.place.stair_top_extra_m"), t.F("build.place.stair_rail_height_m"), t.F("build.place.stair_rail_thickness_m"),
+        t.F("build.place.stair_rail_start_m"));
 
     /// <summary>Oeffnung eines Wandteils bzw. passend zu einem Einsatz: Breite, Hoehe, Bruestung. Null = keine.</summary>
     public static (float Width, float Height, float Sill)? Opening(Tuning t, string? opening)

@@ -34,6 +34,8 @@ public static class InputSetup
     public const string Inventory = "inventory";
     public const string Pause = "pause";
     public const string Console = "console";
+    /// <summary>Admin-Panel (Debug/AdminPanel.cs), Taste aus <c>debug.admin.admin_key</c>.</summary>
+    public const string Admin = "admin";
     public const string ReloadTuning = "reload_tuning";
 
     public static void RegisterDefaults()
@@ -62,6 +64,7 @@ public static class InputSetup
         Bind(Inventory, Key.Tab, Key.I);
         Bind(Pause, Key.Escape);
         Bind(Console, OS.FindKeycodeFromString(GameData.Tuning.S("debug.console_key")));
+        Bind(Admin, OS.FindKeycodeFromString(GameData.Tuning.S("debug.admin.admin_key")));
         Bind(ReloadTuning, OS.FindKeycodeFromString(GameData.Tuning.S("debug.hot_reload_key")));
     }
 

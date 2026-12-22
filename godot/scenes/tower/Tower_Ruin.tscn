@@ -1,6 +1,6 @@
 [gd_scene load_steps=3 format=3]
 
-[ext_resource type="PackedScene" path="res://assets/models/Tower_Ruin.glb" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/Tower_Core_Ruin.glb" id="1"]
 [ext_resource type="Script" path="res://src/World/TowerCollision.cs" id="2"]
 
 [node name="Tower_Ruin" type="Node3D"]

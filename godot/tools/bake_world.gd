@@ -252,7 +252,9 @@ func _save_materials(noise: Texture2D) -> void:
 	var t := ShaderMaterial.new(); t.shader = load("res://assets/shaders/terrain.gdshader")
 	t.set_shader_parameter("splat", load(MAP + "splat_core.png"))   # terrain.gdshader v3 braucht kein Rauschen mehr
 	t.set_shader_parameter("c_grass", Color(0.45, 0.62, 0.29)); t.set_shader_parameter("c_grass_dry", Color(0.66, 0.65, 0.34))
-	t.set_shader_parameter("c_needles", Color(0.3, 0.26, 0.19)); t.set_shader_parameter("c_moss", Color(0.26, 0.34, 0.2))
+	t.set_shader_parameter("c_needles", Color(0.46, 0.39, 0.25)); t.set_shader_parameter("c_moss", Color(0.37, 0.52, 0.26))
+	t.set_shader_parameter("c_forest_floor", Color(0.35, 0.45, 0.25)); t.set_shader_parameter("c_forest_bare", Color(0.41, 0.38, 0.25))
+	t.set_shader_parameter("floor_bare", 0.3); t.set_shader_parameter("floor_moss", 1.0); t.set_shader_parameter("floor_needles", 0.4)
 	t.set_shader_parameter("c_dirt", Color(0.52, 0.39, 0.27)); t.set_shader_parameter("c_rock", Color(0.55, 0.54, 0.5))
 	ResourceSaver.save(t, env_dir + "mat_terrain.tres")
 	var r := ShaderMaterial.new(); r.shader = load("res://assets/shaders/road.gdshader"); r.set_shader_parameter("noise_tex", noise)

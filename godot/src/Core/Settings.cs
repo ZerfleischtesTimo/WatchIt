@@ -24,6 +24,8 @@ public partial class Settings : Node
     public const string MouseSens = "input/mouse_sens_deg_per_px";
     public const string InvertY = "input/invert_y";
     public const string Language = "game/language";
+    /// <summary>Einfuehrung ueberspringen: kein Einstieg (<see cref="IntroService"/>), ein neues Spiel beginnt hinter den Einfuehrungs-Auftraegen.</summary>
+    public const string SkipIntro = "game/skip_intro";
     public const string PlayerName = "net/player_name";
     public const string LastAddress = "net/last_address";
     public const string LobbyName = "net/lobby_name";
@@ -51,6 +53,7 @@ public partial class Settings : Node
         _defaults[MouseSens] = t.F("player.mouse_sens_deg_per_px");
         _defaults[InvertY] = false;
         _defaults[Language] = "de";
+        _defaults[SkipIntro] = false;
         _defaults[PlayerName] = DefaultPlayerName;
         _defaults[LastAddress] = "127.0.0.1";
         _defaults[LobbyName] = "";

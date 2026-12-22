@@ -46,7 +46,10 @@ public partial class DebugHud
 
     private void ShowQuestDone(QuestStepDef quest)
     {
-        _quest.Text = string.Format(Tr("HUD_QUEST_DONE"), Tr(QuestRules.LabelKey(quest)), quest.Reward.Trust, quest.Reward.Credits);
+        // Auftraege ohne Belohnung (Orte der Einfuehrung) zeigen nur «Erledigt: …».
+        _quest.Text = quest.Reward.Trust == 0 && quest.Reward.Credits == 0
+            ? string.Format(Tr("HUD_QUEST_DONE_PLAIN"), Tr(QuestRules.LabelKey(quest)))
+            : string.Format(Tr("HUD_QUEST_DONE"), Tr(QuestRules.LabelKey(quest)), quest.Reward.Trust, quest.Reward.Credits);
         _questDoneLeft = GameData.Db.QuestLine.DoneNoticeS;
         _questGlyph.SetKind(HudGlyph.Kind.Check, HudTheme.Accent);
         RefreshStatus();

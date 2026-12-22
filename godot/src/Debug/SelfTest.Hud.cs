@@ -32,6 +32,25 @@ public partial class SelfTest
         Check(window[0] <= 1920 - margin * 2 && window[1] <= 1080 - margin * 2, "Das Inventar-Fenster passt ins Bild");
         var gridWidth = t.I("hud.grid_columns") * (t.I("hud.grid_slot_px") + t.I("hud.slot_gap_px"));
         Check(gridWidth + t.I("hud.tools_width_px") + t.I("hud.menu_pad_px") * 3 <= window[0], "Raster und Werkzeugliste passen nebeneinander ins Fenster");
+        Check(window[0] >= 1920 * 0.55f, "Das Inventar-Fenster nimmt gut die halbe Bildbreite ein (User: wirkte klein und leer)");
+        Check(t.I("hud.tool_columns") * (t.I("hud.tool_slot_px") + t.I("hud.slot_gap_px")) <= t.I("hud.tools_width_px"), "Die Werkzeug-Plaetze passen in ihre Spalte");
+        var rows = (t.I("hud.grid_slots") + t.I("hud.grid_columns") - 1) / t.I("hud.grid_columns");
+        Check(rows * (t.I("hud.grid_slot_px") + t.I("hud.slot_gap_px")) + t.I("hud.detail_height_px") + t.I("hud.menu_pad_px") * 2 + t.I("hud.font_px") * 4 <= window[1],
+            "Raster, Gewicht und Detailzeile passen untereinander ins Fenster");
+        Check(t.I("hud.font_small_px") >= 18 && t.I("hud.font_px") > t.I("hud.font_small_px") && t.I("hud.count_font_px") >= t.I("hud.font_small_px"),
+            "Schrift bleibt bei 1280x720 lesbar (kleine Schrift mindestens 18 px im Bezugsbild)");
+        Check(t.Has("hud.debug_line") && !t.B("hud.debug_line"), "Die Debug-Zeile ist im normalen Spiel aus");
+        Check(t.I("hud.ring_width_px") * 2 < t.I("hud.ring_px"), "Der Abbau-Ring ist ein Ring");
+
+        // Baumenue: gleich hohe Kacheln, die samt Kategorien ins Fenster passen
+        foreach (var path in new[] { "build.menu.tile_height_px", "build.menu.category_icon_px", "build.menu.cost_icon_px", "build.menu.name_lines" })
+            Check(t.Has(path) && t.I(path) > 0, $"tuning '{path}' vorhanden und positiv");
+        Check(t.I("build.menu.columns") * (t.I("build.menu.tile_width_px") + t.I("hud.gap_px")) + t.I("build.menu.category_width_px") + t.I("hud.menu_pad_px") * 3 <= window[0],
+            "Kategorien und Kacheln passen nebeneinander ins Fenster");
+        Check(t.I("build.menu.icon_px") + t.I("hud.gap_px") * 2 <= t.I("build.menu.tile_width_px") && t.I("build.menu.icon_px") * 2 < t.I("build.menu.tile_height_px")
+              && t.I("build.menu.lock_px") < t.I("build.menu.icon_px") && t.I("build.menu.cost_icon_px") < t.I("build.menu.icon_px"),
+            "Kachel: Icon gross, Schloss und Kosten-Icons kleiner");
+        Check(BuildTab.CostText(7, 4) == "7/4", "Kosten-Paar: vorhanden/noetig");
         Check(t.I("hud.icon_pad_px") * 2 < t.I("hud.slot_px") && t.I("hud.icon_pad_px") * 2 < t.I("hud.grid_slot_px"), "In jedem Platz bleibt Raum fuers Icon");
         var hotbar = GameData.Db.Equipment.HotbarSlots * (t.I("hud.slot_px") + t.I("hud.slot_gap_px")) + t.FArr("hud.weight_bar_px")[0];
         var side = margin + t.FArr("hud.bar_px")[0] + t.I("hud.glyph_px") + t.I("hud.pad_px") * 2 + t.I("hud.gap_px");
@@ -56,10 +75,24 @@ public partial class SelfTest
             "Name ueber der Hotbar: erst voll, dann auslaufend");
         Check(HudBackpackTab.SlotCount(0, 24, 6) == 24 && HudBackpackTab.SlotCount(25, 24, 6) == 30, "Rucksack-Raster: Mindestzahl, sonst volle Reihen");
 
+        // Detailzeile im Rucksack-Reiter
+        var db = GameData.Db;
+        string Key(string key) => key;
+        var wood = HudBackpackTab.DetailParts(db, "wood", 3, Key);
+        Check(wood.Count == 2 && wood[0] == "HUD_DETAIL_WEIGHT" && wood[1] == "HUD_DETAIL_TOTAL", "Detailzeile Material: Gewicht je Stueck, bei mehreren auch zusammen");
+        Check(HudBackpackTab.DetailParts(db, "wood", 1, Key).Count == 1, "Detailzeile: ein Stueck zeigt nur das Einzelgewicht");
+        Check(HudBackpackTab.DetailParts(db, "berries", 1, Key).Contains("HUD_DETAIL_SATIETY") && HudBackpackTab.DetailParts(db, "fish_raw", 1, Key).Contains("HUD_DETAIL_RAW"),
+            "Detailzeile Nahrung: Saettigung bzw. «muss gekocht werden»");
+        Check(HudBackpackTab.DetailParts(db, "axe", 0, Key).SequenceEqual(new[] { "HUD_DETAIL_TOOL_GATHER", "HUD_DETAIL_TOOL_WORK" })
+              && HudBackpackTab.DetailParts(db, "flashlight", 0, Key).Contains("HUD_DETAIL_TOOL_HAND") && HudBackpackTab.DetailParts(db, "gibt_es_nicht", 1, Key).Count == 0,
+            "Detailzeile Werkzeug: wofuer es taugt; Unbekanntes bleibt leer");
+
         foreach (var key in new[]
                  {
                      "HUD_TAB_BACKPACK", "HUD_TAB_QUESTS", "HUD_INV_TOOLS", "HUD_INV_NO_TOOLS", "HUD_INV_WEIGHT", "HUD_INV_CLOSE", "HUD_INV_QUEST_ACTIVE",
                      "HUD_INV_QUEST_DONE", "HUD_INV_QUEST_ALL_DONE", "HUD_INV_QUEST_NONE_DONE", "HUD_TOWER_SHORT",
+                     "HUD_DETAIL_HINT", "HUD_DETAIL_WEIGHT", "HUD_DETAIL_TOTAL", "HUD_DETAIL_SATIETY", "HUD_DETAIL_RAW", "HUD_DETAIL_TOOL_GATHER", "HUD_DETAIL_TOOL_ZOOM",
+                     "HUD_DETAIL_TOOL_HAND", "HUD_DETAIL_TOOL_WORK", "HUD_PLACE_SET", "HUD_PLACE_ROTATE", "HUD_PLACE_CANCEL", "HUD_MOUSE_LEFT", "HUD_MOUSE_RIGHT", "NODE_HIT",
                  })
             Check(Tr(key) != key, $"Text {key} vorhanden");
     }

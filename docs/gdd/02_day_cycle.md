@@ -4,6 +4,10 @@ Alle Werte: `data/tuning.json → time, patrol, deliveries`, Licht je Uhrzeit: `
 
 **Stand der Umsetzung (21.12.2026):** `TimeService` zählt Tag und Uhrzeit (Start Tag 1, 06:00; der Host zählt, Clients bekommen jede Sekunde den Stand), kennt die fünf Phasen und wechselt den Tag um 06:00. `DayLight` führt Sonne, Himmel und Dunst nach (Sonnenbahn 06:00 bis 21:00, danach Mond). Schlafen, Brandrate, Abdeckung der Patrouille und Wachstum nachts sind umgesetzt. Dazu seit 21.12.2026: Gefahrenstufe des Tages (`FireRules.Danger.cs`, Kap. 03), Tagesrahmen mit Ansagen, Morgenmeldung, Tagesdienst und Tagesbilanz (`Core/DutyService.cs`), Bestellen mit Lieferung beim Tageswechsel (`Items/OrderService.cs`), Aufträge (`Core/QuestService.cs`, Kap. 04), Hunger (`Player/SurvivalService.cs`, Kap. 04). Noch nicht umgesetzt: Funk und Glocke beim Übergabe-Ritual, Helikopter und Basislieferung, Wetter als sichtbares System (es wirkt nur über die Gefahrenstufe), Lobby-Raum und die Inszenierung der Übergänge. Stand je Abschnitt unten.
 
+## Erster Tag (Stand 22.12.2026)
+
+Ein neues Spiel beginnt mit dem Einstieg (`Core/IntroService.cs`, Werte `tuning.intro`): knapp 3 s schwarz mit der Zeile «Kettle Ridge, erster Tag der Saison.», Aufblende am Landeplatz mit Blick zum Turm, dann drei Sätze der Zentrale als Funk-Einblendung. Esc oder Leertaste überspringen. Danach führen elf Aufträge durch den ersten Tag (Kap. 04): Turm, Holz, Bretter, Treppe, Kiste, Kabine, erster Rauch (der Tutorial-Brand um 15:00), Schlafen ab 20:00, Morgenmeldung am zweiten Tag. Die Morgenmeldung steht bewusst hinter dem Schlafen: Ihr Fenster (08:00 bis 10:00) ist vier Minuten nach Spielbeginn vorbei. Nach dem Laden gibt es keinen Einstieg. Die Ansagen zur Uhrzeit (13:30, 14:00, 20:00) und «Irgendwo steigt Rauch auf» laufen über dieselbe Funk-Tafel.
+
 ## Phasen
 
 | Phase | Uhrzeit | Echtzeit | Patrouille (Abdeckung) | Feuer-Grundrate / Spielstunde | Spielerfokus |

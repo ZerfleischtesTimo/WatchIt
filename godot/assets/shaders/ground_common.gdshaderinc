@@ -37,11 +37,12 @@ vec3 gc_forest(vec2 xz, out float green) {
 	vec2 key = gc_key(id);
 	float v = gc_vnoise(c / (floor_cell_m * 3.0) + vec2(5.3, 41.0)) + (gc_hash(key + vec2(71.0, 3.0)) - 0.5) * 0.3;
 	float moss = step(1.0 - 0.45 * floor_moss, v);
-	float bare = step(v, 0.2 + 0.25 * floor_bare);
+	// Kahle Stellen sind einzelne Dreiecke, keine grossen Flaechen (sonst wirkt der Wald wie ein Acker).
+	float bare = step(gc_hash(key + vec2(29.0, 83.0)), floor_bare * 0.35) * (1.0 - moss);
 	float needles = step(gc_hash(key + vec2(13.0, 57.0)), floor_needles * 0.5) * (1.0 - moss) * (1.0 - bare);
 	vec3 col = mix(c_forest_floor.rgb, c_needles.rgb, needles);
 	col = mix(col, c_forest_bare.rgb, bare);
 	col = mix(col, c_moss.rgb, moss);
-	green = mix(mix(mix(0.6, 0.3, needles), 0.0, bare), 1.0, moss);
+	green = mix(mix(mix(0.7, 0.45, needles), 0.25, bare), 1.0, moss);
 	return col;
 }

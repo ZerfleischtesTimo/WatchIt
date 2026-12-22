@@ -22,6 +22,12 @@ namespace SmokeSpotters.Build;
 /// Host-autoritativ: Clients fragen an, der Host prueft Sperre, Reichweite, Regeln und Kosten (erst Rucksack, dann Lager in
 /// <c>build.storage_pull_radius_m</c> um den Spieler) und schickt das Ergebnis an alle und an Nachzuegler. Im Spielstand als Liste <c>built</c>.
 /// Der Dienst haengt sich selbst unter <see cref="CraftService"/> ein (Knoten <c>Craft/Build</c>), <c>Game.tscn</c> bleibt unveraendert.
+/// <para><b>Turm = Kern + Startteile:</b> Die Huelle des Turms (Boeden, Waende, Fenster, Gelaender, Treppenlaeufe aus
+/// <c>data/tower_parts.json → ruin</c>) setzt der Host bei neuem Spiel als gewoehnliche Teile (<see cref="StartPieces"/>): gleiche
+/// Verwaltung, gleicher Spielstand, gleicher Weg zu Nachzueglern. Sie tragen ihren Knotennamen als <see cref="Placed.Tag"/> und einen
+/// Zustand (<see cref="PartState"/>). Kaputtes repariert man mit Interagieren (<see cref="RequestRepair"/>), alles laesst sich abbauen
+/// und woanders neu setzen. Neue Teile docken an Teile mit Versatz an (<see cref="BuildRules.Dock"/>). Beim Abbauen prueft eine
+/// einfache Statik, dass nichts die Auflage verliert (<see cref="BuildRules.SupportProblem"/>).</para>
 /// </summary>
 public partial class BuildService : Node3D
 {
@@ -49,6 +55,13 @@ public partial class BuildService : Node3D
     private Node _players = null!;
     private EconomyService? _economy;
     private int _nextUid = 1; // nur Host
+    private Transform3D _tower = Transform3D.Identity;
+
+    /// <summary>
+    /// Host: Spieler, dessen Anfrage gerade angewendet wird (0 = Laden, Startzustand, Test). <see cref="TowerRepair"/> liest das,
+    /// wenn eine Reparaturstelle durch eine Aenderung an den Teilen erledigt wird.
+    /// </summary>
+    public long LastActor { get; private set; }
 
     public IReadOnlyList<BuildEntry> Entries => _entries;
     public IReadOnlyCollection<Placed> Pieces => _pieces.Values;
@@ -56,6 +69,9 @@ public partial class BuildService : Node3D
     public BuildGrid Grid { get; private set; }
 
     public override void _EnterTree() => Current = this;
+
+    /// <summary>Die Startteile des Turms sind gesetzt (Ende von <c>_Ready</c>): ab dann darf <see cref="TowerRepair"/> andocken.</summary>
+    public bool StartSet { get; private set; }
 
     public override void _Ready()
     {
@@ -65,7 +81,8 @@ public partial class BuildService : Node3D
         _players = GetNode(PlayersPath);
         _economy = GetNodeOrNull<EconomyService>(EconomyPath);
         // Raster: Zellmitten ab Turmmitte, Hoehenstufen ab Turmfuss (ohne Turm: Weltursprung).
-        Grid = BuildGrid.From(t, GetNodeOrNull<Node3D>(TowerPath)?.GlobalPosition ?? Vector3.Zero);
+        _tower = GetNodeOrNull<Node3D>(TowerPath)?.GlobalTransform ?? Transform3D.Identity;
+        Grid = BuildGrid.From(t, _tower.Origin);
         _terrain = World.TerrainSampler.Find(GetNode(WorldPath));
         NetSession.Instance.PlayerJoined += OnPlayerJoined;
         _inventory.Changed += OnOutsideChanged;
@@ -73,6 +90,10 @@ public partial class BuildService : Node3D
         // Lager und Turm stehen in der Szene vor diesem Knoten nicht sicher bereit: erst nach dem Start anhaengen.
         Callable.From(Subscribe).CallDeferred();
         UI.Hud.RegisterTab(new UI.BuildTab());
+        // Neues Spiel: die Huelle des Turms als Startteile. Ein Spielstand ersetzt sie spaeter (Restore).
+        if (NetSession.Instance.IsHost) Restore(null, towerParts: false);
+        StartSet = true;
+        TowerRepair.Current?.Hook();
     }
 
     private void Subscribe()
@@ -155,14 +176,77 @@ public partial class BuildService : Node3D
         return hit.Count == 0 ? null : hit["position"].AsVector3().Y;
     }
 
-    /// <summary>Lage und Drehung, wie der Host sie annimmt: Bauteile auf dem Raster, Moebel auf ihrem Dreh-Raster.</summary>
+    /// <summary>
+    /// Lage und Drehung, wie der Host sie annimmt: Bauteile auf dem Raster (die Hoehe vom Kernfeld, <see cref="BuildRules.CoreHeight"/>,
+    /// sonst vom naechsten gesetzten Teil derselben Hoehenstufe, <see cref="BuildRules.Dock"/>), Moebel auf ihrem Dreh-Raster.
+    /// </summary>
     public (Vector3 Pos, float YawDeg) Normalize(BuildEntry entry, Vector3 pos, float yawDeg)
     {
         var t = GameData.Tuning;
-        return entry.Kind == BuildKind.Part
-            ? (Grid.Snap(pos), BuildCatalog.SnapYaw(yawDeg, t.F("build.place.part_rot_snap_deg")))
-            : (pos, BuildCatalog.SnapYaw(yawDeg, t.F("build.furniture_rot_snap_deg")));
+        if (entry.Kind != BuildKind.Part) return (pos, BuildCatalog.SnapYaw(yawDeg, t.F("build.furniture_rot_snap_deg")));
+        var snapped = Grid.Snap(pos);
+        // Treppen docken nicht am Kernfeld an (sie enden dort, beginnen aber eine Ebene tiefer), wohl aber an Nachbarteilen.
+        var docked = entry.Slot != BuildCatalog.SlotStair && BuildRules.CoreHeight(t, Grid, snapped) is { } core
+            ? snapped with { Y = core }
+            : BuildRules.Dock(GameData.Db, Grid, snapped, _pieces.Values, t.I("build.place.dock_cells"));
+        return (docked, BuildCatalog.SnapYaw(yawDeg, t.F("build.place.part_rot_snap_deg")));
     }
+
+    /// <summary>Taststrahl nach unten, der gesetzte Teile uebergeht: trifft nur Kern, Gelaende und andere feste Welt.</summary>
+    private float? ProbeWorld(Vector3 from, float length, Godot.Collections.Array<Rid> pieces)
+    {
+        var query = PhysicsRayQueryParameters3D.Create(from, from + Vector3.Down * length, WorldLayer);
+        query.Exclude = pieces;
+        var hit = GetWorld3D().DirectSpaceState.IntersectRay(query);
+        return hit.Count == 0 ? null : hit["position"].AsVector3().Y;
+    }
+
+    /// <summary>
+    /// Statik: Liegt dieses Bauteil direkt auf Kern oder Gelaende? Boden: tragende Kernzelle (<see cref="BuildRules.CoreBears"/>),
+    /// etwas Festes knapp darunter oder fremde Geometrie daneben (Podest). Wand, Gelaender, Treppe: etwas Festes unter der Kante.
+    /// </summary>
+    private bool Anchored(Placed piece, Godot.Collections.Array<Rid> pieces)
+    {
+        var t = GameData.Tuning;
+        if (!GameData.Db.PartById.TryGetValue(piece.Id, out var part) || part.Slot == BuildCatalog.SlotInsert) return false;
+        var up = Vector3.Up * t.F("build.place.probe_up_m");
+        var (ground, support, cell) = (t.F("build.place.ground_tolerance_m"), t.F("build.place.support_tolerance_m"), t.F("build.grid_cell_m"));
+        if (part.Slot == BuildCatalog.SlotFloor)
+        {
+            if (BuildRules.CoreBears(t, Grid, piece.Pos) || ProbeWorld(piece.Pos + up, up.Y + ground, pieces) is not null) return true;
+            foreach (var side in new[] { Vector3.Forward, Vector3.Left, Vector3.Back, Vector3.Right })
+                if (ProbeWorld(piece.Pos + side * cell + up, up.Y + support, pieces) is not null) return true;
+            return false;
+        }
+        if (part.Slot != BuildCatalog.SlotStair && BuildRules.CoreBears(t, Grid, piece.Pos)) return true;
+        var quarter = new Basis(Vector3.Up, Mathf.DegToRad(piece.YawDeg)).X * (cell / 4f);
+        foreach (var p in new[] { piece.Pos, piece.Pos - quarter, piece.Pos + quarter })
+            if (ProbeWorld(p + up, up.Y + ground, pieces) is not null) return true;
+        return false;
+    }
+
+    /// <summary>Was die Reparatur dieses Teils kostet: die Kosten seiner Reparaturstelle, sonst Bauteilkosten mal <c>tower.ruin_start.repair_cost_share</c>.</summary>
+    public IReadOnlyDictionary<string, int> RepairCost(Placed piece)
+    {
+        if (TowerRepair.Current?.SpotOfTag(piece.Tag) is { } spot) return spot.Cost;
+        var cost = BuildCatalog.Find(_entries, piece.Id)?.Cost ?? new Dictionary<string, int>();
+        return TowerRules.Cost(cost, TowerRules.ModeRepair, TowerRules.RepairShare(GameData.Db));
+    }
+
+    /// <summary>Das Startteil mit diesem Knotennamen (null = abgebaut oder nie gesetzt).</summary>
+    public Placed? ByTag(string tag) => tag.Length == 0 ? null : _pieces.Values.FirstOrDefault(p => p.Tag == tag);
+
+    /// <summary>Liegt an dieser Stelle (Rasterschluessel) ein Boden?</summary>
+    public bool FloorAt(Vector3 pos)
+    {
+        var key = Grid.Key(pos);
+        return _pieces.Values.Any(p => GameData.Db.PartById.TryGetValue(p.Id, out var part) && part.Slot == BuildCatalog.SlotFloor && Grid.Key(p.Pos) == key);
+    }
+
+    /// <summary>Lage eines Eintrags aus <c>tower_parts.json</c> in der Welt.</summary>
+    public Vector3 TowerToWorld(TowerPartDef def) => _tower * new Vector3(def.Pos[0], def.Pos[1], def.Pos[2]);
+    /// <summary>Lage und Drehung des Turms (Ursprung des Rasters und der Startteile).</summary>
+    public Transform3D TowerTransform => _tower;
 
     /// <summary>
     /// Darf dieser Eintrag hier stehen? Textschluessel des Hindernisses, leer = geht. <paramref name="ignoreUid"/> = das Moebel,
@@ -234,6 +318,19 @@ public partial class BuildService : Node3D
         if (NetSession.Instance.IsHost) Dismantle(Multiplayer.GetRemoteSenderId(), uid);
     }
 
+    /// <summary>Lokaler Spieler will ein kaputtes Teil reparieren.</summary>
+    public void RequestRepair(int uid)
+    {
+        if (NetSession.Instance.IsHost) Repair(Multiplayer.GetUniqueId(), uid);
+        else RpcId(MultiplayerPeer.TargetPeerServer, MethodName.RepairRequest, uid);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void RepairRequest(int uid)
+    {
+        if (NetSession.Instance.IsHost) Repair(Multiplayer.GetRemoteSenderId(), uid);
+    }
+
     // ------------------------------------------------------------------ Host
 
     /// <summary>Host: steht der Spieler nah genug an diesem Punkt? Sonst Meldung an ihn.</summary>
@@ -271,10 +368,84 @@ public partial class BuildService : Node3D
             return;
         }
         var piece = new Placed(_nextUid++, id, pos, yawDeg);
-        ApplyPlace(piece.Uid, piece.Id, piece.Pos, piece.YawDeg);
-        if (!NetSession.Instance.IsSolo) Rpc(MethodName.ApplyPlace, piece.Uid, piece.Id, piece.Pos, piece.YawDeg);
+        // Erst die Zeile, dann der Stand: Eine Reparaturstelle, die damit erledigt ist, meldet sich danach.
         GD.Print($"[Bau] Peer {peer} setzt {id} bei {Fmt(pos)} ({Stockpile.Describe(entry.Cost)})");
+        Publish(peer, piece);
         Built?.Invoke(id);
+    }
+
+    /// <summary>Host: ein neues Teil an alle verteilen. <paramref name="actor"/> = der Spieler dahinter (0 = keiner).</summary>
+    private void Publish(long actor, Placed piece)
+    {
+        LastActor = actor;
+        try
+        {
+            ApplyPlace(piece.Uid, piece.Id, piece.Pos, piece.YawDeg, piece.State, piece.Tag);
+            if (!NetSession.Instance.IsSolo) Rpc(MethodName.ApplyPlace, piece.Uid, piece.Id, piece.Pos, piece.YawDeg, piece.State, piece.Tag);
+        }
+        finally { LastActor = 0; }
+    }
+
+    /// <summary>Host: Zustand eines Teils setzen und verteilen.</summary>
+    private void PublishState(long actor, int uid, string state)
+    {
+        LastActor = actor;
+        try
+        {
+            ApplyState(uid, state);
+            if (!NetSession.Instance.IsSolo) Rpc(MethodName.ApplyState, uid, state);
+        }
+        finally { LastActor = 0; }
+    }
+
+    /// <summary>
+    /// Host: kaputtes Teil reparieren. Gehoert das Teil zu einer Reparaturstelle des Turms (Treppenlauf, Kabinenwand), laeuft die
+    /// Anfrage ueber <see cref="TowerRepair"/> (deren Kosten und Reihenfolge); sonst kostet es den Reparatur-Anteil der Bauteilkosten.
+    /// </summary>
+    private void Repair(long peer, int uid)
+    {
+        if (!_pieces.TryGetValue(uid, out var piece) || !PartState.Repairable(piece.State) || PlayerOf(peer) is not { } player) return;
+        if (TowerRepair.Current is { } tower && tower.SpotOfTag(piece.Tag) is { } spot)
+        {
+            tower.RepairFor(peer, spot.Index);
+            return;
+        }
+        if (!InReach(peer, player, _nodes.TryGetValue(uid, out var node) ? node.AimPoint : piece.Pos)) return;
+        var cost = RepairCost(piece);
+        if (Stockpile.Current is not { } storage || !storage.TakeCombined(peer, cost, player.GlobalPosition))
+        {
+            _inventory.Tell(peer, "HUD_REPAIR_MISSING");
+            return;
+        }
+        GD.Print($"[Bau] Peer {peer} repariert {piece.Id} bei {Fmt(piece.Pos)} ({Stockpile.Describe(cost)})");
+        PublishState(peer, uid, PartState.Ok);
+        _inventory.Tell(peer, "HUD_REPAIR_DONE");
+    }
+
+    /// <summary>
+    /// Host, fuer <see cref="TowerRepair"/>: Startteil auf «heil» setzen (Reparaturstelle erledigt, <c>--repaired</c>, alter Spielstand).
+    /// Falsch = das Teil steht nicht mehr oder ist schon heil.
+    /// </summary>
+    public bool RepairStartPart(string tag, long actor)
+    {
+        if (!NetSession.Instance.IsHost || ByTag(tag) is not { } piece || piece.State == PartState.Ok) return false;
+        PublishState(actor, piece.Uid, PartState.Ok);
+        return true;
+    }
+
+    /// <summary>
+    /// Host, fuer <see cref="TowerRepair"/>: fehlendes Startteil (Luecke im Kabinenboden) an seiner Stelle aus <c>tower_parts.json</c>
+    /// setzen. Falsch = unbekannt, oder dort liegt schon ein Boden.
+    /// </summary>
+    public bool PlaceStartPart(string tag, long actor)
+    {
+        if (!NetSession.Instance.IsHost || ByTag(tag) is not null) return false;
+        if (GameData.Db.TowerParts.Ruin.FirstOrDefault(d => d.Node == tag) is not { } def) return false;
+        if (BuildCatalog.Find(_entries, def.Part) is not { Kind: BuildKind.Part } entry) return false;
+        var pos = TowerToWorld(def);
+        if (entry.Slot == BuildCatalog.SlotFloor && FloorAt(pos)) return false;
+        Publish(actor, new Placed(_nextUid++, def.Part, pos, Mathf.PosMod(def.YawDeg + TowerYawDeg(_tower), 360f), PartState.Ok, tag));
+        return true;
     }
 
     private void Move(long peer, int uid, Vector3 pos, float yawDeg)
@@ -302,9 +473,18 @@ public partial class BuildService : Node3D
             _inventory.Tell(peer, problem);
             return;
         }
+        // Statik: nichts darf danach ohne Auflage sein (Boden unter Wand oder Gelaender, Wand unter einer Decke ...).
+        var bodies = new Godot.Collections.Array<Rid>(_nodes.Values.Select(n => n.GetRid()));
+        if (BuildRules.SupportProblem(GameData.Db, GameData.Tuning, Grid, piece, _pieces.Values, p => Anchored(p, bodies)) is { Length: > 0 } carries)
+        {
+            _inventory.Tell(peer, carries);
+            return;
+        }
         // Nichts faellt weg: passt die Rueckgabe nicht in Rucksack und Lager, bleibt das Teil stehen.
+        // Ein kaputtes Teil gibt nur zurueck, was die Reparatur nicht gekostet haette.
         var cost = BuildCatalog.Find(_entries, piece.Id)?.Cost ?? new Dictionary<string, int>();
-        var refund = BuildCatalog.Refund(cost, GameData.Tuning.F("build.deconstruct_refund"));
+        var refund = BuildCatalog.Refund(cost, GameData.Tuning.F("build.deconstruct_refund"), piece.State,
+            GameData.Db.PartById.ContainsKey(piece.Id) ? TowerRules.RepairShare(GameData.Db) : 0f);
         var storage = Stockpile.Current;
         var pull = storage?.InPullRange(player.GlobalPosition) == true;
         if (!BuildCatalog.RefundFits(GameData.Db, refund, _inventory.Of(peer), _inventory.Capacity,
@@ -318,9 +498,14 @@ public partial class BuildService : Node3D
             var rest = count - _inventory.Give(peer, id, count);
             if (rest > 0) storage?.Give(id, rest);
         }
-        ApplyRemove(uid);
-        if (!NetSession.Instance.IsSolo) Rpc(MethodName.ApplyRemove, uid);
-        GD.Print($"[Bau] Peer {peer} baut ab {piece.Id} bei {Fmt(piece.Pos)} ({Stockpile.Describe(refund)} zurueck)");
+        GD.Print($"[Bau] Peer {peer} baut ab {piece.Id}{(piece.Tag.Length > 0 ? $" ({piece.Tag})" : "")} bei {Fmt(piece.Pos)} ({Stockpile.Describe(refund)} zurueck)");
+        LastActor = peer;
+        try
+        {
+            ApplyRemove(uid);
+            if (!NetSession.Instance.IsSolo) Rpc(MethodName.ApplyRemove, uid);
+        }
+        finally { LastActor = 0; }
     }
 
     private static string Fmt(Vector3 p) => FormattableString.Invariant($"{p.X:0.##},{p.Y:0.##},{p.Z:0.##}");
@@ -328,9 +513,19 @@ public partial class BuildService : Node3D
     // ------------------------------------------------------------------ Stand verteilen (alle Peers)
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    private void ApplyPlace(int uid, string id, Vector3 pos, float yawDeg)
+    private void ApplyPlace(int uid, string id, Vector3 pos, float yawDeg, string state, string tag)
     {
-        Add(new Placed(uid, id, pos, yawDeg));
+        Add(new Placed(uid, id, pos, yawDeg, PartState.Placeable(state) ? state : PartState.Ok, tag));
+        Changed?.Invoke();
+    }
+
+    /// <summary>Zustand eines Teils (repariert): Der Knoten wird neu gebaut, damit Modell und Kollision passen.</summary>
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void ApplyState(int uid, string state)
+    {
+        if (!_pieces.TryGetValue(uid, out var piece) || piece.State == state || !PartState.Placeable(state)) return;
+        Remove(uid);
+        Add(piece with { State = state });
         Changed?.Invoke();
     }
 
@@ -358,20 +553,28 @@ public partial class BuildService : Node3D
     {
         EndPlacement(restore: false);
         foreach (var uid in _pieces.Keys.ToList()) Remove(uid);
-        for (var i = 0; i + 3 < data.Count; i += 4)
-            Add(new Placed(data[i].AsInt32(), data[i + 1].AsString(), data[i + 2].AsVector3(), data[i + 3].AsSingle()));
+        for (var i = 0; i + Stride - 1 < data.Count; i += Stride)
+            Add(new Placed(data[i].AsInt32(), data[i + 1].AsString(), data[i + 2].AsVector3(), data[i + 3].AsSingle(),
+                data[i + 4].AsString() is var state && PartState.Placeable(state) ? state : PartState.Ok, data[i + 5].AsString()));
         Changed?.Invoke();
     }
 
-    private Godot.Collections.Array ToVariant()
+    /// <summary>Felder je Teil in der Liste von <see cref="ApplyAll"/>: Kennung, Id, Lage, Drehung, Zustand, Knotenname.</summary>
+    private const int Stride = 6;
+
+    private Godot.Collections.Array ToVariant() => ToVariant(_pieces.Values.OrderBy(p => p.Uid));
+
+    private static Godot.Collections.Array ToVariant(IEnumerable<Placed> pieces)
     {
         var data = new Godot.Collections.Array();
-        foreach (var p in _pieces.Values.OrderBy(p => p.Uid))
+        foreach (var p in pieces)
         {
             data.Add(p.Uid);
             data.Add(p.Id);
             data.Add(p.Pos);
             data.Add(p.YawDeg);
+            data.Add(p.State);
+            data.Add(p.Tag);
         }
         return data;
     }
@@ -405,28 +608,50 @@ public partial class BuildService : Node3D
         RpcId(peer, MethodName.ApplyAll, ToVariant());
     }
 
-    // ------------------------------------------------------------------ Spielstand
+    // ------------------------------------------------------------------ Startteile und Spielstand
 
-    /// <summary>Host: gesetzte Teile fuer den Spielstand.</summary>
+    private static float TowerYawDeg(Transform3D tower) => Mathf.RadToDeg(tower.Basis.GetEuler().Y);
+
+    /// <summary>
+    /// Die Huelle des Turms als gesetzte Teile (reine Funktion, im Selbsttest geprueft): jeder Eintrag aus <c>tower_parts.json → ruin</c>
+    /// ausser den Luecken (<c>missing</c> = freier Bauplatz), Lage ueber <paramref name="tower"/> in die Welt gerechnet, der
+    /// Knotenname als <see cref="Placed.Tag"/>. Unbekannte Teile fallen weg (der Selbsttest und der Daten-Lint melden sie).
+    /// </summary>
+    public static List<Placed> StartPieces(GameDb db, IReadOnlyList<BuildEntry> entries, Transform3D tower, int firstUid)
+    {
+        var yaw = TowerYawDeg(tower);
+        var list = new List<Placed>();
+        foreach (var def in db.TowerParts.Ruin)
+        {
+            if (!PartState.Placeable(def.State) || def.Pos.Length != 3 || BuildCatalog.Find(entries, def.Part) is not { Kind: BuildKind.Part }) continue;
+            list.Add(new Placed(firstUid + list.Count, def.Part, tower * new Vector3(def.Pos[0], def.Pos[1], def.Pos[2]),
+                Mathf.PosMod(def.YawDeg + yaw, 360f), def.State, def.Node));
+        }
+        return list;
+    }
+
+    /// <summary>Host: gesetzte Teile fuer den Spielstand (Startteile des Turms eingeschlossen, mit Zustand und Knotenname).</summary>
     public List<Save.BuiltSave> Snapshot() => _pieces.Values.OrderBy(p => p.Uid)
-        .Select(p => new Save.BuiltSave { Id = p.Id, Pos = new[] { p.Pos.X, p.Pos.Y, p.Pos.Z }, YawDeg = p.YawDeg }).ToList();
+        .Select(p => new Save.BuiltSave { Id = p.Id, Pos = new[] { p.Pos.X, p.Pos.Y, p.Pos.Z }, YawDeg = p.YawDeg, State = p.State, Node = p.Tag }).ToList();
 
-    /// <summary>Host: Stand aus einem Spielstand uebernehmen. Unbekannte Ids (Daten geaendert) fallen weg.</summary>
-    public void Restore(IEnumerable<Save.BuiltSave> saved)
+    /// <summary>
+    /// Host: Stand aus einem Spielstand uebernehmen. Unbekannte Ids (Daten geaendert) fallen weg.
+    /// <paramref name="towerParts"/> falsch = der Stand kennt die Startteile des Turms noch nicht (neues Spiel oder Spielstand
+    /// von vor dem Umbau): Dann kommt zuerst die Huelle aus <c>tower_parts.json</c>, danach das Gespeicherte.
+    /// </summary>
+    public void Restore(IEnumerable<Save.BuiltSave>? saved, bool towerParts = true)
     {
         if (!NetSession.Instance.IsHost) return;
-        var data = new Godot.Collections.Array();
-        _nextUid = 1;
+        var pieces = towerParts ? new List<Placed>() : StartPieces(GameData.Db, _entries, _tower, 1);
+        var start = pieces.Count;
         foreach (var s in FromSave(_entries, saved))
-        {
-            data.Add(_nextUid++);
-            data.Add(s.Id);
-            data.Add(new Vector3(s.Pos[0], s.Pos[1], s.Pos[2]));
-            data.Add(s.YawDeg);
-        }
+            pieces.Add(new Placed(pieces.Count + 1, s.Id, new Vector3(s.Pos[0], s.Pos[1], s.Pos[2]), s.YawDeg,
+                PartState.Placeable(s.State) ? s.State : PartState.Ok, s.Node ?? ""));
+        _nextUid = pieces.Count + 1;
+        var data = ToVariant(pieces);
         ApplyAll(data);
         if (!NetSession.Instance.IsSolo) Rpc(MethodName.ApplyAll, data);
-        GD.Print($"[Bau] Stand gesetzt: {Describe()} Teile");
+        GD.Print($"[Bau] Stand gesetzt: {Describe()} Teile{(start > 0 ? $" (davon {start} Startteile des Turms)" : "")}");
     }
 
     /// <summary>Eintraege eines Spielstands, die es noch gibt und die eine gueltige Lage haben (reine Funktion, im Selbsttest geprueft).</summary>

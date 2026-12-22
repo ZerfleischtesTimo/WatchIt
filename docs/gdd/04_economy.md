@@ -120,21 +120,28 @@ Stand: Alle zehn Typen stehen in der Welt (die mit Werkzeug, umgestürzter Baum 
 
 ## Aufträge (Stand)
 
-`Core/QuestService.cs` (Regeln `QuestRules`), Knoten `Quests`, Daten `data/quests.json`. Eine feste Reihe führt durch den Kern-Loop. Immer genau ein Auftrag ist aktiv, das Team teilt den Fortschritt, der Host zählt und schreibt die Belohnung über `EconomyService` gut. Was beim Aktivieren schon erfüllt ist, zählt sofort. HUD: eine Zeile unter der Uhr («Auftrag: Säge 4 Bretter (1/4)»), nach dem Abschluss 4 s lang die Belohnung. Stand im Spielstand (`quests`), an Nachzügler und als `quest=` in NETSTATE. Dev-Schalter `--quest=<id>` springt zu einem Auftrag.
+`Core/QuestService.cs` (Regeln `QuestRules`), Knoten `Quests`, Daten `data/quests.json`. Eine feste Reihe führt durch den Kern-Loop. Immer genau ein Auftrag ist aktiv, das Team teilt den Fortschritt, der Host zählt und schreibt die Belohnung über `EconomyService` gut. Was beim Aktivieren schon erfüllt ist, zählt sofort. HUD: eine Zeile oben rechts, nach dem Abschluss 4 s lang die Belohnung. Stand im Spielstand (`quests`), an Nachzügler und als `quest=` in NETSTATE. Dev-Schalter `--quest=<id>` springt zu einem Auftrag, `--tutorial-done` hinter die Einführung.
+
+Seit 22.12.2026 sind die ersten elf Aufträge die Einführung (`tutorial: true`), erzählt über Funk: Wird ein Auftrag aktiv, sagt die Zentrale einen Satz (`radio`, Funk-Einblendung, Kap. 10), bei manchen folgt ein Bedienhinweis (`hint`). Begründung von Reihenfolge und Mengen: `docs/plan_intro_freischalten.md`. Neue Zielart `reach` (jemand aus dem Team war an einem Ort aus `quests.places`; der Host prüft zweimal pro Sekunde). Die Einstellung «Einführung überspringen» (`game/skip_intro`) beginnt ein neues Spiel bei Auftrag 12.
 
 | # | Id | Ziel (`goal.type`) | Belohnung |
 |---|---|---|---|
-| 1 | `gather_wood` | 8 Holz sammeln (`gathered`) | 1 CR |
-| 2 | `store_wood` | 6 Holz im Lager (`stored`) | 1 CR |
-| 3 | `sawhorse` | Sägebock aufstellen (`station_built`) | 2 CR |
-| 4 | `saw_planks` | 4 Bretter sägen (`crafted`) | 2 CR |
+| 1 | `reach_tower` | zum Turm gehen, 24 m (`reach`) | keine |
+| 2 | `gather_wood` | 8 Holz sammeln (`gathered`) | 1 CR |
+| 3 | `saw_planks` | 4 Bretter herstellen (`crafted`) | 1 CR |
+| 4 | `find_parts` | 2 Kleinteile aus alten Kisten (`gathered`) | 1 CR |
 | 5 | `repair_stair` | Treppenlauf 2 reparieren (`repaired`) | 1 V, 2 CR |
-| 6 | `first_report` | einen Rauch melden (`reported`) | 1 V, 2 CR |
-| 7 | `checkin` | Morgenmeldung (`checkin`) | 2 CR |
-| 8 | `sleep` | eine Nacht durchschlafen (`slept`) | 2 CR |
-| 9 | `workbench` | Werkbank aufstellen (`station_built`) | 1 CR |
-| 10 | `axe` | Axt im Besitz (`owns_tool`) | 1 CR |
-| 11 | `tower_stage_1` | Turmstufe 1 (`tower_stage`) | 2 V, 4 CR |
+| 6 | `build_crate` | Lagerkiste bauen (`built`) | 1 CR |
+| 7 | `repair_stair_3` | Treppenlauf 3 reparieren (`repaired`) | 1 CR |
+| 8 | `reach_cabin` | in die Kabine steigen (`reach`) | keine |
+| 9 | `first_report` | einen Rauch melden (`reported`) | 1 V, 2 CR |
+| 10 | `sleep` | eine Nacht durchschlafen (`slept`) | 1 CR |
+| 11 | `checkin` | Morgenmeldung (`checkin`) | 1 CR |
+| 12 | `axe` | Axt im Besitz (`owns_tool`) | 1 CR |
+| 13 | `build_chair` | Holzstuhl bauen (`built`) | 1 CR |
+| 14 | `store_wood` | 6 Holz im Lager (`stored`) | 1 CR |
+| 15 | `radio_station` | Funkstation im Turm aufstellen (`repaired`) | 2 CR |
+| 16 | `tower_stage_1` | Turmstufe 1 (`tower_stage`) | 2 V, 4 CR |
 
 Summe 4 V und 20 CR, bewusst höchstens etwa zwei Tagesdienste. Die Funkaufträge der Zentrale aus `progression.json → quests` (`q_first_report` +5 V / +20 CR, `q_shelter`, `q_firefinder` …, zusammen 69 V und 375 CR) sind **nicht** im Spiel.
 

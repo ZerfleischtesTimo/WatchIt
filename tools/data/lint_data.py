@@ -216,6 +216,43 @@ for s_ in tuning["repair"]["spots"]:
     if not s_.get("nodes"): err(f"{w}: nodes ist leer")
     for r in s_.get("requires", []):
         if r not in spot_ids or r == s_.get("id"): err(f"{w}: requires '{r}' unbekannt")
+# --- Turm als Bauteile (tower_parts.json): Startteile der Huelle, Build/BuildService.StartPieces ---
+tower_parts = load("tower_parts.json")
+part_by_id = {p["id"]: p for p in parts["parts"]}
+shell_slots = {"floor", "wall", "railing", "insert", "stair"}
+shell_nodes = {}
+for variant in ("ruin", "restored"):
+    seen = set()
+    for i, e in enumerate(tower_parts.get(variant, [])):
+        w = f"tower_parts.{variant}[{i}] {e.get('node')}"
+        for k in ("part", "pos", "yaw_deg", "state", "node"):
+            if k not in e: err(f"{w}: Pflichtfeld '{k}' fehlt")
+        if e.get("part") not in part_ids: err(f"{w}: part '{e.get('part')}' ist kein Bauteil")
+        elif part_by_id[e["part"]].get("slot") not in shell_slots: err(f"{w}: part '{e['part']}' ist nicht setzbar (Slot {part_by_id[e['part']].get('slot')})")
+        if e.get("state") not in ("ok", "broken", "boarded", "missing"): err(f"{w}: state '{e.get('state')}' unbekannt")
+        if not (isinstance(e.get("pos"), list) and len(e["pos"]) == 3): err(f"{w}: pos braucht 3 Werte")
+        if not e.get("node") or e["node"] in seen: err(f"{w}: node fehlt oder ist doppelt")
+        seen.add(e.get("node"))
+    shell_nodes[variant] = {e.get("node"): e for e in tower_parts.get(variant, [])}
+if not tower_parts.get("ruin"): err("tower_parts.ruin ist leer")
+# Gleiche Stellen in beiden Zustaenden (die Namen duerfen abweichen: RailHang3 in der Ruine ist Rail3 im Zielbild).
+if len(shell_nodes["ruin"]) != len(shell_nodes["restored"]): err("tower_parts: ruin und restored haben nicht gleich viele Eintraege")
+# Reparaturstellen der Huelle: genau ein Knoten, und das Startteil steht so da, wie die Stelle es braucht
+# (repair = kaputt, build = fehlt). Stellen ohne Eintrag hier sind Kern-Stellen (Knoten im Kernmodell, prueft der Selbsttest).
+shell_used = {}
+for s_ in tuning["repair"]["spots"]:
+    w = f"repair.spots.{s_.get('id')}"
+    e = shell_nodes["ruin"].get((s_.get("nodes") or [None])[0])
+    if e is None or s_.get("mode") == "place": continue
+    if len(s_["nodes"]) != 1: err(f"{w}: eine Stelle der Turmhuelle hat genau einen Knoten")
+    want = "broken" if s_["mode"] == "repair" else "missing"
+    if e["state"] != want: err(f"{w}: Startteil {e['node']} ist '{e['state']}', die Stelle (mode {s_['mode']}) braucht '{want}'")
+    if e["node"] in shell_used: err(f"{w}: Startteil {e['node']} gehoert schon zu {shell_used[e['node']]}")
+    shell_used[e["node"]] = s_.get("id")
+for e in tower_parts.get("ruin", []):
+    if e.get("part") in part_by_id and part_by_id[e["part"]].get("slot") == "stair" and e.get("state") == "broken" and e.get("node") not in shell_used:
+        err(f"tower_parts.ruin {e.get('node')}: kaputter Treppenlauf ohne Reparaturstelle")
+
 for s in tower["stages"]:
     for r in s["requirements"]:
         if r["type"] == "item_repaired" and s["stage"] <= 1 and r["item"] not in spot_ids:
@@ -232,17 +269,38 @@ QUEST_TARGETS = {  # goal.type -> erlaubte Ziele (None = kein target)
     "crafted": recipe_ids, "repaired": spot_ids, "owns_tool": tool_ids,
     "built": furn_ids | part_ids,  # frei gesetztes Moebel oder Bauteil (Build/BuildService.cs)
     "reported": None, "checkin": None, "slept": None, "tower_stage": None,
+    "reach": {p.get("id") for p in quests.get("places", [])},  # Ort aus quests.places (Core/QuestService.cs)
 }
+if not (isinstance(quests.get("reach_check_s"), (int, float)) and quests["reach_check_s"] > 0): err("quests.reach_check_s muss > 0 sein")
+unique(quests.get("places", []), "quests.places")
+for p in quests.get("places", []):
+    w = f"quests.places.{p.get('id')}"
+    c = p.get("center_xz")
+    if not (isinstance(c, list) and len(c) == 2 and all(isinstance(v, (int, float)) for v in c)): err(f"{w}: center_xz muss [x, z] sein")
+    if not (isinstance(p.get("radius_m"), (int, float)) and p["radius_m"] > 0): err(f"{w}: radius_m muss > 0 sein")
+    if "min_height_m" in p and not isinstance(p["min_height_m"], (int, float)): err(f"{w}: min_height_m muss eine Zahl sein")
+    for k in p:
+        if k not in ("id", "center_xz", "radius_m", "min_height_m"): err(f"{w}: unbekanntes Feld '{k}'")
+# Funksaetze und Hinweise sind Textschluessel aus locale/strings_manual.csv (erste Spalte)
+with open(ROOT / "locale" / "strings_manual.csv", encoding="utf-8") as fh:
+    text_keys = {line.split(",", 1)[0] for line in fh}
+tutorial_open = True
 unique(quests["quests"], "quests")
 if not quests["quests"]: err("quests: keine Auftraege")
 node_mats = {n["material"] for n in world["resource_nodes"]}
 q_trust = q_credits = 0
 for q in quests["quests"]:
     w = f"quests.{q.get('id')}"
-    for k in ("goal", "reward", "label_de", "label_en"):
+    for k in ("goal", "reward", "label_de", "label_en", "radio"):
         if k not in q: err(f"{w}: Pflichtfeld '{k}' fehlt")
     for k in q:
-        if k not in ("id", "goal", "reward", "label_de", "label_en"): err(f"{w}: unbekanntes Feld '{k}'")
+        if k not in ("id", "goal", "reward", "label_de", "label_en", "tutorial", "radio", "radio_done", "hint", "hint_actions"): err(f"{w}: unbekanntes Feld '{k}'")
+    for k in ("radio", "radio_done", "hint"):
+        if k in q and q[k] not in text_keys: err(f"{w}: {k} '{q[k]}' steht nicht in locale/strings_manual.csv")
+    if not isinstance(q.get("tutorial", False), bool): err(f"{w}: tutorial muss true/false sein")
+    if q.get("tutorial") and not tutorial_open: err(f"{w}: tutorial-Auftraege muessen zusammenhaengend am Anfang stehen")
+    tutorial_open = tutorial_open and bool(q.get("tutorial"))
+    if "hint_actions" in q and "hint" not in q: err(f"{w}: hint_actions ohne hint")
     g = q.get("goal", {}); typ = g.get("type")
     if typ not in QUEST_TARGETS: err(f"{w}: goal.type '{typ}' unbekannt"); continue
     allowed = QUEST_TARGETS[typ]

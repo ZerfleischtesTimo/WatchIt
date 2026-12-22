@@ -9,7 +9,8 @@ namespace SmokeSpotters.Debug;
 
 /// <summary>
 /// Autoload (Debug-Builds, im Release nur mit <c>debug.console_in_release</c>). Dev-Konsole auf F1, Hot-Reload der Daten auf F5 (Tasten aus tuning.json).
-/// Andere Systeme melden eigene Befehle mit <see cref="Register"/> an.
+/// Andere Systeme melden eigene Befehle mit <see cref="Register"/> an; die Befehle fuers Testen im Spiel stehen in
+/// <see cref="AdminCommands"/>. Haengt ausserdem das <see cref="AdminPanel"/> (F2) an, das dieselben Befehle ueber Knoepfe aufruft.
 /// </summary>
 public partial class DevConsole : CanvasLayer
 {
@@ -38,8 +39,10 @@ public partial class DevConsole : CanvasLayer
         ProcessMode = ProcessModeEnum.Always;
         BuildUi();
         RegisterBuiltins();
-        // Vor dem Release bleibt die Konsole auch im normalen Build an (debug.console_in_release), damit der User sie zum Testen hat.
-        if (!OS.IsDebugBuild() && !GameData.Tuning.B("debug.console_in_release")) SetProcessInput(false);
+        AdminCommands.Register(this);
+        // Vor dem Release bleiben Konsole und Admin-Panel auch im normalen Build an (debug.console_in_release), damit der User sie zum Testen hat.
+        if (AdminPanel.Enabled) AddChild(new AdminPanel { Name = "AdminPanel" });
+        else SetProcessInput(false);
     }
 
     /// <summary>Meldet einen Befehl an. <paramref name="run"/> bekommt die Argumente und gibt den Ausgabetext zurueck.</summary>
@@ -154,17 +157,24 @@ public partial class DevConsole : CanvasLayer
         _output.AddThemeFontSizeOverride("normal_font_size", 15);
         box.AddChild(_output);
 
-        _input = new LineEdit { PlaceholderText = "Befehl (help)", KeepEditingOnTextSubmit = true };
+        _input = new LineEdit { PlaceholderText = $"Befehl (help) · {KeysLine()}", KeepEditingOnTextSubmit = true };
         _input.AddThemeFontOverride("font", mono);
         _input.AddThemeFontSizeOverride("font_size", 15);
         _input.TextSubmitted += Submit;
         box.AddChild(_input);
     }
 
+    /// <summary>«F1 Konsole · F2 Admin» mit den wirklich belegten Tasten.</summary>
+    public static string KeysLine() =>
+        $"{Build.BuildService.KeyName(InputSetup.Console)} Konsole · {Build.BuildService.KeyName(InputSetup.Admin)} Admin";
+
+    /// <summary>Kennt die Konsole diesen Befehl? (Selbsttest, Admin-Panel)</summary>
+    public bool Has(string name) => _commands.ContainsKey(name);
+
     private void RegisterBuiltins()
     {
         Register("help", "help", "Zeigt alle Befehle",
-            _ => string.Join("\n", _commands.Values.Select(c => $"{c.Usage,-28} {c.Help}")));
+            _ => KeysLine() + "\n" + string.Join("\n", _commands.Values.Select(c => $"{c.Usage,-28} {c.Help}")));
 
         Register("clear", "clear", "Leert die Ausgabe", _ =>
         {

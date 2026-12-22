@@ -55,6 +55,44 @@ public static class TowerRules
 
     private static Vector3 Vec(float[] v) => new(v[0], v[1], v[2]);
 
+    // ------------------------------------------------------------------ Huelle des Turms (Startteile des Bausystems)
+
+    /// <summary>Der Eintrag aus <c>tower_parts.json</c>, an dem die Stelle haengt (erster Knoten); null = Knoten des Kerns.</summary>
+    public static TowerPartDef? AnchorPart(IReadOnlyList<TowerPartDef> parts, RepairSpotDef spot) =>
+        spot.Nodes.Length == 0 ? null : parts.FirstOrDefault(p => p.Node == spot.Nodes[0]);
+
+    /// <summary>
+    /// Das Startteil, das die Stelle repariert bzw. setzt: Stellen mit <c>mode repair</c> oder <c>build</c>, deren Knoten in der
+    /// Huelle steht (Treppenlauf, Wand, Diele). Null = Kern-Stelle (Strebe, Dach) oder ein Geraet (<c>mode place</c>).
+    /// </summary>
+    public static TowerPartDef? ShellPart(IReadOnlyList<TowerPartDef> parts, RepairSpotDef spot) =>
+        spot.Mode == ModePlace ? null : AnchorPart(parts, spot);
+
+    /// <summary>
+    /// Lage des Ankers relativ zum Turmfuss, im Koordinatensystem der alten Turmknoten (darin stehen <c>box_center_m</c> und
+    /// <c>model_offset_m</c>): wie das Startteil, nur die Treppe um 90 Grad weiter gedreht (das Turm-Modul lief nach +X, das
+    /// Bauteil laeuft nach −Z; <c>tower_parts.json</c> zieht darum 90 Grad ab).
+    /// </summary>
+    public static Transform3D Anchor(GameDb db, TowerPartDef part)
+    {
+        var stair = db.PartById.TryGetValue(part.Part, out var def) && def.Slot == BuildCatalog.SlotStair;
+        return new Transform3D(new Basis(Vector3.Up, Mathf.DegToRad(part.YawDeg + (stair ? 90f : 0f))), new Vector3(part.Pos[0], part.Pos[1], part.Pos[2]));
+    }
+
+    /// <summary>
+    /// Ist eine Stelle der Huelle erledigt? Einfache, faire Regel:
+    /// <list type="bullet">
+    /// <item><c>mode repair</c> (das Teil steht kaputt da): erledigt, sobald an der Stelle kein kaputtes Startteil mehr steht. Das
+    /// gilt fuers Flicken (Zustand heil) genauso wie fuers Abbauen oder Ersetzen: Der Schaden ist weg. Abbauen lohnt sich dabei
+    /// nicht mehr als Flicken, weil ein kaputtes Teil nur den Rest nach Abzug der Reparaturkosten zurueckgibt.</item>
+    /// <item><c>mode build</c> (das Teil fehlt): erledigt, sobald in der Zelle ein Boden liegt, egal ob ueber die Stelle gesetzt oder
+    /// frei gebaut (beides kostet die vollen Bauteilkosten). Wird er wieder abgebaut, ist die Stelle wieder offen.</item>
+    /// </list>
+    /// <paramref name="tagged"/> = das Startteil mit dem Knotennamen der Stelle (null = steht nicht), <paramref name="floorThere"/> = in der Zelle liegt ein Boden.
+    /// </summary>
+    public static bool ShellDone(RepairSpotDef spot, Placed? tagged, bool floorThere) =>
+        spot.Mode == ModeBuild ? floorThere || tagged is not null : tagged is null || tagged.State != PartState.Broken;
+
     public static float RepairShare(GameDb db) => db.Tower.RuinStart.GetProperty("repair_cost_share").GetSingle();
 
     /// <summary>Kosten aus den Bauteilkosten: je Material <c>Stueck x Anzahl</c>, beim Flicken mal Anteil und aufgerundet.</summary>

@@ -17,14 +17,29 @@ Gemütliches 3D-Coop-Spiel (1–4 Spieler, First-Person): Ihr repariert einen he
 
 ## Spielen und Testen
 - Im Menü: **Spielen** → Solo starten, Lobby erstellen oder eine Lobby aus der Liste anklicken. Mit laufendem Steam sind es Steam-Lobbys (AppID 480), sonst LAN-Lobbys.
-- Im Spiel: WASD, Maus, Leertaste, Shift (Sprint), **E** halten (sammeln, schlafen ab 20:00 am Feldbett, Brand am Feldfunkgerät melden), **F** oder mittlere Maustaste (Rauch in Blickrichtung markieren), **Esc** Pausenmenü, **F1** Dev-Konsole (`help`, nur Debug-Builds), **F5** Daten neu laden.
+- Im Spiel: WASD, Maus, Leertaste, Shift (Sprint), **E** halten (sammeln, schlafen ab 20:00 am Feldbett, Brand am Feldfunkgerät melden), **F** oder mittlere Maustaste (Rauch in Blickrichtung markieren), **Tab** Inventar (Rucksack, Aufträge, Bauen), **Esc** Pausenmenü, **F2** Admin-Panel, **F1** Dev-Konsole (`help`), **F5** Daten neu laden. Admin-Panel und Konsole laufen im Debug-Build und, solange `debug.console_in_release` in `data/tuning.json` wahr ist, auch im normalen Build (siehe Abschnitt «Admin»).
 - Startargumente (nach `--`), gelesen über `CmdArgs`:
   - Start und Netz: `--solo`, `--host`, `--join=127.0.0.1`, `--lobby-host=Name`, `--lobby-join`, `--lan`, `--no-steam`, `--settings=user://x.cfg`, `--menu-view=play`.
   - Spielstand: `--load` (Stand laden), `--no-save`, `--save-dir=<ordner>` (automatisierte Läufe schreiben nur dorthin).
-  - Startzustand: `--hour=21`, `--time-scale=60`, `--tp=x,y,z,gier`, `--give=plank:8,small_parts:4`, `--give-all=…`, `--tools=axe,rod`, `--credits=200`, `--stock=wood:6,plank:4`, `--sawhorse`, `--workbench`, `--repaired=stair_2,stair_3`, `--quest=repair_stair`, `--order=axe,parts_box`, `--delivered=axe`, `--fire-at=45,400`, `--danger=5`, `--hunger=40`, `--cook-ready=mushroom_pan:1`, `--cook-busy=mushroom_pan:600`, `--faint-s=3` (schaltet die Ohnmacht ein und verkürzt die Frist), `--avatar-preview[=axe]` (stellt 3 m vor dem Spieler eine laufende Spielfigur auf, wahlweise mit Werkzeug in der Hand; zum Fotografieren, ohne Netz).
-  - Test-Bot: `--bot`, `--bot-walk-s=0`, `--bot-turn=0`, `--bot-gather`, `--bot-gather-type=fishing_spot`, `--bot-hold-scale=0.2`, `--bot-hold=<kennung>`, `--bot-aim`, `--bot-sleep`, `--bot-report`, `--bot-repair`, `--bot-checkin`, `--bot-store`, `--bot-saw`, `--bot-craft=make_axe`, `--bot-order=camera_photo`, `--bot-open-drop`, `--bot-eat=berries`.
+  - Startzustand: `--hour=21`, `--time-scale=60`, `--tp=x,y,z,gier`, `--give=plank:8,small_parts:4`, `--give-all=…`, `--tools=axe,rod`, `--credits=200`, `--stock=wood:6,plank:4`, `--sawhorse`, `--workbench`, `--repaired=stair_2,stair_3` (Kern-Stellen gelten als erledigt; bei Stellen der Turmhülle wird das Startteil heil gesetzt bzw. die fehlende Diele gelegt), `--quest=repair_stair`, `--tutorial-done` (beginnt hinter den Einführungs-Aufträgen), `--no-intro` (kein Einstieg), `--intro` (Einstieg erzwingen, z. B. zusammen mit `--play` für Bilder), `--order=axe,parts_box`, `--delivered=axe`, `--fire-at=45,400`, `--danger=5`, `--hunger=40`, `--cook-ready=mushroom_pan:1`, `--cook-busy=mushroom_pan:600`, `--faint-s=3` (schaltet die Ohnmacht ein und verkürzt die Frist), `--avatar-preview[=axe]` (stellt 3 m vor dem Spieler eine laufende Spielfigur auf, wahlweise mit Werkzeug in der Hand; zum Fotografieren, ohne Netz).
+  - Test-Bot: `--bot`, `--bot-walk-s=0`, `--bot-turn=0`, `--bot-gather`, `--bot-gather-type=fishing_spot`, `--bot-hold-scale=0.2`, `--bot-hold=<kennung>`, `--bot-aim`, `--bot-sleep`, `--bot-report`, `--bot-repair`, `--bot-checkin`, `--bot-store`, `--bot-saw`, `--bot-craft=make_axe`, `--bot-order=camera_photo`, `--bot-open-drop`, `--bot-eat=berries`, `--bot-build=<id,…>` / `--bot-dismantle` (Bausystem), `--bot-dismantle-node=Wall3,Flight2` (baut Startteile des Turms über ihren Knotennamen aus `data/tower_parts.json` ab, der Bot muss in Reichweite stehen), `--bot-repair-node=Win1` (repariert kaputte Startteile ebenso).
+  - HUD und Admin (für Bilder mit `capture.sh`): `--hud-inventory[=HUD_TAB_BUILD|HUD_TAB_QUESTS]` (Inventar offen), `--hud-place=<id>` (Bauplanphase mit Hilfe-Tafel, z. B. `floor_planks`), `--admin` (Admin-Panel offen), `--debug-hud` (Debug-Zeile mit fps und Position; sonst aus).
   - Ausgabe und Ende: `--selftest`, `--list-nodes`, `--list-scatter=<ebene>`, `--quit-after=10`.
 - Zwei Instanzen auf einem Rechner: zweite Instanz mit `--lan --settings=user://zweite.cfg` starten.
+
+## Admin
+Zum Testen im Spiel, ohne Befehle zu tippen: **F2** öffnet das Admin-Panel (oder **Esc** → «Admin» im Pausenmenü), **F2** oder **Esc** schliesst es. Die Konsole bleibt auf **F1**; `help` listet alle Befehle, jeder Knopf im Panel führt einen davon aus.
+
+| Gruppe | Knöpfe |
+|---|---|
+| Zeit | Uhrzeit-Schieber, Morgen/Mittag/Abend/Nacht, Zeitraffer ×1/×10/×60, Nächster Tag |
+| Material | Von allem 10, Rucksack leeren, ein Material mit Menge geben, Alle Werkzeuge |
+| Turm | Alles reparieren, Turmstufe +1, Zum Turmfuss, In die Kabine |
+| Welt | Brand auslösen (in Blickrichtung), Brände löschen, Gefahrenstufe 1–5, Vertrauen/Gutschriften/Rang ± |
+| Ansicht | HUD, Debug-Zeile (fps), Vögel, Gras, Laub an/aus |
+| Aufträge | Aktuellen Auftrag erledigen, Einführung überspringen |
+
+Nur der Host ändert den Spielzustand; bei Mitspielern sind diese Knöpfe gesperrt (Teleport und Ansicht gehen immer). Einzelheiten und alle Befehle: [`docs/workflows/admin.md`](docs/workflows/admin.md).
 
 ## Werkzeuge
 

@@ -17,7 +17,7 @@ public sealed class GameDb
     public static readonly string[] FileNames =
     {
         "tuning", "buildparts", "equipment", "fires", "furniture",
-        "materials", "palette", "progression", "tower", "world", "daylight", "quests",
+        "materials", "palette", "progression", "tower", "world", "daylight", "quests", "tower_parts",
     };
 
     private static readonly JsonSerializerOptions Options = new()
@@ -36,6 +36,8 @@ public sealed class GameDb
     public required MaterialsFile Materials { get; init; }
     public required ProgressionFile Progression { get; init; }
     public required TowerFile Tower { get; init; }
+    /// <summary>Huelle des Turms als Bauteile (<c>tower_parts.json</c>): Startteile des Bausystems.</summary>
+    public required TowerPartsFile TowerParts { get; init; }
     public required WorldFile World { get; init; }
     public required DaylightFile Daylight { get; init; }
     /// <summary>Feste Auftragsreihe aus <c>quests.json</c> (QuestService).</summary>
@@ -82,6 +84,7 @@ public sealed class GameDb
             Materials = materials,
             Progression = Parse<ProgressionFile>("progression"),
             Tower = Parse<TowerFile>("tower"),
+            TowerParts = Parse<TowerPartsFile>("tower_parts"),
             World = Parse<WorldFile>("world"),
             Daylight = Parse<DaylightFile>("daylight"),
             QuestLine = Parse<QuestsFile>("quests"),

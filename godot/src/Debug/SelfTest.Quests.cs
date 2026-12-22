@@ -15,7 +15,7 @@ public partial class SelfTest
         var db = GameData.Db;
         var t = GameData.Tuning;
         var quests = db.QuestLine.Quests;
-        Check(quests.Count is >= 8 and <= 12, $"8 bis 12 Auftraege geladen (sind {quests.Count})");
+        Check(quests.Count is >= 12 and <= 20, $"12 bis 20 Auftraege geladen (sind {quests.Count})");
         Check(quests.Select(q => q.Id).Distinct().Count() == quests.Count, "Auftrags-Ids sind eindeutig");
         Check(db.QuestLine.DoneNoticeS > 0f, "quests.done_notice_s ist positiv");
 
@@ -40,6 +40,7 @@ public partial class SelfTest
                 QuestRules.Repaired => spotIds.Contains(target),
                 QuestRules.OwnsTool => ToolService.IsCarried(db, target),
                 QuestRules.TowerStage => db.Tower.Stages.Any(s => s.Stage == g.Count),
+                QuestRules.Reach => db.QuestLine.Places.Any(p => p.Id == target) && g.Count == 1,
                 _ => g.Target is null,
             };
             Check(ok, $"Auftrag {q.Id}: Ziel '{target}' gibt es fuer '{g.Type}'");
@@ -99,6 +100,53 @@ public partial class SelfTest
 
         Check(UI.DebugHud.QuestLine("A: {0}", "A: {0} ({1}/{2})", "Saege", 1, 4) == "A: Saege (1/4)" &&
               UI.DebugHud.QuestLine("A: {0}", "A: {0} ({1}/{2})", "Saegebock", 0, 1) == "A: Saegebock", "HUD-Zeile zeigt den Zaehler nur bei Zaehlzielen");
+
+        // Orte (reach): waagrechter Kreis, die Kabine erst ab ihrer Hoehe; gemerkt wird als Zaehler
+        var places = db.QuestLine.Places;
+        Check(db.QuestLine.ReachCheckS > 0f, "quests.reach_check_s ist positiv");
+        Check(places.Select(p => p.Id).Distinct().Count() == places.Count && places.All(p => p.CenterXz.Length == 2 && p.RadiusM > 0f),
+            "Orte haben eindeutige Ids, eine Mitte [x, z] und einen Radius");
+        var disc = new QuestPlaceDef { Id = "a", CenterXz = new[] { 10f, -5f }, RadiusM = 4f };
+        Check(QuestRules.Inside(disc, new Vector3(13f, 50f, -5f), 0f) && !QuestRules.Inside(disc, new Vector3(14.5f, 0f, -5f), 0f),
+            "Ort ohne Hoehe: es zaehlt nur der waagrechte Abstand");
+        var high = disc with { MinHeightM = 8f };
+        Check(!QuestRules.Inside(high, new Vector3(10f, 37f, -5f), 30f) && QuestRules.Inside(high, new Vector3(10f, 38f, -5f), 30f),
+            "Ort mit Mindesthoehe zaehlt erst ab dieser Hoehe ueber dem Gelaende");
+        if (places.FirstOrDefault(p => p.Id == "tower") is { } towerPlace && places.FirstOrDefault(p => p.Id == "cabin") is { } cabinPlace)
+        {
+            // Der Landeplatz liegt klar ausserhalb, sonst waere «Geh zum Turm» beim Start schon erledigt.
+            var landing = db.World.Pois.FirstOrDefault(p => p.Id == "landing_zone")?.DistanceM ?? 0f;
+            Check(towerPlace.RadiusM > t.F("interact.node_tower_clear_m") && towerPlace.RadiusM < landing,
+                $"Ort 'tower' liegt zwischen Turmfuss und Landeplatz (Radius {towerPlace.RadiusM}, Landeplatz {landing} m)");
+            Check(cabinPlace.MinHeightM is { } h && h > 2f * t.F("build.level_height_m") && cabinPlace.RadiusM < towerPlace.RadiusM,
+                "Ort 'cabin' liegt ueber dem zweiten Podest und innerhalb des Turm-Orts");
+        }
+        else Check(false, "Orte 'tower' und 'cabin' vorhanden");
+        Check(QuestRules.CounterKey(QuestRules.Reach, "tower") == "reach:tower", "Erreichte Orte haben einen Zaehler");
+
+        // Einfuehrung: zusammenhaengend am Anfang, danach geht es weiter
+        var tutorialEnd = QuestRules.TutorialEnd(quests);
+        Check(tutorialEnd >= 6 && tutorialEnd < quests.Count, $"Die Einfuehrung endet vor dem letzten Auftrag (nach {tutorialEnd})");
+        Check(quests.Skip(tutorialEnd).All(q => !q.Tutorial), "Einfuehrungs-Auftraege stehen zusammenhaengend am Anfang");
+        Check(quests[0].Goal is { Type: QuestRules.Reach, Target: "tower" }, "Der erste Auftrag fuehrt zum Turm");
+        Check(QuestRules.TutorialEnd(System.Array.Empty<QuestStepDef>()) == 0, "Leere Reihe: Einfuehrung endet bei 0");
+
+        // Kosten: Bis zum Reparatur-Auftrag hat die Reihe genug Holz und Bretter verlangt, um ihn zu bezahlen.
+        var stairAt = quests.ToList().FindIndex(q => q.Goal is { Type: QuestRules.Repaired, Target: "stair_2" });
+        if (stairAt > 0 && spots.FirstOrDefault(s => s.Id == "stair_2") is { } stairSpot)
+        {
+            var before = quests.Take(stairAt).ToList();
+            int Asked(string type, string target) => before.Where(q => q.Goal.Type == type && q.Goal.Target == target).Sum(q => q.Goal.Count);
+            var cost = TowerRules.Cost(db, stairSpot);
+            var plankRecipe = db.Materials.Crafting.First(r => r.Id == "saw_planks");
+            Check(Asked(QuestRules.Crafted, "saw_planks") * plankRecipe.Outputs.GetValueOrDefault("plank") >= cost.GetValueOrDefault("plank"),
+                $"Vor dem Treppen-Auftrag sind genug Bretter verlangt (Lauf kostet {cost.GetValueOrDefault("plank")})");
+            Check(Asked(QuestRules.Gathered, "wood") >= Asked(QuestRules.Crafted, "saw_planks") * plankRecipe.Inputs.GetValueOrDefault("wood"),
+                "Das verlangte Holz reicht fuer die verlangten Bretter");
+            Check(Asked(QuestRules.Gathered, "small_parts") >= cost.GetValueOrDefault("small_parts"),
+                $"Vor dem Treppen-Auftrag sind genug Kleinteile verlangt (Lauf kostet {cost.GetValueOrDefault("small_parts")})");
+        }
+        else Check(false, "Auftrag fuer den zweiten Treppenlauf vorhanden");
 
         var save = new Save.SaveData
         {

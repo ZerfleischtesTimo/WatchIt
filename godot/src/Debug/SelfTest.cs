@@ -40,17 +40,20 @@ public partial class SelfTest : Node
         Section("Hunger", TestSurvival);
         Section("Gefahrenstufe", TestDanger);
         Section("Auftraege", TestQuests);
+        Section("Einstieg und Funk", TestIntro);
         Section("Werkzeuge", TestTools);
         Section("Sammeln", TestGather);
         Section("Fernglas", TestBinoculars);
         Section("Bestellen", TestOrders);
         Section("Werkbank", TestCraft);
         Section("Bausystem", TestBuild);
+        Section("Turm als Bauteile", TestTowerParts);
         Section("Kochen", TestCook);
         Section("Spielfigur", TestAvatar);
         Section("Voegel", TestBirds);
         Section("Gras und Laub", TestGrass);
         Section("HUD", TestHud);
+        Section("Admin-Panel", TestAdmin);
         Section("Einstellungen", TestSettings);
         Section("Konsole", TestConsole);
         Section("Szenen", TestScenes);
@@ -432,8 +435,11 @@ public partial class SelfTest : Node
             Check(known, $"Reparaturstelle {s.Id}: Bauteil bzw. Moebel {s.Part} bekannt");
             Check(s.Mode is Build.TowerRules.ModeRepair or Build.TowerRules.ModeBuild or Build.TowerRules.ModePlace, $"Reparaturstelle {s.Id}: mode ist repair, build oder place");
             Check(s.Mode != Build.TowerRules.ModePlace || ModelLib.Exists(s.Model), $"Reparaturstelle {s.Id}: Modell '{s.Model}' zum Aufstellen vorhanden");
-            Check(s.Nodes.Length > 0 && s.Nodes.All(n => restored.FindChild(n, true, false) is Node3D), $"Reparaturstelle {s.Id}: Knoten im ausgebauten Modell vorhanden");
-            Check(s.Mode != Build.TowerRules.ModeRepair || s.Nodes.All(n => ruin.FindChild(n, true, false) is Node3D), $"Reparaturstelle {s.Id}: zu flickende Knoten stehen in der Ruine");
+            // Seit «Turm = Kern + Startteile»: Knoten der Huelle stehen in tower_parts.json, Knoten des Kerns in den Kernmodellen (SelfTest.Tower.cs prueft die Zuordnung).
+            var hull = Build.TowerRules.AnchorPart(db.TowerParts.Ruin, s);
+            Check(s.Nodes.Length > 0 && (hull is not null || s.Nodes.All(n => restored.FindChild(n, true, false) is Node3D)), $"Reparaturstelle {s.Id}: Knoten im ausgebauten Kern oder in tower_parts.json vorhanden");
+            Check(s.Mode != Build.TowerRules.ModeRepair || (hull is not null ? hull.State == Build.PartState.Broken : s.Nodes.All(n => ruin.FindChild(n, true, false) is Node3D)),
+                $"Reparaturstelle {s.Id}: zu flickende Knoten stehen in der Ruine (Kern) bzw. kaputt in tower_parts.json");
             Check(s.Requires.All(r => r != s.Id && ids.Contains(r)), $"Reparaturstelle {s.Id}: Voraussetzungen sind andere bekannte Stellen");
             Check(s.Count >= 1 && s.BoxSize.X > 0f && s.BoxSize.Y > 0f && s.BoxSize.Z > 0f, $"Reparaturstelle {s.Id}: Stueckzahl und Quader gueltig");
             Check(Tr(s.Label) != s.Label, $"Reparaturstelle {s.Id}: Text {s.Label} vorhanden");

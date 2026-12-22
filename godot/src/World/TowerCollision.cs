@@ -4,10 +4,13 @@ using Godot;
 namespace SmokeSpotters.World;
 
 /// <summary>
-/// Baut beim Start die Kollision fuer ein Turm-Modell: jedes Mesh als Trimesh, intakte Treppenlaeufe
-/// zusaetzlich als Rampe (Stufen einzeln zu steigen ruckelt mit einer Kapsel). Kaputte Laeufe bekommen
-/// keine Rampe und bleiben damit unpassierbar, bis sie repariert sind (<c>Build.TowerRepair</c> ruft dann <see cref="Rebuild"/>).
-/// Die Treppenmasse spiegeln <c>stair_flight()</c> in <c>tools/blender/assets_style.py</c>.
+/// Baut beim Start die Kollision fuer ein Turm-Modell: jedes Mesh als Trimesh.
+/// <para>Im Spiel haengt das Skript am <b>Turmkern</b> (<c>scenes/tower/Tower_Ruin.tscn</c> → <c>Tower_Core_Ruin.glb</c>:
+/// Stuetzgeruest mit Podesten, Kabinenpfosten, Dach, Antenne). Die Huelle (Boeden, Waende, Gelaender, Treppenlaeufe) sind
+/// Startteile des Bausystems und bringen ihre Kollision selbst mit (<c>Build.BuiltPiece</c>, Treppe als Rampe mit Gelaender).
+/// Nach einer Kern-Reparatur (Strebe, Dach) tauscht <c>Build.TowerRepair</c> Knoten und ruft <see cref="Rebuild"/>.</para>
+/// <para>Fuer ganze Turmmodelle (<c>Tower_Restored.tscn</c> im Hauptmenue) gilt weiter: intakte Treppenlaeufe bekommen statt des
+/// Trimesh eine Rampe mit Gelaender (Masse aus <c>stair_flight()</c> in <c>tools/blender/assets_style.py</c>).</para>
 /// </summary>
 public partial class TowerCollision : Node3D
 {

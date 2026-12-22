@@ -8,7 +8,7 @@ namespace SmokeSpotters.UI;
 /// <summary>
 /// Teil des HUD unten in der Mitte: die Hotbar des <see cref="ToolService"/> als Reihe quadratischer Plaetze
 /// (Nummer in der Ecke, Icon, Anzahl; der gewaehlte mit bernsteinfarbenem Rand; leere Plaetze bleiben sichtbar),
-/// rechts daneben das Rucksackgewicht als kleiner Balken. Darueber, von unten nach oben: der Name des gewaehlten
+/// rechts daneben das Rucksackgewicht als kleiner Rucksack mit Balken. Darueber, von unten nach oben: der Name des gewaehlten
 /// Eintrags (blendet kurz ein und wieder aus), die Hinweise fuers Essen und fuers Fernglas, die Meldungen.
 /// </summary>
 public partial class DebugHud
@@ -50,10 +50,11 @@ public partial class DebugHud
         for (var i = 0; i < GameData.Db.Equipment.HotbarSlots; i++)
             _hotSlots.Add(new HudSlot(row, HudTheme.SlotPx, (i + 1).ToString()));
 
-        // Gewicht: kleines Zeichen ueber einem kurzen Balken, rechts neben der Hotbar
+        // Gewicht: kleiner Rucksack ueber einem kurzen Balken, rechts neben der Hotbar
+        row.AddChild(new Control { CustomMinimumSize = new Vector2(HudTheme.Gap / 2f, 0f), MouseFilter = Control.MouseFilterEnum.Ignore });
         var weight = HudTheme.MakeColumn(row, HudTheme.Gap / 2);
-        weight.Alignment = BoxContainer.AlignmentMode.End;
-        _weightGlyph = HudGlyph.Make(weight, HudGlyph.Kind.Weight, HudTheme.InkDim, HudTheme.GlyphPx);
+        weight.Alignment = BoxContainer.AlignmentMode.Center;
+        _weightGlyph = HudGlyph.Make(weight, HudGlyph.Kind.Backpack, HudTheme.InkDim, HudTheme.GlyphPx + HudTheme.Gap);
         _weightBar = HudTheme.MakeBar(weight, HudTheme.WeightBarSize, HudTheme.InkDim, out _weightFill);
 
         if (ToolService.Current is { } tools)

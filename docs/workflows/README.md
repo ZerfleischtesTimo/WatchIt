@@ -11,6 +11,7 @@ Stand: 21.12.2026. Diese Anleitungen beschreiben, **wie** im Repo gearbeitet wir
 | HUD-Icons aus den Modellen rendern, Kontaktbogen | [`icons.md`](icons.md) |
 | Licht, Himmel, Dunst, Bergketten, Weiher, Wind, Unterwuchs, Bilder aus der Engine | [`ambiente_und_bilder.md`](ambiente_und_bilder.md) |
 | Testen, einzelne Schritte wiederholen, Build exportieren, Stolpersteine | [`test_und_release.md`](test_und_release.md) |
+| Im Spiel testen: Admin-Panel (F2), Konsole (F1), Bilder vom HUD | [`admin.md`](admin.md) |
 
 ## Harte Regeln (Kurzform)
 
