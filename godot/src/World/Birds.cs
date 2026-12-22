@@ -411,7 +411,10 @@ public partial class Birds : Node3D
         }
     }
 
-    private float Activity() => TimeService.Instance is { } time ? _c.Activity.GetValueOrDefault(time.Phase, 0f) : 0f;
+    /// <summary>Anteil der Hoechstzahl jetzt: nach Tagesphase, bei Regen weniger (<c>birds.rain_cut</c>, die Schwaerme ziehen nach und nach ab).</summary>
+    private float Activity() => TimeService.Instance is { } time
+        ? _c.Activity.GetValueOrDefault(time.Phase, 0f) * (1f - Mathf.Clamp(DayLight.WeatherLookNow().Rain, 0f, 1f) * GameData.Tuning.F("birds.rain_cut"))
+        : 0f;
 
     /// <summary>Bestand an die Tagesphase anpassen: je Pruefung hoechstens ein Schwarm dazu oder weg (ausser beim Start).</summary>
     private void Populate(Vector3 camPos, Vector3 towerPos)

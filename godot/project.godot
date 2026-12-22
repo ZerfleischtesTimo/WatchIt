@@ -61,3 +61,7 @@ day_wet={
 "type": "float",
 "value": 0.0
 }
+day_wind={
+"type": "float",
+"value": 1.0
+}

@@ -18,7 +18,7 @@ public partial class SelfTest
             var look = World.DayLight.Look.Of(t, w);
             Check(look.Sun is > 0f and <= 1.5f && look.Ambient is > 0f and <= 1.5f && look.Grey is >= 0f and <= 1f && look.Sky is > 0f and <= 1.5f
                   && look.FogEndM > 0f && look.FogAdd is >= 0f and < 1f && look.VolFog >= 0f && look.Clouds is >= 0f and <= 1f
-                  && look.Rain is >= 0f and <= 1f && look.Flash >= 0f, $"Wetter '{w}': Aussehen vollstaendig");
+                  && look.Rain is >= 0f and <= 1f && look.Flash >= 0f && look.Wind > 0f, $"Wetter '{w}': Aussehen vollstaendig");
             Check(HasText(WorldWeather.Key(w)), $"Wetter '{w}': Text vorhanden");
         }
         Check(t.F("weather_look.sat_drop") is >= 0f and <= 1f && t.F("weather_look.blend_h") is >= 0f and < 24f && t.FArr("weather_look.grey").Length == 3, "Wetter: Uebergang und Grau");
@@ -59,6 +59,12 @@ public partial class SelfTest
         Check(plainTrust == t.I("economy.checkin_trust") && plainCredits == 0 && wxTrust >= plainTrust && wxCredits > 0,
             "Morgenmeldung: mit Wetterstation mehr, ohne wie bisher");
         Check(GameData.Db.FurnitureById.Values.Any(f => f.Function == Build.FurnitureRules.FunctionForecast), "Es gibt ein Moebel mit Wetterbericht");
+        // Wind nach Wetter
+        Check(Mathf.IsEqualApprox(t.F("weather_look.types.clear.wind"), 1f) && t.F("weather_look.types.storm.wind") > t.F("weather_look.types.rain.wind")
+              && t.F("weather_look.types.rain.wind") > 1f && t.F("weather_look.types.fog.wind") < 1f && ProjectSettings.HasSetting("shader_globals/day_wind")
+              && t.F("audio.ambience.wind.weather_gain_db") >= 0f,
+            "Wind: klar normal, Regen staerker, Gewitter am staerksten, Nebel still; globaler Wert day_wind");
+        Check(t.F("birds.rain_cut") is >= 0f and <= 1f, "Voegel: Regen verringert sie (birds.rain_cut 0..1)");
         // Naesse
         Check(t.F("weather_look.types.clear.wet") == 0f && t.F("weather_look.types.rain.wet") >= 0.9f && t.F("weather_look.types.storm.wet") >= 0.9f
               && t.F("weather_look.types.fog.wet") is > 0f and < 1f && t.F("weather_look.dry_h") > t.F("weather_look.blend_h"),

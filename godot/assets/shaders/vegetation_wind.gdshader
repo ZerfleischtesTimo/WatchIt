@@ -15,6 +15,7 @@ uniform float gust_speed = 0.5;
 uniform float flutter = 0.15;    // Anteil schnelles Zittern
 // Naesse (global day_wet aus dem Wetter): Laub und Nadeln etwas dunkler, glatter.
 global uniform float day_wet;
+global uniform float day_wind;   // Windstaerke des Wetters (1 = normal)
 uniform float wet_dark = 0.85;
 uniform float wet_rough = 0.6;   // Anteil der Rauheit bei ganz nass
 
@@ -26,7 +27,7 @@ void vertex() {
 	float sway = 0.35 + 0.65 * sin(TIME * speed + phase) + flutter * sin(TIME * speed * 3.7 + phase * 1.7 + VERTEX.y * 0.9);
 	vec2 side = vec2(-wind_dir.y, wind_dir.x);
 	float cross = 0.3 * sin(TIME * speed * 0.63 + phase * 2.1);
-	VERTEX.xz += (wind_dir * sway + side * cross) * gust * sway_m * h * h;
+	VERTEX.xz += (wind_dir * sway + side * cross) * gust * sway_m * day_wind * h * h;
 }
 
 void fragment() {

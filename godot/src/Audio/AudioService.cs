@@ -268,9 +268,12 @@ public partial class AudioService : Node3D
         var night = Window(hour, _cricketsFrom, _cricketsTo, _cricketsBlend);
         var height = listener is not null && _terrain is not null
             ? listener.GlobalPosition.Y - _terrain.HeightAt(listener.GlobalPosition.X, listener.GlobalPosition.Z) : 0f;
-        Follow(_wind, 1f, dt, _windHeightGainDb * Mathf.Clamp(height / Mathf.Max(_windHeightFullM, 0.01f), 0f, 1f));
+        // Wind: lauter mit der Hoehe ueber dem Gelaende und mit der Windstaerke des Wetters.
+        var look = DayLight.WeatherLookNow();
+        Follow(_wind, 1f, dt, _windHeightGainDb * Mathf.Clamp(height / Mathf.Max(_windHeightFullM, 0.01f), 0f, 1f)
+                              + GameData.Tuning.F("audio.ambience.wind.weather_gain_db") * (look.Wind - 1f));
         // Regen: folgt der Regenmenge des Wetters; Voegel und Grillen verstummen dabei weitgehend.
-        var rain = Mathf.Clamp(DayLight.WeatherLookNow().Rain, 0f, 1f);
+        var rain = Mathf.Clamp(look.Rain, 0f, 1f);
         var wildlife = 1f - rain * _wildlifeCut;
         UpdateRoof(listener, dt);
         Follow(_rain, rain, dt, _roof * GameData.Tuning.F("audio.ambience.rain.roof_gain_db"));
