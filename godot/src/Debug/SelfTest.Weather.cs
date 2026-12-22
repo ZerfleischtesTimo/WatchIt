@@ -54,6 +54,11 @@ public partial class SelfTest
               && Audio.AudioService.RoofCutoff(openHz, roofHz, 0.5f) is var mid && mid < openHz && mid > roofHz, "Regen unter dem Dach: Tiefpass mischt");
         var thunderDelay = t.FArr("audio.ambience.thunder.delay_s");
         Check(thunderDelay.Length == 2 && thunderDelay[0] >= 0f && thunderDelay[1] >= thunderDelay[0], "Donner: Verzoegerung");
+        var (plainTrust, plainCredits) = DutyService.CheckinReward(t, false);
+        var (wxTrust, wxCredits) = DutyService.CheckinReward(t, true);
+        Check(plainTrust == t.I("economy.checkin_trust") && plainCredits == 0 && wxTrust >= plainTrust && wxCredits > 0,
+            "Morgenmeldung: mit Wetterstation mehr, ohne wie bisher");
+        Check(GameData.Db.FurnitureById.Values.Any(f => f.Function == Build.FurnitureRules.FunctionForecast), "Es gibt ein Moebel mit Wetterbericht");
         Check(WorldWeather.ForecastText(3).Length > 0 && !WorldWeather.ForecastText(3).Contains("FORECAST_"), "Wetterbericht hat Text");
         Check(Enumerable.Range(1, 60).All(d => WorldWeather.DangerOn(d) is >= Fires.FireRules.DangerMin && WorldWeather.DangerOn(d) <= Fires.FireRules.DangerMax(t)),
             "Wetterbericht: Gefahrenstufe im gueltigen Bereich");

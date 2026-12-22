@@ -63,6 +63,10 @@ public partial class BuildService
     public bool HasFurnitureTag(string tag) =>
         _pieces.Values.Any(p => p.State == PartState.Ok && GameData.Db.FurnitureById.TryGetValue(p.Id, out var def) && def.Tags.Contains(tag));
 
+    /// <summary>Steht ein heiles Moebel mit der Funktion <paramref name="function"/> (z. B. Wetterstation)?</summary>
+    public bool HasFurnitureFunction(string function) =>
+        _pieces.Values.Any(p => p.State == PartState.Ok && GameData.Db.FurnitureById.TryGetValue(p.Id, out var def) && def.Function == function);
+
     /// <summary>Der Knoten eines gesetzten Teils (null = abgebaut).</summary>
     public BuiltPiece? NodeOf(int uid) => _nodes.GetValueOrDefault(uid);
 

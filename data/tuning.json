@@ -342,6 +342,8 @@
     "daily_duty_trust": 2,
     "daily_duty_credits": 10,
     "checkin_trust": 1,
+    "checkin_weather_trust": 1,
+    "checkin_weather_credits": 8,
     "extra_drop_cost": 40,
     "catalog_delivery": "next_delivery"
   },
@@ -378,7 +380,7 @@
     "perfect_season_min_cameras": 8
   },
   "debug": {
-    "_doc": "Dev-Konsole (F1), Admin-Panel (F2, Block admin) und Hot-Reload. console_in_release = Konsole auch im normalen Build (vor dem Release true, damit man testen kann; zum Release auf false).",
+    "_doc": "checkin_weather_*: steht eine Wetterstation (Moebel mit function forecast), enthaelt die Morgenmeldung den Wetterbericht und bringt so viel mehr. Dev-Konsole (F1), Admin-Panel (F2, Block admin) und Hot-Reload. console_in_release = Konsole auch im normalen Build (vor dem Release true, damit man testen kann; zum Release auf false).",
     "console_in_release": true,
     "console_key": "F1",
     "hot_reload_key": "F5",

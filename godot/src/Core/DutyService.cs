@@ -234,18 +234,27 @@ public partial class DutyService : Node
             _inventory.Tell(peer, "HUD_CHECKIN_CLOSED");
             return;
         }
-        var trust = t.I("economy.checkin_trust");
+        // Mit Wetterstation geht der Wetterbericht mit: etwas mehr Vertrauen und Gutschriften.
+        var weather = Build.BuildService.Current?.HasFurnitureFunction(Build.FurnitureRules.FunctionForecast) == true;
+        var (trust, credits) = CheckinReward(t, weather);
         CheckinDone = true;
-        _economy.Add(trust, 0);
-        GD.Print($"[Dienst] Morgenmeldung von Peer {peer}: +{trust} V");
+        _economy.Add(trust, credits);
+        GD.Print($"[Dienst] Morgenmeldung von Peer {peer}: +{trust} V, +{credits} CR{(weather ? ", mit Wetterbericht" : "")}");
         Publish();
         CheckinMade?.Invoke();
-        if (peer == Multiplayer.GetUniqueId()) CheckedIn(trust);
-        else RpcId(peer, MethodName.CheckedIn, trust);
+        if (peer == Multiplayer.GetUniqueId()) CheckedIn(trust, credits);
+        else RpcId(peer, MethodName.CheckedIn, trust, credits);
     }
 
+    /// <summary>Belohnung der Morgenmeldung; mit Wetterstation kommt der Wetterbericht dazu.</summary>
+    public static (int Trust, int Credits) CheckinReward(Tuning t, bool weatherStation) => weatherStation
+        ? (t.I("economy.checkin_trust") + t.I("economy.checkin_weather_trust"), t.I("economy.checkin_weather_credits"))
+        : (t.I("economy.checkin_trust"), 0);
+
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    private void CheckedIn(int trust) => _inventory.ShowLocal(string.Format(Tr("HUD_CHECKIN_DONE"), trust));
+    private void CheckedIn(int trust, int credits) => _inventory.ShowLocal(credits > 0
+        ? string.Format(Tr("HUD_CHECKIN_WEATHER_DONE"), trust, credits)
+        : string.Format(Tr("HUD_CHECKIN_DONE"), trust));
 
     // ------------------------------------------------------------------ Verteilen
 

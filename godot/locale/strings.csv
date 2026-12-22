@@ -357,6 +357,7 @@ REPAIR_WALL,Repair wall,Wand reparieren
 REPAIR_ROOF,Patch roof,Dach flicken
 HUD_CLOCK,{0} · {1} · {2},{0} · {1} · {2}
 HUD_CHECKIN_DONE,Check-in logged: +{0} trust,Morgenmeldung durch: +{0} Vertrauen
+HUD_CHECKIN_WEATHER_DONE,"Check-in with weather report: +{0} trust, +{1} credits","Morgenmeldung mit Wetterbericht: +{0} Vertrauen, +{1} Gutschriften"
 HUD_CHECKIN_ALREADY,Already checked in today,Heute schon gemeldet
 HUD_CHECKIN_CLOSED,No check-in at this hour,Um diese Zeit keine Morgenmeldung
 HUD_ANN_PATROL_SOON,Patrol turns back in {0} minutes.,Patrouille dreht in {0} Minuten ab.

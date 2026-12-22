@@ -389,6 +389,8 @@ def run(strat, rng, days, bundles=STAGE_BUNDLES, extras=True):
             extra = sum(x["extra"] for x in T["deliveries"]["rations_min_trust_bonus"] if rank >= x["rank"])
             rations += (T["deliveries"]["rations_per_player"] + extra) * n
         trust += T["economy"]["checkin_trust"]; credits += 0
+        if "weather_station" in owned:  # Morgenmeldung mit Wetterbericht (DutyService.CheckinReward)
+            trust += T["economy"]["checkin_weather_trust"]; credits += T["economy"]["checkin_weather_credits"]
         gear_mult = 1.0
         if "axe" in owned: gear_mult += 0.25
         if "saw_bow" in owned: gear_mult += 0.15
