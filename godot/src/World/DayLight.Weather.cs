@@ -49,7 +49,11 @@ public partial class DayLight
         if (DisplayServer.GetName() != "headless") _rain = BuildRain(world);
     }
 
-    private Look WeatherLookNow()
+    /// <summary>Ein Blitz beginnt (fuer den Donner). Nur Darstellung, jeder Peer hat seine eigenen.</summary>
+    public static event System.Action? Flashed;
+
+    /// <summary>Wetter-Aussehen jetzt (Mischung Vortag/heute), auch fuer den Ton.</summary>
+    public static Look WeatherLookNow()
     {
         var t = GameData.Tuning;
         var time = TimeService.Instance;
@@ -124,6 +128,7 @@ public partial class DayLight
         _env.AdjustmentBrightness = t.F("weather_look.flash.brightness");
         if (_flashRepeat <= 0)
         {
+            Flashed?.Invoke();
             _flashRepeat = _flashRng.Randf() < t.F("weather_look.flash.double_chance") ? 1 : 0;
             _flashWait = NextFlashWait();
         }

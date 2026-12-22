@@ -421,6 +421,56 @@ def wake_morning(rng):
 
 # ---------------------------------------------------------------- Ausgabe
 
+# ---------------------------------------------------------------- Wetter
+
+def amb_rain_loop(rng):
+    """Landregen: breites Rauschen mit dunklem Grund, darin viele kleine Tropfen-Ticks links und rechts."""
+    n = 12 * SR
+    swell = slow(n, rng, 5, 0.8)
+    shared = rng.standard_normal((2, n))
+    out = np.zeros((2, n))
+    for ch in range(2):
+        own = rng.standard_normal((2, n))
+        src = 0.6 * shared + 0.8 * own
+        wash = unit(band(src[0], 300, 4200, 1.5))
+        body = unit(band(src[1], 90, 500, 1.0))
+        out[ch] = (0.1 * wash + 0.06 * body) * (0.82 + 0.18 * swell)
+    for _ in range(2600):                                        # Tropfen
+        tau = rng.uniform(0.0005, 0.0018)
+        m = int(tau * 8 * SR)
+        centre = rng.uniform(1200, 4200)
+        b = band(rng.standard_normal(m), centre * 0.6, centre * 1.5, 1.0) * np.exp(-np.arange(m) / (tau * SR))
+        b[:6] *= np.linspace(0, 1, 6)
+        place(out, rng.uniform(0, n), b, 0.02 + 0.12 * rng.random() ** 4, pan=rng.uniform(-0.9, 0.9))
+    out = np.tanh(out * 1.2)
+    return normalize(band(out, 60, 7000, 1.5), -9.0)
+
+
+def thunder(rng):
+    """Donner: je nach Variante ein naher Knall mit Nachkrachen oder nur fernes Grollen, dann langes Rollen in der Tiefe."""
+    n = int(7.0 * SR)
+    t = np.arange(n) / SR
+    env = np.zeros(n)
+    for _ in range(int(rng.integers(3, 6))):                     # mehrere Wellen des Rollens
+        at = rng.uniform(0.05, 2.2)
+        k = int(at * SR)
+        env[k:] += rng.uniform(0.4, 1.0) * ar(n - k, rng.uniform(0.08, 0.35), rng.uniform(0.7, 1.6))
+    rumble = unit(band(rng.standard_normal(n), 22, 190, 2.0)) * env
+    grit = unit(band(rng.standard_normal(n), 180, 900, 1.5)) * env ** 1.6
+    out = 0.5 * rumble + 0.12 * grit
+    if rng.random() < 0.6:                                       # naher Einschlag: Knall und kurzes Krachen
+        m = int(0.6 * SR)
+        crack = band(rng.standard_normal(m), 160, 3200, 1.0) * ar(m, 0.002, 0.09)
+        for _ in range(int(rng.integers(2, 5))):
+            s = int(rng.uniform(0.02, 0.25) * SR)
+            crack[s:] += band(rng.standard_normal(m - s), 250, 2500, 1.0) * ar(m - s, 0.001, 0.04) * rng.uniform(0.3, 0.7)
+        place(out, int(rng.uniform(0.0, 0.08) * SR), unit(crack) * 0.55, wrap=False)
+    out = out * np.exp(-np.maximum(t - 5.0, 0) / 0.5)            # sicher ausklingen lassen
+    out = np.tanh(out * 1.1)
+    stereo = np.stack([out, band(np.roll(out, int(0.011 * SR)), 20, 6000, 1.0)])
+    return normalize(fade_ends(stereo, 0.02), -4.0)
+
+
 SOUNDS = [
     # Name, Funktion, Loop
     ("amb_wind_forest_loop", amb_wind_forest_loop, True),
@@ -436,6 +486,8 @@ SOUNDS = [
     ("ui_report_radio", ui_report_radio, False),
     ("ui_notice", ui_notice, False),
     ("wake_morning", wake_morning, False),
+    ("amb_rain_loop", amb_rain_loop, True),
+    *[(f"thunder_{i}", thunder, False) for i in range(1, 4)],
 ]
 
 

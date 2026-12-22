@@ -44,7 +44,9 @@ public partial class AudioService : Node3D
     private FireSystem? _fires;
     private SleepService? _sleep;
 
-    private Layer _wind = null!, _birds = null!, _crickets = null!;
+    private Layer _wind = null!, _birds = null!, _crickets = null!, _rain = null!;
+    private AudioStreamPlayer[] _thunder = Array.Empty<AudioStreamPlayer>();
+    private float _wildlifeCut, _thunderDb, _thunderDbJitter, _thunderPitchJitter, _thunderIn = -1f;
     private AudioStreamPlayer3D _owl = null!, _campfire = null!, _lamp = null!, _radio = null!;
     private AudioStreamPlayer[] _stepsGrass = Array.Empty<AudioStreamPlayer>(), _stepsWood = Array.Empty<AudioStreamPlayer>();
     private AudioStreamPlayer _gather = null!, _mark = null!, _notice = null!, _wake = null!;
@@ -75,6 +77,9 @@ public partial class AudioService : Node3D
         _wind = Loop("Wind", "audio.ambience.wind", ambBus);
         _birds = Loop("Birds", "audio.ambience.birds", ambBus);
         _crickets = Loop("Crickets", "audio.ambience.crickets", ambBus);
+        _rain = Loop("Rain", "audio.ambience.rain", ambBus);
+        _thunder = Enumerable.Range(0, t.Count("audio.ambience.thunder.paths"))
+            .Select(i => OneShot($"Thunder{i}", t.S($"audio.ambience.thunder.paths.{i}"), ambBus)).ToArray();
         // Die Eule hat nur eine Richtung, keine Entfernungsdaempfung.
         _owl = Source("Owl", "audio.ambience.owl", ambBus, loop: false);
         _owl.AttenuationModel = AudioStreamPlayer3D.AttenuationModelEnum.Disabled;
@@ -124,6 +129,7 @@ public partial class AudioService : Node3D
         }
         if (_fires is not null) _fires.Changed += OnFiresChanged;
         if (_sleep is not null) _sleep.Changed += OnSleepChanged;
+        DayLight.Flashed += OnFlash;
     }
 
     public override void _ExitTree()
@@ -142,6 +148,7 @@ public partial class AudioService : Node3D
         }
         if (_fires is not null) _fires.Changed -= OnFiresChanged;
         if (_sleep is not null) _sleep.Changed -= OnSleepChanged;
+        DayLight.Flashed -= OnFlash;
     }
 
     private void ReadTuning()
@@ -159,6 +166,11 @@ public partial class AudioService : Node3D
         _birdsTo = d.SunsetHour + t.F("audio.ambience.birds.to_sunset_offset_h");
         _birdsBlend = t.F("audio.ambience.birds.blend_h");
         _crickets.BaseDb = t.F("audio.ambience.crickets.volume_db");
+        _rain.BaseDb = t.F("audio.ambience.rain.volume_db");
+        _wildlifeCut = t.F("audio.ambience.rain.wildlife_cut");
+        _thunderDb = t.F("audio.ambience.thunder.volume_db");
+        _thunderDbJitter = t.F("audio.ambience.thunder.volume_jitter_db");
+        _thunderPitchJitter = t.F("audio.ambience.thunder.pitch_jitter");
         _cricketsFrom = d.SunsetHour + t.F("audio.ambience.crickets.from_sunset_offset_h");
         _cricketsTo = d.SunriseHour + t.F("audio.ambience.crickets.to_sunrise_offset_h");
         _cricketsBlend = t.F("audio.ambience.crickets.blend_h");
@@ -208,12 +220,12 @@ public partial class AudioService : Node3D
     {
         foreach (var p in new[]
                  {
-                     "audio.ambience.wind", "audio.ambience.birds", "audio.ambience.crickets", "audio.ambience.owl",
+                     "audio.ambience.wind", "audio.ambience.birds", "audio.ambience.crickets", "audio.ambience.owl", "audio.ambience.rain",
                      "audio.sources.campfire", "audio.sources.lamp", "audio.sources.radio",
                      "audio.ui.gather", "audio.ui.mark", "audio.ui.notice", "audio.ui.wake",
                  })
             yield return t.S($"{p}.path");
-        foreach (var list in new[] { "audio.steps.grass", "audio.steps.wood" })
+        foreach (var list in new[] { "audio.steps.grass", "audio.steps.wood", "audio.ambience.thunder.paths" })
             for (var i = 0; i < t.Count(list); i++)
                 yield return t.S($"{list}.{i}");
     }
@@ -250,8 +262,23 @@ public partial class AudioService : Node3D
         var height = listener is not null && _terrain is not null
             ? listener.GlobalPosition.Y - _terrain.HeightAt(listener.GlobalPosition.X, listener.GlobalPosition.Z) : 0f;
         Follow(_wind, 1f, dt, _windHeightGainDb * Mathf.Clamp(height / Mathf.Max(_windHeightFullM, 0.01f), 0f, 1f));
-        Follow(_birds, Window(hour, _birdsFrom, _birdsTo, _birdsBlend), dt);
-        Follow(_crickets, night, dt);
+        // Regen: folgt der Regenmenge des Wetters; Voegel und Grillen verstummen dabei weitgehend.
+        var rain = Mathf.Clamp(DayLight.WeatherLookNow().Rain, 0f, 1f);
+        var wildlife = 1f - rain * _wildlifeCut;
+        Follow(_rain, rain, dt);
+        Follow(_birds, Window(hour, _birdsFrom, _birdsTo, _birdsBlend) * wildlife, dt);
+        Follow(_crickets, night * wildlife, dt);
+        if (_thunderIn >= 0f)
+        {
+            _thunderIn -= dt;
+            if (_thunderIn < 0f && _thunder.Length > 0)
+            {
+                var clap = _thunder[_rng.RandiRange(0, _thunder.Length - 1)];
+                clap.VolumeDb = _thunderDb + _rng.RandfRange(-_thunderDbJitter, _thunderDbJitter);
+                clap.PitchScale = 1f + _rng.RandfRange(-_thunderPitchJitter, _thunderPitchJitter);
+                clap.Play();
+            }
+        }
 
         if (night >= _owlMinNight && listener is not null)
         {
@@ -343,6 +370,14 @@ public partial class AudioService : Node3D
     // ------------------------------------------------------------------ Ereignisse
 
     private void OnGained(string id, int count) => PlayUi(_gather);
+
+    /// <summary>Blitz: Donner nach einer zufaelligen Laufzeit (ein Donner zur Zeit).</summary>
+    private void OnFlash()
+    {
+        if (_thunderIn >= 0f) return;
+        var range = GameData.Tuning.FArr("audio.ambience.thunder.delay_s");
+        _thunderIn = _rng.RandfRange(range[0], range[1]);
+    }
 
     private void OnNotice(string text)
     {
