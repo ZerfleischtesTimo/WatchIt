@@ -92,6 +92,15 @@ public static partial class FireRules
     public static float SpawnChancePerHour(Tuning t, int day, string phase, int danger, int players, int openFires) =>
         day < t.I("fire.no_fire_before_day") || openFires >= t.I("fire.max_concurrent") ? 0f : SpawnRatePerHour(t, phase, danger, players);
 
+    /// <summary>Wetter-Faktor auf die Brandrate: nachts bei Gewitter mehr Braende (Blitzschlag, <c>fire.storm_night</c>), sonst 1.</summary>
+    public static float WeatherRateMult(Tuning t, string weather, float hour)
+    {
+        if (weather != t.S("fire.storm_night.weather")) return 1f;
+        var from = t.F("fire.storm_night.from_hour");
+        var span = Godot.Mathf.PosMod(t.F("fire.storm_night.to_hour") - from, 24f);
+        return Godot.Mathf.PosMod(hour - from, 24f) < span ? t.F("fire.storm_night.mult") : 1f;
+    }
+
     /// <summary>Erwartete Braende eines ganzen Tages ohne Obergrenze und Mindestabstand (Summe ueber die Phasen).</summary>
     public static float ExpectedFiresPerDay(Tuning t, int day, int danger, int players)
     {

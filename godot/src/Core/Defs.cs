@@ -539,6 +539,7 @@ public sealed record LampDef
     public required float[] Color { get; init; }
     public required float Energy { get; init; }
     public required float RangeM { get; init; }
+    public required float Attenuation { get; init; }
     public required string Model { get; init; }
     public required string GlassMaterial { get; init; }
     public required float GlassOffsetM { get; init; }

@@ -133,7 +133,7 @@ public partial class FireSystem : Node3D
         _sinceSpawnMin += minutes;
         // Wie die Sim: Gefahrenstufe des Tages, Schonfrist, Obergrenze offener (noch nicht gemeldeter) Braende.
         var rate = FireRules.SpawnChancePerHour(t, time.Day, time.Phase, Danger, NetSession.Instance.Players.Count,
-            _fires.Values.Count(f => !f.Reported));
+            _fires.Values.Count(f => !f.Reported)) * FireRules.WeatherRateMult(t, World.WorldWeather.On(time.Day), time.Hour);
         if (_sinceSpawnMin >= t.F("fire.min_spawn_gap_s") && _rng.Randf() < rate * minutes / 60f)
             SpawnRandom();
 

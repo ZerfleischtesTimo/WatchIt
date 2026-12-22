@@ -143,7 +143,7 @@ public partial class DayLight : Node
         _lamp = new OmniLight3D
         {
             Name = "CabinLamp", Position = new Vector3(l.Position[0], l.Position[1], l.Position[2]),
-            LightColor = color, OmniRange = l.RangeM, OmniAttenuation = 1.4f, ShadowEnabled = true, Visible = false,
+            LightColor = color, OmniRange = l.RangeM, OmniAttenuation = l.Attenuation, ShadowEnabled = true, Visible = false,
         };
         RenderLayers.SkipBulkShadows(_lamp);
         _lampGlass = new StandardMaterial3D { AlbedoColor = color, EmissionEnabled = true, Emission = color };

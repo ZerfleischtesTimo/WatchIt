@@ -439,7 +439,8 @@ def run(strat, rng, days, bundles=STAGE_BUNDLES, extras=True):
             # --- Braende ---
             ph = phase_of(hh)
             lam = tf["base_rate_per_game_hour"][ph] * tf["risk_mult"][risk - 1] * (1 + tf["coop_rate_per_extra_player"] * (n - 1))
-            if weather == "storm" and 21 <= hh or (weather == "storm" and hh < 3): lam *= 1.5
+            sn = tf["storm_night"]  # Blitzschlag nachts (FireRules.WeatherRateMult)
+            if weather == sn["weather"] and (hh - sn["from_hour"]) % 24 < (sn["to_hour"] - sn["from_hour"]) % 24: lam *= sn["mult"]
             if day >= tf["no_fire_before_day"] and len(fires) < tf["max_concurrent"] and rng.random() < lam * DT / 60.0:
                 ring = rng.choices(["near", "mid", "far"], [W["ring_fire_weight"][r] for r in ("near", "mid", "far")])[0]
                 fires.append(dict(age=0.0, ring=ring, spotted=None, patrol=False))

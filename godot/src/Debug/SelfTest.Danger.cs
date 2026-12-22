@@ -57,6 +57,9 @@ public partial class SelfTest
         Check(phases.All(p => Enumerable.Range(FireRules.DangerMin, max - 1).All(k =>
                 FireRules.SpawnChancePerHour(t, open, p, k + 1, 1, 0) > FireRules.SpawnChancePerHour(t, open, p, k, 1, 0))),
             "Hoehere Stufe gibt in jeder Phase eine hoehere Rate");
+        Check(FireRules.WeatherRateMult(t, t.S("fire.storm_night.weather"), 23f) > 1f && FireRules.WeatherRateMult(t, t.S("fire.storm_night.weather"), 1f) > 1f
+              && Mathf.IsEqualApprox(FireRules.WeatherRateMult(t, t.S("fire.storm_night.weather"), 14f), 1f)
+              && Mathf.IsEqualApprox(FireRules.WeatherRateMult(t, "clear", 23f), 1f), "Gewitter nachts: mehr Braende, sonst nicht");
         Check(phases.All(p => FireRules.SpawnChancePerHour(t, open, p, 3, 2, 0) > FireRules.SpawnChancePerHour(t, open, p, 3, 1, 0)), "Mehr Spieler geben eine hoehere Rate");
         Check(Mathf.IsEqualApprox(FireRules.SpawnChancePerHour(t, open, "afternoon", max, 1, 0), t.F("fire.base_rate_per_game_hour.afternoon") * mult[^1]),
             "Rate solo = Grundrate der Phase × Stufenfaktor");
