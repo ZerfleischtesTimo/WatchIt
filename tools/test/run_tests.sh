@@ -21,6 +21,8 @@
 # Erfolg = letzte Zeile "ALLE TESTS OK". Nie zwei Laeufe gleichzeitig (fester ENet-Port, eine LAN-Suche pro Rechner).
 # Nicht enthalten: Balancing-Sim (tools/balancing/sim.py), Modell-Validator (tools/blender/validate_models.py), Bilder, Export.
 # Aufruf: tools/test/run_tests.sh [--parallel[=N]] [--skip-net] [--only=<schritt>[,<schritt>...]] [--list]
+#   TEST_BASE=<n>  (Umgebung) verschiebt die Plaetze: laeuft in einer zweiten Arbeitskopie (git worktree) gleichzeitig ein Test, dort z. B.
+#                TEST_BASE=20 mit --parallel bzw. TEST_SLOT=20 mit --only setzen (sonst gleiche Ports und Einstellungsdateien).
 #   --parallel   alle Schritte, aber N (Vorgabe 4) unabhaengige gleichzeitig: erst lint und build, dann der Rest. Jeder Platz hat
 #                eigene Einstellungsdateien und einen eigenen Port. Gleiche Pruefungen, meldet am Ende ebenso "ALLE TESTS OK".
 #   --skip-net   Schritte 10-14 auslassen
@@ -68,7 +70,7 @@ if [[ $PARALLEL -gt 0 ]]; then
   if [[ $SKIP_NET -eq 1 ]]; then KEEP=(); for s in "${ORDER[@]}"; do [[ " ${STEPS_NET[*]} " == *" $s "* ]] || KEEP+=("$s"); done; ORDER=("${KEEP[@]}"); fi
   PLOG="$(mktemp -d)"; export SELF PLOG
   printf '%s\n' "${ORDER[@]}" | xargs -P "$PARALLEL" -I{} --process-slot-var=TEST_SLOT bash -c \
-    't=$SECONDS; if "$SELF" --only={} >"$PLOG/{}.log" 2>&1; then echo "OK      {} ($((SECONDS-t)) s)"; else echo "FEHLER  {} ($((SECONDS-t)) s)"; touch "$PLOG/{}.failed"; fi' || true
+    'export TEST_SLOT=$((TEST_SLOT + ${TEST_BASE:-0})); t=$SECONDS; if "$SELF" --only={} >"$PLOG/{}.log" 2>&1; then echo "OK      {} ($((SECONDS-t)) s)"; else echo "FEHLER  {} ($((SECONDS-t)) s)"; touch "$PLOG/{}.failed"; fi' || true
   DONE=0; for s in "${ORDER[@]}"; do grep -q "^NUR $s OK" "$PLOG/$s.log" 2>/dev/null && DONE=$((DONE+1)) || { touch "$PLOG/$s.failed"; }; done
   if ls "$PLOG"/*.failed >/dev/null 2>&1; then
     for f in "$PLOG"/*.failed; do n="$(basename "$f" .failed)"; echo; echo "---- $n"; tail -15 "$PLOG/$n.log"; done
