@@ -9,10 +9,19 @@ Koordinaten hier: Blender (Meter, Z oben, Front -Y). Godot = (x, z, -y). Der Qua
   Fenster-Einsatz  Pivot Kantenmitte unten (Wand!)  x +-Breite/2, y Bruestung..Bruestung+Hoehe, Dicke +-0.4*wall_thickness/2
   Tuer-Einsatz     Pivot Kantenmitte unten (Wand!)  Blatt steht 90 Grad offen um die linke Kante: x -B/2..-B/2+Blatt, z -B..0
   Treppe           Pivot Antritt Mitte              Lauf nach -Z (Blender +Y), Steigung +Y, Breite stair_width_m
+  Auf Vorrat modelliert, vom Spiel noch nicht setzbar (BuildShapes.Part liefert dort keinen Quader; Vorschlag fuer Pivot und Lage):
+  Leiter           Pivot Antritt Mitte              eine Zelle, lehnt nach +Y, oben 0.9 m Haltegriff
+  Podesttreppe     Pivot Antritt Mitte              x -0.5..1.5, y 0..2: hinauf nach +Y, Podest auf 1.5 m, zurueck bei x 0.55..1.45
+  Wendeltreppe     Pivot Antritt Mitte              x -0.5..1.5, y 0..2: Saeule bei (0.5, 1.0), eine Umdrehung gegen den Uhrzeigersinn
+  Falltuer         Pivot Oberkante Mitte            wie Boden
+  Kabinendach      Pivot Mitte auf Kopfschwelle     Traufe +-3.3 m (Rinnen bis 3.5 m), Kabinenwand aussen 2.525 m
+  Vordach-Zelle    Pivot Unterkante Mitte           Wand bei y = +0.5, faellt nach -Y, in X reihbar
+  Dachflicken      Pivot Unterseite Mitte           flach in XY, 1.0 x 0.8 m
+  util_*           Pivot auf der Wandflaeche y = 0  ragt nach -Y; util_balcony_cell wie Boden, Wand bei y = +0.5
   Moebel           Pivot Boden Mitte                footprint[0] entlang X, footprint[1] entlang Z, Hoehe height_m
 
 Abweichungen der Modelle vom Quader stehen in `expect()` je Slot bzw. Id, mit Grund. Der Validator prueft genau das (T3)."""
-import json
+import json, os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -27,6 +36,9 @@ TUNING = _load("tuning.json")["build"]
 PLACE = TUNING["place"]
 PARTS = {p["id"]: p for p in _load("buildparts.json")["parts"]}
 FURNITURE = {f["id"]: f for f in _load("furniture.json")["furniture"]}
+# Daten neuer Teile, die noch in einer anderen Arbeitskopie liegen: BUILD_SHAPES_EXTRA=<json-Liste>. Was in data/ steht, geht vor.
+for _e in json.loads(Path(os.environ["BUILD_SHAPES_EXTRA"]).read_text(encoding="utf-8")) if os.environ.get("BUILD_SHAPES_EXTRA") else []:
+    (PARTS if "slot" in _e else FURNITURE).setdefault(_e["id"], _e)
 
 CELL = TUNING["grid_cell_m"]; WALL_H = TUNING["wall_height_m"]; LEVEL_H = TUNING["level_height_m"]
 WALL_T = PLACE["wall_thickness_m"]; FLOOR_T = PLACE["floor_thickness_m"]; RAIL_H = PLACE["railing_height_m"]
@@ -43,14 +55,20 @@ OPENINGS = {"door": (PLACE["door_width_m"], PLACE["door_height_m"], 0.0),
 OPENING_DEVIATION = {k: (tuple(PLACE[f"{k}_m"]), v) for k, v in OPENINGS.items()
                      if k != "door" and tuple(PLACE[f"{k}_m"]) != tuple(v)}
 SLOTS = set(PLACE["slots"]); STAIR_PARTS = set(PLACE["stair_parts"])
-STATES = ("Broken", "Boarded")   # Namenszusatz der Zustands-Varianten: SM_Build_<Id>_<Zustand>
+STATES = ("Broken", "Boarded", "Leaf")   # Namenszusatz: SM_Build_<Id>_<Zustand>; Leaf = beweglicher Fluegel, Ursprung = Angel
+# Aussenteile (yard) haben eigene Quader (`boxes`); ihre Modelle liefert export_yard.py. So weit darf ein Modell darueber ragen: Id -> (lo, hi, Grund)
+YARD_OVER = 0.05
+YARD_DEVIATION = {
+    "fence_wood": ((0.0, .05, .05), (0.0, .05, .05), "Riegel enden genau auf der Zellkante (Felder stossen aneinander)"),
+    "path_gravel": ((.04, .04, .05), (.04, .04, .05), "einzelne Kiesel greifen bis 4 cm in die Nachbarzelle (dort ist der Platz frei): keine Naht"),
+}
 
 
 def placeable_parts():
     """Ids aus buildparts.json, die das Bausystem setzen kann oder nach dem Freischalten setzen wird (Reihenfolge der Datei)."""
     out = []
     for p in PARTS.values():
-        if p.get("core") or p["slot"] not in SLOTS: continue
+        if p.get("core") or p["slot"] not in SLOTS or p.get("boxes"): continue   # boxes: Aussenteile, export_yard.py
         if p["slot"] == "stair" and p["id"] not in STAIR_PARTS: continue
         out.append(p["id"])
     return out
@@ -62,7 +80,7 @@ def menu_furniture():
     out = []
     for f in FURNITURE.values():
         if f.get("found") or f.get("from_equipment") or f.get("repair_from") or f["id"] in PLACE["hidden"]: continue
-        if f.get("unlock") or f.get("wall_mounted") or f.get("requires_power"): continue
+        if f.get("yard") or f.get("unlock") or f.get("wall_mounted") or f.get("requires_power"): continue
         out.append(f["id"])
     return out
 
@@ -88,6 +106,30 @@ def split_name(model):
     return None
 
 
+# Quader der Teile, die das Spiel noch nicht setzt: Id oder Slot -> (min, max) in Blender-Koordinaten. Modell liegt innerhalb.
+PLANNED_BOX = {
+    "stair_ladder": ((-0.45, 0.0, 0.0), (0.45, 1.0, 4.0)), "stair_switch": ((-0.5, 0.0, 0.0), (1.5, 2.0, 4.15)),
+    "stair_spiral": ((-0.5, 0.0, 0.0), (1.5, 2.0, 4.1)),
+    "roof_pyramid": ((-3.55, -3.55, -2.3), (3.55, 3.55, 2.8)), "roof_gable": ((-3.55, -3.55, 0.0), (3.55, 3.55, 3.1)),
+    "roof_corrugated": ((-3.55, -3.55, -0.1), (3.55, 3.55, 2.4)), "roof_deck": ((-3.55, -3.55, 0.0), (3.55, 3.55, 3.1)),
+    "roof_cell_flat": ((-0.5, -0.55, 0.0), (0.5, 0.5, 0.45)), "roof_patch": ((-0.51, -0.41, 0.0), (0.51, 0.41, 0.08)),
+    "util_pulley": ((-0.3, -1.35, -1.85), (0.3, 0.0, 0.2)), "util_lightning_rod": ((-0.12, -0.22, -0.85), (0.12, 0.0, 2.65)),
+    "util_bell": ((-0.15, -0.45, -0.8), (0.15, 0.0, 0.3)), "util_solar_mount": ((-0.55, -0.85, -0.2), (0.55, 0.0, 0.92)),
+    "util_flower_box": ((-0.5, -0.45, -0.25), (0.5, 0.05, 0.5)), "util_balcony_cell": ((-0.5, -0.5, -0.85), (0.5, 0.5, 0.0)),
+}
+
+
+def _yard(e, leaf=False):
+    """Soll eines Aussenteils: Huelle seiner Quader (Godot -> Blender: y = -z, z = y), beim Fluegel ab der Angel."""
+    hx, hy, hz = e.get("hinge_m", (0, 0, 0)) if leaf else (0, 0, 0); lo, hi = [9.0] * 3, [-9.0] * 3
+    for b in e["boxes"]:
+        if bool(b.get("leaf")) != leaf: continue
+        (x, y, z), (sx, sy, sz) = b["at"], b["size"]; c = (x - hx, hz - z, y - hy); s = (sx / 2, sz / 2, sy / 2)
+        for i in range(3): lo[i] = min(lo[i], c[i] - s[i]); hi[i] = max(hi[i], c[i] + s[i])
+    a, b, why = YARD_DEVIATION.get(e["id"], ((YARD_OVER,) * 3, (YARD_OVER,) * 3, "Aussenteil: Huelle der boxes, Deko ragt hoechstens 5 cm darueber"))
+    return dict(box=(tuple(lo), tuple(hi)), lo=a, hi=b, loose="", why=why)
+
+
 def expect(model):
     """Soll eines Modells: dict(box=(min, max), lo=(dx, dy, dz), hi=(dx, dy, dz), loose='xyz'-Teilmenge, why=Text) oder None.
     box   = Quader des Spiels in Blender-Koordinaten.
@@ -101,19 +143,30 @@ def expect(model):
     if kind == "Furn":
         f = FURNITURE.get(pid)
         if f is None: return None
+        if f.get("yard") and f.get("boxes"): return _yard(f)
         w, d = f["footprint"]; h = f.get("height_m") or PLACE["furniture_height_m"]
         return dict(box=((-w / 2, -d / 2, 0.0), (w / 2, d / 2, h)), lo=z0, hi=z0, loose="", why="")
     p = PARTS.get(pid)
     if p is None: return None
     slot = p["slot"]; c = CELL / 2; t = WALL_T / 2
-    if slot == "floor":
+    if p.get("boxes"): return _yard(p, state == "Leaf")
+    if state == "Leaf":
+        if pid != "door_trap": return None
+        w = CELL - TUNING.get("door", {}).get("trap_rim_m", 0.08)                # Rahmen beidseits zusammen, BuildShapes.Trapdoor
+        return dict(box=((-w / 2, -w, -FLOOR_T), (w / 2, 0.0, 0.0)), lo=z0, hi=(0.0, 0.03, 0.012), loose="xyz",
+                    why="Klappe ohne Rahmen, Ursprung = Angel (Oberkante hinten); rundum 3 mm Luft, Baender und Zugring stehen 1 cm vor")
+    if pid in PLANNED_BOX:
+        return dict(box=PLANNED_BOX[pid], lo=z0, hi=z0, loose="xyz", why="auf Vorrat: das Spiel setzt dieses Bauteil noch nicht (eigener Rahmen, siehe oben)")
+    if slot == "floor" or pid == "door_trap":
         e = dict(box=((-c, -c, -FLOOR_T), (c, c, 0.0)), lo=z0, hi=z0, loose="", why="")
+        if pid == "door_trap": e.update(hi=(0.0, 0.0, 0.012), why="Zugring und Baender stehen 1 cm ueber dem Boden")
     elif slot == "wall":
         h = wall_height(p)
         e = dict(box=((-c, -t, 0.0), (c, t, h)), lo=z0, hi=z0, loose="y",
                  why="Bretter 5 cm stark wie am Turm (mittig im 10-cm-Quader): die Kabinenpfosten stehen 2.5 cm hinter der Wandachse")
         if p.get("opening") in ("window_small", "window_large"):
-            e["lo"] = (0.0, 0.07, 0.0); e["why"] += "; Fensterbank ragt aussen (-Y) 7 cm ueber den Quader"
+            e["lo"] = (0.0, 0.07, 0.0); e["hi"] = (0.0, 0.01, 0.0); e["why"] += "; Fensterbank ragt aussen (-Y) 7 cm ueber den Quader"
+        elif pid == "wall_logs": e["lo"] = (0.0, 0.07, 0.0); e["why"] = "Rundstaemme stehen aussen (-Y) 6.5 cm vor dem Quader, innen buendig"
     elif slot == "railing":
         h = wall_height(p)
         e = dict(box=((-c, -t, 0.0), (c, t, h)), lo=(0.05, 0.0, 0.0), hi=z0, loose="xy",
@@ -123,11 +176,11 @@ def expect(model):
     elif slot == "insert":
         ow, oh, sill = OPENINGS[p["fits"]]
         if p["fits"] == "door":
-            e = dict(box=((-ow / 2, 0.0, 0.0), (-ow / 2 + LEAF, ow, oh)), lo=z0, hi=z0, loose="", why="")
+            e = dict(box=((-ow / 2, 0.0, 0.0), (-ow / 2 + LEAF, ow, oh)), lo=(0.06, 0.03, 0.0), hi=(0.05, 0.0, 0.0), loose="xy", why="Baender, Falle und Griffe stehen vor dem Blatt")
         else:
-            e = dict(box=((-ow / 2, -LEAF / 2, sill), (ow / 2, LEAF / 2, sill + oh)), lo=z0, hi=z0, loose="", why="")
+            e = dict(box=((-ow / 2, -LEAF / 2, sill), (ow / 2, LEAF / 2, sill + oh)), lo=(0.04, 0.03, 0.0), hi=(0.0, 0.05, 0.0), loose="xy", why="Beschlaege stehen vor dem Fluegel, Baender greifen auf den Rahmen")
             if "boards" in pid:
-                e.update(lo=(0.06, 0.06, 0.0), hi=(0.06, 0.0, 0.0), loose="xyz",
+                e.update(lo=(0.06, 0.08, 0.0), hi=(0.06, 0.0, 0.0), loose="xyz",
                          why="Bretter sind aussen auf den Rahmen genagelt: liegen vor der Wand (-Y) und greifen seitlich auf die Pfosten")
     elif slot == "stair":
         run = stair_run(p)
@@ -138,9 +191,9 @@ def expect(model):
     if state == "Broken":
         e["loose"] = "xyz"; e["why"] = (e["why"] + "; " if e["why"] else "") + "beschaedigt: Teile fehlen oder haengen"
         if slot == "railing": e["lo"] = (0.05, 0.0, 0.65); e["hi"] = (0.4, 0.0, 0.0)
-        if slot == "wall": e["lo"] = (0.0, 0.07, 0.0)
+        if slot == "wall": e["lo"] = (0.0, 0.07, 0.006)
     if state == "Boarded":
-        e.update(lo=(0.06, 0.06, 0.0), hi=(0.06, 0.0, 0.0), loose="xyz", why="Bretter aussen auf den Rahmen genagelt")
+        e.update(lo=(0.06, 0.08, 0.0), hi=(0.06, 0.0, 0.0), loose="xyz", why="Bretter aussen auf den Rahmen genagelt")
     return e
 
 

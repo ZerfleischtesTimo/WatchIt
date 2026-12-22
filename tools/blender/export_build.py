@@ -1,11 +1,13 @@
 """Exportiert die Modelle des freien Bausystems nach godot/assets/models/ und teilt den Turm in Kern und Huelle:
-  SM_Build_<Id>.glb, SM_Build_<Id>_Broken.glb / _Boarded.glb   Bauteile (assets_build.py), Soll-Quader aus build_shapes.py
+  SM_Build_<Id>.glb, SM_Build_<Id>_Broken.glb / _Boarded.glb   Bauteile (assets_build.py), Soll-Quader aus build_shapes.py;
+                                                               auch die noch nicht setzbaren (Daecher, Technik, weitere Treppen)
   SM_Furn_<Id>.glb                                             Moebel des Baumenues ohne Modell (assets_furn.py)
   Tower_Core_Ruin.glb, Tower_Core_Restored.glb                 Turmkern: Geruest mit Podesten, Dach, Antenne (nicht abbaubar)
   data/tower_parts.json                                        Huelle des Turms als Liste von Bauteilen (Godot-Koordinaten)
 Tower_Ruin.glb / Tower_Restored.glb (export_godot_assets.py) bleiben unberuehrt.
 
-Aufruf (ohne Fenster): bash tools/blender/run_blender.sh tools/blender/export_build.py [--only=parts,furn,tower]
+Aufruf (ohne Fenster): bash tools/blender/run_blender.sh tools/blender/export_build.py [--only=parts,furn,tower] [--id=door_trap,...]
+--id: nur diese Bauteile samt Varianten (mit --only=parts).
 Log: je Modell `BUILD <Name> tris=... size=... Soll OK|!!`, am Ende `BUILD-EXPORT ALLES OK` oder Exit-Code 1."""
 import json, math, re, sys
 from pathlib import Path
@@ -20,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "godot/assets/models"; OUT.mkdir(parents=True, exist_ok=True)
 TABLE = ROOT / "data/tower_parts.json"
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+IDS = next((a.split("=", 1)[1].split(",") for a in argv if a.startswith("--id=")), None); want = lambda pid: IDS is None or pid in IDS
 ONLY = next((a.split("=", 1)[1].split(",") for a in argv if a.startswith("--only=")), ["parts", "furn", "tower"])
 problems = []; exported = []
 
@@ -53,11 +56,14 @@ if "parts" in ONLY:
     sk.clear_scene()
     for pid in S.placeable_parts():
         if pid not in AB.PARTS: problems.append(f"{pid}: setzbar laut buildparts.json, aber keine Funktion in assets_build.PARTS"); continue
-        single(AB.PARTS[pid](AB.model_name(pid)))
+        if want(pid): single(AB.PARTS[pid](AB.model_name(pid)))
     for (pid, state), fn in AB.VARIANTS.items():
-        single(fn(AB.model_name(pid, state)))
+        if want(pid): single(fn(AB.model_name(pid, state)))
     extra = [p for p in AB.PARTS if p not in S.placeable_parts()]
-    if extra: print("BUILD Hinweis: Funktionen ohne setzbares Bauteil:", extra)
+    for pid in filter(want, extra): single(AB.PARTS[pid](AB.model_name(pid)))
+    if extra: print("BUILD Hinweis: Modelle auf Vorrat (Slot im Spiel noch nicht setzbar):", extra)
+    none = [i for i, p in S.PARTS.items() if not p.get("core") and not p.get("boxes") and i not in AB.PARTS]
+    if none: problems.append(f"Bauteile ohne Modell: {none}")
 
 # ---------------------------------------------------------------------------------------------------------------- Moebel
 if "furn" in ONLY:

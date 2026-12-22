@@ -19,7 +19,10 @@ public static class RenderLayers
     public static void MarkBulk(VisualInstance3D node) => node.Layers = Bulk;
 
     /// <summary>Punktlicht: Wald und Streuung werfen in seinem Licht keine Schatten.</summary>
-    public static void SkipBulkShadows(Light3D light) => light.ShadowCasterMask = AllLayers & ~Bulk;
+    public static void SkipBulkShadows(Light3D light) => light.ShadowCasterMask = WithoutBulk;
+
+    /// <summary>Alles ausser Wald und Streuung (Punktlicht-Schatten, Sonde in der Kabine).</summary>
+    public static uint WithoutBulk => AllLayers & ~Bulk;
 
     private const uint AllLayers = 0xFFFFF; // 20 Render-Ebenen
 }

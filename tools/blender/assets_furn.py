@@ -138,7 +138,7 @@ def lightning_stool(name="SM_Furn_lightning_stool"):
     for s in (-1, 1):
         for i in range(5): stud(mb, (s * .185, -.2 + i * .1, .412), UP, .006, .0025, "PAL_Copper")
     prof = [(.205, .4125)]                                                                                      # geflochtenes Sitzpolster: Wollzopf in Ringen
-    for i, m in enumerate(("PAL_WoolBlue", "PAL_WoolCream", "PAL_WoolCream", "PAL_WoolBlue", "PAL_WoolRed", "PAL_WoolCream", "PAL_WoolBlue")):
+    for i, m in enumerate(("PAL_WoolBlue", "PAL_WoolBlue", "PAL_WoolOchre", "PAL_WoolBlue", "PAL_WoolBlue", "PAL_WoolBlue", "PAL_WoolOchre")):
         r1 = .205 - i * .0275; zt = .438 + min(i, 3) * .003; prof += [(r1 + .003, zt - .012, m), (r1 - .008, zt), (r1 - .020, zt), (r1 - .0265, zt - .008)]
     turn(mb, prof + [(0, .4495)], "PAL_WoolBlue", None, 26, sharp=None, wob=.012, rng=rng)
     tube(mb, spline([(.19, .195, .108), (.235, .235, .10), (.243, .20, .05), (.235, .10, .012), (.243, -.02, .006), (.22, -.08, .006)], 4), .005, "PAL_Copper", 6)      # Erdungslitze
@@ -352,7 +352,7 @@ def bed_wood(name="SM_Furn_bed_wood"):
     sheet(mb, quilt, 24, 20, .020, "PAL_WoolRed", karo)
     sheet(mb, lambda u, v: quilt(u, v, .30, .47, .018, 1.0), 22, 3, .012, "PAL_WoolCream", lambda i, j: "PAL_WoolBlue" if j == 1 else None)      # umgeschlagenes Leintuch
     prof = [(yf - .052, .20), (yf - .052, .36), (yf - .040, .425), (yf, .446), (yf + .045, .438), (yf + .10, .448), (yf + .30, .452)]      # Strickdecke ueber dem Fussende
-    def knit(u, v): y, z = K.path_at(prof, v); f = math.sin(u * TAU * 2.4) * (1 if v < .3 else .3); x = -.33 + .56 * u + .02 * (v - .5); return x, max(-d / 2 + .004, y - (.004 + .006 * f if v < .35 else 0)), (max(z, zt + ztop(x, y) + .026) if y > yf + .07 else z) + .003 * math.sin(v * 40)
+    def knit(u, v): y, z = K.path_at(prof, v); f = math.sin(u * TAU * 2.4) * (1 if v < .3 else .3); x = -.33 + .56 * u + .02 * (v - .5); return x, max(-d / 2 + .004, y - (.004 + .006 * f if v < .35 else 0)), (max(z, zt + ztop(x, y) + .034) if y > yf + .03 else z) + .003 * math.sin(v * 40)
     sheet(mb, knit, 9, 16, .012, "PAL_WoolGreen", lambda i, j: "PAL_WoolCream" if j in (2, 4, 13) else "PAL_WoolOchre" if j == 3 else None)
     K.open_book(mb, (.20, .12, .452), 24, .10, .15, "PAL_WoolBlue"); M = at((-.12, .20, .446), rz(-20))                 # Buch, Brille
     for s in (-1, 1): tube(mb, [M @ V((s * .030 + math.cos(a) * .022, math.sin(a) * .017, .006)) for a in [TAU * k / 10 for k in range(10)]], .0016, BRASS, 4, closed=True); tube(mb, [M @ V((s * .052, 0, .006)), M @ V((s * .055, .05, .012)), M @ V((s * .048, .10, .004))], .0014, BRASS, 4)
@@ -419,7 +419,7 @@ def shelf_wall(name="SM_Furn_shelf_wall"):
     for k, (r, hh, f, c) in enumerate(((.040, .125, "PAL_MushroomCap", "PAL_WoolRed"), (.036, .105, "PAL_FlowerYellow", None), (.042, .14, "PAL_BerryBlue", "PAL_WoolBlue"), (.034, .095, "PAL_Leaf", None))): K.jar(mb, (-.19 + k * .092, yb - .115 - .028 * (k % 2), z1), r, hh, f, cloth=c)
     turn(mb, [(0, 0), (.078, 0), (.092, .045), (.096, .10), (.102, .103), (.102, .116), (.088, .116), (.080, .02), (0, .02)], "PAL_Rope", at((.27, yb - .135, z1)), 16)                      # Korb mit Wolle
     for x, y, z, r, m in ((.235, 0, .10, .043, "PAL_WoolRed"), (.305, -.015, .098, .041, "PAL_WoolOchre"), (.275, .045, .115, .040, "PAL_WoolBlue")):
-        K.ball(mb, (x, yb - .135 + y, z1 + z), r, m, 10, 6); [tube(mb, [V((x, yb - .135 + y, z1 + z)) + (rz(35 * q) @ rx(60 + 20 * q)) @ polar(TAU * k / 12, r * 1.02) for k in range(12)], .0026, m, 3, closed=True) for q in range(3)]
+        K.ball(mb, (x, yb - .135 + y, z1 + z), r, m, 10, 6); [tube(mb, [V((x, yb - .135 + y, z1 + z)) + (rz(35 * q) @ rx(60 + 20 * q)) @ polar(TAU * k / 12, r * 1.02) for k in range(10)], .0030, m, 3, closed=True) for q in range(2)]
     for a in (-.35, .4): cyl(mb, (.285, yb - .14, z1 + .10), (.285 + a * .10, yb - .11 - abs(a) * .1, z1 + .235), .0032, .0032, FRESH, 6); K.ball(mb, (.285 + a * .10, yb - .11 - abs(a) * .1, z1 + .237), .006, "PAL_WoodRed", 6, 4)
     K.tin(mb, (.44, yb - .10, z1), .044, .115, label="PAL_WoolGreen"); K.tin(mb, (.525, yb - .15, z1), .036, .075, label="PAL_WoolOchre"); K.tin(mb, (.44, yb - .10, z1 + .115), .040, .07, "PAL_MetalGrey", "PAL_WoolRed")
     K.candle(mb, (-.42, yb - .115, z2), .019, .09, BRASS); K.matchbox(mb, (-.30, yb - .13, z2), 20)
@@ -434,7 +434,7 @@ def shelf_wall(name="SM_Furn_shelf_wall"):
     plank(mb, (w - .06, .020, .055), (0, yb - .018, .115), FRESH, rng)                                              # Hakenleiste
     for k in range(6):
         x = -.50 + k * .20; tube(mb, [(x, yb - .026, .118), (x, yb - .055, .112), (x, yb - .062, .094), (x, yb - .050, .080), (x, yb - .038, .090)], .0036, BRASS, 5); cyl(mb, (x, yb - .027, .118), (x, yb - .031, .118), .010, None, BRASS, 10)
-    for k, (m, r2) in enumerate((("PAL_Enamel", "PAL_EnamelBlue"), ("PAL_EnamelBlue", "PAL_Enamel"), ("PAL_WoolRed", "PAL_Enamel"))): hang_mug(mb, (-.50 + k * .20, yb - .050, .086), m, r2)
+    for k, (m, r2) in enumerate((("PAL_Enamel", "PAL_EnamelBlue"), ("PAL_EnamelBlue", "PAL_Enamel"), ("PAL_EnamelRed", "PAL_Enamel"))): hang_mug(mb, (-.50 + k * .20, yb - .050, .086), m, r2)
     sheet(mb, lambda u, v: (.10 + (u - .5) * (.03 + .115 * min(1, v * 2.2)), yb - .052 - .010 * math.sin(u * 14) * (1 - v * .5), .092 - v * .092), 9, 6, .006, "PAL_WoolCream", lambda i, j: "PAL_WoolRed" if j == 4 else None)
     for k in range(9): a = -.7 + k * .17; c = V((.30, yb - .050, .078)); mb.strip([c, c + V((math.sin(a) * .03, -.012 * math.cos(k * 2), -.035)), c + V((math.sin(a) * .06, -.02 * math.cos(k * 2), -.076))], (1, .3 * math.sin(k), 0), .034, k % 4, "PAL_LeafBush", (.7, 1.1), (0, -1, .3))
     turn(mb, [(.007, -.008), (.010, 0), (.007, .008)], "PAL_Rope", at((.30, yb - .050, .072)), 8); tube(mb, [(.30, yb - .050, .075), (.30, yb - .050, .096)], .002, "PAL_Rope", 4)
@@ -479,16 +479,16 @@ def trophy_shelf(name="SM_Furn_trophy_shelf"):
     w, d, h = _dims("trophy_shelf"); mb = MeshBuilder(); rng = random.Random(43); K.paint("#A0553F", "#EFE6CF"); yb = d / 2; dep = .27; H = .50
     n = 8
     for i in range(n): plank(mb, ((w - .06) / n - .003, .012, H - .02), (-w / 2 + .03 + (w - .06) / n * (i + .5), yb - .006, H / 2 + .005), OLD if i % 3 == 1 else FRESH, rng, wild=.3)
-    for z in (.012, .255, H): plank(mb, (w - (.0 if z != .255 else .05), dep, .022), (0, yb - dep / 2, z), "PAINT_A", rng, wild=0)
+    for z in (.012, .255, H): plank(mb, (w - (.0 if z != .255 else .05), dep, .022), (0, yb - dep / 2, z), "PAINT_A" if z != .255 else FRESH, rng, wild=0)
     for x in (-w / 2 + .012, w / 2 - .012): plank(mb, (.022, dep - .004, H - .02), (x, yb - dep / 2, H / 2), "PAINT_A", None)
-    for x, z0, z1 in ((-.20, .023, .244), (.22, .023, .244), (-.34, .266, .489), (.05, .266, .489), (.36, .266, .489)): plank(mb, (.016, dep - .012, z1 - z0), (x, yb - dep / 2 + .002, (z0 + z1) / 2), "PAINT_A", None, bevel=.003)
+    for x, z0, z1 in ((-.20, .023, .244), (.22, .023, .244), (-.34, .266, .489), (.05, .266, .489), (.36, .266, .489)): plank(mb, (.016, dep - .012, z1 - z0), (x, yb - dep / 2 + .002, (z0 + z1) / 2), FRESH, None, bevel=.003)
     A = V((0, 0, .735))                                                                                         # Giebel
-    slab(mb, [(-w / 2 + .05, .511), (w / 2 - .05, .511), (0, .700)], .014, "PAINT_B", at((0, yb, 0), rx(90)), .003)
-    for s in (-1, 1): e = V((s * w / 2, 0, .515)); u = (e - V((0, 0, .72))).normalized(); mb.box((( e - V((0, 0, .72))).length, dep + .02, .020), loc=(e + V((0, 0, .72))) / 2 + V((0, yb - dep / 2 - .01, .004)), mat="PAINT_A", bevel=.005, rot=ry(-math.degrees(math.atan2(u.z, u.x))))
+    slab(mb, [(-w / 2 + .05, .511), (w / 2 - .05, .511), (0, .765)], .014, "PAINT_B", at((0, yb, 0), rx(90)), .003)
+    for s in (-1, 1): e = V((s * w / 2, 0, .515)); u = (e - V((0, 0, .782))).normalized(); mb.box((( e - V((0, 0, .782))).length, dep + .02, .020), loc=(e + V((0, 0, .782))) / 2 + V((0, yb - dep / 2 - .01, .004)), mat="PAINT_A", bevel=.005, rot=ry(-math.degrees(math.atan2(u.z, u.x))))
     rowz = (.023, .266); lab = lambda x, z: (bit(mb, (.075, .002, .015), (x, yb - dep - .001, z), "PAL_Paper"), bit(mb, (.05, .001, .002), (x, yb - dep - .0025, z), DARK))
     for x, z in ((-.40, .012), (0, .012), (.40, .012), (-.46, .255), (-.14, .255), (.20, .255), (.47, .255)): lab(x, z)
     y0 = yb - .145
-    ap = [(math.cos(t) * .012 * 1.19 ** (t * 1.35), 0, math.sin(t) * .012 * 1.19 ** (t * 1.35)) for t in [k * .42 for k in range(36)]]; M = at((-.45, y0, rowz[0] + .085), rx(-10))      # Ammonit auf Holzstaender
+    ap = [(math.cos(t) * .012 * 1.116 ** t, 0, math.sin(t) * .012 * 1.116 ** t) for t in [k * .42 for k in range(36)]]; M = at((-.45, y0, rowz[0] + .085), rx(-10))      # Ammonit auf Holzstaender
     tube(mb, [M @ V(p) for p in ap], [.004 + .0155 * (k / 35) ** 1.6 for k in range(36)], "PAL_Ash", 8); mb.box((.10, .05, .018), loc=(-.45, y0, rowz[0] + .009), mat=DARK, bevel=.004)
     for a, L, t, r in ((0, .105, 4, .017), (1.2, .075, 24, .013), (2.6, .062, 30, .012), (4.2, .082, 20, .014), (5.3, .050, 36, .010)):                                   # Kristallstufe
         M = at((-.30, y0, rowz[0] + .010), rz(math.degrees(a)) @ ry(t)); turn(mb, [(r * .9, 0), (r, L * .72), (0, L)], "PAL_EnamelBlue" if L > .08 else "PAL_FlowerViolet", M, 6, sharp=1)
@@ -503,8 +503,8 @@ def trophy_shelf(name="SM_Furn_trophy_shelf"):
     K.jar(mb, (.285, y0 + .01, rowz[1]), .027, .07, "PAL_FlowerYellow", label=True); K.books(mb, -.575, -.43, yb - .225, rowz[1], rng, (.14, .19), (.11, .14)); K.candle(mb, (-.385, y0 - .02, rowz[1]), .013, .05, None)
     M = at((.47, y0 - .01, rowz[1])); turn(mb, [(.030, 0), (.034, .004), (.034, .012), (.012, .020), (.010, .040)], RED, M, 14); K.ball(mb, (.47, y0 - .01, rowz[1] + .098), .052, "PAL_EnamelBlue", 16, 9); K.ring(mb, [(.0545, -.003), (.0585, 0), (.0545, .003)], BRASS, at((.47, y0 - .01, rowz[1] + .098), rx(68)), 20)   # Globus
     for a, b, r in ((.3, .4, .030), (1.9, -.2, .026), (-1.4, .1, .034), (-2.4, .6, .022)): p = V((.47, y0 - .01, rowz[1] + .098)); q = polar(a, math.cos(b), math.sin(b)); turn(mb, [(0, 0), (r * .6, -.0008), (r, -.008)], "PAL_Leaf", at(p + q * .0530, q.to_track_quat("Z", "Y").to_matrix()), 7, sharp=None)
-    for s in (-1, 1): _antler(mb, (s * .025, yb - .055, .60), s)                                                   # Geweih am Giebel
-    slab(mb, [(-.05, -.055), (0, -.085), (.05, -.055), (.055, .03), (0, .055), (-.055, .03)], .018, DARK, at((0, yb - .014, .60), rx(90)), .004)
+    for s in (-1, 1): _antler(mb, (s * .016, yb - .036, .585), s, .60)                                                   # Geweih am Giebel
+    slab(mb, [(-.036, -.035), (0, -.054), (.036, -.035), (.038, .02), (0, .036), (-.038, .02)], .014, DARK, at((0, yb - .014, .585), rx(90)), .004)
     return _fit(mb.build_object(name), "trophy_shelf")
 
 
@@ -541,10 +541,377 @@ def _feather(mb, p, a, L, mat):
     tube(mb, [q(t, 0) for t in (0, .3, .65, 1)], [.0016, .0016, .0012, .0004], "PAL_Paper", 4); sheet(mb, lambda u, v: q(.30 + .70 * u, (v - .5) * .034 * math.sin(math.pi * min(1, .12 + .88 * u)) ** .6 * (1 - .15 * (v < .5))) + V((0, .002 * math.sin(v * 3.1), 0)), 7, 2, .0014, mat, lambda i, j: "PAL_Paper" if i == 5 else None)
 
 
-def _antler(mb, p, s):
-    p = V(p); P = [(0, -.02, 0), (.05, -.05, .03), (.13, -.07, .06), (.20, -.06, .12), (.225, -.04, .19)]; tube(mb, spline([p + V((s * x, y, z)) for x, y, z in P], 3), [.012, .012, .0115, .011, .0105, .010, .0095, .009, .008, .007, .005, .003, .001], "PAL_Ash", 7)
-    for a, b in (((.045, -.05, .028), (.050, -.105, .075)), ((.125, -.07, .058), (.105, -.095, .135)), ((.19, -.06, .105), (.255, -.09, .135))): a, b = V(a), V(b); tube(mb, [p + V((s * q.x, q.y, q.z)) for q in (a, a.lerp(b, .5) + V((0, -.012, 0)), b)], [.008, .006, .001], "PAL_Ash", 6)
+def _antler(mb, p, s, k=1.0):
+    p = V(p); P = [(0, -.02, 0), (.05, -.05, .03), (.13, -.07, .06), (.20, -.06, .12), (.225, -.04, .19)]; tube(mb, spline([p + V((s * x, y, z)) * k for x, y, z in P], 3), [r * k ** .5 for r in (.012, .012, .0115, .011, .0105, .010, .0095, .009, .008, .007, .005, .003, .001)], "PAL_Ash", 7)
+    for a, b in (((.045, -.05, .028), (.050, -.105, .075)), ((.125, -.07, .058), (.105, -.095, .135)), ((.19, -.06, .105), (.255, -.09, .135))): a, b = V(a), V(b); tube(mb, [p + V((s * q.x, q.y, q.z)) * k for q in (a, a.lerp(b, .5) + V((0, -.012, 0)), b)], [.008 * k ** .5, .006 * k ** .5, .001], "PAL_Ash", 6)
 
 
-FURNITURE = {"chair_wood": chair_wood, "armchair": armchair, "lightning_stool": lightning_stool, "table_small": table_small, "map_table": map_table,
-             "firefinder_stand": firefinder_stand, "stove_wood": stove_wood, "bed_wood": bed_wood, "hammock": hammock, "shelf_wall": shelf_wall, "trophy_shelf": trophy_shelf}
+# ---------------------------------------------------------------------------------------------------------------- Lager
+def fireproof_chest(name="SM_Furn_fireproof_chest"):
+    """Feuerfeste Truhe: Blechkorpus mit gewoelbtem Deckel, vernieteten Baendern, Eckbeschlaegen, Ueberfallen und Vorhaengeschloss, Klappgriffen,
+    Holzkufen, rotem Warnfeld mit Flamme; auf dem Deckel eine zusammengelegte Loeschdecke mit Riemen."""
+    w, d, h = _dims("fireproof_chest"); mb = MeshBuilder(); K.paint("#7A3B2E", "#EFE6CF"); D = .53; W = .80; yb = d / 2; y0 = yb - D; cy = (y0 + yb) / 2 - .004; D -= .012; zb, zl = .055, .375; R = .30
+    for s in (-1, 1): mb.box((.075, D - .03, zb), loc=(s * .30, cy, zb / 2), mat=DARK, bevel=.006)
+    mb.box((W, D, zl - zb), loc=(0, cy, (zb + zl) / 2), mat="PAINT_A", bevel=.006); n = 8; H = .125
+    arc = lambda o, k0=0, k1=n: [(-(D / 2 + o) * math.cos(math.pi * k / n), zl + .008 + (H + o) * math.sin(math.pi * k / n) ** .8) for k in range(k0, k1 + 1)]
+    side = lambda pts, x, L, mat, b=0.0: slab(mb, pts, L, mat, Matrix(((0, 0, 1, x), (1, 0, 0, cy), (0, 1, 0, 0), (0, 0, 0, 1))), b)
+    side(arc(0), -W / 2, W, "PAINT_A"); bit(mb, (W - .02, D - .02, .010), (0, cy, zl + .003), IRON)
+    for x in (-.392, -.20, .152, .344):                                                                        # Baender um Deckel und Korpus, Nieten
+        P = arc(.005); Q = arc(-.003); side(P + Q[::-1], x, .048, IRON)
+        for y, q in ((cy - D / 2 - .0025, -1), (cy + D / 2 + .0025, 1)): bit(mb, (.048, .005, zl - zb - .01), (x + .024, y, (zb + zl) / 2), IRON); [stud(mb, (x + .024, y + q * .002, z), (0, q, 0), .009, .005, GREY) for z in (zb + .04, (zb + zl) / 2, zl - .05)]
+        for k in (1, 3, 5, 7): a, b = P[k]; nn = V((0, a / (D / 2) ** 2, (b - zl) / H ** 2)); stud(mb, (x + .024, cy + a, b), nn, .009, .005, GREY)
+    for z in (zl - .014, zl + .020, zb + .014): [bit(mb, (W + .008, .004, .022), (0, cy + q * (D / 2 + .004), z), GREY) for q in (-1, 1)]; [bit(mb, (.004, D + .004, .022), (q * (W / 2 + .002), cy, z), GREY) for q in (-1, 1)]
+    for sx in (-1, 1):
+        for sy in (-1, 1): bit(mb, (.055, .055, .055), (sx * (W / 2 - .021), cy + sy * (D / 2 - .021), zb + .028), BRASS)
+        x = sx * W / 2; bit(mb, (.006, .15, .055), (x + sx * .003, cy, .27), IRON); tube(mb, spline([(x + sx * .008, cy - .055, .272), (x + sx * .030, cy - .055, .262), (x + sx * .036, cy - .045, .225), (x + sx * .036, cy + .045, .225), (x + sx * .030, cy + .055, .262), (x + sx * .008, cy + .055, .272)], 2), .0065, GREY, 8)
+        cyl(mb, (x + sx * .036, cy - .038, .2245), (x + sx * .036, cy + .038, .2245), .013, None, RED, 10); [stud(mb, (x + sx * .006, cy + q * .062, .27), (sx, 0, 0), .008, .005, GREY) for q in (-1, 1)]
+    yf = cy - D / 2 - .006
+    for x in (-.30, .30): bit(mb, (.044, .008, .115), (x, yf - .003, zl + .002), BRASS); bit(mb, (.056, .012, .032), (x, yf - .004, zl - .045), IRON); tube(mb, [(x - .016, yf - .010, zl - .03), (x - .016, yf - .022, zl - .035), (x + .016, yf - .022, zl - .035), (x + .016, yf - .010, zl - .03)], .004, GREY, 6)
+    bit(mb, (.058, .008, .10), (0, yf - .003, zl + .004), IRON); tube(mb, spline([(-.017, yf - .017, zl - .062), (-.017, yf - .017, zl - .034), (0, yf - .017, zl - .016), (.017, yf - .017, zl - .034), (.017, yf - .017, zl - .062)], 3), .0048, GREY, 8); mb.box((.060, .024, .050), loc=(0, yf - .018, zl - .084), mat=BRASS, bevel=.006); cyl(mb, (0, yf - .029, zl - .078), (0, yf - .0315, zl - .078), .006, None, IRON, 8); bit(mb, (.004, .002, .014), (0, yf - .0305, zl - .088), IRON)
+    M = at((0, yf + .003, .19), rx(90)); slab(mb, [(-.075, -.06), (.075, -.06), (.075, .06), (-.075, .06)], .004, "PAINT_B", M, .002)
+    fl = [(0, -.045), (.026, -.036), (.034, -.010), (.022, .012), (.018, -.004), (.008, .030), (-.004, .046), (-.006, .020), (-.022, .006), (-.034, -.014), (-.026, -.036)]; slab(mb, fl, .0055, "PAL_SignalRed", M); slab(mb, [(0, -.038), (.012, -.030), (.012, -.014), (0, .006), (-.012, -.014), (-.012, -.030)], .007, "PAL_FlowerYellow", M)
+    zt = zl + .008 + H                                                                                           # Loeschdecke
+    for k in range(3): K.softbox(mb, (.29 - .008 * k, .21, .026), "PAL_WoolCream" if k != 1 else "PAL_WoolRed", at((-.05, cy, zt + .010 + k * .024), rz(-7 + 2 * k)), .011, 2, .003)
+    for x in (-.135, .035): K.strap(mb, [V((x, cy + y - .012 * (x > 0), zt + z)) for y, z in ((-.112, -.005), (-.114, .03), (-.108, .066), (-.09, .0745), (0, .077), (.09, .0745), (.108, .066), (.112, .03), (.112, -.005))], .022, "PAL_Leather", .003, buckle=3)
+    q = V((.255, cy - .02, zt - .018)); K.coil(mb, q, .062, .008, 3, rng=random.Random(2))
+    tube(mb, [V((0, yf - .02, .30)), V((0, yf - .03, .29)), V((.0, -d / 2 + .004, .20)), V((.0, -d / 2 + .004, .125))], .003, "PAL_Rope", 4); slab(mb, [(-.018, -.05), (.018, -.05), (.018, 0), (0, .012), (-.018, 0)], .003, "PAL_Paper", at((0, -d / 2 + .0055, .125), rx(90)))   # Anhaenger
+    return _fit(mb.build_object(name), "fireproof_chest", .08)
+
+
+# ---------------------------------------------------------------------------------------------------------------- Deko
+def rug_round(name="SM_Furn_rug_round"):
+    """Runder Flechtteppich: Zoepfe in Ringen, Farben von innen nach aussen wechselnd, Rand leicht uneben."""
+    w, d, h = _dims("rug_round"); mb = MeshBuilder(); rng = random.Random(6); K.paint("#A8432F", "#EFE6CF"); R = w / 2; n = 13; dr = R / n
+    cols = ("PAL_WoolRed", "PAL_WoolCream", "PAL_WoolBlue", "PAL_WoolBlue", "PAL_WoolCream", "PAL_WoolOchre", "PAL_WoolCream", "PAL_WoolGreen", "PAL_WoolGreen", "PAL_WoolCream", "PAL_WoolRed", "PAL_WoolOchre", "PAL_WoolCream")
+    prof = [(R - .004, 0)]
+    for i in range(n): r1 = R - i * dr; t = .021 + .009 * ((i % 3) == 1); prof += [(r1, .010 if not i else .012, cols[i]), (r1 - dr * .30, t), (r1 - dr * .72, t)]
+    prof = prof[:-2] + [(dr * .5, .029), (0, .030)]; turn(mb, prof, "PAL_WoolRed", None, 44, sharp=None)
+    for r, mat, z in ((R - dr * 2.5, "PAL_WoolCream", .0215), (R - dr * 7.5, "PAL_WoolOchre", .0215)):
+        for k in range(24): a = TAU * k / 24; bit(mb, (dr * 1.5, .016, .005), polar(a, r, z), mat, rz(math.degrees(a) + 38))
+    return _fit(mb.build_object(name), "rug_round")
+
+
+def plant_pot(name="SM_Furn_plant_pot"):
+    """Topfpflanze: Tontopf mit Wulstrand und gemaltem Band auf Untersetzer und Holzrost, Erde mit Kieseln, buschiger Farn mit jungen Trieben,
+    handbeschriftetes Holzschild und kleine Giesskelle."""
+    mb = MeshBuilder(); rng = random.Random(12); K.paint("#EFE6CF", "#EFE6CF")
+    for k in range(4): plank(mb, (.27, .050, .012), (0, -.096 + k * .064, .024), FRESH, rng)
+    for s in (-1, 1): bit(mb, (.03, .24, .018), (s * .09, 0, .009), DARK)
+    turn(mb, [(0, .030), (.112, .030), (.126, .046), (.121, .048), (.106, .036), (0, .036)], "PAL_Terracotta", None, 22)
+    turn(mb, [(0, .036), (.082, .036), (.090, .044), (.106, .115), (.108, .122, "PAINT_A"), (.1125, .140), (.115, .150, "PAL_Terracotta"), (.121, .178), (.134, .180), (.137, .186), (.137, .208), (.133, .213), (.120, .213), (.115, .196), (.115, .194, "PAL_Dirt"), (.05, .202), (0, .204)], "PAL_Terracotta", None, 24)
+    for k in range(12): a = TAU * k / 12; M = at(polar(a, .1122, .131), rz(math.degrees(a) + 90) @ rx(12)); K.bit_m(mb, (.016, .004, .008), M, "PAL_WoolBlue")
+    for k in range(6): a = 1.1 * k; mb.lump(.012, (1.2, 1, .7), polar(a, .088 + .01 * (k % 2), .202), "PAL_Rock", 1, .2, rng)
+    c = V((0, 0, .195)); K.frond_plant(mb, rng, c, 9, .185, .105, "PAL_FernFrond", (.25, .55), .55); K.frond_plant(mb, rng, c, 8, .24, .10, "PAL_FernFrond", (.80, 1.05), .55, tone=1.08)
+    for a in (0, math.pi / 2, math.pi, -math.pi / 2): d = polar(a); mb.strip([c, c + d * .08 + UP * .055, c + d * .15 + UP * .06, c + d * .203 + UP * .012], V((-d.y, d.x, 0)), .10, 1, "PAL_FernFrond", (.5, 1.2), (d * .6 + UP).normalized(), fold=.12)
+    for a, L in ((.4, .305), (2.5, .27), (4.4, .25)): d = polar(a, .25); mb.strip([c, c + d * .05 + UP * L * .45, c + d * .14 + UP * L * .85, c + d * .30 + UP * L], V((-d.y, d.x, 0)), .085, 2, "PAL_FernFrond", (.6, 1.28), (d + UP).normalized(), fold=.12)
+    M = at((.055, -.100, .19), rz(-12) @ rx(8)); K.bit_m(mb, (.014, .005, .11), M @ at((0, 0, .03)), FRESH); slab(mb, [(-.032, 0), (.032, 0), (.036, .014), (.032, .028), (-.032, .028)], .006, FRESH, M @ at((0, .003, .078), rx(90))); [K.bit_m(mb, (L, .001, .003), M @ at((-.004, -.0036, z)), DARK) for L, z in ((.044, .096), (.034, .087))]
+    return _fit(mb.build_object(name), "plant_pot", .16)
+
+
+def hat_rack(name="SM_Furn_hat_rack"):
+    """Hutstaender aus einem jungen Birkenstamm mit natuerlichen Astgabeln: Rangerhut obenauf, Regenmantel, Wollschal und Umhaengetasche an den Aesten,
+    Kreuzfuss mit Streben, daran ein Schirm."""
+    w, d, h = _dims("hat_rack"); mb = MeshBuilder(); rng = random.Random(19); K.paint("#6B7F5A", "#EFE6CF"); zt = 1.565
+    mb.box((w, .062, .045), loc=(0, 0, .0425), mat="PAINT_A", bevel=.007)
+    for s in (-1, 1):
+        mb.box((.062, d / 2 - .031, .045), loc=(0, s * (d / 4 + .0155), .0425), mat="PAINT_A", bevel=.007)
+        for M in (at((s * .175, 0, 0)), at((0, s * .175, 0))): turn(mb, [(0, 0), (.022, 0), (.024, .006), (.020, .021)], DARK, M, 10)
+        mb.beam((s * .135, 0, .064), (s * .022, 0, .20), .026, .030, mat="PAINT_A", bevel=.004); mb.beam((0, s * .135, .064), (0, s * .022, .20), .026, .030, mat="PAINT_A", bevel=.004)
+    P = [(0, 0, .05), (.004, .002, .35), (-.008, .004, .75), (.006, -.004, 1.15), (0, 0, zt)]; tube(mb, spline(P, 3), [.030 - .0012 * k + .0015 * (k % 2) for k in range(13)], "PAL_BirchBark", 11, cap="PAL_WoodEnd")
+    br = []
+    for a, z, L, up in ((35, 1.33, .165, .10), (150, 1.38, .16, .09), (-70, 1.42, .165, .075), (-140, 1.27, .15, .09), (95, 1.21, .15, .085)):
+        u = polar(math.radians(a)); p = [u * .012 + UP * z, u * L * .55 + UP * (z + up * .30), u * L + UP * (z + up)]; tube(mb, spline(p, 2), [.014, .0125, .011, .010, .009], "PAL_BirchBark", 7, cap="PAL_WoodEnd"); br.append((u, V(p[1]), V(p[2])))
+    # Rangerhut
+    M = at((0, 0, zt - .024), rx(4) @ ry(-5)); n, m = 26, 3
+    def brim(a, r): return V((math.cos(a) * r, math.sin(a) * r * .94, .010 * math.cos(2 * a) * ((r - .08) / .1) ** 2 * 1.6 + .006 * ((r - .08) / .1)))
+    import bmesh; tb = bmesh.new(); mi = mb._mat_index("PAL_Canvas"); rows = [[tb.verts.new(brim(TAU * k / n, r) + V((0, 0, z))) for k in range(n)] for r, z in ((.070, .006), (.13, .007), (.182, .007), (.185, .0035), (.182, 0), (.13, 0), (.070, 0))]
+    for i in range(7):
+        for k in range(n): f = tb.faces.new((rows[i][k], rows[(i + 1) % 7][k], rows[(i + 1) % 7][(k + 1) % n], rows[i][(k + 1) % n])); f.smooth = True; f.material_index = mi
+    K.emit(mb, tb, M)
+    turn(mb, [(.084, .002), (.0865, .010, "PAL_Leather"), (.0855, .032), (.0830, .033, "PAL_Canvas"), (.079, .080), (.070, .118), (.046, .132), (.022, .118), (0, .112)], "PAL_Canvas", M, 22, sharp=None, squash=(1, .88))
+    for s in (-1, 1): K.ball(mb, M @ V((s * .050, -.036, .110)), .020, "PAL_Canvas", 8, 5, .6)
+    turn(mb, [(0, 0), (.014, 0), (.015, .003), (0, .005)], BRASS, M @ at((0, -.0755, .021), rx(86)), 10)
+    # Regenmantel an Ast 3 (vorn), Schal, Tasche
+    u, a, b = br[2]; c = b + UP * -.012
+    def coat(q, v):                                                                                             # geschlossene Glocke mit Falten
+        t = q * TAU; W = .045 + .088 * min(1, v * 2.6) ** .7 + .012 * v; D = .024 + .030 * min(1, v * 2) + .012 * v; f = 1 + (.10 + .10 * v) * math.sin(t * 5 + 1) * min(1, v * 3); return V((math.sin(t) * W * f, -math.cos(t) * D * f, -.72 * v - .02 * math.sin(math.pi * min(1, v * 3)) * abs(math.sin(t))))
+    n, m = 20, 9; tb = bmesh.new(); C = at(c, rz(20)); mi = mb._mat_index("PAL_WoolOchre"); mc = mb._mat_index("PAL_Leather"); rows = [[tb.verts.new(coat(k / n, j / m)) for k in range(n)] for j in range(m + 1)]
+    for x, y in zip(rows, rows[1:]):
+        for k in range(n): f = tb.faces.new((x[k], y[k], y[(k + 1) % n], x[(k + 1) % n])); f.smooth = True; f.material_index = mi
+    tb.faces.new(rows[0][::-1]).material_index = mc; tb.faces.new(rows[-1]).material_index = mc; K.emit(mb, tb, C)
+    K.ring(mb, [(.034, -.012), (.050, -.020), (.046, .022), (.036, .020)], "PAL_WoolBlue", C @ Matrix.Diagonal((1.1, .70, 1, 1)), 12)
+    for s in (-1, 1): tube(mb, [C @ V(p) for p in spline([(s * .085, 0, -.060), (s * .128, -.012, -.16), (s * .140, -.022, -.30), (s * .128, -.036, -.42)], 2)], [.026, .030, .031, .030, .029, .028, .027], "PAL_WoolOchre", 9, cap="PAL_WoolBlue")
+    for k in range(4): p = C @ V((.012, -.052 - .012 * k * .5, -.12 - .13 * k)); turn(mb, [(0, 0), (.008, 0), (.008, .003), (0, .005)], DARK, at(p, rz(20) @ rx(86)), 8)
+    for s in (-1, 1): bit_p = C @ V((s * .066, -.056, -.44)); mb.box((.062, .008, .070), loc=bit_p, mat="PAL_WoolOchre", bevel=.003, rot=rz(20 + s * 24)); mb.box((.066, .011, .020), loc=bit_p + UP * .034, mat="PAL_WoolOchre", bevel=.003, rot=rz(20 + s * 24))
+    u, a, b = br[0]; s = V((-u.y, u.x, 0)); P = [(-.030, -.42), (-.032, -.15), (-.024, .012), (0, .030), (.022, .010), (.030, -.18), (.032, -.62)]; q0 = a.lerp(b, .55)       # Schal
+    def scarf(x, v): o, z = K.path_at(P, v); return q0 + u * o + s * ((x - .5) * (.085 + .02 * abs(v - .45)) + .008 * math.sin(v * 11)) + UP * (z - .010 * math.cos((x - .5) * 5) * (abs(v - .45) < .2)) + u * (.005 * math.sin(x * 9 + v * 5))
+    sheet(mb, scarf, 5, 18, .010, "PAL_WoolRed", lambda i, j: "PAL_WoolCream" if j in (1, 2, 4, 14, 16) else None)
+    for v, e in ((0, -1), (1, 1)): [tube(mb, [V(scarf((k + .5) / 6, v)), V(scarf((k + .5) / 6, v)) + V((0, 0, -.045))], [.004, .005], "PAL_WoolCream", 4) for k in range(6)]
+    u, a, b = br[1]; s = V((-u.y, u.x, 0)); q0 = a.lerp(b, .7); R = Matrix((s, -u, UP)).transposed()                                                                     # Tasche
+    tube(mb, spline([q0 + UP * .010, q0 + s * .045 - UP * .10, q0 + s * .085 - UP * .40], 4), .007, "PAL_Leather", 6, flat=.35, side=u); tube(mb, spline([q0 + UP * .010, q0 - s * .045 - UP * .10, q0 - s * .085 - UP * .40], 4), .007, "PAL_Leather", 6, flat=.35, side=u)
+    T = at(q0 - UP * .485 + u * .012, R); K.softbox(mb, (.205, .062, .175), "PAL_CanvasGreen", T, .018, 2, .010, 1); sheet(mb, lambda x, v: T @ V(((x - .5) * .212, -.036 - .004 * math.sin(math.pi * v) if v > .22 else .02 - .056 * v / .22, .092 + .006 * math.sin(math.pi * min(1, v / .3)) - max(0, v - .2) * .135)), 3, 6, .005, "PAL_CanvasGreen")
+    for x in (-.055, .055): K.bit_m(mb, (.018, .004, .085), T @ at((x, -.0425, -.022)), "PAL_Leather"); K.ring(mb, [(.007, -.0015), (.011, -.0015), (.011, .0015), (.007, .0015)], BRASS, T @ at((x, -.046, -.045), rx(90)), 8)
+    return _fit(mb.build_object(name), "hat_rack", .13)
+
+
+def curtains(name="SM_Furn_curtains"):
+    """Vorhang: Holzstange auf Schmiedehaken mit Kugelenden und Ringen, zwei geraffte Bahnen mit Baendern, Borte und Kraeuselkante, Schabracke mit Zacken."""
+    w, d, h = _dims("curtains"); mb = MeshBuilder(); K.paint("#B08A5A", "#EFE6CF"); yr = 0.0; zr = h - .030
+    cyl(mb, (-w / 2 + .03, yr, zr), (w / 2 - .03, yr, zr), .011, None, "PAINT_A", 12)
+    for s in (-1, 1):
+        turn(mb, [(.008, 0), (.015, .003), (.015, .007), (.009, .010), (.018, .018), (.021, .027), (.016, .037), (.006, .042), (0, .043)], "PAINT_A", at((s * (w / 2 - .043), yr, zr), ry(90 * s)), 14)
+        x = s * (w / 2 - .075); bit(mb, (.024, .006, .09), (x, d / 2 - .003, zr - .025), IRON); tube(mb, spline([(x, d / 2 - .006, zr - .045), (x, yr + .016, zr - .034), (x, yr - .004, zr - .016), (x, yr - .017, zr - .004), (x, yr - .016, zr + .012)], 2), .005, IRON, 6)
+        for q in (-.02, -.055): stud(mb, (x, d / 2 - .006, zr + q + .012), (0, -1, 0), .006, .003, GREY)
+        x0, x1 = (-.46, -.015) if s < 0 else (.015, .46); zc = .335
+        hem = lambda i, j: "PAL_WoolRed" if j == 12 else "PAL_WoolOchre" if j == 10 else None
+        K.drape_x(mb, x0, x1, .0, zr - .030, yr, 6, .017, .005, "PAL_WoolCream", 24, 14, (zc, .30, 0 if s < 0 else 1), hem, s * 1.3)
+        cx = x0 + .060 if s < 0 else x1 - .060; K.ring(mb, [(.074, -.014), (.079, -.013), (.079, .013), (.074, .014)], "PAL_WoolRed", at((cx, yr, zc), ry(s * -14)) @ Matrix.Diagonal((1, .46, 1, 1)), 20)
+        for k in range(2): p = V((cx - s * .02 * k, yr - .036, zc - .012)); tube(mb, spline([p, p + V((s * -.014, -.008, -.03)), p + V((s * -.012 * (k + 1), -.003, -.085))], 2), [.005, .0055, .006, .007, .008], "PAL_WoolRed", 6)
+        for k in range(6): xx = x0 + .036 + k * (x1 - x0 - .072) / 5; K.ring(mb, [(.0135, -.002), (.0175, -.002), (.0175, .002), (.0135, .002)], BRASS, at((xx, yr, zr - .004), ry(90) @ rx(8 * (k % 2))), 12); tube(mb, [(xx, yr, zr - .020), (xx, yr, zr - .036)], .003, BRASS, 5)
+    return _fit(mb.build_object(name), "curtains")
+
+
+def photo_frame(name="SM_Furn_photo_frame"):
+    """Bilder am Seil: Aststueck an der Wand, daran zwei gerahmte Bilder untereinander (Bergsee gross, Feuerwachturm klein), ein Trockenstrauss und ein
+    angestecktes Polaroid."""
+    w, d, h = _dims("photo_frame"); mb = MeshBuilder(); rng = random.Random(51); K.paint("#7A5238", "#EFE6CF"); yb = d / 2
+    K.log(mb, (-w / 2 + .004, yb - .020, h - .062), (w / 2 - .004, yb - .020, h - .050), .018, .014, rng, segs=10, wob=.08); tube(mb, [(.09, yb - .024, h - .05), (.115, yb - .045, h - .03), (.13, yb - .055, h - .005)], [.009, .007, .005], "PAL_Bark", 6, cap="PAL_WoodEnd")
+    for s in (-1, 1): turn(mb, [(.0195, -.010), (.0225, -.006), (.0195, 0), (.0225, .006), (.0195, .010)], "PAL_Rope", at((s * .135, yb - .020, h - .056 + .004 * s), ry(90)), 10); tube(mb, [(s * .135, yb - .020, h - .076), (s * .130, yb - .008, .64), (s * .100, yb - .008, .25)], .0035, "PAL_Rope", 5)
+    M = at((0, yb - .026, .500), ry(-1.2)); frame(mb, M, .345, .275, .030, .026, "PAINT_A"); M2 = at((-.030, yb - .026, .185), ry(1.6)); frame(mb, M2, .215, .265, .024, .022, "PAINT_B", art=False)
+    K.bit_m(mb, (.150, .003, .200), M2 @ at((0, -.0015, 0)), "PAL_WoolBlue"); slab(mb, [(-.075, -.10), (.075, -.10), (.075, -.045), (.02, -.03), (-.03, -.05), (-.075, -.035)], .0012, "PAL_PinNeedle", M2 @ at((0, -.003, 0), rx(90)))
+    F = lambda pts, m: slab(mb, pts, .0012, m, M2 @ at((0, -.0042, 0), rx(90)))                                    # Turm als Silhouette
+    for s in (-1, 1): F([(s * .030 - .004, -.075), (s * .030 + .004, -.075), (s * .017 + .003, .018), (s * .017 - .003, .018)], DARK); F([(s * .028, -.066), (s * .028 + .004, -.066), (-s * .018, .014), (-s * .018 - .004, .014)], DARK)
+    F([(-.034, .018), (.034, .018), (.034, .023), (-.034, .023)], DARK); F([(-.022, .023), (.022, .023), (.022, .052), (-.022, .052)], "PAL_WoolRed"); F([(-.033, .052), (.033, .052), (0, .078)], DARK); slab(mb, [(-.015, .030), (.015, .030), (.015, .045), (-.015, .045)], .002, "PAL_FlowerYellow", M2 @ at((0, -.0045, 0), rx(90)))
+    M3 = at((.135, yb - .050, .285), ry(7) @ rx(-4)); K.bit_m(mb, (.082, .002, .098), M3, "PAL_Paper"); _scene(mb, M3 @ at((0, -.0012, .009)), .066, .064); K.bit_m(mb, (.012, .014, .034), M3 @ at((0, -.002, .052)), FRESH)
+    tube(mb, [M3 @ V((0, .008, .060)), (.112, yb - .032, .355)], .002, "PAL_Rope", 4)
+    c = V((.035, yb - .055, .055))                                                                               # Trockenstrauss, haengt kopfueber am kleinen Rahmen
+    tube(mb, [(-.030, yb - .040, .052), (.0, yb - .058, .056), (.10, yb - .040, .062)], .0022, "PAL_Rope", 4)
+    for k in range(9):
+        a = -.75 + k * .19; e = V((.10 + math.sin(a) * .075, yb - .055 - .022 * math.cos(k * 1.7), .148 - .12 * math.cos(a) - .02)); tube(mb, [(.10 + math.sin(a) * .01, yb - .048, .148), e], .0014, "PAL_GrassDry", 4); m = ("PAL_FlowerViolet", "PAL_FlowerYellow", "PAL_WoolCream")[k % 3]; turn(mb, [(0, -.010), (.008, -.004), (.0095, .003), (.004, .009), (0, .010)], m, at(e, rx(20 * math.sin(k)) @ ry(math.degrees(-a))), 7, sharp=None)
+    turn(mb, [(.008, -.008), (.0115, 0), (.008, .008)], "PAL_WoolRed", at((.10, yb - .048, .148)), 8); tube(mb, [(.10, yb - .048, .15), (.108, yb - .034, .24)], .002, "PAL_Rope", 4)
+    tube(mb, [(-.03, yb - .03, .06), (-.03, yb - .05, .012)], .0018, "PAL_Rope", 4); pine_cone(mb, None, .75, at((-.03, -d / 2 + .024, .055), rx(180)), "PAL_WoodRed")
+    return _fit(mb.build_object(name), "photo_frame", .08)
+
+
+def wall_clock(name="SM_Furn_wall_clock"):
+    """Kuckucksuhr: Haeuschen mit Schindeldach, Birkenleisten, Zifferblatt mit Messingzeigern, Tuerchen mit Vogel, Tannen aus Holz, darunter Pendel und
+    zwei Tannenzapfen an Ketten. Das Spiel zeigt die Uhrzeit als Text, die Zeiger stehen auf zehn nach zehn."""
+    w, d, h = _dims("wall_clock"); mb = MeshBuilder(); rng = random.Random(61); K.paint("#8A4F38", "#EFE6CF"); yb = d / 2; yf = yb - .066; z0, z1 = .335, .605
+    for k in range(5): plank(mb, (.052, .058, z1 - z0 + .01), (-.108 + k * .054, yb - .031, (z0 + z1) / 2), "PAINT_A", rng, wild=.5)
+    slab(mb, [(-.135, z1), (.135, z1), (0, .735)], .058, "PAINT_A", at((0, yb - .002, 0), rx(90)))
+    mb.box((.31, .078, .020), loc=(0, yb - .040, z0 - .006), mat=DARK, bevel=.005)
+    apex = V((0, 0, .775)); ang = math.degrees(math.atan2(.775 - .575, .198))
+    for s in (-1, 1):                                                                                           # Dach: Schindelreihen und Giebelbretter mit Zacken
+        u = V((s * .198, 0, -.200)); L = u.length; R = ry(s * ang)
+        for r in range(5): c = apex + u * ((r + .5) / 5); nn = V((s * .200, 0, .198)).normalized(); [mb.box((L / 5 + .016, .028, .009), loc=c + V((0, yb - .016 - .0285 * q, 0)) + nn * (.004 + .002 * (r % 2) - .0015 * (4 - r) * .3), mat=OLD if (r * 2 + q) % 5 else RED, bevel=.0, rot=R @ ry(s * -4)) for q in range(3)]
+        c = apex + u * .5; mb.box((L - .004, .010, .028), loc=c + V((0, yb - .092, 0)) - nn * .016, mat="PAINT_B", bevel=.003, rot=R)
+        for q in range(6): p = apex + u * ((q + .75) / 6.4) - nn * .034; cyl(mb, (p.x, yb - .096, p.z), (p.x, yb - .088, p.z), .012, None, "PAINT_B", 10, smooth=False)
+        tube(mb, [(s * .138, yf - .004, z0 + .004), (s * .139, yf - .005, z1 - .01)], .010, "PAL_BirchBark", 8, cap="PAL_WoodEnd")
+    cyl(mb, (0, yb - .098, .778), (0, yb, .778), .012, None, DARK, 8)
+    zc = .455; turn(mb, [(.098, 0), (.104, .003), (.104, .010), (.096, .016), (.088, .012), (.087, .008, "PAL_Paper"), (0, .008)], RED, at((0, yf + .001, zc), rx(90)), 28)
+    for k in range(12): a = TAU * k / 12; b = k % 3 == 0; bit(mb, (.006 if b else .0035, .0016, .017 if b else .010), (math.sin(a) * .073, yf - .0085, zc + math.cos(a) * .073), IRON, ry(math.degrees(a)))
+    for a, L, wd in ((305, .042, .008), (62, .064, .0055)): r = math.radians(a); slab(mb, [(-wd / 2, -.012), (wd / 2, -.012), (wd * .8, L * .72), (0, L), (-wd * .8, L * .72)], .002, IRON, at((0, yf - .0095 - (.003 if L > .05 else 0), zc), ry(a) @ rx(90)))
+    turn(mb, [(.007, 0), (.007, .006), (.004, .009), (0, .009)], BRASS, at((0, yf - .008, zc), rx(90)), 10)
+    zk = .640; bit(mb, (.056, .010, .066), (0, yf - .0005, zk), "PAL_Coffee"); [bit(mb, (.007, .012, .072), (q * .031, yf - .005, zk), "PAINT_B") for q in (-1, 1)]; slab(mb, [(-.036, 0), (.036, 0), (0, .026)], .012, "PAINT_B", at((0, yf + .001, zk + .034), rx(90)))
+    [bit(mb, (.027, .004, .062), (q * .0465, yf - .013, zk), "PAL_WoolGreen", rz(q * 38)) for q in (-1, 1)]
+    turn(mb, [(0, 0), (.009, .003), (.013, .014), (.010, .028), (.008, .036), (.006, .044), (0, .047)], "PAL_WoolBlue", at((0, yf - .012, zk - .026)), 9, sharp=None); turn(mb, [(.003, 0), (0, .011)], "PAL_WoolOchre", at((0, yf - .018, zk + .013), rx(94)), 6); [K.ball(mb, (q * .0055, yf - .0175, zk + .017), .0018, "PAL_Coffee", 5, 3) for q in (-1, 1)]; bit(mb, (.05, .022, .005), (0, yf - .012, zk - .030), FRESH)
+    for x, s in ((-.128, 1.0), (.126, .85), (.098, .6)):                                                          # Tannen auf dem Sims
+        for q in range(3): turn(mb, [(.024 * s * (1 - .22 * q), 0), (0, .036 * s)], "PAL_PinNeedle", at((x, yf - .006 - .002 * q, z0 + .010 + (.010 + .020 * q) * s)), 7, sharp=20)
+        cyl(mb, (x, yf - .006, z0 + .002), (x, yf - .006, z0 + .014), .004, None, "PAL_Bark", 6)
+    xp = -.006; tube(mb, [(0, yb - .045, z0 - .01), (xp, yb - .045, .125)], .0028, FRESH, 6); turn(mb, [(0, 0), (.030, .002), (.033, .005), (.030, .008), (.012, .012), (0, .012)], BRASS, at((xp + .004, yb - .039, .112), rx(90)), 18)      # Pendel
+    for x, zb in ((-.085, .0), (.085, .105)):                                                                   # Ketten mit Zapfen
+        n = int((z0 - .02 - zb - .075) / .016)
+        for k in range(n): z = z0 - .024 - k * .016; bit(mb, (.007, .002, .013) if k % 2 else (.002, .007, .013), (x, yb - .045, z), BRASS)
+        pine_cone(mb, None, 1.12, at((x, yb - .045, zb + .083), rx(180)), "PAL_WoodRed")
+    return _fit(mb.build_object(name), "wall_clock", .08)
+
+
+# ---------------------------------------------------------------------------------------------------------------- Licht
+def lamp_oil(name="SM_Furn_lamp_oil"):
+    """Petroleumlampe zum Hinstellen: Sturmlaterne auf einer Baumscheibe, Buegel hochgestellt, daneben Streichhoelzer und ein Zapfen. Flamme auf 0.15 m, das Licht
+    des Spiels haengt auf 0.22 m (tuning.build.function.light.offset_y_m)."""
+    mb = MeshBuilder(); rng = random.Random(71)
+    turn(mb, [(.146, 0), (.150, .006), (.149, .024)], "PAL_Bark", None, 24, wob=.022, rng=rng); turn(mb, [(.138, .020), (.138, .027)], "PAL_WoodEnd", None, 24)
+    K.lantern(mb, .027, 1.0, at((.0, .022, 0), rz(-14)), True, True, "PAL_EnamelRed", BRASS, .323)
+    K.matchbox(mb, (-.055, -.098, .0272), 22); pine_cone(mb, None, .62, at((.082, -.068, .040), rz(30) @ rx(88)))
+    return _fit(mb.build_object(name), "lamp_oil")
+
+
+def lamp_string(name="SM_Furn_lamp_string"):
+    """Lichterkette: Kabel in Boegen an drei Haken, davon haengen ungleich lange Straenge mit warmen Birnchen in Messingfassungen, dazwischen kleine
+    Holzsterne und Zapfen."""
+    w, d, h = _dims("lamp_string"); mb = MeshBuilder(); rng = random.Random(81); yb = d / 2; y = yb - .062; cab = "PAL_EnamelGreen"; pts = []
+    for x in (-w / 2 + .024, 0, w / 2 - .024): turn(mb, [(.017, 0), (.017, .004), (.008, .008)], BRASS, at((x, yb, h - .030), rx(90)), 12); tube(mb, spline([(x, yb - .006, h - .030), (x, y - .004, h - .034), (x, y - .018, h - .024), (x, y - .020, h - .008)], 2), .0045, BRASS, 6)
+    for a, b in ((-w / 2 + .024, 0), (0, w / 2 - .024)):
+        for k in range(12): t = k / 12; pts.append(V((a + (b - a) * t, y - .008, h - .032 - .105 * (1 - (2 * t - 1) ** 2))))
+    pts.append(V((w / 2 - .024, y - .008, h - .032))); tube(mb, pts, .0042, cab, 5); tube(mb, [p + V((0, -.002 + .003 * math.sin(k * 1.3), .004 * math.cos(k * 1.3))) for k, p in enumerate(pts)], .0030, cab, 4)
+    def bulb(p):
+        M = at(p, rx(rng.uniform(-6, 6)) @ ry(rng.uniform(-8, 8))); turn(mb, [(.004, 0), (.0085, -.003), (.0085, -.017), (.0075, -.019)][::-1], BRASS, M, 8); turn(mb, [(.0065, -.018), (.0135, -.030), (.0155, -.041), (.011, -.052), (0, -.057)][::-1], "PAL_LampWarm", M, 9, sharp=None)
+    lens = (.70, .40, .56, .30, .47, .24, .60, .34, .50, .27, .42)
+    for i, L in enumerate(lens):
+        p = pts[1 + round(i * 22 / 10)] if i < 11 else None; L = min(L, p.z - .0005); q = [p + V((.006 * math.sin(k * 1.7 + i), .004 * math.cos(k + i), -(L - .057) * k / 6)) for k in range(7)]; tube(mb, q, .0021, cab, 4); bulb(q[-1])
+        for f in ([.5] if L < .45 else [.33, .67]):
+            c = q[0].lerp(q[-1], f)
+            if (i + int(f * 10)) % 3 == 0: slab(mb, [(math.sin(TAU * k / 10) * (.026 if k % 2 == 0 else .011), math.cos(TAU * k / 10) * (.026 if k % 2 == 0 else .011)) for k in range(10)][::-1], .006, (FRESH, "PAL_WoolRed")[i % 2], at(c + V((0, -.001, 0)), rz(rng.uniform(-25, 25)) @ rx(90)))
+            else: tube(mb, [c, c + V((.012, -.006, -.004))], .0021, cab, 4); bulb(c + V((.012, -.006, -.003)))
+    return _fit(mb.build_object(name), "lamp_string", .10)
+
+
+# ---------------------------------------------------------------------------------------------------------------- Geraete
+def _dial(mb, p, r, mat="PAL_RadioFace", a=40, rim=GREY, n=(0, -1, 0)):
+    """Rundes Zeigerinstrument nach -Y."""
+    M = at(p, rx(90)); turn(mb, [(r * 1.12, 0), (r * 1.15, .004), (r * 1.02, .008), (r, .005), (r, .0045, mat), (0, .0045)], rim, M, 16)
+    for k in range(7): t = math.radians(-60 + 20 * k); K.bit_m(mb, (.0018, r * .20, .0008), M @ at((math.sin(t) * r * .78, math.cos(t) * r * .78 - r * .1, .005), rz(-math.degrees(t))), IRON)
+    t = math.radians(a); K.bit_m(mb, (.0022, r * 1.0, .001), M @ at((math.sin(t) * r * .32, math.cos(t) * r * .32 - r * .1, .0062), rz(-a)), "PAL_SignalRed"); K.ball(mb, M @ V((0, -r * .12, .005)), r * .12, IRON, 8, 4)
+
+
+def _knob(mb, p, r=.016, L=.018, mat=IRON):
+    M = at(p, rx(90)); turn(mb, [(r * 1.25, 0), (r * 1.2, .003), (r, .004), (r * .92, L), (r * .75, L + .002), (0, L + .002)], mat, M, 12); K.bit_m(mb, (.0024, r * .8, .001), M @ at((0, r * .45, L + .0022)), "PAL_Paper")
+
+
+def radio_station(name="SM_Furn_radio_station"):
+    """Funkstation: Tisch mit Schublade, grosses Funkgeraet (leuchtende Skala, Instrumente, Lautsprecher, Schalter), Netzteil, Tischmikrofon, Kopfhoerer am Haken,
+    Morsetaste, aufgeschlagenes Funkbuch, Kaffee, Zettel; unten Batteriekasten mit Kabeln und Rucksackfunk-Tasche."""
+    w, d, h = _dims("radio_station"); mb = MeshBuilder(); rng = random.Random(91); K.paint("#5F7256", "#D9C79A"); top = .515; th = .028; ex, ey = w / 2 - .055, d / 2 - .055; zl = top - th
+    for sx in (-1, 1):
+        for sy in (-1, 1): mb.beam((sx * ex, sy * ey, 0), (sx * ex, sy * ey, zl), .050, .050, mat="PAINT_A", bevel=.006, up=(0, 1, 0))
+        bit(mb, (.020, 2 * ey - .05, .08), (sx * ex, 0, zl - .04), "PAINT_A"); bit(mb, (.024, 2 * ey - .05, .035), (sx * ex, 0, .10), "PAINT_A")
+    bit(mb, (2 * ex - .05, .020, .08), (0, ey, zl - .04), "PAINT_A"); bit(mb, (2 * ex - .05, .018, .08), (0, -ey + .004, zl - .04), DARK); drawer(mb, (-.20, -ey - .004, zl - .040), .40, .066); drawer(mb, (.22, -ey - .004, zl - .040), .38, .066)
+    top_boards(mb, w, d, top, th, 5, rng); [plank(mb, (2 * ex + .01, .10, .014), (0, y, .1245), OLD, rng) for y in (-.16, -.05, .06, .17)]
+    X, Y, W, D, H = .085, .115, .50, .27, .255; fy = Y - D / 2; z = top + .012                                        # Funkgeraet
+    mb.box((W, D, H), loc=(X, Y, z + H / 2), mat="PAL_RadioBody", bevel=.008); mb.box((W + .016, .012, H + .006), loc=(X, fy - .002, z + H / 2), mat=GREY, bevel=.004); bit(mb, (W - .012, .006, H - .022), (X, fy - .0095, z + H / 2), "PAL_RadioBody"); f = fy - .0125
+    for sx in (-1, 1): [turn(mb, [(.013, -.013), (.015, -.010), (.014, .001)], IRON, at((X + sx * .21, Y + sy * .10, z)), 10) for sy in (-1, 1)]; K.handle(mb, (X + sx * .245, fy - .008, z + .06), (X + sx * .245, fy - .008, z + .195), (0, -.028, 0), .0045, GREY); [stud(mb, (X + sx * .236, f + .001, z + q), (0, -1, 0), .005, .002, GREY) for q in (.022, .233)]
+    bit(mb, (.225, .004, .062), (X - .035, f - .001, z + .200), IRON); bit(mb, (.213, .004, .050), (X - .035, f - .0025, z + .200), "PAL_LampWarm")
+    for k in range(15): bit(mb, (.0016, .001, .018 if k % 5 == 0 else .010), (X - .132 + k * .014, f - .005, z + .212), IRON)
+    bit(mb, (.206, .001, .0014), (X - .035, f - .005, z + .202), IRON); bit(mb, (.0028, .0016, .046), (X - .008, f - .0055, z + .200), "PAL_SignalRed")
+    _dial(mb, (X + .150, f + .001, z + .200), .030, "PAL_Paper", 25); M = at((X - .165, f + .001, z + .090), rx(90)); turn(mb, [(.058, 0), (.060, .004), (.052, .007), (.050, .003), (0, .003)], GREY, M, 22); [K.bit_m(mb, (2 * math.sqrt(.049 ** 2 - y * y), .005, .004), M @ at((0, y, .004)), IRON) for y in (-.036, -.024, -.012, 0, .012, .024, .036)]
+    M = at((X + .005, f + .001, z + .095), rx(90)); turn(mb, [(.050, 0), (.050, .003), (.036, .004), (.034, .024), (.030, .028), (0, .028)], IRON, M, 22); turn(mb, [(.005, 0), (.005, .012), (.0065, .016), (0, .018)], BRASS, M @ at((.020, .010, .027)), 8); [K.bit_m(mb, (.0016, .008, .001), M @ at(polar(TAU * k / 16, .044, .0034), rz(360 * k / 16 - 90)), "PAL_Paper") for k in range(16)]
+    for k, (x, zz) in enumerate(((.098, .120), (.150, .120), (.202, .120), (.098, .068), (.150, .068))): _knob(mb, (X + x, f + .001, z + zz), .0145)
+    turn(mb, [(.009, 0), (.009, .004), (.007, .010), (0, .012)], "PAL_SignalRed", at((X + .205, f + .001, z + .070), rx(90)), 10)
+    for k in range(5): x = X - .06 + k * .042; cyl(mb, (x, f, z + .030), (x, f - .004, z + .030), .007, None, GREY, 8); tube(mb, [(x, f - .003, z + .030), (x, f - .016, z + .030 + (.010 if k % 2 else -.010))], [.0025, .004], GREY, 6)
+    K.handle(mb, (X - .10, Y, z + H), (X + .10, Y, z + H), (0, 0, .022), .006, "PAL_Leather", False)
+    px = -.325; mb.box((.20, .21, .165), loc=(px, .13, top + .0885), mat=GREY, bevel=.007); [bit(mb, (.004, .15, .010), (px - .101, .13, top + .05 + .022 * k), IRON) for k in range(5)]; _dial(mb, (px - .040, .025, top + .120), .028, "PAL_Paper", -20); _dial(mb, (px + .046, .025, top + .120), .028, "PAL_Paper", 35); _knob(mb, (px - .045, .025, top + .050), .015); bit(mb, (.030, .008, .018), (px + .02, .022, top + .050), "PAL_SignalRed"); turn(mb, [(.006, 0), (.005, .006), (0, .008)], "PAL_LampWarm", at((px + .070, .025, top + .050), rx(90)), 8)
+    q = V((px + .01, .12, top + .171)); [K.book(mb, q + V((0, .004 * k, .024 * k)), (.12, .17, .023), m, rz(90 + a)) for k, (m, a) in enumerate((("PAL_CrateOlive", 4), ("PAL_WoolRed", -7)))]
+    mx = V((-.17, -.10, top)); turn(mb, [(0, 0), (.042, 0), (.044, .006), (.040, .016), (.014, .022), (.008, .030)], IRON, at(mx), 18); tube(mb, [mx + V(p) for p in spline([(0, .004, .024), (0, .012, .075), (0, .002, .120), (0, -.012, .142)], 3)], .0048, GREY, 7)    # Mikrofon
+    M = at(mx + V((0, -.014, .146)), rx(78)); turn(mb, [(.012, -.026), (.019, -.018), (.020, .004), (.021, .005), (.021, .010), (.019, .011, GREY), (.019, .024), (.013, .034), (0, .037)], IRON, M, 14); bit(mb, (.018, .012, .006), mx + V((.018, -.018, .016)), "PAL_SignalRed")
+    K.open_book(mb, (.115, -.175, top), -4, .105, .15, "PAL_WoolBlue"); K.pencil(mb, (.16, -.17, top + .024), 64, .13); K.mug(mb, (.375, -.10, top), "PAL_EnamelBlue", "PAL_Enamel", -40, .035, .072)
+    m0 = V((-.35, -.14, top)); mb.box((.075, .125, .010), loc=m0 + V((0, 0, .005)), mat=DARK, bevel=.004); mb.beam(m0 + V((0, .045, .026)), m0 + V((0, -.050, .022)), .009, .006, mat=BRASS, bevel=0); [bit(mb, (.030, .012, .018), m0 + V((0, y, .018)), BRASS) for y in (.040, .0)]; turn(mb, [(.008, 0), (.018, .004), (.018, .010), (.010, .014), (0, .014)], IRON, at(m0 + V((0, -.050, .022))), 14)
+    K.paper(mb, (-.44, -.03, top), .085, .11, 14, "PAL_FlowerYellow", .02, 4)
+    hx = V((w / 2 - .030, -.10, top - .10)); tube(mb, [(ex + .008, -.10, top - .06), (ex + .035, -.10, top - .062), (ex + .044, -.10, top - .045)], .004, BRASS, 6)        # Kopfhoerer am Haken
+    A = [V((ex + .034, -.10 + math.cos(t) * .070, top - .125 + math.sin(t) * .075)) for t in [math.radians(-20 + 220 * k / 12) for k in range(13)]]; tube(mb, A, .0065, "PAL_Leather", 6, flat=.6, side=(1, 0, 0)); [turn(mb, [(.024, -.012), (.031, -.008), (.031, .006), (.024, .012), (0, .012)], IRON, at(V((ex + .034, -.10 + s * .064, top - .165)), rx(90 * s)), 14) for s in (-1, 1)]
+    bz = .132; mb.box((.22, .16, .15), loc=(-.22, .04, bz + .075), mat=IRON, bevel=.007); bit(mb, (.226, .166, .014), (-.22, .04, bz + .128), "PAL_SignalRed"); [turn(mb, [(.011, 0), (.011, .010), (.006, .012), (.006, .022), (0, .023)], c, at((-.22 + s * .065, .04, bz + .15)), 10) for s, c in ((-1, "PAL_Copper"), (1, GREY))]
+    for s, c in ((-1, "PAL_SignalRed"), (1, "PAL_EnamelBlue")): tube(mb, spline([(-.22 + s * .065, .04, bz + .168), (-.22 + s * .08, .06, bz + .20), (-.26 + s * .05, .17, bz + .17), (-.28 + s * .03, .278, .32), (-.30 + s * .02, .285, .46), (-.31 + s * .02, .270, top + .05)], 3), .0042, c, 5)
+    K.softbox(mb, (.24, .15, .18), "PAL_CanvasGreen", at((.13, .03, bz + .09), rz(6)), .025, 2, .010, 1); [K.strap(mb, [(.13 + x, .03 - .078 + y, bz + zz) for y, zz in ((.05, .186), (.0, .180), (-.006, .13), (-.006, .06))], .020, buckle=2) for x in (-.06, .055)]; K.coil(mb, (.355, .03, bz), .065, .008, 3)
+    return _fit(mb.build_object(name), "radio_station", .08)
+
+
+def tape_player(name="SM_Furn_tape_player"):
+    """Kassettenrekorder auf einem Hocker-Regal: Geraet mit zwei Lautsprechern, Kassettenfach, Tasten, Skala, Tragegriff; Fach voller Kassetten, unten
+    ein Korb mit Wolldecke, obenauf offene Kassettenhuelle."""
+    w, d, h = _dims("tape_player"); mb = MeshBuilder(); rng = random.Random(95); K.paint("#C08A3A", "#EFE6CF"); top = .515
+    for x in (-1, 1): plank(mb, (.018, d - .02, top - .018), (x * (w / 2 - .016), 0, (top - .018) / 2), "PAINT_A", None)
+    for i in range(3): plank(mb, (w, (d - .008) / 3, .018), (0, -d / 2 + (d - .008) / 6 + i * ((d - .008) / 3 + .004), top - .009), FRESH, rng, wild=.3)
+    for z in (.045, .30): [plank(mb, (w - .052, .128, .014), (0, y, z), FRESH, rng, wild=.5) for y in (-.068, .066)]
+    for k in range(5): plank(mb, ((w - .052) / 5 - .003, .010, top - .04), (-(w - .052) / 2 + (w - .052) / 5 * (k + .5), d / 2 - .017, (top + .015) / 2), OLD, rng, wild=.4)
+    bit(mb, (w - .05, .014, .028), (0, -d / 2 + .020, .038), "PAINT_A")
+    x = -.165; cols = ("PAL_WoolRed", "PAL_Paper", "PAL_WoolBlue", "PAL_WoolOchre", "PAL_WoolGreen", "PAL_Paper", IRON)                     # Kassetten hochkant, oben eine Lage liegend
+    for k in range(18):
+        t = .0165; c = cols[(k * 3) % 7]; a = 0 if k < 15 else -9; bit(mb, (t, .070, .108), (x + t / 2, -.070 + rng.uniform(-.004, .004), .361 + (.002 if a else 0)), IRON, ry(a)); bit(mb, (t * .72, .0012, .094), (x + t / 2, -.1062 - .004, .361), c, ry(a)); x += t + (.0012 if k != 14 else .010)
+    for k in range(3): bit(mb, (.108, .070, .0165), (-.10 + .012 * k, -.066 - .003 * k, .4235 + k * .0172), IRON, rz(4 * k - 4)); bit(mb, (.094, .0012, .012), (-.10 + .012 * k, -.1025 - .003 * k, .4235 + k * .0172), cols[k], rz(4 * k - 4))
+    turn(mb, [(0, 0), (.112, 0), (.128, .05), (.130, .12), (.137, .122), (.137, .136), (.122, .136), (.116, .02), (0, .02)], "PAL_Rope", at((0, -.005, .052)) @ Matrix.Diagonal((1.15, .92, 1, 1)), 20); K.cushion(mb, .225, .16, .13, "PAL_WoolRed", at((0, -.005, .135), rz(4)), 8, 7, stripe=lambda i, j: "PAL_WoolCream" if j in (2, 4) else None)
+    W, D, H = .345, .115, .195; X, Y, z = 0, .02, top + .006; fy = Y - D / 2                                         # Rekorder
+    mb.box((W, D, H), loc=(X, Y, z + H / 2), mat=IRON, bevel=.008); mb.box((W - .010, .010, H - .012), loc=(X, fy - .002, z + H / 2), mat=GREY, bevel=.004); f = fy - .007
+    for s in (-1, 1):
+        M = at((X + s * .113, f + .001, z + .078), rx(90)); turn(mb, [(.052, 0), (.054, .004), (.047, .007), (.045, .003), (.020, .001), (.016, .005), (0, .007)], IRON, M, 22); [K.ring(mb, [(r, .003), (r + .002, .003), (r + .002, .005), (r, .005)], GREY, M, 18) for r in (.026, .036)]; [turn(mb, [(.012, 0), (.011, .006)], IRON, at((X + s * .13, Y + q * .03, top)), 8) for q in (-1, 1)]
+    bit(mb, (.098, .005, .070), (X, f - .001, z + .072), IRON); bit(mb, (.084, .003, .052), (X, f - .004, z + .074), "PAL_Paper"); bit(mb, (.084, .001, .012), (X, f - .0058, z + .092), "PAL_WoolRed"); [turn(mb, [(.0095, 0), (.0095, .002), (.004, .002), (.004, .004), (0, .004)], IRON, at((X + s * .020, f - .0055, z + .070), rx(90)), 10) for s in (-1, 1)]; bit(mb, (.104, .003, .008), (X, f - .003, z + .032), BRASS)
+    bit(mb, (.25, .004, .030), (X - .03, f - .001, z + .158), IRON); bit(mb, (.238, .002, .020), (X - .03, f - .0035, z + .158), "PAL_LampWarm"); [bit(mb, (.0014, .001, .010), (X - .135 + .0175 * k, f - .005, z + .160), IRON) for k in range(13)]; bit(mb, (.0026, .0012, .019), (X - .06, f - .0052, z + .158), "PAL_SignalRed"); _knob(mb, (X + .138, f + .001, z + .158), .014)
+    for k in range(6): mb.box((.030, .024, .010), loc=(X - .0875 + k * .035, Y - .028, z + H + .003 - (.004 if k == 2 else 0)), mat="PAL_SignalRed" if k == 0 else "PAL_Paper", bevel=.002)
+    hz = h - top - .006 - H; [tube(mb, [(X + s * (W / 2 - .004), Y + .010, z + H - .03), (X + s * (W / 2 + .006), Y + .010, z + H - .01), (X + s * (W / 2 + .004), Y + .010, z + H + hz * .7), (X + s * (W / 2 - .020), Y + .010, h - .0065)], .005, GREY, 7) for s in (-1, 1)]; cyl(mb, (X - W / 2 + .018, Y + .010, h - .009), (X + W / 2 - .018, Y + .010, h - .009), .009, None, IRON, 10)
+    tube(mb, [(X + .12, Y + .045, z + H - .01), (X + .12, Y + .045, z + H + .006), (X - .13, Y + .049, z + H + .008)], [.004, .0032, .002], GREY, 6); K.ball(mb, (X - .13, Y + .049, z + H + .008), .004, GREY, 6, 4)
+    M = at((-.130, -.105, top), rz(16)); K.bit_m(mb, (.100, .064, .012), M @ at((0, 0, .006)), IRON); K.bit_m(mb, (.086, .036, .001), M @ at((0, .004, .0125)), "PAL_WoolOchre"); [K.bit_m(mb, (.014, .014, .0012), M @ at((q * .021, .002, .0132)), "PAL_Paper") for q in (-1, 1)]
+    K.pencil(mb, (.09, -.115, top), -8, .12, "PAL_WoolRed")
+    return _fit(mb.build_object(name), "tape_player", .08)
+
+
+def weather_station(name="SM_Furn_weather_station"):
+    """Wetterstation: weisse Lamellenhuette auf vier Beinen mit Pultdach, offener Tuer mit Thermometer und Barometer; auf dem Dach Schalenkreuz und Wetterfahne mit Hahn,
+    seitlich Regenmesser und Logbuch am Band."""
+    w, d, h = _dims("weather_station"); mb = MeshBuilder(); rng = random.Random(97); K.paint("#EFE6CF", "#9E4A38"); a = .150; z0, z1 = .200, .470; P = "PAINT_A"
+    for sx in (-1, 1):
+        for sy in (-1, 1): mb.beam((sx * .215, sy * .215, 0), (sx * a, sy * a, z1), .032, .032, mat=P, bevel=.004, up=(0, 1, 0)); bit(mb, (.062, .062, .016), (sx * .214, sy * .214, .008), DARK)
+    for q in (-1, 1): mb.beam((-.198, q * .198, .075), (.198, q * .198, .075), .018, .026, mat=P, bevel=.003); mb.beam((q * .198, -.198, .075), (q * .198, .198, .075), .018, .026, mat=P, bevel=.003)
+    bit(mb, (2 * a + .02, 2 * a + .02, .018), (0, 0, z0), P)
+    for k in range(7):                                                                                          # Lamellen links, rechts, hinten
+        z = z0 + .030 + k * .036
+        for s in (-1, 1): mb.box((.007, 2 * a - .030, .038), loc=(s * (a + .002), 0, z), mat=P, bevel=0, rot=ry(-s * 32))
+        mb.box((2 * a - .030, .007, .038), loc=(0, a + .002, z), mat=P, bevel=0, rot=rx(32))
+    bit(mb, (.27, .010, .25), (0, a - .030, (z0 + z1) / 2), FRESH); bit(mb, (.27, .20, .008), (0, .01, z1 - .010), P)
+    for q in (-1, 1):                                                                                           # zwei Tuerfluegel, offen
+        D = at((q * (a + .003), -a - .010, 0), rz(-43 if q > 0 else 223)); zm = (z0 + z1) / 2 + .003
+        for x in (.010, .113): K.bit_m(mb, (.020, .012, .25), D @ at((x, 0, zm)), P)
+        for z in (z0 + .020, z1 - .014): K.bit_m(mb, (.090, .012, .022), D @ at((.0615, 0, z)), P)
+        for k in range(6): K.bit_m(mb, (.086, .005, .032), D @ at((.0615, 0, z0 + .054 + k * .034), rx(30)), P)
+        K.ball(mb, D @ V((.113, -q * .011, zm)), .007, BRASS, 8, 5)
+    M = at((-.065, a - .037, .335)); K.bit_m(mb, (.044, .006, .185), M, "PAL_Paper"); K.bit_m(mb, (.004, .004, .125), M @ at((0, -.004, -.005)), "PAL_SignalRed"); K.ball(mb, M @ V((0, -.006, -.072)), .009, "PAL_SignalRed", 9, 6); [K.bit_m(mb, (.010 if k % 2 == 0 else .006, .001, .0016), M @ at((.012, -.0035, -.05 + k * .014)), IRON) for k in range(9)]
+    _dial(mb, (.055, a - .035, .365), .048, "PAL_Paper", -28, BRASS); K.jar(mb, (.050, .04, z0 + .009), .020, .055, "PAL_EnamelBlue", level=.5, label=False); K.pencil(mb, (.0, -.09, z0 + .009), 15, .11)
+    for s in (-1, 1): mb.box((.235, .46, .014), loc=(s * .106, -.006, z1 + .042), mat="PAINT_B", bevel=.004, rot=ry(s * 16)); slab(mb, [(-.15, 0), (.15, 0), (0, .045)], .010, P, at((0, s * .150 + .005, z1 + .004), rx(90)))
+    bit(mb, (.030, .465, .014), (0, -.006, z1 + .077), DARK, ry(45)); zr = z1 + .082
+    mx = V((0, .12, 0)); cyl(mb, mx + UP * (zr - .02), mx + UP * (h - .040), .0075, .006, GREY, 10); turn(mb, [(.012, 0), (.013, .010), (.010, .018), (0, .020)], IRON, at(mx + UP * (h - .042)), 12)       # Schalenkreuz
+    for k in range(3): u = polar(TAU * k / 3 + .5); s = V((-u.y, u.x, 0)); c = mx + u * .100 + UP * (h - .031); cyl(mb, mx + UP * (h - .031), c, .003, None, GREY, 6); Q = at(c, s.to_track_quat("Z", "Y").to_matrix()); turn(mb, [(0, -.028), (.017, -.022), (.027, -.008), (.030, .006), (.027, .006), (.024, -.006), (.014, -.018), (0, -.023)], "PAINT_B", Q, 12, sharp=70)
+    vx = V((0, -.13, 0)); cyl(mb, vx + UP * (zr - .02), vx + UP * (h - .075), .006, .005, IRON, 8); D2 = rz(25); [mb.beam(vx + UP * (zr + .075) - rz(90 * k) @ V((.055, 0, 0)), vx + UP * (zr + .075) + rz(90 * k) @ V((.055, 0, 0)), .005, .005, mat=IRON, bevel=0) for k in (0, 1)]; [K.ball(mb, vx + UP * (zr + .075) + polar(TAU * k / 4, .058), .0075, BRASS, 8, 5) for k in range(4)]
+    A = at(vx + UP * (h - .085), D2 @ rx(90)); slab(mb, [(-.115, -.004), (.085, -.004), (.085, -.014), (.115, 0), (.085, .014), (.085, .004), (-.115, .004)], .004, IRON, A)
+    rooster = [(-.020, .004), (.010, .004), (.022, .020), (.026, .042), (.036, .046), (.027, .052), (.026, .062), (.018, .066), (.012, .058), (.010, .040), (-.010, .032), (-.030, .058), (-.044, .060), (-.050, .044), (-.040, .024)]; slab(mb, rooster, .004, BRASS, A)
+    g = V((w / 2 - .034, .05, 0)); turn(mb, [(0, .245), (.018, .245), (.019, .25), (.019, .35), (.030, .375), (.031, .392), (.028, .392), (.017, .355), (.016, .30), (.016, .298, "PAL_EnamelBlue"), (0, .298)], "PAL_Glass", at(g), 14); [K.ring(mb, [(.0195, -.004), (.0225, -.004), (.0225, .004), (.0195, .004)], BRASS, at(g + UP * z), 14) for z in (.265, .335)]; [bit(mb, (.045, .010, .006), g + V((-.036, 0, z)), BRASS) for z in (.265, .335)]      # Regenmesser
+    M = at((-.045, -.224, .085 + .115), rx(-6)); K.book(mb, None, (.085, .115, .014), "PAL_Leather", M=at((-.06, -.212, .145), rx(84))); tube(mb, [(-.06, -.222, .20), (-.05, -.200, .24), (-.03, -a - .020, z0 + .06)], .002, "PAL_Rope", 4)
+    return _fit(mb.build_object(name), "weather_station", .10)
+
+
+def _screen(mb, M, w, h, seed, mats=("PAL_EnamelBlue", "PAL_WoolBlue", "PAL_PinNeedle", "PAL_PinNeedleDark")):
+    """Kamerabild: Himmel, Huegel, Tannenreihe, Zeitstempel (lokal XZ, Front -Y)."""
+    r = random.Random(seed); F = lambda pts, k, m: slab(mb, pts, .0008, m, M @ at((0, -.0005 * k, 0), rx(90))); a, b = w / 2, h / 2; F([(-a, -b), (a, -b), (a, b), (-a, b)], 0, mats[0]); n = 7
+    F([(-a, -b), (a, -b)] + [(a - w * i / n, r.uniform(-.1, .45) * b) for i in range(n + 1)], 1, mats[1]); pts = [(-a, -b), (a, -b)]; m = 9
+    for i in range(m): x1 = a - w * i / m; t = r.uniform(-.55, .2) * b; pts += [(x1, -b * .7), (x1 - w / m / 2, t + b * .1)]
+    F(pts + [(-a, -b * .7)], 2, mats[2]); K.bit_m(mb, (w * .26, .0008, h * .045), M @ at((-a * .62, -.0028, b * .82)), "PAL_Paper"); K.ball(mb, M @ V((a * .82, -.002, b * .82)), h * .028, "PAL_SignalRed", 8, 4)
+
+
+def monitor_desk(name="SM_Furn_monitor_desk"):
+    """Kamerapult: zwei Roehrenmonitore und ein kleiner auf dem Regalbrett (Bilder der Waldkameras), Schaltpult mit Joystick, Tasten und Reglern, Schwanenhalslampe, Kaffee,
+    Notizbuch, Klebezettel; darunter Rekorderturm, Kabel, Schublade."""
+    w, d, h = _dims("monitor_desk"); mb = MeshBuilder(); rng = random.Random(99); K.paint("#5B6F78", "#D9C79A"); top = .515; th = .030
+    for sx in (-1, 1):
+        for i in range(4): plank(mb, (.022, (d - .06) / 4 - .004, top - th), (sx * (w / 2 - .05), -d / 2 + .03 + (d - .06) / 4 * (i + .5), (top - th) / 2), "PAINT_A", rng, wild=.3)
+        bit(mb, (.05, d - .04, .03), (sx * (w / 2 - .05), 0, .015), DARK)
+    plank(mb, (w - .12, .020, .30), (0, d / 2 - .06, top - th - .15), "PAINT_A", None); bit(mb, (w - .12, .020, .07), (0, -d / 2 + .06, top - th - .035), DARK); drawer(mb, (-.31, -d / 2 + .050, top - th - .036), .50, .062, pull="handle"); drawer(mb, (.31, -d / 2 + .050, top - th - .036), .50, .062, pull="handle")
+    top_boards(mb, w, d, top, th, 6, rng)
+    def crt(c, W, H, D, yaw, seed, face="PAL_RadioBody"):
+        M = at(c, rz(yaw)); B = lambda s, p, m, b=0.0: (mb.box(s, loc=M @ V(p), mat=m, bevel=b, rot=M.to_3x3()))
+        B((W, D * .40, H), (0, -D * .30, H / 2 + .012), face, .008); B((W * .82, D * .34, H * .84), (0, D * .05, H / 2 + .010), face, .008); B((W * .5, D * .30, H * .5), (0, D * .35, H / 2 + .010), IRON, .008); B((W * .7, D * .55, .014), (0, -D * .15, .007), IRON, .004); f = -D / 2
+        t = .020; sw, sh = W - .075, H - .055; cx, cz = -.018, H / 2 + .014
+        for s, p in (((sw + 2 * t, .012, t), (cx, f - .004, cz - sh / 2 - t / 2)), ((sw + 2 * t, .012, t), (cx, f - .004, cz + sh / 2 + t / 2)), ((t, .012, sh), (cx - sw / 2 - t / 2, f - .004, cz)), ((t, .012, sh), (cx + sw / 2 + t / 2, f - .004, cz))): B(s, p, IRON, .003)
+        _screen(mb, M @ at((cx, f - .0025, cz)), sw, sh, seed)
+        for k in range(3): turn(mb, [(.008, 0), (.007, .008), (0, .009)], GREY, M @ at((W / 2 - .016, f + .001, cz + .03 - k * .035), rx(90)), 8)
+        turn(mb, [(.004, 0), (.004, .003), (0, .004)], "PAL_LampWarm", M @ at((W / 2 - .016, f + .001, cz - sh / 2 + .004), rx(90)), 6); [B((W * .5, .010, .004), (0, D * .02 + .022 * k, H * .92 + .012), IRON) for k in range(4)]
+    crt((-.36, .16, top), .42, .325, .36, 9, 3); crt((.085, .19, top), .40, .305, .36, -4, 8, GREY)
+    mb.box((.25, .30, .10), loc=(.46, .19, top + .052), mat=IRON, bevel=.006); bit(mb, (.21, .004, .030), (.46, .039, top + .072), "PAL_RadioFace"); [_knob(mb, (.39 + k * .035, .040, top + .030), .010, .010, GREY) for k in range(4)]; bit(mb, (.03, .005, .010), (.55, .039, top + .030), "PAL_LampWarm"); crt((.46, .17, top + .104), .235, .20, .24, -16, 5)
+    c = V((-.13, -.215, top)); prof = [(-.10, 0), (.10, 0), (.10, .065), (-.10, .022)]                                # Schaltpult mit schraeger Flaeche
+    slab(mb, prof, .52, "PAL_RadioBody", Matrix(((0, 0, 1, c.x - .26), (1, 0, 0, c.y), (0, 1, 0, c.z), (0, 0, 0, 1))), .003); th_ = math.degrees(math.atan2(.043, .20)); T = at(c + V((0, 0, .0435)), rx(th_))
+    K.bit_m(mb, (.50, .185, .002), T @ at((0, 0, .001)), IRON); turn(mb, [(.034, 0), (.034, .003), (.026, .008), (.015, .014), (.010, .018)], "PAL_Coffee", T @ at((-.18, -.01, .001)), 16); tube(mb, [T @ V((-.18, -.01, .012)), T @ V((-.174, -.018, .055))], .0045, GREY, 7); turn(mb, [(.006, 0), (.011, .006), (.012, .020), (.008, .030), (0, .033)], IRON, T @ at((-.174, -.018, .050), rx(9)), 12)
+    for r in range(3):
+        for k in range(5): mb.box((.020, .018, .010), loc=T @ V((-.085 + k * .027, .045 - r * .030, .006)), mat=("PAL_SignalRed" if (r, k) in ((0, 0), (2, 3)) else "PAL_FlowerYellow" if (r, k) in ((1, 2), (0, 4)) else "PAL_RadioFace"), bevel=.002, rot=T.to_3x3())
+    for k in range(4): x = .095 + k * .036; K.bit_m(mb, (.004, .125, .001), T @ at((x, .0, .0025)), "PAL_Coffee"); mb.box((.020, .012, .012), loc=T @ V((x, (-.035, .025, .0, .04)[k], .008)), mat=GREY, bevel=.002, rot=T.to_3x3()); K.bit_m(mb, (.014, .006, .0008), T @ at((x, .078, .0024)), "PAL_Paper")
+    p = V((.63, .02, top)); turn(mb, [(0, 0), (.048, 0), (.050, .006), (.046, .014), (.012, .022), (.009, .030)], "PAL_EnamelGreen", at(p), 18); tube(mb, [p + V(q) for q in spline([(0, 0, .02), (.012, .01, .13), (.0, -.01, .25), (-.045, -.06, .325), (-.085, -.105, .315)], 3)], .0052, BRASS, 7)       # Schwanenhalslampe
+    M = at(p + V((-.088, -.112, .312)), rx(-32) @ ry(28)); turn(mb, [(0, .034), (.014, .032), (.018, .020), (.030, .004), (.056, -.036), (.058, -.040), (.054, -.040), (.028, -.002), (0, .004)][::-1], "PAL_EnamelGreen", M, 18); turn(mb, [(0, -.034), (.014, -.028), (.018, -.016), (.010, .002)], "PAL_LampWarm", M, 10, sharp=None)
+    K.mug(mb, (.305, -.12, top), "PAL_EnamelRed", "PAL_Enamel", 200, .036, .074); K.open_book(mb, (.47, -.225, top), -10, .10, .15, "PAL_WoolGreen"); K.pencil(mb, (.40, -.33, top), 20)
+    for x, z, a, m in ((-.555, .285, 5, "PAL_FlowerYellow"), (-.550, .230, -6, "PAL_WoolCream")): bit(mb, (.045, .0015, .045), (x + .004, -.016 + (.012 if z > .25 else .012) - .012, top + z - .05), m, rz(9) @ ry(a))
+    K.paper(mb, (-.52, -.24, top), .12, .16, 11, "PAL_Paper", .02, 6); K.matchbox(mb, (.62, -.32, top), 60)
+    x0 = .40                                                                                                    # Rekorderturm unter dem Tisch
+    for k in range(3): z = .02 + k * .118; mb.box((.34, .38, .105), loc=(x0, .06, z + .053), mat=(IRON, GREY, "PAL_RadioBody")[k], bevel=.005); bit(mb, (.17, .004, .030), (x0 - .06, -.131, z + .070), "PAL_Coffee"); [turn(mb, [(.011, 0), (.010, .008), (0, .009)], IRON if k else GREY, at((x0 + .06 + q * .03, -.130, z + .062), rx(90)), 10) for q in range(3)]; bit(mb, (.012, .003, .005), (x0 + .14, -.1315, z + .024), "PAL_LampWarm")
+    for k, (a, b, m) in enumerate(((-.40, .30, "PAL_Coffee"), (.02, .34, "PAL_SignalRed"), (.10, .42, "PAL_Coffee"))): tube(mb, spline([(a, .345, top + .06), (a, .375, top - .01), (a + .05, .372, .30), ((a + b) / 2, .32, .06), (b, .27, .12 + .05 * k)], 3), .0055, m, 6)
+    turn(mb, [(0, 0), (.095, 0), (.112, .20), (.118, .205), (.118, .214), (.108, .212), (.092, .012), (0, .012)], "PAL_Rope", at((-.42, .05, 0)), 18); [mb.lump(.045, (1, 1, .9), (-.42 + x, .05 + y, z), "PAL_Paper", 1, .22, rng) for x, y, z in ((-.03, .02, .155), (.045, -.02, .165), (0, .04, .195))]
+    return _fit(mb.build_object(name), "monitor_desk")
+
+
+FURNITURE = {"bed_wood": bed_wood, "hammock": hammock, "radio_station": radio_station, "map_table": map_table, "firefinder_stand": firefinder_stand, "stove_wood": stove_wood,
+             "shelf_wall": shelf_wall, "fireproof_chest": fireproof_chest, "chair_wood": chair_wood, "armchair": armchair, "lightning_stool": lightning_stool, "table_small": table_small,
+             "rug_round": rug_round, "curtains": curtains, "lamp_oil": lamp_oil, "lamp_string": lamp_string, "plant_pot": plant_pot, "tape_player": tape_player,
+             "photo_frame": photo_frame, "hat_rack": hat_rack, "trophy_shelf": trophy_shelf, "wall_clock": wall_clock, "weather_station": weather_station, "monitor_desk": monitor_desk}

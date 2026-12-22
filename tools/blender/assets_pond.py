@@ -1,188 +1,60 @@
-"""Weiher-Modelle: Schilf, Seerosen, Ufersteine und die Angelstelle (Sammelstelle am Steg).
-Jede Funktion gibt ein Objekt zurueck: Meter, Z-up, Front -Y (zeigt aufs Wasser), nur PAL_*-Material, alle Inseln
-geschlossen und flach schattiert.
-**Pivot = Wasserspiegel (z = 0), Mitte.** Was im Wasser oder am schraegen Ufer steht (Schilf, Pfaehle, Astgabel, Steine),
-reicht bis WATER_DEPTH unter den Pivot, damit am Hang nichts schwebt. Seerosen liegen 1 bis 2 cm ueber z = 0 (kein Flimmern
-mit der Wasserflaeche). Der Validator kennt dafuer die Pivot-Art «water» (validate_models.py, PIVOT_MODE).
+"""Angelstelle am Weiher (Sammelstelle). Schilf, Seerosen und Ufersteine stehen in assets_forest.py.
+Pivot = Wasserspiegel (z = 0), Front -Y zeigt aufs Wasser. Pfaehle und Astgabel reichen WATER_DEPTH unter den Pivot.
 Aufruf ueber tools/blender/export_pond.py."""
 import math, random
-from mathutils import Matrix, Vector
+from mathutils import Vector
+import cozykit as K
+from cozykit import V, at, polar, rz
 from stylekit import MeshBuilder
-from assets_style import _island
-from assets_nature import _stick, _bloom
-from assets_camp import lathe, rod, gbox, lump, _mat4
-from assets_stone import chip_stone, moss_pad, fit_box
 
-UP = Vector((0, 0, 1))
-WATER_DEPTH = 0.4      # m: so tief reichen Halme, Pfaehle und Steine unter den Wasserspiegel (Pivot)
+WATER_DEPTH = 0.4      # m: so tief reichen Pfaehle unter den Wasserspiegel (Pivot)
+DECK_TOP = 0.25        # m: Oberkante des Stegs ueber Wasser
+BUDGET = {"SM_Res_FishingSpot": 6500}
 
-# --- Schilf ----------------------------------------------------------------------------------
-def _blade(mb, foot, d, h, w, lean, mat, wide_at=0.45, curve=0.5, top=None):
-    """Lanzettliches Schilfblatt (4 Dreiecke): Fusspunkt unter Wasser, breiteste Stelle bei wide_at der Hoehe ueber
-    Wasser, Spitze haengt um `lean` nach aussen (Richtung d). Die breiteste Stelle liegt um `curve` weniger weit aussen
-    als die Gerade Fuss-Spitze: das Blatt ist dort geknickt und biegt sich nach aussen. top = eigene Spitze (Vector)."""
-    s = Vector((-d.y, d.x, 0)); foot = Vector(foot)
-    tip = Vector(top) if top is not None else foot + d * lean + UP * (h - foot.z)
-    k = (wide_at * h - foot.z) / (tip.z - foot.z)                      # Anteil der Strecke Fuss-Spitze bis zur breiten Stelle
-    mid = foot.lerp(tip, k) - d * (lean * curve * 0.5 + 0.012)
-    _island(mb, [foot, mid - s * (w / 2), mid + s * (w / 2), tip],
-            [((0, 1, 2), mat), ((1, 3, 2), mat), ((0, 3, 1), mat), ((0, 2, 3), mat)])
-    return tip
-
-def _bent_blade(mb, foot, d, h, w, lean, mat, hang_mat, rng):
-    """Geknickter Halm (8 Dreiecke): steht bis zur Knickstelle, der Rest haengt nach aussen herunter."""
-    s = Vector((-d.y, d.x, 0))
-    brk = _blade(mb, foot, d, h, w, lean * 0.5, mat, wide_at=0.6, curve=0.3)
-    L = h * rng.uniform(0.55, 0.75); side = s * rng.uniform(-0.12, 0.12)
-    end = brk + d * (L * 0.85) + side - UP * (L * rng.uniform(0.35, 0.6))
-    if end.z < 0.03: end.z = 0.03                                        # Spitze liegt auf dem Wasser, taucht nicht ab
-    a = brk - d * 0.01 + UP * 0.004; m = a.lerp(end, 0.45) + UP * (L * 0.07)
-    _island(mb, [a, m - s * (w * 0.42), m + s * (w * 0.42), end],
-            [((0, 1, 2), hang_mat), ((1, 3, 2), hang_mat), ((0, 3, 1), hang_mat), ((0, 2, 3), hang_mat)])
-
-def _cattail(mb, foot, d, h, lean, rng, stem_mat="PAL_GrassDry", head=0.24, r=0.036):
-    """Rohrkolben: dreikantiger, spitzer Stiel (4 Dreiecke) mit braunem Vierkant-Kolben (12 Dreiecke) kurz unter der Spitze."""
-    foot = Vector(foot); top = foot + d * lean + UP * (h - foot.z)
-    _stick(mb, foot, top, 0.016, 0.0, stem_mat, segs=3, roll=rng.uniform(0, 2))
-    k1 = (h - 0.10 - foot.z) / (h - foot.z); k0 = (h - 0.10 - head - foot.z) / (h - foot.z)
-    _stick(mb, foot.lerp(top, k0), foot.lerp(top, k1), r, r * 0.82, "PAL_Bark", segs=4, roll=rng.uniform(0, 1.5))
-
-def reeds(name="SM_Env_ReedsA", seed=11, low=False):
-    """Schilf-/Rohrkolben-Bueschel. Pivot = Wasserspiegel Mitte, Halme reichen WATER_DEPTH darunter.
-    A: dichtes Bueschel, 10 Blaetter (1.2 bis 1.6 m) und 3 Rohrkolben (bis 1.8 m), 88 Dreiecke.
-    B (low=True): niedrig und locker (0.7 bis 1.1 m), 9 Blaetter (3 davon geknickt) und 2 Kolben, 80 Dreiecke."""
-    rng = random.Random(seed); mb = MeshBuilder(); y0 = rng.uniform(0, math.tau)
-    if not low:
-        n = 10
-        for i in range(n):
-            a = y0 + i / n * math.tau + rng.uniform(-0.22, 0.22); d = Vector((math.cos(a), math.sin(a), 0))
-            inner = i % 2 == 0
-            h = rng.uniform(1.35, 1.58) if inner else rng.uniform(1.2, 1.4)
-            foot = d * (rng.uniform(0.03, 0.09) if inner else rng.uniform(0.12, 0.2)) - UP * WATER_DEPTH
-            lean = rng.uniform(0.10, 0.22) if inner else rng.uniform(0.28, 0.46)
-            mat = ("PAL_Leaf", "PAL_Leaf", "PAL_Fern", "PAL_Leaf", "PAL_GrassDry")[i % 5]
-            _blade(mb, foot, d, h, rng.uniform(0.075, 0.095), lean, mat, wide_at=rng.uniform(0.38, 0.5))
-        for a, hh, lean in ((0.5, 1.79, 0.10), (2.7, 1.66, 0.20), (4.6, 1.50, 0.26)):          # Kolben ragen ueber die Blaetter
-            a += y0; d = Vector((math.cos(a), math.sin(a), 0))
-            _cattail(mb, d * 0.11 - UP * WATER_DEPTH, d, hh, lean, rng, head=0.27, r=0.042)
-    else:
-        n = 9
-        for i in range(n):
-            a = y0 + i / n * math.tau + rng.uniform(-0.25, 0.25); d = Vector((math.cos(a), math.sin(a), 0))
-            foot = d * rng.uniform(0.10, 0.32) - UP * WATER_DEPTH
-            mat = ("PAL_Leaf", "PAL_Leaf", "PAL_Fern", "PAL_Leaf")[i % 4]
-            if i % 3 == 1:
-                _bent_blade(mb, foot, d, rng.uniform(0.45, 0.62), rng.uniform(0.075, 0.09), rng.uniform(0.12, 0.2), mat, "PAL_GrassDry", rng)
-            else:
-                _blade(mb, foot, d, rng.uniform(0.7, 1.0), rng.uniform(0.07, 0.085), rng.uniform(0.2, 0.38), mat, wide_at=rng.uniform(0.38, 0.5))
-        for a, hh in ((1.1, 1.09), (3.9, 0.90)):
-            a += y0; d = Vector((math.cos(a), math.sin(a), 0))
-            _cattail(mb, d * 0.08 - UP * WATER_DEPTH, d, hh, rng.uniform(0.05, 0.12), rng, head=0.19, r=0.034)
-    return mb.build_object(name)
-
-# --- Seerosen --------------------------------------------------------------------------------
-def _lily(mb, c, r, n, notch, mat, z_top, rng, under="PAL_PinNeedle"):
-    """Seerosenblatt: kantige Scheibe aus n Randstuecken mit Kerbe (Richtung notch) bis zur Blattmitte. Oberseite flach
-    auf z_top, die Unterseite laeuft zur Mitte hin 1 cm tiefer zusammen (geschlossene Insel, 2n + 2 Dreiecke)."""
-    gap = 0.42; cx, cy = c
-    rim = []
-    for i in range(n + 1):
-        a = notch + gap / 2 + (math.tau - gap) * i / n
-        rr = r * (rng.uniform(0.9, 1.06) if 0 < i < n else 1.0)
-        rim.append(Vector((cx + rr * math.cos(a), cy + rr * math.sin(a), z_top)))
-    ct = Vector((cx + 0.12 * r * math.cos(notch), cy + 0.12 * r * math.sin(notch), z_top))
-    cb = Vector((ct.x, ct.y, z_top - 0.010))
-    verts = [ct, cb] + rim; faces = []
-    for i in range(n):
-        faces.append(((0, 2 + i, 3 + i), mat)); faces.append(((1, 3 + i, 2 + i), under))
-    faces += [((0, 1, 2), under), ((0, 2 + n, 1), under)]
-    _island(mb, verts, faces)
-
-def lily_pads(name="SM_Env_LilyPads", seed=5):
-    """Seerosen: 5 kantige Blaetter mit Kerbe (Durchmesser 0.26 bis 0.5 m), eine weisse Bluete aus zwei Blattkraenzen mit gelber Mitte
-    und eine Knospe, ca. 120 Dreiecke.
-    Pivot = Wasserspiegel Mitte; Blaetter liegen 1.5 bis 2 cm ueber z = 0, damit nichts mit dem Wasser flimmert."""
-    rng = random.Random(seed); mb = MeshBuilder()
-    pads = (((0.0, 0.0), 0.25, 6, "PAL_Leaf"), ((0.47, 0.13), 0.19, 6, "PAL_Moss"), ((-0.44, 0.20), 0.21, 5, "PAL_Leaf"),
-            ((0.12, -0.43), 0.16, 5, "PAL_Moss"), ((-0.31, -0.33), 0.13, 5, "PAL_Leaf"))
-    for i, (c, r, n, mat) in enumerate(pads):
-        _lily(mb, c, r, n, rng.uniform(0, math.tau), mat, 0.016 + 0.002 * (i % 3), rng)
-    fx, fy = 0.02, 0.43                                                   # Bluete: zwei Kraenze spitzer Blaetter und gelbe Mitte
-    _bloom(mb, (fx, fy, 0.03), 0.135, 6, "PAL_FlowerWhite", None, cup=0.30, notch=0.40, depth=0.2, yaw=0.3, rng=rng)
-    _bloom(mb, (fx, fy, 0.05), 0.090, 5, "PAL_FlowerWhite", "PAL_FlowerYellow", cup=0.85, notch=0.42, depth=0.3, yaw=0.9, eye=0.34, eye_h=0.7, rng=rng)
-    bx, by = 0.36, -0.20                                                  # Knospe zwischen den Blaettern: geschlossener Kelch auf kurzem Stiel
-    _stick(mb, (bx, by, 0.004), (bx + 0.008, by, 0.05), 0.012, 0.03, "PAL_Leaf", segs=4)
-    _stick(mb, (bx + 0.008, by, 0.05), (bx + 0.014, by, 0.135), 0.03, 0.0, "PAL_FlowerWhite", segs=4, roll=0.4)
-    return mb.build_object(name)
-
-# --- Ufersteine ------------------------------------------------------------------------------
-POND_STONES_BOX = (-1.015, 1.015, -0.38, 0.38, -0.3, 0.18)   # Aussenmasse wie das Modell bis 21.12.2026 (Standorte in tuning.json: pond.props)
-
-def pond_stones(name="SM_Env_PondStones", seed=17):
-    """Ufersteine: 6 kantige Bruchsteine (assets_stone.chip_stone) als lockere Reihe entlang X (ca. 2.0 m), verschieden hoch
-    und verschieden geneigt, der groesste mit Moospolster. Pivot = Wasserspiegel Mitte; die Steine reichen 0.3 m darunter
-    (Uferboeschung) und sind dort eben gekappt."""
-    rng = random.Random(seed); mb = MeshBuilder(); zb = POND_STONES_BOX[4]
-    #        x      y      Laenge Breite Hoehe ueber Wasser, dunkel, Moos
-    rows = ((-0.86, 0.05, 0.30, 0.36, 0.07, True, False), (-0.54, -0.08, 0.38, 0.46, 0.12, False, False), (-0.13, 0.06, 0.50, 0.58, 0.18, False, True),
-            (0.30, -0.05, 0.42, 0.40, 0.09, True, False), (0.65, 0.10, 0.32, 0.42, 0.13, False, False), (0.89, -0.07, 0.24, 0.28, 0.05, True, False))
-    for x, y, sx, sy, h, dk, moss in rows:
-        tops = chip_stone(mb, rng, (x, y), (sx, sy, h - zb), cuts=5, lean=(rng.uniform(-0.1, 0.1), rng.uniform(-0.1, 0.1)), taper=(0.5, 0.8),
-                          el=(0.35, 1.25), keep=(0.7, 0.93), ground=zb, mats=("PAL_RockDark", "PAL_RockDark" if dk else "PAL_Rock", "PAL_Rock"), dark=0.25)
-        if moss and tops: moss_pad(mb, tops[0], lift=0.03, sink=0.015, shrink=0.8, rng=rng)
-    return fit_box(mb.build_object(name), *POND_STONES_BOX)
-
-# --- Angelstelle -----------------------------------------------------------------------------
-DECK_TOP = 0.25        # m ueber Wasser
-
-def fishing_spot(name="SM_Res_FishingSpot", with_rod=True):
-    """Angelstelle (Sammelstelle): kurzer Holzsteg aus 2 Bohlen (1.6 x 0.7 m, Oberkante 0.25 m ueber Wasser) auf einem Joch
-    aus zwei Pfaehlen im Wasser und einer Schwelle am Ufer; vor dem Stegkopf eine Astgabel als Rutenhalter, auf dem Steg
-    ein Blecheimer, im Wasser davor ein rot-weisser Schwimmer. with_rod: einfache Stockrute liegt in der Gabel, ein
-    Stein beschwert ihr Ende (macht die Stelle aus der Ferne lesbar).
-    Front -Y = Wasser. Pivot = Wasserspiegel, Mitte der Gesamtausdehnung: Stegkopf bei y = -0.35, Uferende bei y = +1.25.
-    Pfaehle und Astgabel reichen WATER_DEPTH unter den Pivot."""
-    rng = random.Random(23); mb = MeshBuilder()
-    y_head, y_land = -0.35, 1.25; t = 0.05
-    # Bohlen (gesaegt: flach, 8 mm Fase), leicht versetzt und verschieden lang
-    mb.box((0.335, 1.60, t), loc=(-0.178, (y_head + y_land) / 2, DECK_TOP - t / 2), mat="PAL_WoodWeathered", bevel=0.008,
-           rot=Matrix.Rotation(math.radians(0.8), 3, "Z"))
-    mb.box((0.335, 1.56, t), loc=(0.178, (y_head + y_land) / 2 + 0.035, DECK_TOP - t / 2), mat="PAL_WoodFresh", bevel=0.008,
-           rot=Matrix.Rotation(math.radians(-0.6), 3, "Z"))
-    # Joch: zwei Pfaehle neben den Bohlen, Querholz landseitig an den Pfaehlen, traegt die Bohlen
-    yp = y_head + 0.13
-    for sx, top in ((-1, 0.43), (1, 0.37)):
-        rod(mb, (sx * 0.425, yp, -WATER_DEPTH), (sx * 0.425 + sx * 0.012, yp + 0.01, top), 0.058, 0.05, segs=6, mat="PAL_WoodDark",
-            jitter=0.06, rng=rng, phase=0.3)
-    gbox(mb, (0.98, 0.08, 0.10), (0, yp + 0.085, DECK_TOP - t - 0.05), "PAL_WoodDark")
-    gbox(mb, (0.86, 0.14, 0.30), (0, y_land - 0.13, DECK_TOP - t - 0.15), "PAL_WoodDark")          # Schwelle, halb im Uferboden
-    # Blecheimer (innen wirklich hohl) mit herunterhaengendem Buegel
-    bx, by = -0.17, 0.86
-    lathe(mb, [(0.105, 0.0), (0.14, 0.26), (0.125, 0.26), (0.095, 0.03)], segs=8, mat="PAL_MetalGrey", M=_mat4((bx, by, DECK_TOP)))
-    hz = DECK_TOP + 0.235; h = [(bx - 0.143, by, hz), (bx - 0.125, by - 0.155, hz - 0.125), (bx + 0.125, by - 0.155, hz - 0.125), (bx + 0.143, by, hz)]
-    for a, b in zip(h, h[1:]): rod(mb, a, b, 0.009, segs=3, mat="PAL_MetalDark")
-    # Astgabel vor dem Stegkopf, steckt im Weihergrund
-    fx, fy, fz = 0.20, y_head - 0.27, 0.60
-    rod(mb, (fx, fy, -WATER_DEPTH), (fx + 0.01, fy, fz), 0.032, 0.026, segs=5, mat="PAL_Bark", jitter=0.08, rng=rng)
-    for sx in (-1, 1):
-        rod(mb, (fx + 0.01, fy, fz - 0.03), (fx + 0.01 + sx * (0.13 + 0.02 * sx), fy, fz + 0.21 + 0.03 * sx), 0.022, 0.013, segs=4, mat="PAL_Bark")
-    if with_rod:
-        butt = Vector((fx + 0.01, 0.42, DECK_TOP + 0.014)); rest = Vector((fx + 0.01, fy, fz + 0.035))
-        tip = butt + (rest - butt) * ((butt.y + 1.45) / (butt.y - rest.y))
-        rod(mb, butt, tip, 0.016, 0.006, segs=4, mat="PAL_Rope")
-        lump(mb, 0.075, (1.15, 0.9, 0.62), (fx + 0.015, 0.36, 0), "PAL_Rock", rng, jitter=0.16, yaw=25, ground=DECK_TOP)
-    # Schwimmer im Wasser: unten weiss, oben rot, Stift
-    sx_, sy_ = 0.08, -1.17
-    lathe(mb, [(0.025, -0.075), (0.066, -0.012), (0.066, 0.035)], segs=6, mat="PAL_CrateStencil", M=_mat4((sx_, sy_, 0)))
-    lathe(mb, [(0.066, 0.035), (0.052, 0.078), (0.02, 0.102)], segs=6, mat="PAL_SignalRed", M=_mat4((sx_, sy_, 0)))
-    _stick(mb, (sx_, sy_, 0.10), (sx_ + 0.012, sy_, 0.21), 0.009, 0.0, "PAL_CrateStencil", segs=3)
+def fishing_spot(name="SM_Res_FishingSpot"):
+    """Kurzer Steg aus zwei Laengsbalken mit quer genagelten Brettern auf einem Joch im Wasser. Darauf Eimer mit Fisch, Koederdose und
+    Seil, am Kopf eine Astgabel mit aufgelegter Rute, davor der Schwimmer. Moos und Farn am Ufer.
+    Stegkopf bei y = -0.35, Uferende bei y = +1.25 (Masse wie bisher, die Stelle ist in world.json gesetzt)."""
+    rng = random.Random(23); mb = MeshBuilder(); y0, y1 = -.35, 1.25; t = .032
+    for sx in (-1, 1): K.log(mb, (sx * .27, y0 + .02, DECK_TOP - t - .045), (sx * .26, y1 + .02, DECK_TOP - t - .05), .048, .044, rng, segs=9)
+    y = y0; i = 0                                                               # Querbretter: ungleich breit, eins neu, eins kuerzer
+    while y < y1 - .05:
+        w = rng.uniform(.115, .165); w = min(w, y1 - y); L = .74 + rng.uniform(-.05, .05) - (.12 if i == 4 else 0); m = "PAL_WoodFresh" if i in (3, 8) else ("PAL_WoodDark" if i % 3 == 1 else "PAL_WoodWeathered"); x = rng.uniform(-.018, .018) + (.05 if i == 4 else 0)
+        K.plank(mb, (L, w - .012, t), (x, y + w / 2, DECK_TOP - t / 2 + rng.uniform(-.002, .002)), m, rng, rot=rz(rng.uniform(-1.4, 1.4)))
+        for sx in (-1, 1): K.stud(mb, (sx * .265 + rng.uniform(-.01, .01), y + w / 2 + rng.uniform(-.02, .02), DECK_TOP + .001), (0, 0, 1), .0065, .003, "PAL_MetalDark")
+        y += w; i += 1
+    yp = y0 + .14                                                               # Joch: zwei Pfaehle, Querholz, Seilwicklung
+    for sx, top in ((-1, .56), (1, .44)):
+        K.log(mb, (sx * .43, yp, -WATER_DEPTH), (sx * .445, yp + .01, top), .056, .047, rng, bend=.012); K.turn(mb, [(.047, 0), (.036, .012), (0, .016)], "PAL_WoodEnd", at((sx * .445, yp + .01, top - .002)), 11)
+        for k in range(4): K.turn(mb, [(.052, -.010), (.0625, 0), (.052, .010)], "PAL_Rope", at((sx * .4345, yp + .006, DECK_TOP - .115 + k * .0185)), 11, wob=.02, rng=rng)
+    K.log(mb, (-.52, yp + .075, DECK_TOP - .135), (.52, yp + .07, DECK_TOP - .13), .042, .038, rng)
+    K.log(mb, (-.47, y1 - .10, DECK_TOP - .20), (.47, y1 - .12, DECK_TOP - .19), .085, .078, rng)   # Schwelle im Ufer
+    for sx in (-1, 1): K.moss(mb, rng, (sx * .40, y1 - .10, DECK_TOP - .13), .055)
+    # Blecheimer mit Wasser und einem Fischschwanz, Henkel haengt
+    b = V((-.18, .84, DECK_TOP)); r = .115
+    K.turn(mb, [(0, .004), (.092, .004), (.095, 0), (.099, .012), (.112, .10), (.1125, .108), (.118, .113), (.1185, .120), (.114, .125), (.131, .232), (.137, .238), (.137, .248), (.128, .25), (.122, .235), (.115, .18), (.112, .178, "PAL_Glass"), (0, .178)], "PAL_MetalGrey", at(b), 18)
+    hz = b.z + .232; K.tube(mb, K.spline([b + V((-.137, 0, .222)), (b.x - .13, b.y - .09, hz - .055), (b.x, b.y - .165, hz - .10), (b.x + .13, b.y - .09, hz - .055), b + V((.137, 0, .222))], 5), .0045, "PAL_MetalDark", 6)
+    K.cyl(mb, (b.x - .045, b.y - .164, hz - .099), (b.x + .045, b.y - .164, hz - .099), .012, mat="PAL_WoodDark", segs=8)
+    for sx in (-1, 1): K.stud(mb, b + V((sx * .131, 0, .222)), (sx, 0, 0), .012, .006, "PAL_MetalDark", 8)
+    f = b + V((.03, .01, .17)); K.tube(mb, [f, f + V((.012, .01, .06)), f + V((.02, .02, .105))], [.026, .019, .009], "PAL_Steel", 8)
+    K.slab(mb, [(0, 0), (.045, .055), (.012, .040), (-.012, .040), (-.045, .055)], .005, "PAL_Steel", at(f + V((.02, .022, .10)), K.rx(80)))
+    # Koederdose, offener Deckel, aufgeschossenes Seil am Pfahl
+    K.tin(mb, (.20, .98, DECK_TOP), .042, .055, "PAL_MetalGrey", "PAL_WoolOchre", open_top=True); K.turn(mb, [(0, 0), (.044, 0), (.044, .007), (0, .009)], "PAL_MetalGrey", at((.275, .93, DECK_TOP + .001)), 14)
+    for k in range(3): a = rng.uniform(0, 6); c = V((.20, .98, DECK_TOP + .046)); K.tube(mb, [c + polar(a, .02), c + polar(a + .8, .025, .012), c + polar(a + 1.7, .03, .004)], [.003, .004, .002], "PAL_Copper", 5)
+    K.coil(mb, (-.24, .16, DECK_TOP), .085, .009, 4, rng=rng)
+    # Astgabel vor dem Kopf, Rute mit Schnur und Schwimmer
+    fx, fy, fz = .20, y0 - .27, .60; K.log(mb, (fx, fy, -WATER_DEPTH), (fx + .008, fy, fz), .028, .021, rng, bend=.012)
+    for sx in (-1, 1): K.tube(mb, [(fx + .008, fy, fz - .03), (fx + .008 + sx * .05, fy, fz + .06), (fx + .008 + sx * .085, fy + .01, fz + .15 + .03 * sx)], [.020, .015, .010], "PAL_Bark", 7, cap="PAL_WoodEnd")
+    butt = V((fx + .008, .52, DECK_TOP + .024)); rest = V((fx + .008, fy, fz + .02)); d = (rest - butt).normalized(); tip = butt + d * 1.98
+    pts = [butt.lerp(tip, k / 8) - V((0, 0, .055 * (k / 8) ** 3)) for k in range(9)]
+    K.tube(mb, pts, [.013 - .0105 * k / 8 for k in range(9)], "PAL_WoodDark", 8); K.cyl(mb, butt - d * .02, butt + d * .26, .0165, .0145, "PAL_Cork", 10)
+    q = d.to_track_quat("Z", "Y").to_matrix().to_4x4(); [K.turn(mb, [(.0135, -.012), (.0155, 0), (.0135, .012)], "PAL_WoolRed", at(butt + d * s) @ q, 10) for s in (.30, .62, 1.0)]
+    rc = butt + d * .20 - V((0, 0, .045)); R = at(rc, K.ry(90)); K.turn(mb, [(0, -.016), (.034, -.016), (.036, -.011), (.018, -.009), (.018, .009), (.036, .011), (.034, .016), (0, .016)], "PAL_Brass", R, 14); K.cyl(mb, rc + V((.014, 0, 0)), rc + V((.034, .018, 0)), .003, mat="PAL_MetalDark", segs=6); K.ball(mb, rc + V((.036, .019, 0)), .0075, "PAL_WoodDark"); K.tube(mb, [rc + V((0, 0, .03)), butt + d * .20], .006, "PAL_MetalDark", 6)
+    fl = V((.08, -1.17, 0)); K.tube(mb, K.spline([pts[-1], pts[-1].lerp(fl, .5) + V((0, 0, -.07)), fl + V((0, 0, .11))], 5), .0016, "PAL_Paper", 3)
+    K.turn(mb, [(0, -.075), (.012, -.07), (.045, -.03), (.052, 0), (.050, .012, "PAL_SignalRed"), (.040, .045), (.016, .066), (.006, .070, "PAL_WoodDark"), (.005, .125), (0, .127)], "PAL_CrateStencil", at(fl), 14)
+    K.frond_plant(mb, rng, (.46, y1 - .02, .10), 7, .30, .10, "PAL_FernFrond"); K.frond_plant(mb, rng, (-.44, y1 + .0, .10), 6, .26, .09, "PAL_FernFrond")
+    mb.lump(.09, (1.2, 1, .7), (.43, y1 - .28, .06), "PAL_Rock", 2, .16, rng); mb.lump(.075, (1, 1.2, .7), (-.46, y1 - .26, .06), "PAL_Rock", 2, .16, rng)
     return mb.build_object(name)
 
 def make_all():
-    """Alle Weiher-Modelle in fester Reihenfolge (Name -> Objekt)."""
-    obs = [reeds("SM_Env_ReedsA", seed=11, low=False), reeds("SM_Env_ReedsB", seed=12, low=True), lily_pads(), pond_stones(),
-           fishing_spot()]
-    return {o.name: o for o in obs}
-
-# Tri-Budgets (Obergrenzen); der Validator liest diese Tabelle als Text (validate_models.py, BUDGET_SOURCES)
-BUDGET = {"SM_Env_ReedsA": 90, "SM_Env_ReedsB": 90, "SM_Env_LilyPads": 140, "SM_Env_PondStones": 300, "SM_Res_FishingSpot": 400}
+    return {"SM_Res_FishingSpot": fishing_spot()}

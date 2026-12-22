@@ -45,7 +45,7 @@ def run(models, label):
         if open_edges: why.append(f"{open_edges} offene Kanten")
         if inverted: why.append(f"{inverted} Inseln innen {ends[:3]}")
         if any(not (m.startswith("PAL_") or m in ("PAINT_A", "PAINT_B")) for m in mats): why.append(f"Material {mats}")
-        if name.startswith("SM_Furn_"):
+        if name.startswith(("SM_Furn_", "SM_Build_")):
             ok, info = S.check(name, mn, mx)
             if not ok: why.append(info)
         print(f"COZY {name:28s} tris={tris:4d}/{limit} size=({mx[0] - mn[0]:.3f}, {mx[1] - mn[1]:.3f}, {mx[2] - mn[2]:.3f}) z={mn[2]:+.3f}..{mx[2]:+.3f} mats={len(mats)} {'!! ' + '; '.join(why) if why else 'OK'}")

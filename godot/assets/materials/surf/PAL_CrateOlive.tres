@@ -7,7 +7,7 @@
 [resource]
 resource_name = "PAL_CrateOlive"
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.5049, 0.5298, 0.3280, 1)
+albedo_color = Color(0.5039, 0.5288, 0.3273, 1)
 albedo_texture = ExtResource("1")
 roughness = 0.770
 roughness_texture = ExtResource("3")
@@ -19,4 +19,4 @@ ao_enabled = true
 ao_light_affect = 0.25
 ao_texture = ExtResource("3")
 ao_texture_channel = 0
-metadata/gain = Color(1.4022, 1.4157, 1.4347, 1)
+metadata/gain = Color(1.3963, 1.4095, 1.4285, 1)

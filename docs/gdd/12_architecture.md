@@ -60,8 +60,8 @@ godot/
   scenes/tower/Tower_Ruin.tscn       Turm heruntergekommen (Start), Kollision per TowerCollision.cs
   scenes/tower/Tower_Restored.tscn   Turm ausgebaut (Zielbild)
   scenes/fx/Smoke_Stage0..3_*.tscn   Rauch je Brandstufe;  SmokeTest.tscn = Prüfszene
-  assets/models/*.glb                aus tools/blender/export_godot_assets.py, export_nature.py, export_camp.py,
-                                     export_tools.py, export_work.py, export_pond.py, export_under.py
+  assets/models/*.glb                aus tools/blender/export_all.sh (export_godot_assets, export_build, export_cozy, export_tools,
+                                     export_trees, export_pond, export_birds, export_character, export_vehicle)
   assets/map/                        Quelldaten + gebackene Ressourcen (Terrain, Weg, Wald, Kollision)
   assets/shaders/                    terrain, terrain_far, road, smoke_plume, sky_stylized, backdrop, fire_flame,
                                      pond_water, vegetation_wind

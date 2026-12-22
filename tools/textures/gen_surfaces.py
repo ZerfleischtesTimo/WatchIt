@@ -67,21 +67,21 @@ def wood(rng):
 def wood_old(rng):
     """Verwittert: ausgewaschene Fasern stehen vor, Laengsrisse, graue und warme Flecken."""
     u, v, w, lines, fib, k, core = _grain(rng, 4, 0.024, 20)
-    crack = np.zeros_like(u); a = vnoise(rng, 3, 34, u, w % 1); b = vnoise(rng, 4, 3); crack = step(0.80, 0.93, a) * step(0.42, 0.7, b)
+    crack = np.zeros_like(u); a = vnoise(rng, 3, 64, u, w % 1); b = vnoise(rng, 4, 3); crack = step(0.84, 0.95, a) * step(0.42, 0.7, b)
     dark = step(0.4, 1.0, lines) * 0.6 + (1 - fib) * 0.45; grey = fbm(rng, 3, 4, 4); stain = step(0.55, 0.8, fbm(rng, 2, 6, 4))
     rgb = mix((1.0, 0.98, 0.95), (0.50, 0.43, 0.37), np.clip(dark * 0.8 + k * 0.4, 0, 1)); rgb = rgb * mix((1, 1, 1), (0.88, 0.90, 0.90), step(0.40, 0.75, grey))
-    rgb = rgb * mix((1, 1, 1), (0.74, 0.64, 0.54), stain * 0.6) * (1 - crack * 0.68)[..., None] * (1 - core * 0.45)[..., None]
+    rgb = rgb * mix((1, 1, 1), (0.74, 0.64, 0.54), stain * 0.6) * (1 - crack * 0.52)[..., None] * (1 - core * 0.35)[..., None]
     return rgb, 0.65 - dark * 0.45 - crack * 0.6 + (fib - 0.5) * 0.35, 0.86 + dark * 0.12, 3.4
 
 def paint(rng):
     """Gestrichenes Holz: Pinselzug, Maserung schimmert durch, an Rissen und Raendern abgeblaettert (Holz braun)."""
     u, v, w, lines, fib, k, core = _grain(rng, 3, 0.014, 18)
     brush = vnoise(rng, 3, 150) * 0.6 + vnoise(rng, 5, 330) * 0.4; blot = fbm(rng, 3, 5, 4)
-    chipn = fbm(rng, 7, 16, 5, 0.6) * 0.75 + a_lines(lines) * 0.25; top = np.quantile(chipn, .985); chip = step(top, top + .02, chipn); edge = step(top - .03, top, chipn) - chip
+    chipn = fbm(rng, 7, 16, 5, 0.6) * 0.75 + a_lines(lines) * 0.25; top = np.quantile(chipn, .991); chip = step(top, top + .02, chipn); edge = step(top - .03, top, chipn) - chip
     rgb = mix((1.0, 1.0, 1.0), (0.80, 0.78, 0.75), np.clip((blot - 0.35) * 0.9 + (0.5 - brush) * 0.3 + step(0.75, 1, lines) * 0.18, 0, 1))
-    woodc = mix((0.74, 0.62, 0.50), (0.50, 0.40, 0.31), np.clip(1 - fib + lines * 0.3, 0, 1))
+    woodc = mix((0.88, 0.77, 0.65), (0.68, 0.56, 0.45), np.clip(1 - fib + lines * 0.3, 0, 1))
     rgb = rgb * (1 - chip[..., None]) + woodc * chip[..., None]; rgb = rgb * (1 + edge * 0.05)[..., None]
-    h = 0.7 + (brush - 0.5) * 0.14 - step(0.7, 1, lines) * 0.08 - chip * (0.35 + (1 - fib) * 0.2)
+    h = 0.7 + (brush - 0.5) * 0.14 - step(0.7, 1, lines) * 0.08 - chip * (0.10 + (1 - fib) * 0.08)
     return rgb, h, 0.62 + (blot - 0.5) * 0.2 + chip * 0.28, 2.0
 def a_lines(l): return step(0.3, 1.0, l)
 

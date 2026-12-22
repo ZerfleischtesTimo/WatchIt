@@ -7,7 +7,7 @@
 [resource]
 resource_name = "PAL_WoodDark"
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.5407, 0.4243, 0.3286, 1)
+albedo_color = Color(0.5288, 0.4182, 0.3249, 1)
 albedo_texture = ExtResource("1")
 roughness = 0.990
 roughness_texture = ExtResource("3")
@@ -19,4 +19,4 @@ ao_enabled = true
 ao_light_affect = 0.25
 ao_texture = ExtResource("3")
 ao_texture_channel = 0
-metadata/gain = Color(2.2659, 2.4579, 2.7648, 1)
+metadata/gain = Color(2.1591, 2.3839, 2.7019, 1)

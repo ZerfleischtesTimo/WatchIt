@@ -1,14 +1,16 @@
 """Lager-Requisiten und Sammelstellen (ersetzen die farbigen Platzhalter-Quader im Spiel).
 Jede Funktion gibt ein Objekt zurueck. Konventionen wie stylekit: Meter, Z-up, Front -Y, Pivot Boden-Mitte
 (Ausnahme SM_Prop_OilLantern: Pivot = Aufhaengepunkt oben Mitte). Nur Palettenmaterial PAL_*.
-Gebautes ist kantig (Bretter, Latten, Blech als einzelne Teile), nur Gewachsenes (Stein, Laub) ist facettiert-organisch.
-Aufruf ueber tools/blender/export_camp.py."""
+Gebautes ist kantig (Bretter, Latten, Blech als einzelne Teile), Gedrehtes, Stoff und Seil sind glatt (cozykit), Stein ist gebrochen, Laub sind
+Zweig-Karten. Die Bausteine oben (lathe, rod, prism, gbox, lump, octa, limb) nutzen auch andere Dateien: Signaturen nicht aendern.
+Aufruf ueber tools/blender/export_camp.py oder export_cozy.py."""
 import math, random
 import bmesh
 from mathutils import Matrix, Vector
 from stylekit import MeshBuilder
 from assets_stone import chip_stone, moss_pad, fit_size, ROCK_MATS
-from assets_style import leaf_pad, leaf_wedge, _twig
+import cozykit as K
+from cozykit import V, UP, polar, rx, ry, rz, at, plank, bit, stud, tube, turn, cyl, sheet, slab, spline
 
 TAU = math.tau
 
@@ -137,335 +139,272 @@ def limb(mb, pts, radii, segs=5, mat="PAL_Bark", cap=None, roll=0.0, ground=None
     return min(zs), max(zs)
 
 # --- Requisiten -----------------------------------------------------------------------------------------------
+FRESH, DARK, OLD, RED = "PAL_WoodFresh", "PAL_WoodDark", "PAL_WoodWeathered", "PAL_WoodRed"
+IRON, GREY, BRASS = "PAL_MetalDark", "PAL_MetalGrey", "PAL_Brass"
+
 def oil_lantern(name="SM_Prop_OilLantern"):
-    """Petrollampe (Sturmlaterne) zum Aufhaengen. Pivot = Scheitel des Drahtbuegels (z=0), Lampe haengt nach unten.
-    Glaskoerper = eigenes Material PAL_Glass (eigene Surface, im Spiel durch Leuchtmaterial ersetzbar; das Spiel sucht
-    diesen Namen, nicht aendern). Tank und Kappe Messing."""
-    mb = MeshBuilder(); ph = 0.0   # Achteck mit Ecke auf der X-Achse: die Seitenrohre sitzen im Tank
-    # Tank mit Schulter und Brennerhals (ein Drehkoerper)
-    lathe(mb, [(0.070, -0.320), (0.070, -0.276), (0.058, -0.262), (0.034, -0.250), (0.034, -0.232)], 8, "PAL_Brass", phase=ph)
-    gbox(mb, (0.010, 0.030, 0.010), (0, -0.046, -0.241), "PAL_MetalDark")            # Dochtschraube
-    # Glaskoerper (bauchig), sitzt 2 mm im Brenner und in der Kappe
-    lathe(mb, [(0.031, -0.234), (0.050, -0.196), (0.050, -0.172), (0.032, -0.128)], 8, "PAL_Glass", phase=ph)
-    # Kappe mit Kamin und Deckel
-    lathe(mb, [(0.036, -0.130), (0.043, -0.122), (0.026, -0.100), (0.026, -0.086), (0.040, -0.086), (0.040, -0.078)],
-          8, "PAL_Brass", phase=ph)
-    # Seitenrohre (Luftfuehrung) vom Tank zur Kappe
-    for sx in (-1, 1):
-        gbox(mb, (0.012, 0.012, 0.185), (sx * 0.072, 0, -0.2075), "PAL_MetalDark")
-        mb.beam((sx * 0.072, 0, -0.118), (sx * 0.028, 0, -0.098), 0.012, 0.012, mat="PAL_MetalDark", bevel=0.0)
-    # Drahtbuegel: von den Rohren hoch zum Aufhaengepunkt (0, 0, 0)
-    pts = [(0.081, -0.135), (0.081, -0.070), (0.066, -0.034), (0.038, -0.011), (0.0, -0.0025)]
-    for sx in (-1, 1):
-        for (x0, z0), (x1, z1) in zip(pts, pts[1:]):
-            mb.beam((sx * x0, 0, z0), (sx * x1, 0, z1), 0.005, 0.005, mat="PAL_MetalDark", bevel=0.0)
+    """Petrollampe (Sturmlaterne) zum Aufhaengen. Pivot = Scheitel des Drahtbuegels (z=0), Lampe haengt nach unten bis -0.32.
+    Glaskoerper = eigenes Material PAL_Glass (das Spiel ersetzt ihn nachts durch Leuchtmaterial und sucht diesen Namen, nicht aendern)."""
+    mb = MeshBuilder(); K.lantern(mb, -.32, 1.0, None, True, False, "PAL_EnamelRed", BRASS, .32, 18)
     return mb.build_object(name)
 
 def field_cot(name="SM_Prop_FieldCot"):
-    """Feldbett: Holzgestell mit drei kraeftigen Kreuzbein-Paaren, gespanntes Segeltuch (haengt leicht durch), Kissen,
-    gerollte Wolldecke am Fussende. Laenge entlang X (Kopf bei -X). Pivot Boden-Mitte."""
-    mb = MeshBuilder(); wood = "PAL_WoodFresh"
-    rail_top, rail_h, rail_y = 0.38, 0.05, 0.3275
-    for sy in (-1, 1):   # Laengsholme
-        mb.box((1.82, 0.045, rail_h), loc=(0, sy * rail_y, rail_top - rail_h / 2), mat=wood, bevel=0.006)
-    for sx in (-1, 1):   # Spannhoelzer an Kopf- und Fussende (stumpf vor Holmen und Tuch)
-        mb.box((0.04, 0.70, 0.04), loc=(sx * 0.93, 0, rail_top - rail_h / 2), mat=wood, bevel=0.006)
-    # Kreuzbeine: kraeftige Kanthoelzer 50 x 85 mm (dunkler als die Holme, damit das Gestell als Bock liest), unten und
-    # oben waagrecht abgelaengt, je Paar nebeneinander mit Bolzen. Aussenkante oben buendig mit Holm und Tuch.
-    a, ztop, lt = 0.045, rail_top - rail_h, 0.05
-    for xc in (-0.74, 0.0, 0.74):
-        for k, (yf, yt) in enumerate(((-0.285, 0.305), (0.285, -0.305))):
-            sec = [(yf - a, 0.0), (yf + a, 0.0), (yt + a, ztop), (yt - a, ztop)]
-            if yt < yf: sec = sec[::-1]
-            prism(mb, sec, lt, "PAL_WoodDark", _mat4((xc + (k - 0.5) * (lt + 0.003), 0, 0), YZ_ALONG_X))
-        gbox(mb, (2 * lt + 0.027, 0.022, 0.022), (xc, 0.0, ztop * 0.5 - 0.005), "PAL_MetalDark")
-    # Segeltuch: liegt auf den Holmen auf, haengt in der Mitte 2 cm durch
-    t = 0.012; sag = 0.020; e = rail_top
-    sec = [(-0.35, e), (-0.30, e), (0.0, e - sag), (0.30, e), (0.35, e),
-           (0.35, e + t), (0.30, e + t), (0.0, e + t - sag), (-0.30, e + t), (-0.35, e + t)]
-    prism(mb, sec, 1.82, "PAL_Canvas", _mat4((0, 0, 0), YZ_ALONG_X))
-    # Kissen (gefaltetes Tuch) am Kopfende
-    mb.box((0.26, 0.44, 0.07), loc=(-0.72, 0.01, e + t - 0.006 + 0.035), mat="PAL_CrateStencil", bevel=0.008, rot=_rot("Z", 4))
-    # Wolldecke, gerollt, mit zwei hellen Streifen
-    r = 0.07; zc = e + t - sag * (1 - 0.25 / 0.30) + r
-    rod(mb, (0.70, -0.25, zc), (0.70, 0.25, zc), r, segs=10, mat="PAL_SignalRed")
-    for y in (-0.15, 0.15):
-        rod(mb, (0.70, y - 0.02, zc), (0.70, y + 0.02, zc), r + 0.004, segs=10, mat="PAL_CrateStencil")
-    return mb.build_object(name)
+    """Feldbett: Holzgestell mit drei Kreuzbein-Paaren, gespanntes Segeltuch (haengt durch, ist um die Holme genaeht), Kissen mit Karostoff, aufgeschlagener
+    Schlafsack mit hellem Futter und Steppnaehten, zusammengerollte Decke am Fussende, daneben Stiefelsocken und ein Buch. 0.8 x 2.0 m, Laenge entlang Y
+    (wie der Quader des Spiels), Kopf bei +Y. Pivot Boden-Mitte."""
+    mb = MeshBuilder(); rng = random.Random(4); zt = .385; xr = .345; ztop = zt - .045
+    for s in (-1, 1): mb.box((.045, 1.96, .045), loc=(s * xr, 0, zt - .0225), mat=FRESH, bevel=.006); [bit(mb, (.050, .030, .050), (s * xr, q * .975, zt - .0225), IRON) for q in (-1, 1)]
+    for q in (-1, 1): plank(mb, (.72, .035, .045), (0, q * .955, zt - .025), FRESH)
+    a = .030
+    for yc in (-.76, 0, .76):
+        for k, (xf, xt) in enumerate(((-.345, .315), (.345, -.315))):
+            sec = [(xf - a, 0), (xf + a, 0), (xt + a, ztop), (xt - a, ztop)]; slab(mb, sec, .034, DARK, at((0, yc + (k - .5) * .037 + .017, 0), rx(90)), .003)
+        stud(mb, (0, yc - .0365, ztop * .5), (0, -1, 0), .014, .006, GREY, 8); stud(mb, (0, yc + .0365, ztop * .5), (0, 1, 0), .014, .006, GREY, 8)
+    def tuch(u, v):                                                                                              # Segeltuch, um die Holme geschlagen
+        x = [-.372, -.374, -.340, -.18, 0, .18, .340, .374, .372][int(round(u * 8))]; y = -.93 + 1.86 * v; z = [zt - .050, zt - .012, zt + .008, zt - .008, zt - .016, zt - .008, zt + .008, zt - .012, zt - .050][int(round(u * 8))]
+        return x, y, z + .004 * math.sin(v * 19) * (1 - abs(2 * u - 1))
+    sheet(mb, tuch, 8, 12, .008, "PAL_Canvas", lambda i, j: "PAL_CanvasGreen" if j in (0, 11) else None)
+    for s in (-1, 1):
+        for k in range(7): y = -.78 + k * .26; stud(mb, (s * .377, y, zt - .034), (s, 0, 0), .008, .003, BRASS)
+    z0 = zt + .004                                                                                               # Schlafsack: Wulst mit Quernaehten, oben links aufgeschlagen
+    def bag(u, v):
+        e = 2 * u - 1; y = -.90 + 1.36 * v; w = .325 - .05 * max(0, 1 - v * 3); q = .5 + .5 * abs(math.sin(v * math.pi * 9)) ** .5; hh = (.052 + .030 * q) * (1 - abs(e) ** 4) ** .5 * (1 - max(0, 1 - v * 9) ** 2 * .6)
+        return e * w, y, z0 - .010 * (1 - e * e) + hh + .012 * K.wrinkle(e, y, 2, 3) * (1 - abs(e))
+    sheet(mb, bag, 10, 27, .016, "PAL_WoolGreen", lambda i, j: "PAL_WoolOchre" if i == 7 else None)
+    def flap(u, v): e = 2 * u - 1; p = V(bag(u, .82 + .17 * v)); y = p.y + .02 * e; return p.x * 1.03, y, p.z + .022 + .012 * math.sin(math.pi * v) + .006 * math.sin(u * 9)
+    sheet(mb, flap, 10, 4, .016, "PAL_WoolRed", lambda i, j: "PAL_WoolCream" if j == 2 or i % 3 == 1 else None)
+    K.cushion(mb, .50, .30, .13, "PAL_WoolCream", at((.01, .71, z0 + .050), rz(3) @ rx(4)), 10, 7, dent=.03, stripe=lambda i, j: "PAL_WoolBlue" if i in (2, 7) else None, piping="PAL_WoolBlue")
+    yb = -.80; r = .070; M = at((0, yb, z0 + .072 + r), ry(90))                                                    # Deckenrolle mit Riemen
+    pts = [((.012 + .0072 * k * .5) * math.cos(k * .62), (.012 + .0072 * k * .5) * math.sin(k * .62)) for k in range(17)]
+    turn(mb, [(r * .93, -.265), (r, -.255), (r, -.20, "PAL_WoolCream"), (r, -.16, "PAL_WoolRed"), (r, .16, "PAL_WoolCream"), (r, .20, "PAL_WoolRed"), (r, .255), (r * .93, .265)], "PAL_WoolRed", M, 16, wob=.03, rng=rng)
+    for q in (-1, 1): tube(mb, [M @ V((x, y, q * .267)) for x, y in pts], .0045, "PAL_WoolCream", 4)
+    for x in (-.10, .10): K.ring(mb, [(r + .001, -.011), (r + .006, -.011), (r + .006, .011), (r + .001, .011)], "PAL_Leather", M @ at((0, 0, x)), 16); bit(mb, (.026, .006, .022), (x, yb - r - .006, z0 + .072 + r), BRASS)
+    K.book(mb, (.22, .28, z0 + .098), (.12, .17, .022), "PAL_Leather", rz(24))
+    ob = mb.build_object(name); return fit_size(ob, .80, 2.0, max(v.co.z for v in ob.data.vertices))
 
 def field_radio(name="SM_Prop_FieldRadio"):
-    """Feldfunkgeraet auf Holztischchen: Kasten mit Skala, Zeiger, Kontrolllampe, drei Knoepfen, Tragbuegel,
-    Handhoerer seitlich eingehaengt, Stabantenne. Front -Y. Pivot Boden-Mitte."""
-    mb = MeshBuilder(); th = 0.56
-    # Tischchen: 4 Beine, Zargen, Platte aus 3 Brettern
+    """Feldfunkgeraet auf Holztischchen: Kasten mit leuchtender Skala, Instrument, Lautsprecher, Knoepfen, Tragbuegel, Handhoerer mit Spiralkabel in der
+    Gabel, Stabantenne mit Wimpel; unten Batteriekasten, Seilrolle und Funkbuch, vorn eine Tasse. Front -Y. Pivot Boden-Mitte."""
+    import assets_furn as F
+    mb = MeshBuilder(); rng = random.Random(14); th = .56; w, d = .54, .42
     for sx in (-1, 1):
-        for sy in (-1, 1):
-            gbox(mb, (0.04, 0.04, th - 0.02), (sx * 0.21, sy * 0.16, (th - 0.02) / 2), "PAL_WoodDark")
-        gbox(mb, (0.02, 0.28, 0.06), (sx * 0.21, 0, th - 0.05), "PAL_WoodDark")
-    for sy in (-1, 1):
-        gbox(mb, (0.38, 0.02, 0.06), (0, sy * 0.16, th - 0.05), "PAL_WoodDark")
-    for y in (-0.135, 0.0, 0.135):
-        mb.box((0.50, 0.13, 0.02), loc=(0, y, th - 0.01), mat="PAL_WoodWeathered", bevel=0.004)
-    # Kasten
-    cx, cy, W, D, H = -0.03, 0.02, 0.36, 0.20, 0.25; fy = cy - D / 2
-    mb.box((W, D, H), loc=(cx, cy, th + H / 2), mat="PAL_RadioBody", bevel=0.008)
-    gbox(mb, (0.31, 0.006, 0.085), (cx, fy - 0.003, th + 0.185), "PAL_RadioFace")              # Frontblende
-    gbox(mb, (0.19, 0.004, 0.032), (cx - 0.045, fy - 0.008, th + 0.19), "PAL_MetalDark")         # Skalenfenster
-    gbox(mb, (0.006, 0.004, 0.032), (cx - 0.02, fy - 0.012, th + 0.19), "PAL_SignalRed")         # Zeiger
-    gbox(mb, (0.024, 0.006, 0.024), (cx + 0.115, fy - 0.009, th + 0.19), "PAL_SignalRed")        # Kontrolllampe
-    for dx in (-0.11, 0.0, 0.11):                                                              # Knoepfe
-        rod(mb, (cx + dx, fy + 0.002, th + 0.07), (cx + dx, fy - 0.022, th + 0.07), 0.02, 0.017, segs=6, mat="PAL_MetalDark")
-    for dx in (-0.07, 0.07):                                                                   # Tragbuegel
-        gbox(mb, (0.015, 0.015, 0.03), (cx + dx, cy, th + H + 0.015), "PAL_MetalDark")
-    gbox(mb, (0.17, 0.015, 0.012), (cx, cy, th + H + 0.036), "PAL_MetalDark")
-    # Handhoerer: haengt an der rechten Kastenseite (Kapseln liegen am Kasten an)
-    hx = cx + W / 2
-    gbox(mb, (0.03, 0.035, 0.17), (hx + 0.04, cy, th + 0.125), "PAL_MetalDark")
-    for z in (th + 0.06, th + 0.19):
-        gbox(mb, (0.055, 0.05, 0.04), (hx + 0.0275, cy, z), "PAL_MetalDark")
-    # Stabantenne mit Sockel hinten links
-    ax, ay = cx - 0.14, cy + 0.06
-    gbox(mb, (0.03, 0.03, 0.02), (ax, ay, th + H + 0.01), "PAL_MetalDark")
-    rod(mb, (ax, ay, th + H + 0.02), (ax - 0.02, ay + 0.01, th + H + 0.47), 0.006, 0.003, segs=4, mat="PAL_MetalGrey")
+        for sy in (-1, 1): mb.beam((sx * (w / 2 - .030), sy * (d / 2 - .030), 0), (sx * (w / 2 - .045), sy * (d / 2 - .045), th - .022), .038, .038, mat=DARK, bevel=.004, up=(0, 1, 0))
+        bit(mb, (.018, d - .12, .055), (sx * (w / 2 - .045), 0, th - .050), DARK); bit(mb, (.020, d - .10, .028), (sx * (w / 2 - .034), 0, .13), DARK)
+    for sy in (-1, 1): bit(mb, (w - .12, .018, .055), (0, sy * (d / 2 - .045), th - .050), DARK)
+    F.top_boards(mb, w, d, th, .022, 4, rng, ends=False); [plank(mb, (w - .06, .082, .014), (0, y, .151), OLD, rng) for y in (-.13, -.043, .044, .131)]
+    X, Y, W, D, H = -.03, .035, .36, .21, .25; z = th + .010; f = Y - D / 2 - .010
+    mb.box((W, D, H), loc=(X, Y, z + H / 2), mat="PAL_RadioBody", bevel=.008); mb.box((W + .012, .012, H + .006), loc=(X, Y - D / 2 - .002, z + H / 2), mat=GREY, bevel=.004); bit(mb, (W - .010, .005, H - .018), (X, f + .001, z + H / 2), "PAL_RadioBody")
+    for sx in (-1, 1): [turn(mb, [(.012, -.011), (.014, -.008), (.013, .001)], "PAL_Rubber", at((X + sx * .15, Y + q * .07, z)), 10) for q in (-1, 1)]; K.handle(mb, (X + sx * .168, f - .002, z + .06), (X + sx * .168, f - .002, z + .19), (0, -.024, 0), .004, GREY)
+    bit(mb, (.186, .004, .056), (X - .048, f - .002, z + .196), IRON); bit(mb, (.176, .004, .046), (X - .048, f - .0035, z + .196), "PAL_LampWarm"); [bit(mb, (.0015, .001, .016 if k % 4 == 0 else .009), (X - .128 + k * .0133, f - .006, z + .206), IRON) for k in range(13)]; bit(mb, (.0026, .0014, .042), (X - .020, f - .0065, z + .196), "PAL_SignalRed")
+    F._dial(mb, (X + .105, f, z + .196), .027, "PAL_Paper", 20); M = at((X - .095, f, z + .085), rx(90)); turn(mb, [(.055, 0), (.057, .004), (.049, .007), (.047, .003), (0, .003)], GREY, M, 20); [K.bit_m(mb, (2 * math.sqrt(.046 ** 2 - y * y), .005, .004), M @ at((0, y, .004)), IRON) for y in (-.033, -.022, -.011, 0, .011, .022, .033)]
+    M = at((X + .012, f, z + .090), rx(90)); turn(mb, [(.034, 0), (.034, .003), (.027, .004), (.025, .020), (.022, .023), (0, .023)], IRON, M, 18); turn(mb, [(.004, 0), (.004, .010), (.0055, .013), (0, .015)], BRASS, M @ at((.014, .008, .022)), 8)
+    for x, zz in ((.080, .112), (.130, .112), (.080, .062), (.130, .062)): F._knob(mb, (X + x, f, z + zz), .0135)
+    turn(mb, [(.007, 0), (.007, .004), (.005, .008), (0, .009)], "PAL_SignalRed", at((X + .058, f, z + .150), rx(90)), 10); K.handle(mb, (X - .08, Y + .02, z + H), (X + .08, Y + .02, z + H), (0, 0, .030), .006, "PAL_Leather", False)
+    hx = X + W / 2; [tube(mb, [(hx, Y + q, z + .150), (hx + .030, Y + q, z + .150), (hx + .040, Y + q, z + .170)], .004, GREY, 6) for q in (-.024, .024)]                # Handhoerer in der Gabel
+    tube(mb, spline([(hx + .020, Y, z + .035), (hx + .034, Y, z + .075), (hx + .036, Y, z + .125), (hx + .034, Y, z + .180), (hx + .020, Y, z + .215)], 2), .0125, IRON, 9, side=(0, 1, 0))
+    for q in (.030, .222): turn(mb, [(.021, 0), (.026, .004), (.026, .016), (.020, .021), (0, .021)], IRON, at((hx + .036, Y, z + q), ry(-90)), 14)
+    c = [(hx + .030 + .010 * math.cos(k * 1.05), Y - .012 + .010 * math.sin(k * 1.05) - k * .0012, z + .022 - .012 * math.sin(math.pi * k / 40) + .0) for k in range(8)]; tube(mb, c + [V((hx + .004 - .001 * k, Y - .110 - .004 * k, th + .012 + .006 * math.sin(k * 1.6))) for k in range(6)] + [(X + .150, f - .010, z + .024), (X + .150, f, z + .026)], .0032, "PAL_Coffee", 5)
+    ax, ay = X - .13, Y + .06; turn(mb, [(.017, 0), (.018, .008), (.009, .014), (.009, .030), (.005, .034)], BRASS, at((ax, ay, z + H)), 12)
+    zz = z + H + .03; [tube(mb, [(ax - .02 * a, ay, zz + a * .44), (ax - .02 * e, ay, zz + e * .44)], r, GREY, 6) for a, e, r in ((0, .36, .0042), (.34, .70, .0032), (.68, 1, .0022))]; K.ball(mb, (ax - .02, ay, zz + .443), .006, "PAL_SignalRed", 8, 5)
+    sheet(mb, lambda u, v: (ax - .018 + .115 * u, ay + .008 * math.sin(u * 5), zz + .40 - .035 * v * (1 - u) - .0175 * u - .006 * u * u), 5, 2, .0016, "PAL_WoolRed")
+    b = .160; mb.box((.21, .15, .14), loc=(-.10, .02, b + .070), mat=IRON, bevel=.007); bit(mb, (.216, .156, .013), (-.10, .02, b + .120), "PAL_SignalRed"); [turn(mb, [(.010, 0), (.010, .009), (.005, .011), (.005, .019), (0, .020)], c, at((-.10 + s * .06, .02, b + .14)), 10) for s, c in ((-1, "PAL_Copper"), (1, GREY))]
+    for s, c in ((-1, "PAL_SignalRed"), (1, "PAL_EnamelBlue")): tube(mb, spline([(-.10 + s * .06, .02, b + .157), (-.10 + s * .07, .06, b + .19), (-.13 + s * .03, .19, b + .21), (-.12 + s * .02, .222, .45), (-.10 + s * .02, .216, th + .035), (-.09 + s * .02, Y + D / 2, th + .06)], 3), .004, c, 5)
+    K.coil(mb, (.125, .0, b), .070, .008, 4, rng=rng); K.mug(mb, (.215, -.135, th), "PAL_Enamel", "PAL_EnamelBlue", -30, .032, .066); K.book(mb, (-.15, -.150, th), (.13, .085, .014), "PAL_WoolRed", rz(6)); K.pencil(mb, (-.14, -.150, th + .014), 14, .12)
     return mb.build_object(name)
 
 def campfire(name="SM_Prop_Campfire", seed=21):
-    """Feuerstelle ohne Flamme (die setzt das Spiel): Ring aus neun kantigen Bruchsteinen (ca. 1.1 m), Aschebett, drei
-    Scheite sternfoermig zur Mitte (aussen Rinde mit heller Saegeflaeche, innen verkohlt und duenner gebrannt), quer darauf
-    ein frisches Spaltscheit, Kohlestuecke in der Asche. Pivot Boden-Mitte = Feuermitte."""
-    rng = random.Random(seed); mb = MeshBuilder(); n = 9; stone = ("PAL_RockDark", "PAL_Rock", "PAL_Rock")
+    """Feuerstelle ohne Flamme (die setzt das Spiel): Ring aus elf kantigen Bruchsteinen (innen verrusst), dazwischen kleine Keile, Aschebett mit Kohle, Scheite
+    und Rundhoelzer sternfoermig (innen verkohlt), Spaene, ein frisches Scheit; auf einem flachen Stein eine Emailletasse. Pivot = Feuermitte."""
+    rng = random.Random(seed); mb = MeshBuilder(); n = 11; stone = ("PAL_RockDark", "PAL_Rock", "PAL_Rock"); flat = 8
     for i in range(n):
-        a = TAU * i / n + rng.uniform(-0.05, 0.05)
-        chip_stone(mb, rng, (0.445 * math.cos(a), 0.445 * math.sin(a)), (rng.uniform(0.25, 0.30), rng.uniform(0.17, 0.215), rng.uniform(0.12, 0.19)),
-                   cuts=4, yaw=a + math.pi / 2 + rng.uniform(-0.25, 0.25), lean=(rng.uniform(-0.12, 0.12), rng.uniform(-0.08, 0.08)),
-                   mats=stone, keep=(0.7, 0.92), dark=0.35)
-    lathe(mb, [(0.36, 0.0), (0.30, 0.03)], 9, "PAL_Ash", jitter=0.05, rng=rng)             # Aschebett
-    top = 0.0
-    for deg in (18, 142, 258):                                                                 # Scheite zeigen zur Mitte
-        a = math.radians(deg + rng.uniform(-8, 8)); d = Vector((math.cos(a), math.sin(a), 0)); zc = 0.03 + 0.047
-        limb(mb, [d * 0.305 + Vector((0, 0, zc)), d * 0.17 + Vector((0, 0, zc))], (0.052, 0.050), 6, "PAL_Bark", cap="PAL_WoodFresh", roll=0.5)
-        _, hi = limb(mb, [d * 0.18 + Vector((0, 0, zc)), d * 0.11 + Vector((0, 0, zc - 0.004)), d * 0.055 + Vector((0, 0, zc - 0.012))],
-                     (0.047, 0.041, 0.028), 6, "PAL_WoodCharred", roll=0.5)
-        top = max(top, hi)
-    tri = [(-0.05, 0.0), (0.05, 0.0), (0.005, 0.075)]                                         # frisches Spaltscheit (Dreikant) quer obenauf
-    prism(mb, tri, 0.40, "PAL_WoodFresh", _mat4((0.03, -0.02, 0.3), _rot("Z", 78) @ YZ_ALONG_X), ground=top - 0.006)
-    for x, y, r in ((-0.20, 0.12, 0.022), (0.17, 0.19, 0.018), (0.05, -0.22, 0.02), (-0.14, -0.14, 0.015)):   # Kohlestuecke
-        octa(mb, r, (x, y, 0.03 + r * 0.45), "PAL_WoodCharred")
-    return fit_size(mb.build_object(name), 1.07, 1.04, 0.19)
+        a = TAU * i / n + rng.uniform(-.04, .04)
+        if i == flat: chip_stone(mb, rng, polar(a, .440)[:2], (.235, .190, .100), cuts=4, yaw=a + math.pi / 2, mats=stone, keep=(.8, .95), dark=.3, flat_top=True); cup = polar(a, .440, .100)
+        else: chip_stone(mb, rng, polar(a, .440)[:2], (rng.uniform(.205, .255), rng.uniform(.165, .205), rng.uniform(.115, .19)), cuts=7, yaw=a + math.pi / 2 + rng.uniform(-.25, .25), lean=(rng.uniform(-.12, .12), rng.uniform(-.08, .08)), mats=stone, keep=(.68, .92), dark=.35)
+        b = a + TAU / n / 2; chip_stone(mb, rng, polar(b, .500)[:2], (.085, .070, rng.uniform(.04, .065)), cuts=4, mats=stone, dark=.4)
+    K.mug(mb, cup, "PAL_Enamel", "PAL_EnamelBlue", 200, .034, .070)
+    turn(mb, [(.365, 0), (.345, .012), (.27, .026), (.16, .040), (0, .046)], "PAL_Ash", None, 22, sharp=None, wob=.05, rng=rng)
+    for k in range(16): a = 2.4 * k; r = .05 + .017 * k; chip_stone(mb, rng, polar(a, r)[:2], (rng.uniform(.030, .055), rng.uniform(.022, .038), rng.uniform(.024, .036)), cuts=2, mats=("PAL_WoodCharred",) * 3, dark=.2, ground=.046 - .10 * r - .004)
+    for k, deg in enumerate((20, 92, 165, 238, 310)):                                                           # Scheite: aussen Rinde, innen verkohlt und duenn gebrannt
+        a = math.radians(deg + rng.uniform(-7, 7)); d = polar(a); r0 = rng.uniform(.030, .042); z = .046 + r0; lift = .012 * (k % 2)
+        tube(mb, [d * .325 + UP * z, d * .25 + UP * (z + .004), d * .165 + UP * (z + .010 + lift)], [r0, r0 * 1.02, r0 * .96], "PAL_Bark" if k != 2 else "PAL_BirchBark", 10, cap="PAL_WoodEnd")
+        tube(mb, [d * .170 + UP * (z + .010 + lift), d * .125 + UP * (z + .012 + lift), d * .08 + UP * (z + .014 + lift), d * .035 + UP * (z + .014 + lift)], [r0 * .97, r0 * .86, r0 * .70, r0 * .38], "PAL_WoodCharred", 9)
+    K.split(mb, (.045, -.030, .118), .34, .062, rz(76) @ ry(-4) @ rx(150), rng); K.split(mb, (-.075, .06, .110), .27, .050, rz(-22) @ ry(5) @ rx(30), rng)
+    for k in range(7): a = .9 * k + .3; p = polar(a, .20 + .02 * (k % 3), .045); mb.beam(p, p + polar(a + 2.1 + .3 * k, .09, .012), .007, .005, mat=(FRESH, OLD)[k % 2], bevel=0)
+    return fit_size(mb.build_object(name), 1.07, 1.04, .19)
 
 def log_seat(name="SM_Prop_LogSeat", seed=8):
-    """Stammabschnitt als Sitz (0.45 m hoch): kantige Rinde mit Wurzelanlauf und drei Wurzelrippen (Dreikant, zum Boden
-    breiter), Saegeflaeche mit hellem Splint und dunklerem Kern (zwei Stufen), Aststummel mit heller Schnittflaeche."""
-    rng = random.Random(seed); mb = MeshBuilder()
-    lathe(mb, [(0.215, 0.0), (0.198, 0.07), (0.188, 0.20), (0.186, 0.44)], 9, "PAL_Bark", jitter=0.035, rng=rng)
-    lathe(mb, [(0.166, 0.436), (0.166, 0.447)], 9, "PAL_WoodFresh", phase=0.2)
-    lathe(mb, [(0.082, 0.444), (0.078, 0.450)], 7, "PAL_WoodWeathered", _mat4((0.012, -0.008, 0)))
-    for deg, out in ((35, 0.245), (160, 0.235), (275, 0.24)):                                  # Wurzelansaetze
-        a = math.radians(deg); d = Vector((math.cos(a), math.sin(a), 0))
-        limb(mb, [d * 0.165 + Vector((0, 0, 0.21)), d * 0.192 + Vector((0, 0, 0.10)), d * (out - 0.012) + Vector((0, 0, 0.012))], (0.03, 0.05, 0.062), 3,
-             "PAL_Bark", roll=math.pi / 2, ground=None)
-    limb(mb, [(0.15, 0.05, 0.25), (0.243, 0.083, 0.305)], (0.032, 0.027), 5, "PAL_Bark", cap="PAL_WoodFresh")     # Aststummel
+    """Stammabschnitt als Sitz: Rinde mit Wurzelanlauf, Jahrringe, Keilkerbe und Aststummel, Moos und kleine Baumpilze am Fuss, Farn dahinter; auf der
+    Saegeflaeche ein gewobenes Kissen. Sitzhoehe 0.45 m (Oberkante Kissen)."""
+    rng = random.Random(seed); mb = MeshBuilder(); n = 20
+    prof = [(.232, 0), (.212, .045), (.198, .11), (.191, .22), (.188, .33), (.190, .405), (.183, .420)]; mi = mb._mat_index("PAL_Bark"); me_ = mb._mat_index("PAL_WoodEnd"); ph = [rng.uniform(-1, 1) for _ in range(n)]
+    def pt(k, r, z): a = TAU * k / n; root = max(0, math.cos(a * 5 + .6)) ** 2 * .038 * max(0, 1 - z / .17) ** 1.5; return polar(a, r + root + ph[k] * .0055 + .006 * math.sin(3 * a + 1), z)
+    for part, end in ((prof[:4], False), (prof[3:], True)):                                                     # zwei Mantelstuecke (Rinde laeuft senkrecht), Stoss unter dem Seil
+        tb = bmesh.new(); R = [[tb.verts.new(pt(k, r, z)) for k in range(n)] for r, z in part]
+        for a, b in zip(R, R[1:]):
+            for k in range(n): f = tb.faces.new((a[k], a[(k + 1) % n], b[(k + 1) % n], b[k])); f.smooth = True; f.material_index = mi
+        tb.faces.new(R[0][::-1]).material_index = mi; tb.faces.new(R[-1]).material_index = me_ if end else mi; K.emit(mb, tb)
+    for q in range(2): tube(mb, [pt(k, .199, .212 + .017 * q + .003 * math.sin(k)) for k in range(n)], .0095, "PAL_Rope", 7, closed=True)
+    K.ball(mb, (-.02, -.206, .222), .019, "PAL_Rope", 8, 5); [tube(mb, spline([(-.02, -.208, .222), (-.02 + q * .035, -.222, .19), (-.02 + q * .042, -.215, .125)], 2), [.0085, .009, .009, .009, .011], "PAL_Rope", 6) for q in (-1, 1)]
+    turn(mb, [(.166, .414), (.166, .4245)], "PAL_WoodEnd", None, 20, wob=.02, rng=rng)
+    tube(mb, [(.155, .05, .25), (.205, .068, .275), (.246, .083, .315)], [.034, .029, .026], "PAL_Bark", 9, cap="PAL_WoodEnd")
+    K.cushion(mb, .285, .275, .050, "PAL_WoolRed", at((.004, -.004, .4245), rz(14)), 9, 9, dent=.008, stripe=lambda i, j: "PAL_WoolCream" if i == 4 and j == 4 else "PAL_WoolOchre" if i == 4 or j == 4 else None, piping="PAL_WoolOchre")
+    for a, z, r in ((3.6, .16, .036), (3.85, .115, .030), (3.35, .105, .026), (3.68, .215, .024)):                    # Baumpilze
+        M = at(polar(a, .188 + (.012 if z < .12 else 0), z), rz(math.degrees(a)) @ ry(6)); turn(mb, [(0, -.012), (r * .7, -.006), (r, .0), (r * .92, .006, "PAL_Crust"), (r * .5, .012), (0, .013)], "PAL_WoolCream", M, 11, sharp=60)
+    for a, z in ((.85, .06), (1.05, .02), (1.35, .05), (5.1, .02), (5.3, .07), (3.0, .02)): K.moss(mb, rng, polar(a, .232 - z * .25, z), rng.uniform(.030, .046), .7)
+    for k in range(6): a = 1.7 + .32 * k; d = polar(a); c = d * .205; mb.strip([c, c + d * .035 + UP * .10, c + d * .075 + UP * .135, c + d * .115 + UP * .11], (-d.y, d.x, 0), .075, k % 4, "PAL_FernFrond", (.45, 1.15), (d + UP).normalized(), fold=.12)
+    for k in range(5): a = 4.3 + .35 * k; d = polar(a); c = d * .215; mb.strip([c, c + d * .02 + UP * .06, c + d * .05 + UP * .105], (-d.y, d.x, 0), .075, k % 4, "PAL_GrassBlades", (.5, 1.1), (d + UP).normalized())
     return mb.build_object(name)
 
 # --- Sammelstellen --------------------------------------------------------------------------------------------
+def _bough(mb, rng, p, d, L, w=.10, mat="PAL_FirBough", col=(.6, 1.1)):
+    """Ein gruener Zweig: Stiel aus dem Haufen heraus, daran der Kartenstreifen, von p in Richtung d."""
+    p, d = V(p), V(d).normalized(); s = V((-d.y, d.x, 0)); s = s.normalized() if s.length > .01 else V((1, 0, 0)); tube(mb, [p - d * .11 - UP * .03, p, p + d * L * .55 + UP * L * .05], [.0055, .0045, .0018], "PAL_Bark", 5)
+    mb.strip([p, p + d * L * .5 + UP * L * .06, p + d * L - UP * L * .06], s, w, rng.randrange(4), mat, col, (d * .4 + UP).normalized(), fold=.08)
+
 def branch_pile(name="SM_Res_BranchPile", seed=31):
-    """Asthaufen: vier krumme Aeste am Boden (dickes Ende abgebrochen bzw. gesaegt: helle Stirnflaeche), drei schraeg
-    darueber, Astgabeln, an zwei Zweigen haengt noch duerres Laub."""
-    rng = random.Random(seed); mb = MeshBuilder()
-    mats = ["PAL_Bark", "PAL_WoodDark", "PAL_Bark", "PAL_WoodWeathered"]; caps = ["PAL_WoodFresh", "PAL_WoodWeathered", None, "PAL_WoodFresh"]
-    top = 0.0
-    for i, y in enumerate((-0.20, -0.07, 0.06, 0.19)):
-        x0 = -0.42 + rng.uniform(0, 0.08); x1 = 0.36 + rng.uniform(0, 0.08); dy = rng.uniform(-0.04, 0.04)
-        if i % 2: x0, x1 = x1, x0
-        r0 = rng.uniform(0.028, 0.034); xm = (x0 + x1) / 2 + rng.uniform(-0.08, 0.08); bend = rng.choice((-1, 1)) * rng.uniform(0.018, 0.03)
-        _, hi = limb(mb, [(x0, y - dy, r0), (xm, y + bend, r0 * 0.8), (x1, y + dy, 0.016)], (r0, r0 * 0.8, 0.015), 5, mats[i], cap=caps[i],
-                     roll=math.pi / 2 + math.pi / 5, ground=0.0)
-        top = max(top, hi)
-        if i in (0, 3):   # Astgabel am Boden
-            s = 1 if i == 3 else -1; bx = x0 + (x1 - x0) * 0.6; sg = 1 if x1 > x0 else -1
-            limb(mb, [(bx, y + s * 0.01, 0.022), (bx + 0.07 * sg, y + s * 0.075, 0.016), (bx + 0.13 * sg, y + s * 0.13, 0.012)], (0.013, 0.010, 0.0), 4, mats[i])
-    # obere Lage: jeder Ast liegt mit einem Ende auf der unteren Lage und steigt ueber die vorherigen hinweg
-    z2 = top - 0.010; r0 = 0.026
-    ups = (((-0.33, -0.25, 0.0), (0.30, 0.22, 0.0)), ((-0.25, 0.26, 0.003), (0.36, -0.20, 0.093)),
-           ((0.02, -0.28, 0.003), (-0.10, 0.27, 0.183)))
-    for i, (p0, p1) in enumerate(ups):
-        a = Vector((p0[0], p0[1], z2 + r0 + p0[2])); b = Vector((p1[0], p1[1], z2 + r0 + p1[2]))
-        limb(mb, [a, b], (r0, 0.015), 5, mats[(i + 1) % 4], cap=caps[(i + 2) % 4], roll=rng.uniform(0, 1))
-    a = Vector(ups[2][0]); b = Vector(ups[2][1]); up = Vector((0, 0, z2 + r0))
-    q = a + (b - a) * 0.7 + up
-    limb(mb, [q, q + Vector((-0.07, -0.04, 0.04)), q + Vector((-0.13, -0.05, 0.10))], (0.012, 0.009, 0.0), 4, mats[3])       # Gabel am obersten Ast
-    for base, tip, w in ((q + Vector((-0.07, -0.04, 0.04)), q + Vector((-0.17, -0.12, 0.03)), 0.07),
-                         (q + Vector((-0.12, -0.05, 0.09)), q + Vector((-0.21, 0.0, 0.11)), 0.06)):                           # duerres Laub
-        leaf_wedge(mb, base, tip, w, "PAL_GrassDry", "PAL_Dirt", lift=0.25)
-    a = Vector(ups[1][0]); b = Vector(ups[1][1]); q = a + (b - a) * 0.8 + up
-    limb(mb, [q, q + Vector((0.05, 0.06, 0.03)), q + Vector((0.06, 0.12, 0.085))], (0.011, 0.008, 0.0), 4, mats[0])
-    leaf_wedge(mb, q + Vector((0.05, 0.06, 0.03)), q + Vector((0.13, 0.10, 0.02)), 0.06, "PAL_GrassDry", "PAL_Dirt", lift=0.25)
-    return mb.build_object(name)
+    """Asthaufen: krumme Aeste in drei Lagen kreuz und quer, dicke Enden gesaegt oder abgebrochen, Birke dazwischen, feine Seitenzweige, noch gruene Tannenzweige
+    und duerres Laub, Zapfen und Rindenstuecke am Boden."""
+    rng = random.Random(seed); mb = MeshBuilder(); mats = ("PAL_Bark", OLD, "PAL_Bark", "PAL_BirchBark", DARK)
+    def ast(a, b, r, m, k, twigs=2):
+        a, b = V(a), V(b); d = b - a; s = V((-d.y, d.x, 0)).normalized(); w = rng.uniform(.012, .030) * rng.choice((-1, 1)); P = [a, a + d * .3 + s * w, a + d * .62 - s * w * .6 + UP * .006, b]; P = spline(P, 2)
+        tube(mb, P, [r * (1 - .60 * i / (len(P) - 1)) * (1 + .10 * math.sin(i * 2.3 + k)) for i in range(len(P))], m, 8, cap="PAL_WoodEnd")
+        for q in range(twigs):
+            t = .42 + .26 * q; c = a + d * t + s * (w * .4); o = (s * rng.choice((-1, 1)) + d.normalized() * .9 + UP * rng.uniform(.15, .55)).normalized(); L = rng.uniform(.09, .16)
+            tube(mb, [c, c + o * L * .5 + UP * .006, c + o * L + UP * rng.uniform(0, .03)], [r * .42, r * .30, r * .10], m, 5); tube(mb, [c + o * L * .5 + UP * .006, c + o * L * .75 + s * .03 + UP * .02], [r * .24, r * .06], m, 4)
+    for i, y in enumerate((-.235, -.145, -.055, .035, .125, .215)): f = 1 if i % 2 else -1; r = rng.uniform(.026, .034); ast((-.42 * f, y + rng.uniform(-.02, .02), r), (.40 * f, y + rng.uniform(-.05, .05), r * .5), r, mats[i % 5], i, 1)
+    for i, x in enumerate((-.27, -.10, .08, .26)): f = 1 if i % 2 else -1; r = rng.uniform(.022, .028); ast((x - .06 * f, -.27 * f, .068 + r), (x + .08 * f, .28 * f, .062 + r * .6), r, mats[(i + 2) % 5], i + 7)
+    for i, (a, b) in enumerate((((-.40, -.14, .125), (.34, .12, .150)), ((-.30, .20, .130), (.36, -.16, .175)), ((.30, .02, .185), (-.34, .03, .185)))): ast(a, b, .024 - .002 * i, mats[(i + 3) % 5], i + 12, 3)
+    for p, d, L in (((-.30, -.05, .16), (-1, -.35, .15), .17), ((-.26, .05, .20), (-.7, .8, .3), .18), ((.24, .06, .19), (1, .5, .2), .17), ((.22, -.10, .17), (.8, -.8, .15), .19), ((.0, -.20, .13), (.1, -1, .0), .16), ((-.05, .10, .19), (.3, 1, .15), .16), ((.05, -.02, .19), (.9, -.3, .25), .14)): _bough(mb, rng, p, d, L, .115)
+    for k in range(8): a = 2.4 * k; _bough(mb, rng, polar(a, .19, .125 + .03 * (k % 2)), polar(a, 1, .10), .11, .085, "PAL_LeafAutumn", (.7, 1.1))
+    import assets_furn as F
+    F.pine_cone(mb, None, .9, at((-.10, -.315, .022), rz(20) @ rx(88)), RED); F.pine_cone(mb, None, .8, at((.30, -.27, .020), rz(-50) @ rx(88)), DARK)
+    for x, y, a in ((.12, -.30, 20), (-.33, -.27, 70), (.40, .12, 110)): sheet(mb, lambda u, v: at((x, y, .006), rz(a)) @ V(((u - .5) * .09, (v - .5) * .045, .016 * (2 * v - 1) ** 2)), 2, 4, .005, "PAL_Bark")
+    return fit_size(mb.build_object(name), .90, .66, .30)
 
 def lumber_stack(name="SM_Res_LumberStack", seed=41):
-    """Bretterstapel: zwei Lagerhoelzer, fuenf Lagen zu drei Brettern (25 mm), Stapelleisten, ein loses Brett schraeg obenauf."""
-    rng = random.Random(seed); mb = MeshBuilder()
-    for sx in (-1, 1):
-        gbox(mb, (0.07, 0.62, 0.07), (sx * 0.38, 0, 0.035), "PAL_WoodDark")
-    z = 0.07; bt = 0.025
-    for layer in range(5):
-        if layer in (2, 4):
-            for sx in (-1, 1):
-                gbox(mb, (0.03, 0.60, 0.02), (sx * 0.38, 0, z + 0.01), "PAL_WoodDark")
-            z += 0.02
-        for k, y in enumerate((-0.20, 0.0, 0.20)):
-            L = rng.uniform(1.13, 1.19); dx = rng.uniform(-1, 1) * (1.2 - L) / 2
-            mat = "PAL_WoodWeathered" if (layer * 3 + k) % 4 == 1 else "PAL_WoodFresh"
-            gbox(mb, (L, 0.19, bt), (dx, y, z + bt / 2), mat, rot=_rot("Z", rng.uniform(-0.3, 0.3)))
-        z += bt
-    gbox(mb, (1.05, 0.17, bt), (0.03, 0.0, z + bt / 2), "PAL_WoodFresh", rot=_rot("Z", 13))
+    """Bretterstapel auf Lagerhoelzern: Lagen mit Stapelleisten, frische und graue Bretter verschieden lang, rot markierte Stirnseiten, zwei Zurrgurte aus Seil,
+    obenauf ein schraeges Brett mit Zollstock, Zimmermannsbleistift und Spaenen; vorn zwei angelehnte Latten."""
+    rng = random.Random(seed); mb = MeshBuilder(); z = .075; t = .026
+    for sx in (-1, 0, 1): mb.box((.075, .60, .075), loc=(sx * .42, 0, .0375), mat=DARK, bevel=.006)
+    for layer in range(8):
+        if layer in (3, 6): [plank(mb, (.030, .58, .018), (sx * .42, 0, z + .009), OLD, rng) for sx in (-1, 0, 1)]; z += .018
+        for k, y in enumerate((-.216, -.072, .072, .216)):
+            if layer == 7 and k == 0: continue
+            L = rng.uniform(1.10, 1.185); dx = rng.uniform(-1, 1) * (1.2 - L) / 2; m = OLD if (layer * 3 + k) % 5 == 1 else RED if (layer * 5 + k) % 11 == 4 else FRESH; mb.box((L, .136, t - .001), loc=(dx, y + rng.uniform(-.003, .003), z + t / 2), mat=m, bevel=.003, rot=rz(rng.uniform(-.35, .35)))
+            for s in (-1, 1): bit(mb, (.0015, .130, t - .007), (dx + s * (L / 2 + .0004), y, z + t / 2), "PAL_WoodEnd" if (layer + k + s) % 4 else "PAL_SignalRed", rz(0))
+        z += t
+    for x in (-.27, .29):                                                                                       # Seile um den Stapel, vorn verknotet
+        P = [(x, -.294, .080), (x, -.297, z - .05), (x, -.284, z + .004 - t), (x, -.13, z + .006), (x + .01, .10, z + .007), (x, .284, z + .004), (x, .297, z - .03), (x, .294, .080)]; tube(mb, P, .009, "PAL_Rope", 7)
+        K.ball(mb, (x, -.302, .22), .020, "PAL_Rope", 8, 5); [tube(mb, spline([(x, -.306, .22), (x + s * .03, -.318, .20), (x + s * .035, -.312, .13)], 2), [.008, .0085, .0085, .009, .010], "PAL_Rope", 6) for s in (-1, 1)]
+    mb.box((1.02, .145, t), loc=(.03, .02, z + .016 + t / 2), mat=FRESH, bevel=.003, rot=rz(12) @ ry(.6)); zt = z + .016 + t + .006
+    a = V((-.10, -.03, zt)); Z = [(0, 0), (.16, .03), (.02, .075), (.19, .10)]                                        # Zollstock
+    for k, ((x0, y0), (x1, y1)) in enumerate(zip(Z, Z[1:])): mb.beam(a + V((x0, y0 - .05, .001 * k)), a + V((x1, y1 - .05, .001 * k)), .015, .0035, mat="PAL_FlowerYellow", bevel=0); stud(mb, a + V((x1, y1 - .05, .002 + .001 * k)), (0, 0, 1), .005, .002, BRASS)
+    K.pencil(mb, (.22, .10, zt), 40, .15, "PAL_SignalRed", .0045)
+    for k in range(7): c = V((-.34 + .03 * k, -.10 - .012 * (k % 3), z + .012)); tube(mb, [c + V((.010 * math.cos(q * 1.1) + .004 * q, .003 * q, .010 * math.sin(q * 1.1))) for q in range(7)], .0032, "PAL_WoodEnd", 4, flat=.3, side=(0, 1, 0))
     return mb.build_object(name)
 
 def loose_stones(name="SM_Res_LooseStones", seed=51):
-    """Lose Lesesteine: kantige Bruchsteine (assets_stone.chip_stone). Ein grosser, der an einer Kluft in zwei Haelften
-    zersprungen ist (schmale, dunkle Fuge), darum vier kleinere; alle stehen mit ebener Standflaeche im Boden."""
-    rng = random.Random(seed); mb = MeshBuilder(); V = Vector
-    jn = V((0.85, 0.42, 0.30)).normalized(); jc = V((0.035, 0.03, 0.08)); gap = 0.005
-    chip_stone(mb, rng, (-0.035, 0.035), (0.21, 0.24, 0.19), cuts=6, yaw=0.3, lean=(0.08, -0.06), world_cuts=[(jc - jn * gap, jn)], dark=0.2)
-    chip_stone(mb, rng, (0.085, 0.02), (0.16, 0.22, 0.15), cuts=5, yaw=0.5, lean=(-0.05, 0.14), world_cuts=[(jc + jn * gap, -jn)], dark=0.2)
-    for x, y, sz, m in ((0.17, -0.14, (0.15, 0.11, 0.085), 0), (-0.165, -0.115, (0.16, 0.12, 0.10), 1), (-0.10, 0.185, (0.13, 0.10, 0.075), 1),
-                        (0.15, 0.165, (0.11, 0.09, 0.07), 0)):
-        chip_stone(mb, rng, (x, y), sz, cuts=5, lean=(rng.uniform(-0.15, 0.15), rng.uniform(-0.15, 0.15)),
-                   mats=("PAL_RockDark", "PAL_RockDark", "PAL_Rock") if m else ROCK_MATS, dark=0.25)
-    return fit_size(mb.build_object(name), 0.49, 0.44, 0.19)
+    """Lose Lesesteine: gespaltener grosser Bruchstein mit Moos, darum mittlere und kleine kantige Steine, Kiesel, Grasbueschel und ein paar Bluemchen."""
+    rng = random.Random(seed); mb = MeshBuilder(); jn = V((.85, .42, .30)).normalized(); jc = V((.035, .03, .08)); gap = .005
+    chip_stone(mb, rng, (-.035, .035), (.21, .24, .19), cuts=10, yaw=.3, lean=(.08, -.06), world_cuts=[(jc - jn * gap, jn)], dark=.2); chip_stone(mb, rng, (.085, .02), (.16, .22, .15), cuts=9, yaw=.5, lean=(-.05, .14), world_cuts=[(jc + jn * gap, -jn)], dark=.2)
+    for x, y, sz, m in ((.17, -.14, (.15, .11, .085), 0), (-.165, -.115, (.16, .12, .10), 1), (-.10, .185, (.13, .10, .075), 1), (.15, .165, (.11, .09, .07), 0), (.005, -.165, (.12, .09, .06), 0), (-.205, .055, (.08, .07, .055), 0)):
+        chip_stone(mb, rng, (x, y), sz, cuts=8, lean=(rng.uniform(-.15, .15), rng.uniform(-.15, .15)), mats=("PAL_RockDark", "PAL_RockDark", "PAL_Rock") if m else ROCK_MATS, dark=.25)
+    for k in range(12): a = 2.4 * k + .5; chip_stone(mb, rng, polar(a, .165 + .05 * (k % 2))[:2], (rng.uniform(.022, .045), rng.uniform(.020, .035), rng.uniform(.012, .024)), cuts=3, mats=ROCK_MATS)
+    for q, r_ in (((-.075, .055, .150), .030), ((-.055, .085, .148), .024), ((-.10, -.045, .010), .035), ((.075, -.10, .008), .032), ((.02, .175, .008), .034)): K.moss(mb, rng, q, r_, .45)
+    for k in range(13): a = 2.4 * k; c = polar(a, .13 + .055 * (k % 3) / 2); d = polar(a + rng.uniform(-.5, .5)); mb.strip([c, c + d * .012 + UP * .055, c + d * .045 + UP * .10], (-d.y, d.x, 0), .080, k % 4, "PAL_GrassBlades", (.45, 1.1), (d * .5 + UP).normalized())
+    for x, y, h_ in ((-.13, -.19, .10), (.215, .02, .085), (-.235, -.04, .075)): tube(mb, [(x, y, 0), (x + .004, y, h_ * .6), (x + .010, y - .004, h_)], .0016, "PAL_Leaf", 4); turn(mb, [(0, .0), (.013, .003), (.014, .006), (.005, .005, "PAL_FlowerYellow"), (.004, .009), (0, .010)], "PAL_FlowerWhite", at((x + .010, y - .004, h_ - .003), rx(24)), 9)
+    return fit_size(mb.build_object(name), .49, .44, .19)
 
 def scrap_pile(name="SM_Res_ScrapPile"):
-    """Schrotthaufen, von vorn (-Y) gelesen: hinten ein Wellblech als Rueckwand, davor das liegende Fass (eingezogene Deckel,
-    Spund, zwei Reifen), rechts vorn lehnt ein Rad am Fass, davor links eine Buechse, rechts ein Rohr mit Bogen, dazwischen
-    liegt ein Zahnrad."""
-    mb = MeshBuilder(); ox = -0.04
-    r = 0.14; hoop = 0.008; drum_x = ox - 0.105
-    Md = _mat4((drum_x, 0, 0), _rot("Y", 90)); rl = r - 0.016
-    lo, hi = lathe(mb, [(rl, -0.186), (rl, -0.20), (r, -0.20), (r, 0.20), (rl, 0.20), (rl, 0.186)], 8, "PAL_MetalRust", Md, ground=hoop, phase=TAU / 16)
-    zc = (lo + hi) / 2; rf = (hi - lo) / 2 + hoop   # Auflage fuer Blech und Rad = Reifen (Radius ueber die Flaechen)
-    for hz in (-0.12, 0.12):                          # Fassreifen, stehen 8 mm vor und tragen das Fass am Boden
-        lathe(mb, [(r + hoop / math.cos(TAU / 16), hz - 0.012), (r + hoop / math.cos(TAU / 16), hz + 0.012)], 8, "PAL_MetalDark",
-              Matrix.Translation(Vector((0, 0, zc))) @ Md, phase=TAU / 16)
-    rod(mb, (drum_x - 0.188, 0.05, zc + 0.055), (drum_x - 0.172, 0.05, zc + 0.055), 0.016, segs=6, mat="PAL_MetalDark")   # Spund im linken Deckel
-    # Wellblech: Zickzack-Querschnitt, lehnt mit 58 Grad hinten (+Y) an den Fassreifen und ueberragt das Fass
-    a = math.radians(58); amp = 0.012; t = 0.006; w = 0.50; h = 0.40; nz = 6
-    up = [(-w / 2 + w * i / nz, (amp if i % 2 else -amp)) for i in range(nz + 1)]
-    sec = [(x, y - t / 2) for x, y in up] + [(x, y + t / 2) for x, y in reversed(up)]
-    yb = (rf + amp + t / 2 + zc * math.cos(a)) / math.sin(a)
-    u = Vector((0, -math.cos(a), math.sin(a))); x_ax = Vector((1, 0, 0)); nrm = u.cross(x_ax)
-    R = Matrix((x_ax, nrm, u)).transposed()
-    c = Vector((ox - 0.07, yb, 0)) + u * (h / 2)
-    prism(mb, sec, h, "PAL_MetalGrey", _mat4(c, R), ground=0.0)
-    # Rad: Reifen mit gefaster Laufflaeche, Stahlfelge, Nabe; lehnt mit 65 Grad vorn (-Y) am rechten Fassreifen
-    b = math.radians(65); R_w = 0.17; wt = 0.06
-    yb2 = -(rf + wt / 2 + 0.006 + zc * math.cos(b)) / math.sin(b)   # Felge steht 6 mm vor
-    u2 = Vector((0, math.cos(b), math.sin(b))); n2 = Vector((0, -math.sin(b), math.cos(b)))   # Achse zeigt vom Fass weg
-    cw = Vector((ox + 0.14, yb2, 0)) + u2 * R_w
-    Mw = _mat4(cw, n2.to_track_quat("Z", "Y").to_matrix())
-    Mw = Matrix.Translation(Vector((0, 0, (wt / 2) * math.cos(b) - 0.004))) @ Mw   # Reifenkante steht am Boden
-    lathe(mb, [(R_w - 0.016, -wt / 2), (R_w, -wt / 2 + 0.014), (R_w, wt / 2 - 0.014), (R_w - 0.016, wt / 2)], 10, "PAL_MetalDark", Mw)
-    lathe(mb, [(0.108, -wt / 2 - 0.006), (0.108, wt / 2 + 0.006)], 10, "PAL_MetalGrey", Mw)
-    lathe(mb, [(0.036, -wt / 2 - 0.018), (0.036, wt / 2 + 0.018)], 6, "PAL_MetalRust", Mw)
-    # Rohr mit Bogen rechts: liegt am Boden, das hintere Ende steht hoch (dunkle Stirnflaechen = hohl)
-    px = ox + 0.38
-    limb(mb, [(px, -0.29, 0.03), (px - 0.008, 0.19, 0.03), (px - 0.012, 0.262, 0.055), (px - 0.012, 0.272, 0.17)], (0.03, 0.03, 0.03, 0.03), 6,
-         "PAL_MetalGrey", cap="PAL_MetalDark", roll=math.pi / 6, ground=0.0)
-    # Zahnrad liegt zwischen Fass und Rohr
-    gx, gy, Rg = ox + 0.225, 0.13, 0.066
-    lathe(mb, [(Rg, 0.0), (Rg, 0.016), (0.024, 0.016), (0.024, 0.03)], 6, "PAL_MetalDark", _mat4((gx, gy, 0)), phase=TAU / 12)
-    for i in range(6):
-        ang = TAU * i / 6; dd = Rg * math.cos(TAU / 12) + 0.007
-        gbox(mb, (0.018, 0.022, 0.016), (gx + math.cos(ang) * dd, gy + math.sin(ang) * dd, 0.008), "PAL_MetalDark", rot=_rot("Z", math.degrees(ang)))
-    # Buechse links vorn
-    lathe(mb, [(0.05, 0.0), (0.05, 0.12)], 6, "PAL_MetalRust", _mat4((ox - 0.24, -0.25, 0)))
+    """Schrotthaufen, von vorn (-Y) gelesen: hinten Wellblech, davor das liegende Fass mit Sicken und Resten blauer Farbe, rechts ein Speichenrad mit Reifen, links
+    vorn Dosen und eine Feder, rechts ein Rohrbogen mit Flansch, dazwischen Zahnraeder, Muttern und Kabel."""
+    mb = MeshBuilder(); rng = random.Random(77); r = .135; R = r + .006; cx = -.13; M = at((cx, .02, R), ry(90) @ rz(20))
+    turn(mb, [(r - .014, -.196), (r - .012, -.204), (R - .001, -.204), (R - .001, -.196), (r, -.190), (r, -.078), (R, -.070), (R, -.056), (r, -.048), (r, .048, "PAL_EnamelBlue"), (R, .056), (R, .070), (r, .078), (r, .150, "PAL_MetalRust"), (r, .190), (R - .001, .196), (R - .001, .204), (r - .012, .204), (r - .014, .196), (0, .196)][::1], "PAL_MetalRust", M, 22)
+    cyl(mb, M @ V((.06, .03, -.200)), M @ V((.06, .03, -.186)), .018, None, IRON, 8); cyl(mb, M @ V((-.07, -.02, .190)), M @ V((-.07, -.02, .206)), .018, None, IRON, 8)
+    a = math.radians(60); u = V((0, -math.cos(a), math.sin(a))); x_ = V((1, 0, 0)); nn = u.cross(x_); w, h = .56, .46; o = V((-.13, .305, .012)); nz = 28          # Wellblech
+    sheet(mb, lambda p, q: o + x_ * ((p - .5) * w) + u * (h * q - (.035 if p > .82 and q > .8 else 0)) + nn * (.011 * math.sin(p * nz / 4 * TAU) + .012 * math.sin(q * 3) * p), nz, 3, .004, GREY, lambda i, j: "PAL_MetalRust" if (j == 0 or (i in (3, 4, 5, 18, 19) and j == 1) or i > 25) else None, sharp=None)
+    b = math.radians(66); Rw = .165; n2 = V((0, -math.sin(b), math.cos(b))); u2 = V((0, math.cos(b), math.sin(b))); c = V((.115, -.225, .014)) + u2 * Rw; W = at(c, n2.to_track_quat("Z", "Y").to_matrix())      # Rad
+    K.ring(mb, [(.118, -.020), (.140, -.028), (.158, -.022), (.165, -.010), (.165, .010), (.158, .022), (.140, .028), (.118, .020)], "PAL_Rubber", W, 26, 50); [K.bit_m(mb, (.008, .014, .040), W @ (rz(360 * k / 20).to_4x4()) @ at((.1635, 0, 0)), "PAL_Rubber") for k in range(20)]
+    K.ring(mb, [(.106, -.018), (.119, -.022), (.119, .022), (.106, .018)], GREY, W, 24); turn(mb, [(.018, -.030), (.022, -.026), (.022, .026), (.018, .030), (.008, .036), (0, .036)], "PAL_MetalRust", W, 12); [tube(mb, [W @ polar(TAU * k / 9, .018, .012 * (-1) ** k), W @ polar(TAU * k / 9 + .25, .110, 0)], .0036, GREY, 5) for k in range(9)]
+    px = .335; tube(mb, spline([(px, -.27, .034), (px - .004, .02, .034), (px - .008, .18, .036), (px - .010, .245, .075), (px - .010, .255, .19)], 3), .026, "PAL_MetalRust", 12, cap="PAL_Coffee"); K.ring(mb, [(.024, -.008), (.045, -.008), (.045, .008), (.024, .008)], GREY, at((px - .010, .2555, .185)), 14); [stud(mb, V((px - .010, .2555, .193)) + polar(k * TAU / 5, .036), (0, 0, 1), .006, .005, IRON) for k in range(5)]
+    def gear(M, r, n, m, t=.016):
+        P = [polar(TAU * (k + f) / n, rr)[:2] for k in range(n) for f, rr in ((.0, r * .84), (.14, r), (.40, r), (.54, r * .84))]; slab(mb, P, t, m, M, .0015); turn(mb, [(r * .36, t - .002), (r * .36, t + .008), (r * .17, t + .008), (r * .17, t + .002, "PAL_Coffee"), (0, t + .002)], m, M, 12)
+    gear(at((.215, .115, .0)), .078, 14, IRON); gear(at((.255, -.02, .0), rz(8)), .046, 10, BRASS, .012); gear(at((.02, .06, 2 * R - .004), rx(6) @ ry(-4)), .050, 11, "PAL_MetalRust", .012)
+    K.tin(mb, (-.29, -.225, 0), .048, .115, "PAL_MetalRust", "PAL_EnamelGreen", True); M = at((-.150, -.255, .040), rz(24) @ rx(90)); turn(mb, [(.038, -.05), (.041, -.047), (.038, -.043), (.038, -.040, "PAL_EnamelRed"), (.038, .035), (.038, .043, GREY), (.041, .047), (.038, .05), (.034, .048), (.034, -.02), (0, -.02)], GREY, M, 14)
+    tube(mb, [V((-.365, -.08, .012)) + V((.024 * math.cos(k * .9), .0045 * k * .55 + .0, .024 + .024 * math.sin(k * .9))) for k in range(46)], .0050, GREY, 5)              # Feder
+    for x, y, q in ((-.05, -.30, 10), (.02, -.335, 34), (.27, -.24, 5), (-.23, -.32, 50)): K.ring(mb, [(.008, 0), (.016, 0), (.016, .010), (.008, .010)], (BRASS, GREY, IRON, GREY)[int(q) % 4], at((x, y, 0), rz(q)), 6, 20)
+    tube(mb, spline([(-.05, .10, 2 * R + .002), (-.10, -.05, 2 * R - .015), (-.12, -.125, .17), (-.10, -.15, .06), (-.02, -.20, .008), (.02, -.29, .007), (-.06, -.33, .007)], 4), .0065, "PAL_EnamelRed", 6, cap="PAL_Copper")
+    for k in range(6): a_ = 2.1 + k * .5; d = polar(a_); c = d * .33 + V((-.02, 0, 0)); mb.strip([c, c + d * .01 + UP * .06, c + d * .04 + UP * .11], (-d.y, d.x, 0), .085, k % 4, "PAL_GrassBlades", (.5, 1.1), (d * .5 + UP).normalized())
     return mb.build_object(name)
 
 def junk_crate(name="SM_Res_JunkCrate"):
-    """Alte Holzkiste aus einzelnen Brettern (vorn fehlt das oberste Brett), Eckleisten innen, Deckel seitlich angelehnt,
-    Kram darin (Buechse, Blechkasten, Stange)."""
-    mb = MeshBuilder(); ox = -0.07
-    W, D, t, bh, gap = 0.60, 0.50, 0.02, 0.11, 0.015
-    wood = "PAL_WoodWeathered"
-    gbox(mb, (W - 2 * t, D - 2 * t, t), (ox, 0, t / 2), wood)                               # Boden
-    zs = [bh / 2 + i * (bh + gap) for i in range(3)]; Ht = zs[-1] + bh / 2
-    for i, z in enumerate(zs):
+    """Alte Holzkiste aus einzelnen Brettern (vorn fehlt das oberste), Eckleisten, Naegel, Schablonenschrift, Seilgriffe, angelehnter Deckel; darin Kram zum Wuehlen: altes
+    Radio, Wecker, Schraubenglas, Kabelrolle, gerollte Karte, Gluehbirne, Schraubenschluessel, Dose."""
+    mb = MeshBuilder(); rng = random.Random(12); ox = -.07; W, D, t, bh, gap = .60, .50, .020, .110, .012; H = 3 * bh + 2 * gap; X = V((ox, 0, 0))
+    for k in range(4): plank(mb, (W - 2 * t, (D - 2 * t) / 4 - .004, t), (ox, -(D - 2 * t) / 2 + (D - 2 * t) / 4 * (k + .5), t / 2 + .004), OLD, rng)
+    for i in range(3):
+        z = bh / 2 + i * (bh + gap); m = (OLD, OLD, FRESH)[i]
+        for sx in (-1, 1): plank(mb, (t, D, bh), (ox + sx * (W / 2 - t / 2), 0, z), OLD if (i + sx) % 3 else RED, rng, wild=1.4)
+        plank(mb, (W - 2 * t, t, bh), (ox, D / 2 - t / 2, z), m, rng)
+        if i < 2: plank(mb, (W - 2 * t, t, bh), (ox, -(D / 2 - t / 2), z), m if i else RED, rng, wild=1.4)
         for sx in (-1, 1):
-            gbox(mb, (t, D, bh), (ox + sx * (W / 2 - t / 2), 0, z), wood)
-        gbox(mb, (W - 2 * t, t, bh), (ox, D / 2 - t / 2, z), wood)
-        if i < 2:
-            gbox(mb, (W - 2 * t, t, bh), (ox, -(D / 2 - t / 2), z), wood)
-    for sx in (-1, 1):                                                                         # Eckleisten innen
-        for sy in (-1, 1):
-            gbox(mb, (0.03, 0.03, Ht - t), (ox + sx * (W / 2 - t - 0.015), sy * (D / 2 - t - 0.015), t + (Ht - t) / 2), "PAL_WoodDark")
-    # Deckel: 3 Bretter + 2 Querleisten, lehnt mit 72 Grad an der rechten Oberkante
-    a = math.radians(72); lt = 0.018; Ll = 0.50
-    u = Vector((-math.cos(a), 0, math.sin(a))); yv = Vector((0, 1, 0)); n = u.cross(yv)       # n zeigt von der Kiste weg
-    corner = Vector((ox + W / 2, 0, Ht))
-    xb = corner.x + (lt / 2 + Ht * math.cos(a)) / math.sin(a)
-    base = Vector((xb, 0, (lt / 2) * math.cos(a)))
-    R = Matrix((u, yv, n)).transposed()
-    for k in (-1, 0, 1):
-        gbox(mb, (Ll, 0.155, lt), base + u * (Ll / 2) + yv * (k * 0.165), wood, rot=R)
-    for s in (0.11, 0.39):
-        gbox(mb, (0.04, 0.46, 0.02), base + u * s + n * (lt / 2 + 0.01), "PAL_WoodDark", rot=R)
-    # Kram in der Kiste
-    lathe(mb, [(0.05, 0.0), (0.05, 0.12)], 6, "PAL_MetalGrey", _mat4((ox - 0.12, -0.08, t)))
-    gbox(mb, (0.14, 0.11, 0.15), (ox + 0.10, -0.10, t + 0.075), "PAL_MetalRust", rot=_rot("Z", 14))
-    rod(mb, (ox, 0.10, t + 0.012), (ox - 0.331, 0.225, 0.461), 0.014, segs=4, mat="PAL_MetalRust")   # liegt auf der Ecke hinten links auf
+            for sy in (-1, 1): [stud(mb, (ox + sx * (W / 2), sy * (D / 2 - .035), z + q), (sx, 0, 0), .005, .002, "PAL_MetalRust") for q in (-.03, .03)]; (i < 2 or sy > 0) and [stud(mb, (ox + sx * (W / 2 - .038), sy * D / 2, z + q), (0, sy, 0), .005, .002, "PAL_MetalRust") for q in (-.03, .03)]
+    for sx in (-1, 1):
+        for sy in (-1, 1): bit(mb, (.032, .032, H - .02), (ox + sx * (W / 2 - t - .016), sy * (D / 2 - t - .016), .02 + (H - .02) / 2), DARK)
+    for x, w_ in ((-.13, .07), (-.045, .05), (.03, .06), (.115, .07)): bit(mb, (w_, .002, .040), (ox + x, -D / 2 - .001, bh + gap + bh / 2), "PAL_CrateStencil")
+    for q in (-1, 1): bit(mb, (.32, .002, .006), (ox, -D / 2 - .001, bh + gap + bh / 2 + q * .033), "PAL_CrateStencil")
+    xl = ox - W / 2; tube(mb, spline([(xl + .002, -.075, H - .045), (xl - .020, -.075, H - .05), (xl - .030, -.05, H - .115), (xl - .030, .05, H - .115), (xl - .020, .075, H - .05), (xl + .002, .075, H - .045)], 3), .009, "PAL_Rope", 7); [K.ball(mb, (xl - .012, q * .075, H - .045), .016, "PAL_Rope", 8, 5) for q in (-1, 1)]
+    a = math.radians(72); u = V((-math.cos(a), 0, math.sin(a))); yv = V((0, 1, 0)); n = u.cross(yv); lt = .018; base = V((ox + W / 2 + (lt / 2 + H * math.cos(a)) / math.sin(a) + .004, 0, (lt / 2) * math.cos(a))); R = Matrix((u, yv, n)).transposed()    # Deckel
+    for k in (-1, 0, 1): plank(mb, (.50 - .02 * (k == 1), .155, lt), base + u * .25 + yv * (k * .165), (OLD, FRESH, OLD)[k + 1], None, rot=R)
+    for s in (.10, .40): plank(mb, (.045, .47, .020), base + u * s + n * (lt / 2 + .010), DARK, None, rot=R); [stud(mb, base + u * s + n * (lt / 2 + .020) + yv * y, n, .006, .003, "PAL_MetalRust") for y in (-.165, 0, .165)]
+    import assets_furn as F
+    M = at((ox + .115, .085, .215), rz(-9) @ rx(-9)); mb.box((.27, .13, .18), loc=M @ V((0, 0, 0)), mat=RED, bevel=.008, rot=M.to_3x3()); K.bit_m(mb, (.245, .006, .155), M @ at((0, -.065, 0)), "PAL_RadioFace"); G = M @ at((-.055, -.068, 0), rx(90)); turn(mb, [(.052, 0), (.054, .004), (.046, .006), (0, .004)], BRASS, G, 18); [K.bit_m(mb, (.004, 2 * math.sqrt(.045 ** 2 - x * x), .003), G @ at((x, 0, .005)), IRON) for x in (-.03, -.015, 0, .015, .03)]      # Radio
+    G = M @ at((.065, -.068, .025), rx(90)); turn(mb, [(.036, 0), (.036, .003), (.032, .005), (.031, .003, "PAL_Paper"), (0, .003)], BRASS, G, 16); K.bit_m(mb, (.003, .028, .002), G @ at((.006, .008, .004), rz(-35)), "PAL_SignalRed"); [turn(mb, [(.012, 0), (.011, .012), (0, .013)], "PAL_Coffee", M @ at((.045 + .04 * k, -.068, -.045), rx(90)), 10) for k in range(2)]
+    c = V((ox - .155, -.11, .285)); M = at(c, rz(14) @ rx(4)); bz = .245; turn(mb, [(0, -.026), (.050, -.026), (.056, -.020), (.056, .020), (.052, .025), (.048, .022), (.047, .019, "PAL_Paper"), (0, .019)], "PAL_EnamelBlue", M @ at((0, 0, 0), rx(90)), 22)    # Wecker
+    for s in (-1, 1): turn(mb, [(0, .020), (.013, .017), (.021, .008), (.022, .0), (0, .001)][::-1], BRASS, M @ at((s * .030, 0, .052), ry(s * 28)), 12); tube(mb, [M @ V((s * .028, 0, -.046)), M @ V((s * .040, 0, -.066))], [.006, .004], BRASS, 6)
+    tube(mb, [M @ V((-.018, 0, .068)), M @ V((-.014, 0, .092)), M @ V((.014, 0, .092)), M @ V((.018, 0, .068))], .0028, BRASS, 5); [K.bit_m(mb, (.0045, .0016, L), M @ at((0, -.0205, 0), ry(g)) @ at((0, 0, L / 2)), IRON) for g, L in ((-55, .024), (50, .035))]; [K.bit_m(mb, (.003, .001, .008), M @ at((0, -.0198, 0), ry(30 * k)) @ at((0, 0, .040)), IRON) for k in range(12)]
+    mb.box((.17, .15, .20), loc=(ox - .16, -.12, .12), mat="PAL_MetalRust", bevel=.004); bit(mb, (.176, .156, .012), (ox - .16, -.12, .200), "PAL_CrateOlive"); mb.box((.24, .20, .10), loc=(ox + .13, .10, .074), mat="PAL_CrateOlive", bevel=.004); mb.box((.20, .16, .16), loc=(ox + .12, -.13, .104), mat="PAL_Leather", bevel=.006)
+    K.jar(mb, (ox + .175, -.155, .184), .038, .095, "PAL_MetalGrey", level=.6, label=True); K.coil(mb, (ox + .075, -.105, .184), .038, .0055, 4, "PAL_Copper", seg=14, tail=False)
+    P0, P1 = V((ox - .20, .06, .03)), V((ox - .235, .185, .50)); cyl(mb, P0, P1, .024, None, "PAL_Paper", 14, "PAL_WoodWeathered"); q = P0.lerp(P1, .72); K.ring(mb, [(.0245, -.008), (.0275, -.008), (.0275, .008), (.0245, .008)], "PAL_WoolRed", at(q, (P1 - P0).to_track_quat("Z", "Y").to_matrix()), 14)
+    P0, P1 = V((ox - .09, .12, .03)), V((ox - .06, .200, .46)); cyl(mb, P0, P1, .012, None, FRESH, 8); turn(mb, [(.013, -.01), (.020, 0), (.045, .016), (.052, .05), (.046, .055), (.040, .03), (0, .018)], "PAL_EnamelRed", at(P1, (P1 - P0).to_track_quat("Z", "Y").to_matrix()), 16)          # Kelle/Trichter am Stiel
+    S = at((ox + .02, -.19, .24), ry(-28) @ rx(-14)); slab(mb, [(-.010, -.10), (.010, -.10), (.009, .06), (.026, .085), (.022, .115), (.010, .120), (.010, .092), (-.010, .092), (-.010, .120), (-.022, .115), (-.026, .085), (-.009, .06)], .007, GREY, S @ at((0, 0, 0), rx(90)), .0015)
     return mb.build_object(name)
 
-# Laubschollen des Beerenstrauchs in drei Etagen: (x, y, z, Radius, Etage 0 = unten/dunkel ... 2 = oben/hell)
-RES_BERRY_PADS = ((0.29, 0.04, 0.22, 0.25, 0), (-0.28, 0.09, 0.23, 0.25, 0), (-0.04, -0.25, 0.20, 0.23, 0), (0.07, 0.27, 0.22, 0.22, 0),
-                  (0.15, 0.03, 0.42, 0.23, 1), (-0.17, 0.02, 0.43, 0.22, 1), (0.00, -0.15, 0.39, 0.19, 1), (-0.02, 0.19, 0.41, 0.17, 1),
-                  (0.01, 0.02, 0.60, 0.20, 2))
-# Beerentrauben: (Scholle, Richtung Grad): haengen aussen unter dem Rand der Scholle
-RES_BERRY_BUNCHES = ((0, 310), (0, 40), (1, 215), (1, 150), (2, 240), (2, 300), (3, 85), (6, 268), (8, 275))
-# Kahle Triebe mit Blattpaar, die aus dem Umriss ragen: (Richtung rad, Auslage, Hoehe)
-RES_BERRY_SHOOTS = ((0.9, 0.36, 0.70), (2.5, 0.42, 0.56), (4.1, 0.40, 0.50), (5.6, 0.44, 0.52))
-RES_BERRY_SIZE = (0.99, 0.80, 0.71)   # Breite, Tiefe, Hoehe wie das Modell bis 21.12.2026 (Interaktions-Quader in tuning.json)
+RES_BERRY_SIZE = (0.99, 0.80, 0.71)   # Breite, Tiefe, Hoehe (Interaktions-Quader in tuning.json)
 
 def berry_bush(name="SM_Res_BerryBush", seed=61):
-    """Beerenstrauch (Sammelstelle): Laubstrauch in drei Etagen aus neun kantigen, gezackten Laubschollen (assets_style.leaf_pad)
-    auf sichtbaren Aestchen aus einem Stock, Unterseiten dunkel, Oberseiten hell; vier kahle Triebe mit Blattpaar ragen aus
-    dem Umriss. Neun Trauben roter Beeren (je drei kantige Beeren) haengen an kurzen Stielen aussen unter den
-    Schollenraendern, vor allem vorn (nichts schwebt)."""
-    rng = random.Random(seed); mb = MeshBuilder(); dark, mid, lite, red = "PAL_PinNeedle", "PAL_Leaf", "PAL_LeafBirch", "PAL_SignalRed"
-    for x, y, z, r, tier in RES_BERRY_PADS:
-        a = math.atan2(y, x); out = math.hypot(x, y)
-        foot = Vector((math.cos(a) * 0.04, math.sin(a) * 0.04, -0.005)) if out > 0.1 else Vector((0, 0, -0.005))
-        _twig(mb, foot, (x, y, z + 0.02), 0.028, 0.0)
-        leaf_pad(mb, rng, (x, y, z), r, n=6, plateau=True, up=0.30, down=0.32, droop=0.20,
-                 tilt=(a, 0.08 + 0.24 * min(out / 0.3, 1.0)), squash=(rng.uniform(1.0, 1.15), rng.uniform(0.85, 1.0)),
-                 mats=(dark, mid, mid) if tier == 0 else (dark, mid, lite), lim=0.84, top_r=0.56, accent=0.15 if tier else 0.0)
-    for a, ln, up in RES_BERRY_SHOOTS:
-        d = Vector((math.cos(a), math.sin(a), 0)); tip = d * ln + Vector((0, 0, up)); s = Vector((-d.y, d.x, 0))
-        _twig(mb, (0, 0, -0.005), tip, 0.02, 0.0)
-        for sg, t in ((1, 0.80), (-1, 0.93)):
-            b = tip * t; e = b + d * 0.12 + s * (sg * 0.09) + Vector((0, 0, 0.04))
-            leaf_wedge(mb, b - Vector((0, 0, 0.01)), e, 0.10, lite, dark)
-    for pi, deg in RES_BERRY_BUNCHES:
-        x, y, z, r, _ = RES_BERRY_PADS[pi]; a = math.radians(deg); d = Vector((math.cos(a), math.sin(a), 0)); s = Vector((-d.y, d.x, 0))
-        c = Vector((x, y, z)) + d * (r * 0.86) - Vector((0, 0, 0.075 + 0.02 * rng.random()))
-        _twig(mb, (x + d.x * r * 0.35, y + d.y * r * 0.35, z + 0.01), c + Vector((0, 0, 0.012)), 0.009, 0.004)        # Stiel aus der Scholle zur Traube
-        for off, rr in ((Vector((0, 0, 0)), 0.034), (s * 0.044 - Vector((0, 0, 0.03)), 0.03), (d * 0.012 - s * 0.032 - Vector((0, 0, 0.06)), 0.027)):
-            octa(mb, rr, c + off, red)
+    """Beerenstrauch (Sammelstelle): verzweigte Triebe aus einem Stock, dichtes Laub aus Zweig-Karten in vier Kraenzen (innen dunkel, aussen hell), rote Beeren in
+    haengenden Trauben rundum, vor allem vorn; am Fuss Gras, Moos und zwei heruntergefallene Beeren."""
+    rng = random.Random(seed); mb = MeshBuilder(); C = V((0, 0, .20))
+    for k in range(9):
+        a = 2.4 * k; d = polar(a); L = rng.uniform(.30, .40); h_ = rng.uniform(.38, .60); tube(mb, spline([d * .03, d * L * .35 + UP * h_ * .5, d * L * .8 + UP * h_], 2), [.014, .012, .009, .007, .004], "PAL_Bark", 6)
+    for r, z, n, L, w, col, el in ((.13, .10, 12, .30, .20, (.42, .85), .25), (.15, .24, 14, .30, .20, (.48, 1.0), .40), (.19, .20, 11, .23, .20, (.45, .95), .72), (.03, .16, 9, .27, .22, (.30, .62), 1.10), (.12, .35, 13, .27, .20, (.55, 1.12), .70), (.05, .33, 9, .26, .21, (.45, .95), 1.25), (.04, .46, 9, .23, .18, (.7, 1.25), 1.0)):
+        for k in range(n):
+            a = TAU * k / n + r * 9 + rng.uniform(-.12, .12); d = polar(a); e = el + rng.uniform(-.15, .15); l = L * rng.uniform(.85, 1.15); p = d * r + UP * z; v = d * math.cos(e) + UP * math.sin(e); s = V((-d.y, d.x, 0)) + UP * rng.uniform(-.35, .35)
+            q = [p, p + v * l * .5 + UP * .015, p + v * l - UP * .035]; mb.strip(q, s, w, rng.randrange(4), "PAL_LeafBush", tuple(c * rng.uniform(.92, 1.08) for c in col), (q[2] - C).normalized(), fold=.10)
+    for k, (deg, z, r) in enumerate(((258, .20, .385), (285, .33, .37), (232, .36, .36), (310, .19, .40), (205, .22, .43), (330, .36, .39), (270, .48, .27), (180, .38, .40), (20, .22, .44), (55, .38, .34), (100, .22, .36), (140, .34, .36), (300, .52, .22), (225, .53, .22), (70, .53, .20), (246, .10, .38))):
+        a = math.radians(deg); d = polar(a); c = V((d.x * r * .93, d.y * r * .86, z)); tube(mb, [c - d * .14 + UP * .035, c - d * .04 + UP * .055, c + UP * .012], .0026, "PAL_Leaf", 4)
+        for j in range(4): q = c + V((rng.uniform(-.016, .016), rng.uniform(-.016, .016), -.015 * j + .006)) + polar(a + 2.1 * j, .012); K.ball(mb, q, rng.uniform(.0145, .0180), "PAL_SignalRed" if j != 3 else "PAL_EnamelRed", 7, 4)
+    for x, y in ((.10, -.36), (-.17, -.35), (.29, -.27)): K.ball(mb, (x, y, .014), .015, "PAL_SignalRed", 7, 4)
+    for k in range(12): a = TAU * k / 12 + .2; d = polar(a); c = d * .27; mb.strip([c, c + d * .02 + UP * .07, c + d * .07 + UP * .12], (-d.y, d.x, 0), .10, k % 4, "PAL_GrassBlades", (.45, 1.05), (d * .5 + UP).normalized())
+    moss_pad(mb, [(-.10, -.12, .004), (.09, -.13, .004), (.11, .09, .004), (-.09, .11, .004)], lift=.03, sink=.004, shrink=.75, rng=rng)
     return fit_size(mb.build_object(name), *RES_BERRY_SIZE)
 
 def mushroom_spot(name="SM_Res_MushroomSpot", seed=71):
-    """Pilzstelle: morsches, krummes Stammstueck mit hellem Bruchende und Moospolster, davor fuenf Pilze in verschiedenen
-    Groessen: heller Stiel (die grossen mit Manschette), gewoelbter rotbrauner Hut mit heller Unterseite (Lamellen)."""
+    """Pilzstelle: moosiges Stueck Totholz, daran und davor Steinpilze in allen Groessen (gewoelbter Hut, heller Schwamm, bauchiger Stiel), kleine Pfifferlinge, Farnwedel,
+    Gras und Herbstlaub."""
     rng = random.Random(seed); mb = MeshBuilder()
-    limb(mb, [(-0.19, 0.085, 0.06), (-0.06, 0.115, 0.06), (0.07, 0.108, 0.058), (0.18, 0.125, 0.055)], (0.060, 0.056, 0.058, 0.048), 7, "PAL_Bark",
-         cap="PAL_WoodWeathered", roll=0.3, ground=0.0)
-    moss_pad(mb, [(-0.13, 0.065, 0.108), (-0.01, 0.075, 0.108), (0.0, 0.135, 0.104), (-0.12, 0.125, 0.104)], lift=0.012, sink=0.012, shrink=0.86, rng=rng)
-    for i, (x, y, h, rc) in enumerate(((-0.10, -0.05, 0.11, 0.05), (-0.01, -0.12, 0.075, 0.036), (0.09, -0.04, 0.14, 0.06),
-                                      (0.15, -0.13, 0.06, 0.03), (-0.15, -0.14, 0.05, 0.028))):
-        rs = rc * 0.34; zc = h * 0.72
-        M = _mat4((x, y, -0.004), _rot("Z", rng.uniform(0, 360)) @ _rot("X", rng.uniform(3, 10)))
-        lathe(mb, [(rs * 1.3, 0.0), (rs, h * 0.35), (rs * 0.92, zc + 0.004)], 5, "PAL_CrateStencil", M)                # Stiel
-        if rc > 0.045: lathe(mb, [(rs * 1.7, zc - rc * 0.42), (rs * 1.05, zc - rc * 0.26)], 5, "PAL_CrateStencil", M)  # Manschette
-        if rc > 0.032: lathe(mb, [(rc * 0.55, zc - 0.004), (rc * 0.9, zc)], 6, "PAL_CrateStencil", M)                # Lamellen (helle Unterseite)
-        lathe(mb, [(rc, zc), (rc * 0.86, zc + rc * 0.34), (rc * 0.30, zc + rc * 0.68)], 6, "PAL_MushroomCap", M)
+    K.log(mb, (-.195, .080, .052), (.185, .115, .048), .056, .047, rng, segs=14, wob=.07, bend=.012); tube(mb, [(.05, .10, .08), (.075, .085, .125), (.105, .080, .150)], [.018, .014, .010], "PAL_Bark", 7, cap="PAL_WoodEnd")
+    [K.moss(mb, rng, q, r_, .5) for q, r_ in (((-.12, .085, .098), .030), ((-.075, .08, .098), .032), ((-.03, .09, .098), .026), ((.12, .11, .088), .022))]; [K.moss(mb, rng, (x, y, .002), r_, .20) for x, y, r_ in ((-.08, -.02, .055), (.02, -.05, .060), (.09, .01, .050), (-.02, -.11, .045), (.10, -.09, .045))]
+    def pilz(x, y, z, h, r, tilt, cap="PAL_MushroomCap", seg=16):
+        M = at((x, y, z), rz(rng.uniform(0, 360)) @ rx(tilt)); zc = h * .70; rs = r * .36
+        turn(mb, [(rs * .9, -.004), (rs * 1.25, h * .10), (rs * 1.12, h * .30), (rs * .86, h * .55), (rs * .92, zc + .003)], "PAL_CrateStencil", M, 11, sharp=None, wob=.04, rng=rng)
+        turn(mb, [(rs * .8, zc - .001), (r * .70, zc - .004), (r * .94, zc + r * .06), (r, zc + r * .16, cap), (r * .97, zc + r * .30), (r * .80, zc + r * .52), (r * .48, zc + r * .68), (0, zc + r * .74)], "PAL_FlowerYellow", M, seg, sharp=70, wob=.025, rng=rng)
+    pilz(.075, -.035, 0, .125, .062, 5); pilz(-.085, -.045, 0, .100, .050, 8); pilz(-.005, -.115, 0, .070, .036, 6, "PAL_Crust"); pilz(.150, -.115, 0, .055, .028, 9); pilz(-.150, -.125, 0, .046, .024, 7, "PAL_Crust"); pilz(-.030, -.045, 0, .050, .021, 10); pilz(-.075, .085, .100, .055, .027, 12)
+    for x, y, h_ in ((.135, .015, .050), (.158, .000, .040), (.120, -.005, .034), (.165, .028, .030)): M = at((x, y, 0), rz(77 * x * 100) @ rx(9)); turn(mb, [(.004, 0), (.0045, h_ * .5), (.010, h_ * .82), (.018, h_), (.0165, h_ + .001), (.006, h_ * .84), (0, h_ * .8)], "PAL_FlowerYellow", M, 10, sharp=80, wob=.10, rng=rng)
+    for k in range(6): a = .5 + .42 * k; d = polar(a); c = V((-.02 + .05 * (k - 2.5), .135, .01)); mb.strip([c, c + d * .03 + UP * .085, c + d * .075 + UP * .125, c + d * .125 + UP * .105], (-d.y, d.x, 0), .075, k % 4, "PAL_FernFrond", (.45, 1.15), (d + UP).normalized(), fold=.12)
+    for k in range(7): a = 2.4 * k; d = polar(a); c = polar(a, .15) + V((0, -.02, 0)); mb.strip([c, c + d * .010 + UP * .045, c + d * .035 + UP * .080], (-d.y, d.x, 0), .065, k % 4, "PAL_GrassBlades", (.45, 1.05), (d * .5 + UP).normalized())
+    for x, y, g in ((.05, -.165, 20), (-.10, -.175, 80), (.19, -.06, 140), (-.19, -.03, 200)): d = polar(math.radians(g)); c = V((x, y, .004)); mb.strip([c - d * .025, c + UP * .006, c + d * .03 + UP * .003], (-d.y, d.x, 0), .045, k % 4, "PAL_LeafAutumn", (.85, 1.1), UP)
     return mb.build_object(name)
 
 ALL = [oil_lantern, field_cot, field_radio, campfire, log_seat, branch_pile, lumber_stack, loose_stones, scrap_pile,

@@ -18,7 +18,7 @@ eine Kante ist offen, wenn an ihr eine UNGERADE Zahl Flaechen haengt (1 = Loch/K
 2 ist der Normalfall, 4 und mehr heisst nur, dass sich zwei geschlossene Teile genau an einer Kante beruehren.
 
 T4: Budgets der Natur-Kleinmodelle, Requisiten und Sammelstellen kommen aus den BUDGET-Tabellen der Export-Quellen
-(assets_nature.py, assets_pond.py, assets_under.py und export_props.py je Modellname, export_camp.py je Praefix), siehe budget_for.
+(BUDGET_SOURCES, je Modellname; budgets.py geht vor), siehe budget_for.
 S2: Liste SIZE.
 Bilder im Ausgabeordner, die dieser Lauf nicht geschrieben hat (alte tt_*.png, contact_sheet.png), nennt der Report als veraltet.
 
@@ -32,25 +32,21 @@ from mathutils import Vector
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_SRC = "godot/assets/models"
 DEFAULT_OUT = "art/style_scene/validation"
-# Tri-Budgets. Reihenfolge der Suche (siehe budget_for): 1. genauer Modellname aus assets_nature.py (BUDGET),
-# 2. Praefix aus export_camp.py (BUDGET: SM_Prop_, SM_Res_, ...), 3. diese Liste (erster Treffer als Teilwort), 4. 1000.
-# Die Tabellen der Export-Skripte werden als Text gelesen (ast), nicht importiert: export_camp.py wuerde beim Import exportieren.
-BUDGET_SOURCES = [("tools/blender/assets_nature.py", "name"), ("tools/blender/assets_pond.py", "name"), ("tools/blender/assets_under.py", "name"), ("tools/blender/export_forest.py", "name"),
-                  ("tools/blender/assets_birds.py", "name"), ("tools/blender/assets_character.py", "name"),
-                  ("tools/blender/export_camp.py", "prefix"),
-                  ("tools/blender/export_work.py", "prefix"),
-                  ("tools/blender/assets_deco.py", "name"),
-                  ("tools/blender/export_props.py", "name"), ("tools/blender/export_trees.py", "name"), ("tools/blender/budgets.py", "name")]   # zuletzt: geht bei gleichem Namen den Tabellen davor vor
+# Tri-Budgets. Reihenfolge der Suche (siehe budget_for): 1. genauer Modellname aus BUDGET_SOURCES,
+# 2. diese Liste (erster Treffer als Teilwort), 3. 1000.
+# Die Tabellen der Export-Skripte werden als Text gelesen (ast), nicht importiert: export_trees.py wuerde beim Import exportieren.
+BUDGET_SOURCES = [("tools/blender/assets_pond.py", "name"), ("tools/blender/assets_birds.py", "name"), ("tools/blender/assets_character.py", "name"),
+                  ("tools/blender/export_trees.py", "name"), ("tools/blender/budgets.py", "name")]   # zuletzt: geht bei gleichem Namen den Tabellen davor vor
 BUDGET = [("Bld_TowerFrame", 24000), ("Bld_Roof", 6000), ("Veh_", 12000), ("Bld_Stair", 3000), ("Bld_Wall", 1400),
           ("Bld_Window", 1200), ("Bld_Railing", 1000), ("Bld_Deck", 700), ("Bld_", 3000), ("Env_Fir", 600), ("Env_Pine", 600),
           ("Env_Rock", 400), ("Env_Bush", 300), ("Env_", 800), ("Prop_", 3000), ("Furn_", 3000), ("Char_", 9000),
           ("Build_stair", 3000), ("Build_", 1400)]   # Bauteile des freien Bausystems (assets_build.py): wie Bld_Stair bzw. etwas ueber Bld_Wall
 # S2 (Warnung): erwartete groesste Ausdehnung in Metern, erster Treffer als Teilwort (darum Env_FirFar vor Env_Fir).
-# Natur-Kleinmodelle, Lager-Requisiten und Sammelstellen: Entwurfsmass aus den Docstrings in assets_nature.py bzw.
+# Natur-Kleinmodelle, Lager-Requisiten und Sammelstellen: Entwurfsmass aus den Docstrings in assets_forest.py bzw.
 # assets_camp.py ("ca. 8 m", "Steinring ca. 1.1 m" ...) mit rund einem Viertel Spielraum. Wo dort kein Mass steht
 # (Farn-Breite, Stumpf mit Wurzeln, Asthaufen, Schrott, Kiste, Strauch, Steine, Pilzstelle, Bretterstapel, Funkgeraet mit
 # Antenne, Feldbett, Lampe, Grasbueschel), ist das Mass des Modells vom 21.12.2026 die Mitte: Das faengt Ausreisser beim Umbau.
-SIZE = [("Res_Boulder", (1.0, 1.7)), ("Res_FallenTree", (1.9, 3.0)), ("Env_ReedClump", (1.2, 2.7)), ("Env_ShoreStones", (0.7, 1.7)),
+SIZE = [("Furn_lamp_post", (2.5, 3.2)), ("Furn_lamp_mast", (2.8, 3.5)), ("Res_Boulder", (1.0, 1.7)), ("Res_FallenTree", (1.9, 3.0)), ("Env_ReedClump", (1.2, 2.7)), ("Env_ShoreStones", (0.7, 1.7)),
         ("Env_MushroomRing", (0.6, 1.3)),
         ("Char_Ranger", (1.6, 1.9)), ("Env_FirYoungA", (1.2, 2.0)), ("Env_FirYoungB", (2.2, 3.4)), ("Env_Flowers", (0.4, 0.8)), ("Env_BranchPile", (1.4, 2.3)),
         ("Env_MossRock", (1.1, 1.8)), ("Env_BerryBush", (0.7, 1.15)),
@@ -70,9 +66,9 @@ SIZE = [("Res_Boulder", (1.0, 1.7)), ("Res_FallenTree", (1.9, 3.0)), ("Env_ReedC
         ("Build_stair", (3.5, 5.5)), ("Build_", (0.5, 2.6)), ("Furn_", (0.3, 2.2))]
 NAME_RE = re.compile(r"^S[MK]_[A-Z][a-z]+_[A-Za-z0-9]+$")
 # Bauteile und Moebel des freien Bausystems heissen nach ihrer Daten-Id (snake_case), damit der Code das Modell ohne Tabelle
-# findet: SM_Build_<id aus buildparts.json>[_Broken|_Boarded], SM_Furn_<id aus furniture.json>. T1 prueft zusaetzlich, dass es
+# findet: SM_Build_<id aus buildparts.json>[_Broken|_Boarded|_Leaf], SM_Furn_<id aus furniture.json>. T1 prueft zusaetzlich, dass es
 # die Id in data/ gibt; T3 prueft die Bounding-Box gegen den Quader des Spiels (tools/blender/build_shapes.py).
-DATA_NAME_RE = re.compile(r"^SM_(Build|Furn)_[a-z][a-z0-9_]*[a-z0-9](_Broken|_Boarded)?$")
+DATA_NAME_RE = re.compile(r"^SM_(Build|Furn)_[a-z][a-z0-9_]*[a-z0-9](_Broken|_Boarded|_Leaf)?$")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_shapes, surfacekit
 KEYS = ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "S1", "S2"]
@@ -82,6 +78,7 @@ GROUND_TOL = 0.07   # Unterkante darf bis 7 cm ueber oder unter dem Pivot liegen
 # Pivot-Art, wenn sie nicht "Boden-Mitte" ist und sich nicht aus dem Namen ergibt (Deck, Stair, Window, Railing).
 PIVOT_MODE = {
     "SM_Prop_OilLantern": ("top", "Pivot ist der Aufhaengepunkt oben (haengt am Haken in der Kabine)"),
+    "SM_Prop_StringBulb": ("top", "Pivot ist das Kabel der Lichterkette (Birne haengt darunter)"),
 }
 # Handwerkzeuge (tools/blender/assets_tools.py): Pivot ist der Griffpunkt, damit das Spiel sie ohne Versatz in die Hand
 # haengt. Gilt nur fuer die hier genannten Namen; SM_Tool_SpottingScope steht auf dem Boden und bleibt bei Boden-Mitte.
@@ -95,11 +92,11 @@ PIVOT_MODE.update({f"SM_Tool_{n}": ("grip", "Pivot ist der Griffpunkt (Werkzeug 
 WATER_DEPTH_MAX = 0.45
 PIVOT_MODE.update({n: ("water", "Pivot ist der Wasserspiegel; Halme, Pfaehle und Steine reichen bis 0.4 m darunter (Uferboeschung)")
                    for n in ("SM_Env_ReedsA", "SM_Env_ReedsB", "SM_Env_ReedClump", "SM_Env_PondStones", "SM_Res_FishingSpot")})
-# Findling im Hang (tools/blender/assets_under.py): reicht bis SUNK_MAX unter den Pivot, damit er am Hang nicht schwebt.
+# Findling im Hang (tools/blender/assets_forest.py): reicht bis SUNK_MAX unter den Pivot, damit er am Hang nicht schwebt.
 # Geprueft: Unterkante zwischen -SUNK_MAX und +GROUND_TOL, Pivot in der Mitte.
 SUNK_MAX = 0.2
 PIVOT_MODE["SM_Env_MossRock"] = ("sunk", "Pivot ist die Bodenlinie; der Findling reicht 0.15 m darunter (Hanglage)")
-# Kiesel (tools/blender/assets_deco.py) und Tannen (assets_style.py, TRUNK_SINK): gleiche Pivot-Art.
+# Kiesel (tools/blender/assets_forest.py) und Tannen (assets_trees.py): gleiche Pivot-Art.
 PIVOT_MODE.update({n: ("sunk", "Pivot ist die Bodenlinie; die Kiesel reichen 0.12 m darunter (Ufer, Hang)") for n in ("SM_Env_ShoreStonesA", "SM_Env_ShoreStonesB")})
 PIVOT_MODE.update({n: ("sunk", "Pivot ist die Bodenlinie; Stammfuss und Wurzeln reichen 0.18 m darunter (am Hang schwebt die Talseite sonst)")
                    for n in ("SM_Env_FirA", "SM_Env_FirB", "SM_Env_FirC")})
@@ -142,8 +139,8 @@ def lookup(table, name, default):
 def base_name(n): return re.sub(r"\.\d{3}$", "", n)
 
 
-BUDGET_BY_NAME = {}     # aus assets_nature.py: genauer Modellname -> Obergrenze
-BUDGET_BY_PREFIX = {}   # aus export_camp.py: Namensanfang -> Obergrenze
+BUDGET_BY_NAME = {}     # aus BUDGET_SOURCES: genauer Modellname -> Obergrenze
+BUDGET_BY_PREFIX = {}   # Quellen der Art «prefix»: Namensanfang -> Obergrenze
 BUDGET_NOTES = []       # fuer den Report: was gelesen wurde bzw. was nicht lesbar war
 
 
@@ -230,12 +227,12 @@ def topology(pts, faces):
     for fl in edge_faces.values():
         r = find(fl[0])
         for o in fl[1:]: parent[find(o)] = r
-    vol = {}
+    vol = {}; origin = {}                                                       # Volumen ab einem Punkt der Insel: ab dem Weltursprung rauscht float32 bei Nagelkoepfen
     for fi, f in enumerate(faces):
-        v = 0.0
-        for i in range(1, len(f) - 1): v += pts[f[0]].dot(pts[f[i]].cross(pts[f[i + 1]])) / 6.0
-        r = find(fi); vol[r] = vol.get(r, 0.0) + v
-    inverted = sum(1 for v in vol.values() if v < -1e-7)
+        r = find(fi); o = pts[origin.setdefault(r, f[0])]; v = 0.0
+        for i in range(1, len(f) - 1): v += (pts[f[0]] - o).dot((pts[f[i]] - o).cross(pts[f[i + 1]] - o)) / 6.0
+        vol[r] = vol.get(r, 0.0) + v
+    inverted = sum(1 for v in vol.values() if v < -1e-10)
     return odd, touching, inverted, short, len(vol)
 
 
@@ -460,7 +457,7 @@ def main():
               "T4: zuerst der genaue Modellname, dann der Praefix aus den Export-Quellen, sonst die Liste `BUDGET` im Validator (Rest 1000).", ""]
     lines += [f"- {n}" for n in BUDGET_NOTES]
     lines += ["- S2 (Warnung): groesste Ausdehnung gegen die Liste `SIZE` im Validator; Natur-Kleinmodelle, Requisiten und Sammelstellen "
-              "nach den Entwurfsmassen in `assets_nature.py` / `assets_camp.py`."]
+              "nach den Entwurfsmassen in `assets_forest.py` / `assets_camp.py`."]
     stale = stale_images(out, {n for n, _ in sheets})
     if stale:
         lines += ["", "## Veraltete Bilder", "",

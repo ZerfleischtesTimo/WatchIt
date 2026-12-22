@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bcpr65sxmhi81"
-path="res://.godot/imported/SM_Prop_ToolRack.glb-99375daf42cefd3e590e2ebea0b38f80.scn"
+uid="uid://drdlqcxjjdqxf"
+path="res://.godot/imported/SM_Furn_bed_wood.glb-cf9e04629ba2d03947805fd094bcf0c0.scn"
 
 [deps]
 
-source_file="res://assets/models/SM_Prop_ToolRack.glb"
-dest_files=["res://.godot/imported/SM_Prop_ToolRack.glb-99375daf42cefd3e590e2ebea0b38f80.scn"]
+source_file="res://assets/models/SM_Furn_bed_wood.glb"
+dest_files=["res://.godot/imported/SM_Furn_bed_wood.glb-cf9e04629ba2d03947805fd094bcf0c0.scn"]
 
 [params]
 

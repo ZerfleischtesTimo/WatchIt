@@ -1,6 +1,7 @@
 """Exportiert die Stil-Assets + zusammengesetzte Turm-Zustaende (Ruine/Ausgebaut) als .glb nach godot/assets/models/.
 Aufruf: python3 tools/blender/export_godot_assets.py
-Mit der Umgebungsvariable EXPORT_ONLY=towers werden nur die beiden Turm-Zustaende neu geschrieben."""
+Umgebungsvariable EXPORT_ONLY: nur das Genannte schreiben, mit Komma getrennt («towers» = beide Turm-Zustaende, sonst Modellnamen,
+z. B. EXPORT_ONLY=towers,SM_Env_UtilityPole)."""
 import os
 import sys
 from pathlib import Path
@@ -22,10 +23,11 @@ a = B.make_assets(export=False)
 import assets_style as AS
 g = AS.grass_tuft(); g.location.x += 5000; a[g.name] = g
 singles = ["SM_Prop_SupplyCrate", "SM_Env_UtilityPole", "SM_Veh_Pickup"]   # Baeume, Felsen, Buesche, Gras: export_trees.py / export_forest.py
-for n in ([] if os.environ.get("EXPORT_ONLY") == "towers" else singles):
+only = [s for s in os.environ.get("EXPORT_ONLY", "").split(",") if s]
+for n in [s for s in singles if not only or s in only]:
     ob = a[n]; ob.location.x -= 5000
     export_sel([ob], OUT / f"{n}.glb"); ob.location.x += 5000
-for state in ("ruin", "restored"):
+for state in (("ruin", "restored") if not only or "towers" in only else ()):
     before = set(bpy.data.objects)
     B.tower(a, state, z0=0.0, with_pole=False)
     objs = [o for o in bpy.data.objects if o not in before]

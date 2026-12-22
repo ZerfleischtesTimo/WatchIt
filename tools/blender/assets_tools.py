@@ -946,7 +946,7 @@ def item_stone(name="SM_Item_Stone"):
     chip_stone(mb, rng, (.018, -.106), (.070, .052, .036), cuts=11, yaw=.8, keep=(.70, .95))
     for x, y, s in ((-.105, -.095, .026), (-.072, -.112, .018), (.150, .040, .020), (.075, -.098, .016)): chip_stone(mb, rng, (x, y), (s, s * .8, s * .55), cuts=5)
     tr = tree_of(mb); P = [(-.140, .030), (-.105, .046), (-.070, .040), (-.035, .062), (.004, .070), (.040, .092)]    # Quarzader an der Vorderseite
-    patch(mb, at((-.04, -.30, 0), FACE_FRONT), 1, 1, "PAL_CrateStencil", .0007, 10, 1, tree=tr, sink=.002, dist=.36, shape=lambda a, b: (-.105 + .150 * a, .040 + .055 * a + .007 * math.sin(a * 17) + (.004 + .004 * math.sin(a * 9) ** 2) * (b - .5) * 2 * min(1, 6 * a, 6 * (1 - a)) + .0004 * b))
+    patch(mb, at((-.04, -.30, 0), FACE_FRONT), 1, 1, "PAL_CrateStencil", .0007, 10, 1, tree=tr, sink=.002, dist=.36, shape=lambda a, b: (-.088 + .108 * a, .044 + .050 * a + .007 * math.sin(a * 17) + (.004 + .004 * math.sin(a * 9) ** 2) * (b - .5) * 2 * min(1, 6 * a, 6 * (1 - a)) + .0004 * b))
     return done(mb, name)
 
 def _gear2d(r0, r1, n):
@@ -990,7 +990,7 @@ def item_metal_sheet(name="SM_Item_MetalSheet"):
     wavy(-.250, .490, .335, 7, .0085, .0095, "PAL_MetalGrey", -4); wavy(-.235, .478, .300, 6, .0092, .0320, "PAL_Steel", 2.5, 4)
     tr = tree_of(mb)
     for x, y, w, h in ((-.19, .09, .085, .060), (.17, -.10, .070, .075), (-.02, .125, .10, .030), (.205, .07, .040, .055)):
-        qq = [rng.uniform(.65, 1.2) for _ in range(8)]
+        qq = [rng.uniform(.86, 1.12) for _ in range(8)]
         patch(mb, at((x, y, .12)), w, h, "PAL_MetalRust", .0006, 5, 5, tree=tr, sink=.0012, shape=lambda a, b, w=w, h=h, qq=qq: ((a - .5) * w * math.sqrt(max(.08, 1 - (2 * b - 1) ** 2)) * qq[int(b * 7)], (b - .5) * h * qq[int(a * 7)]))
     for x in (-.215, .222):
         for y in (-.098, .002, .100): rivet(mb, facing((x, y, .0535), (0, 0, 1)), .0050, "PAL_MetalRust", 6)
@@ -1010,8 +1010,8 @@ def item_small_parts(name="SM_Item_SmallParts"):
         for sy in (-1, 1):                                                                          # Zinken, als Stirnholz sichtbar
             for k in (0, 1): gbox(mb, (t * .98, .0012, .013), (sx * (W / 2 - t / 2), sy * (D / 2 + .0002), .014 + k * .028), "PAL_WoodDark")
     gbox(mb, (.005, D - 2 * t, H - .016), (-.018, 0, H / 2 - .004), "PAL_WoodWeathered"); gbox(mb, (W / 2 + .018 - t - .0025, .005, H - .018), (-.0155 + (W / 2 + .018 - t) / 2, .008, H / 2 - .005), "PAL_WoodWeathered")
-    zb = .024
-    gbox(mb, (.066, D - 2 * t - .001, .016), (-.0555, 0, .016), "PAL_MetalGrey"); gbox(mb, (.104, .050, .014), (.0370, .0365, .015), "PAL_Brass"); gbox(mb, (.104, .064, .014), (.0370, -.0285, .015), "PAL_MetalDark")
+    zb = .037
+    gbox(mb, (.066, D - 2 * t - .001, .029), (-.0555, 0, .0225), "PAL_MetalGrey"); gbox(mb, (.104, .050, .028), (.0370, .0365, .0220), "PAL_Brass"); gbox(mb, (.104, .064, .028), (.0370, -.0285, .0220), "PAL_MetalDark")
     for i in range(9):                                                                              # Muttern
         x, y = -.074 + (i % 3) * .019 + rng.uniform(-.002, .002), -.046 + (i // 3) * .038 + rng.uniform(-.008, .008)
         hexnut(mb, at((x, y, zb + rng.uniform(-.002, .003)), _rot("X", rng.uniform(-22, 22)) @ _rot("Y", rng.uniform(-20, 20)) @ _rot("Z", rng.uniform(0, 60))), rng.choice((.0085, .0100)), .0065, rng.choice(("PAL_Steel", "PAL_MetalGrey")), None)
@@ -1066,7 +1066,7 @@ def item_paint(name="SM_Item_Paint"):
     for sx in (-1, 1): turn(mb, [(.0090, -.001), (.0085, .0015), (.0055, .0030), (.0030, .0055), (.0024, .0070)], st, 12, at((sx * r, 0, .104), ALONG_X if sx > 0 else ALONG_NEG_X))
     x0 = r + .0052; sweep(mb, [(x0, 0, .104), (x0 + .003, 0, .125), (x0 - .006, 0, .152), (.032, 0, .172), (0, 0, .178), (-.032, 0, .172), (-x0 + .006, 0, .152), (-x0 - .003, 0, .125), (-x0, 0, .104)], .0016, "PAL_MetalDark", 6, 3)
     turn(mb, [(.0040, -.026), (.0068, -.022), (.0074, 0), (.0068, .022), (.0040, .026)], "PAL_WoodFresh", 12, at((0, 0, .1772), ALONG_X), sharp=50)
-    _board(mb, .150, .016, .0035, at((.0690, .026, .0735), _rot("Z", 25) @ _rot("Y", -78)), "PAL_WoodFresh", .0008)
+    _board(mb, .150, .016, .0035, at((.0672, .020, .0735), _rot("Z", 16) @ _rot("Y", 78)), "PAL_WoodFresh", .0008)
     return done(mb, name)
 
 def item_cloth(name="SM_Item_Cloth"):
@@ -1087,9 +1087,8 @@ def item_cloth(name="SM_Item_Cloth"):
         rows = [[(x, y * (1 + .010 * math.sin(x * 40 + k)), zz) for k, (y, zz) in enumerate(loop)] for x in (-W / 2, -W * .16, W * .16, W / 2)]
         skin(mb, rows, (lambda j, k: stripe if j == 1 else mat) if stripe else mat, 62, M=_rot("Z", yaw).to_4x4())
         return z + t * n
-    z = fold(.300, .222, 3, .0125, "PAL_Canvas", 0, 0); z = fold(.288, .206, 3, .0105, "PAL_WoolRed", z, 1.6, "PAL_WoolCream"); z = fold(.296, .212, 3, .0090, "PAL_WoolCream", z, -1.4)
+    z = fold(.300, .222, 3, .0125, "PAL_Canvas", 0, 0); z = fold(.288, .206, 3, .0105, "PAL_WoolRed", z, 1.6); z = fold(.296, .212, 3, .0090, "PAL_WoolCream", z, -1.4)
     tr = tree_of(mb)
-    patch(mb, at((.085, -.26, .026), FACE_FRONT), .070, .050, "PAL_WoolBlue", .0022, 4, 4, tree=tr, puff=.003, shape=lambda a, b: ((a - .5) * .070 * (.3 + .7 * b), (b - .5) * .050))        # Flicken / Zipfel
     for k in range(6): patch(mb, at((-.140 + k * .009, 0, z + .05)), .0016, .20, "PAL_WoolRed", .0006, 1, 3, tree=tr, sink=.0004)
     for x in (.030,): sweep(mb, [(x, -.1125, -.0015), (x, .1125, -.0015), (x, .1165, .045), (x, .104, z + .001), (x, 0, z + .0035), (x, -.104, z + .001), (x, -.1165, .045)], .0032, "PAL_Rope", 6, 1, closed=True)
     sweep(mb, [(-.151, -.020, -.0015), (.151, -.020, -.0015), (.1535, -.020, .045), (.147, -.020, z + .001), (0, -.020, z + .0038), (-.147, -.020, z + .001), (-.1535, -.020, .045)], .0032, "PAL_Rope", 6, 1, closed=True)
@@ -1113,10 +1112,10 @@ def item_electronics(name="SM_Item_Electronics"):
     for sx in (-1, 1): screw(mb, at((-.050 + sx * .023, -.0005, zt + .0005)), .0040, "PAL_Brass", 30, segs=8)
     for x in (.020, .062):                                                                          # Roehren
         M = at((x, .024, zt)); turn(mb, [(.0165, 0), (.0165, .004), (.0135, .0055), (.0130, .0140)], "PAL_LeatherDark", 14, M)
-        turn(mb, [(.0118, .013), (.0138, .020), (.0138, .044), (.0115, .053), (.0060, .058), (.0030, .0625), (0, .0640)], "PAL_Glass", 14, M, sharp=60)
+        turn(mb, [(.0118, .013), (.0138, .020), (.0138, .044), (.0115, .053), (.0060, .058), (.0030, .0625), (0, .0640)], "PAL_Glass", 12, M, sharp=60)
         turn(mb, [(.0062, .015), (.0062, .043)], st, 8, M); turn(mb, bead(.0092, .0425, .0440, .0004), st, 10, M); turn(mb, [(.0022, .043), (.0022, .049)], "PAL_LampWarm", 6, M)
-    turn(mb, [(.0118, zt), (.0118, zt + .034), (.0100, zt + .0360), (.0100, zt + .0345)], "PAL_WoolBlue", 14, at((.044, -.030, 0))); turn(mb, bead(.0121, zt + .004, zt + .009, .0004), "PAL_CrateStencil", 14, at((.044, -.030, 0)))
-    turn(mb, bead(.0085, zt, zt + .024, .0012), "PAL_SignalRed", 12, at((.070, -.028, 0)))
+    turn(mb, [(.0118, zt), (.0118, zt + .034), (.0100, zt + .0360), (.0100, zt + .0345)], "PAL_EnamelBlue", 14, at((.044, -.030, 0))); turn(mb, bead(.0121, zt + .004, zt + .009, .0004), "PAL_CrateStencil", 14, at((.044, -.030, 0)))
+    turn(mb, bead(.0085, zt, zt + .024, .0012), "PAL_SignalRed", 10, at((.070, -.028, 0)))
     for k in range(5): plate(mb, arc(0, 0, .0135, -20, 200, 6), .0012, st, at((-.012 + k * .0032, -.020, zt + .006), ALONG_X))
     for k, (x, y, c) in enumerate(((-.030, -.038, "PAL_Cork"), (-.055, -.036, "PAL_LeatherDark"), (.012, -.044, "PAL_Cork"))):      # Widerstaende mit Farbringen
         M = at((x - .009, y, zt + .0050), ALONG_X); turn(mb, bead(.0036, 0, .018, .0012), c, 8, M)
@@ -1147,7 +1146,7 @@ def item_fuel(name="SM_Item_Fuel"):
         turn(mb, [(.034, 0), (.034, .0026), (.031, .0048), (0, .0052)], red, 16, F, sharp=40)
         text(mb, "20 L", .018, F @ at((0, 0, .0051)), "PAL_CrateStencil", .16, .0006) if sy > 0 else text(mb, "B", .036, F @ at((0, 0, .0051)), "PAL_CrateStencil", .16, .0006)
     for y in (-.046, 0, .046):                                                                      # drei Rohrgriffe
-        sweep(mb, [(-.112, y, .398), (-.108, y, .428), (-.088, y, .441), (.012, y, .441), (.032, y, .428), (.036, y, .398)], .0078, red, 10, 3)
+        sweep(mb, [(-.112, y, .398), (-.108, y, .428), (-.088, y, .441), (.012, y, .441), (.032, y, .428), (.036, y, .398)], .0078, red, 8, 2)
     for x in (-.070, -.006): turn(mb, [(.0046, -.052), (.0046, .052)], red, 8, at((x, 0, .441), ALONG_NEG_Y))
     turn(mb, [(.0300, .384), (.0260, .398), (.0230, .404), (.0230, .414)], red, 18, at((.104, 0, 0))); turn(mb, [(.0265, .412), (.0290, .4135), (.0290, .4260), (.0250, .4300), (.0120, .4310), (0, .4310)], dk, 18, at((.104, 0, 0)))
     sweep(mb, [(.074, 0, .414, .0085, .0020), (.082, 0, .4335, .0085, .0020), (.104, 0, .4365, .0085, .0020), (.128, 0, .4330, .0080, .0020), (.140, 0, .4180, .0060, .0020)], .008, "PAL_MetalGrey", 4, 3, side=(0, 1, 0))
@@ -1178,19 +1177,20 @@ def _basket(mb):
     return .012
 
 def _leaf3d(mb, p, yaw, tilt, L, w, mat):
-    """Kleines gewoelbtes Blatt aus einer duennen, geschlossenen Platte."""
-    q = [(-.02, 0), (.18, .36), (.50, .50), (.80, .30), (1.0, 0), (.80, -.30), (.50, -.50), (.18, -.36)]; M = at(p, _rot("Z", yaw) @ _rot("Y", tilt)); cu = lambda x, y: -.25 * L * x * x + abs(y) * L * .28
-    skin(mb, [[(x * L, y * w, cu(x, y) + d) for x, y in q] for d in (0, .0009)], mat, 50, M=M)
+    """Kleines Blatt: Laengsfalz in der Mitte, Raender hochgebogen, Spitze haengt; geschlossenes Rautenprofil."""
+    M = at(p, _rot("Z", yaw) @ _rot("Y", tilt)); rows = []; t = max(.0007, w * .05)
+    for x, k in ((-.02, .10), (.18, .72), (.50, 1.0), (.80, .62), (1.0, .06)): z = -.22 * L * x * x; e = w * k * .5; rows.append([(x * L, -e, z + e * .45), (x * L, 0, z + t * (.3 + k)), (x * L, e, z + e * .45), (x * L, 0, z - t * (.3 + k))])
+    skin(mb, rows, mat, 50, M=M)
 
 def item_berries(name="SM_Item_Berries"):
     """Weidenkorb voll Heidelbeeren, ein paar Preiselbeeren und Blaetter dazwischen."""
     mb = MeshBuilder(); z0 = _basket(mb); rng = random.Random(14)
-    turn(mb, [(.0690, z0), (.0830, .052), (.055, .061), (0, .066)], "PAL_BerryDark", 12, sharp=70)
+    turn(mb, [(.0690, z0), (.0800, .046), (.055, .054), (0, .058)], "PAL_BerryDark", 12, sharp=70)
     pts = []
-    for k in range(400):
+    for k in range(1500):
         a = rng.uniform(0, TAU); d = .078 * math.sqrt(rng.random()); r = rng.uniform(.0095, .0125); p = Vector((d * math.cos(a), d * math.sin(a), .068 - 1.6 * d * d + rng.uniform(-.002, .003)))
-        if all((p - q).length > (r + s) * .80 for q, s, _ in pts): pts.append((p, r, 0))
-        if len(pts) >= 21: break
+        if all((p - q).length > (r + s) * .70 for q, s, _ in pts): pts.append((p, r, 0))
+        if len(pts) >= 30: break
     for i, (p, r, _) in enumerate(pts): ball(mb, r, p, "PAL_SignalRed" if i % 9 == 4 else ("PAL_BerryBlue" if i % 3 else "PAL_BerryDark"), 6, 4, rot=_rot("X", rng.uniform(0, 90)), sharp=80)
     for x, y, yaw in ((.052, .040, 40), (-.060, -.030, 200), (-.020, .064, 110)): _leaf3d(mb, (x, y, .066), yaw, -20, .034, .020, "PAL_LeafBirch" if yaw > 100 else "PAL_Leaf")
     return done(mb, name)
@@ -1229,7 +1229,7 @@ def _trout(mb, M, raw=True, tail=1.0):
     tr = BVHTree.FromBMesh(mb.bm)
     top = lambda x, y: M @ at((x, y, .10))
     patch(mb, top(-.094, -.002), 1, 1, back, .0006, 1, 6, tree=tr, sink=.0006, shape=lambda a, b: (-.0 + .010 * math.sin(b * math.pi) + a * .0022, (b - .5) * .036))                                    # Kiemen
-    patch(mb, top(-.070, -.012), 1, 1, belly if raw else fin, .0012, 3, 2, tree=tr, sink=.0006, shape=lambda a, b: (a * .034, (b - .5) * .017 * a + .001 * b - a * .006))                               # Brustflosse
+    patch(mb, top(-.070, -.012), 1, 1, side_ if raw else fin, .0012, 3, 2, tree=tr, sink=.0006, shape=lambda a, b: (a * .034, (b - .5) * .017 * a + .001 * b - a * .006))                               # Brustflosse
     e = tr.ray_cast(M @ Vector((-.126, .006, .1)), (M.to_3x3() @ Vector((0, 0, -1))).normalized())[0] or M @ Vector((-.126, .006, .02)); s = M.to_scale().x
     rivet(mb, at(e), .0056 * s, "PAL_FlowerYellow" if raw else "PAL_FlowerWhite", 10); rivet(mb, at(e + Vector((0, 0, .0016 * s))), .0034 * s, "PAL_WoodCharred", 8)
     return tr, top
@@ -1250,7 +1250,7 @@ def item_fish_raw(name="SM_Item_FishRaw"):
 
 def _plate(mb, sx=1.0, segs=24):
     """Emailteller mit Rand (echte Vertiefung), blauer Rand, ein Abplatzer. Rueckgabe: Hoehe des Tellerbodens."""
-    turn(mb, [(.064, 0), (.070, .0015), (.092, .0110), (.108, .0145), (.1105, .0158), (.1085, .0170), (.092, .0135), (.070, .0055), (.066, .0050)], lambda j, k: "PAL_WoolBlue" if j in (3, 4, 5) else "PAL_FlowerWhite", segs, sx=sx, sharp=50)
+    turn(mb, [(.064, 0), (.070, .0015), (.092, .0110), (.108, .0145), (.1105, .0158), (.1085, .0170), (.092, .0135), (.070, .0055), (.066, .0050)], lambda j, k: "PAL_EnamelBlue" if j in (3, 4, 5) else "PAL_FlowerWhite", segs, sx=sx, sharp=50)
     return .005
 
 def _lemon(mb, M, r=.017, half=False):
@@ -1302,9 +1302,9 @@ def item_ration(name="SM_Item_Ration"):
     M = at((.086, .010, 0)); R = .034; prof = [(R - .002, 0), (R + .0012, .0008), (R + .0012, .0030), (R, .0042)]
     for k in range(3): prof += [(R, .0068 + k * .0045), (R - .0011, .0090 + k * .0045)]
     prof += [(R, .0205), (R, .0465), (R + .0012, .0475), (R + .0012, .0500), (R - .0010, .0506), (R - .0022, .0506), (R - .0030, .0488)]
-    turn(mb, prof, "PAL_Steel", 20, M, sharp=50); turn(mb, [(R + .0001, .0215), (R + .0007, .0217), (R + .0007, .0453), (R + .0001, .0455)], "PAL_WoolRed", 20, M)
+    turn(mb, prof, "PAL_Steel", 20, M, sharp=50); turn(mb, [(R + .0001, .0215), (R + .0007, .0217), (R + .0007, .0453), (R + .0001, .0455)], "PAL_SignalRed", 20, M)
     turn(mb, [(R * .62, .0486), (R * .60, .0494), (R * .56, .0494), (R * .54, .0486)], "PAL_Steel", 16, M)
-    tr = tree_of(mb); patch(mb, at((.086, -.1, .0335), FACE_FRONT), .030, .016, "PAL_CrateStencil", .0004, 4, 1, tree=tr, sink=.0004); text(mb, "BOHNEN", .0062, at((.086, -.1, .0335), FACE_FRONT), "PAL_MetalDark", .16, .0008, tr)
+    tr = tree_of(mb); patch(mb, at((.086, -.1, .0335), FACE_FRONT), .030, .016, "PAL_CrateStencil", .0004, 4, 1, tree=tr, sink=.0004); text(mb, "3M", .0100, at((.086, -.1, .0335), FACE_FRONT), "PAL_MetalDark", .16, .0008, tr)
     plate(mb, [(-.0040, 0), (.0040, 0), (.0040, .030), (.0075, .036), (.0040, .042), (-.0040, .042)], .0016, "PAL_MetalGrey", at((.082, .000, .0508), _rot("Z", 40)), holes=[circle(0, .036, .0016, 6)])
     # Kekse
     for k in range(5): turn(mb, [(.0175, 0), (.0188, .0014), (.0188, .0036), (.0175, .0050)], "PAL_Batter" if k % 2 else "PAL_Crust", 14, at((.028 + k * .0054, -.0745, .0190), _rot("Y", 6) @ ALONG_X))
@@ -1321,10 +1321,10 @@ def item_pancakes(name="SM_Item_Pancakes"):
         skin(mb, [ring(.93, 0), ring(1.0, .0030), ring(1.0, .0070), ring(.94, .0098), ring(.86, .0104), [(dx, dy, z + .0108)]], lambda j, k: "PAL_Crust" if j in (3, 4) else "PAL_Batter", 62); z += .0104
     tr = tree_of(mb); syr = "PAL_Leather"
     a = [1, .82, 1.12, .78, 1.05, .70, 1.10, .86, 1.0, .75, 1.08, .8]; skin(mb, [[(.034 * q * math.cos(TAU * i / 12), .034 * q * math.sin(TAU * i / 12), z - .0006 + h) for i, q in enumerate(a)] for h in (0, .0012)] + [[(0, 0, z + .0020)]], syr, 60)
-    for az, L in ((-75, .036), (-30, .026), (-128, .030), (50, .034), (165, .024)):
-        d = Vector((math.cos(math.radians(az)), math.sin(math.radians(az)), 0)); w = .0085
-        patch(mb, facing(d * .15 + Vector((0, 0, z - L / 2 + .0015)), d), w, L, syr, .0013, 3, 6, tree=tr, sink=.0008, puff=.0014, shape=lambda p, q, w=w, L=L: ((p - .5) * w * (1.15 if q < .22 else .72 + .28 * q), (q - .5) * L))
-        patch(mb, at((d.x * .046, d.y * .046, z + .05), _rot("Z", az)), .034, w * 1.1, syr, .0013, 3, 2, tree=tr, sink=.0008, puff=.0010)
+    for az, L in ((-75, .034), (-30, .024), (-128, .028), (50, .032), (165, .022)):                 # Nasen: ueber den Rand und an den Fladen hinunter
+        d = Vector((math.cos(math.radians(az)), math.sin(math.radians(az)), 0)); q = (-d.y, d.x, 0)
+        P = [(.024, z - .0004, .0060, .0010), (.050, z - .0002, .0050, .0012), (.0610, z - .0022, .0046, .0014), (.0660, z - .0090, .0040, .0015), (.0672, z - L * .7, .0034, .0016), (.0675, z - L * .92, .0044, .0026), (.0668, z - L, .0020, .0012)]
+        sweep(mb, [(d.x * a, d.y * a, h, u, v) for a, h, u, v in P], .004, syr, 6, 2, side=q, sharp=70)
     rbox(mb, (.021, .019, .0075), (.002, -.002, z + .0048), "PAL_FlowerYellow", .0022, 2, _rot("Z", 20) @ _rot("X", 4))
     for x, y in ((.040, .026), (.030, .036), (-.036, .030), (.081, -.020), (.083, .004)): ball(mb, .0062, (x, y, (z + .005) if x < .07 else .0165), "PAL_BerryBlue", 8, 5, sharp=80)
     G = at((-.088, -.020, .0165), _rot("Z", 78) @ _rot("Y", 0)); st = "PAL_Steel"                    # Gabel auf dem Tellerrand
@@ -1333,115 +1333,17 @@ def item_pancakes(name="SM_Item_Pancakes"):
 
 # --- Rucksack und Werkzeugstaender ------------------------------------------------------------------------------------
 def backpack(name="SM_Prop_Backpack"):
-    """Segeltuch-Rucksack 0.36 x 0.25 x 0.46 m: nach oben schmaler Sack, Deckelklappe mit zwei Lederriemen und Schnallen,
-    Vortasche, Tragriemen hinten, gerollte Decke unter Riemen obenauf. Front -Y."""
-    mb = MeshBuilder(); yf = -0.070; yk = 0.070; zb = 0.34
-    hull(mb, [(x, y, 0.0) for x in (-0.165, 0.165) for y in (yf, yk)] + [(x, y, 0.10) for x in (-0.170, 0.170) for y in (yf, yk)] +
-             [(x, y, zb) for x in (-0.150, 0.150) for y in (yf, yk - 0.010)], "PAL_CrateOlive")
-    # Deckel: Platte obenauf, vorn heruntergezogene Klappe
-    gbox(mb, (0.32, yk - yf + 0.005, 0.022), (0, -0.0075, zb + 0.011), "PAL_Canvas")
-    flap_y = yf - 0.015; zf = 0.215
-    hull(mb, [(x, y, zb) for x in (-0.160, 0.160) for y in (flap_y, yf)] + [(x, y, zf + 0.03) for x in (-0.160, 0.160) for y in (flap_y, yf)] +
-             [(x, y, zf) for x in (-0.115, 0.115) for y in (flap_y, yf)], "PAL_Canvas")
-    # Vortasche unter der Klappe
-    gbox(mb, (0.21, 0.036, 0.135), (0, yf - 0.018, 0.095), "PAL_CrateOlive")
-    gbox(mb, (0.22, 0.042, 0.028), (0, yf - 0.021, 0.1625 + 0.014 - 0.004), "PAL_Canvas")     # Taschenklappe
-    # Lederriemen: oben auf der Klappe, darunter auf dem Sack, Schnalle am Uebergang
-    for sx in (-1, 1):
-        x = sx * 0.125
-        gbox(mb, (0.026, 0.004, zb - zf - 0.035), (x, flap_y - 0.002, (zb + zf + 0.035) / 2), "PAL_WoodDark")
-        gbox(mb, (0.026, 0.004, 0.090), (x, yf - 0.002, zf + 0.035 - 0.045), "PAL_WoodDark")
-        gbox(mb, (0.036, 0.021, 0.022), (x, yf - 0.0105, zf + 0.035 - 0.006), "PAL_Brass")
-        # Tragriemen hinten: vom Deckelansatz im Bogen zur Unterkante
-        tube(mb, [(sx * 0.080, yk - 0.018, zb - 0.01), (sx * 0.090, yk + 0.032, zb - 0.07), (sx * 0.110, yk + 0.040, 0.15), (sx * 0.130, yk - 0.008, 0.03)],
-             0.020, "PAL_WoodDark", segs=4, ry=0.004)
-    # Deckenrolle obenauf, zwei Riemen darum
-    rr = 0.050; zr = zb + 0.022 + rr * math.cos(math.pi / 8)
-    lathe(mb, [(rr, 0.0), (rr, 0.36)], 8, "PAL_SignalRed", _mat4((-0.18, -0.005, zr), ALONG_X), phase=math.pi / 8)
-    for x in (-0.10, 0.10):
-        lathe(mb, [(rr + 0.003, 0.0), (rr + 0.003, 0.024)], 8, "PAL_WoodDark", _mat4((x - 0.012, -0.005, zr), ALONG_X), phase=math.pi / 8)
-    return mb.build_object(name)
-
-def tool_rack(name="SM_Prop_ToolRack"):
-    """Werkzeugstaender 1.2 m breit, 1.5 m hoch: zwei Pfosten auf Querfuessen mit Kopfbaendern, oben eine Leiste mit vier
-    Zapfenpaaren (je ein Werkzeug haengt mit dem Kopf zwischen zwei Zapfen), unten eine Anschlagleiste fuer die Stiele. Front -Y."""
-    mb = MeshBuilder(); px = 0.565; ph = 1.50; pw = 0.055
-    for sx in (-1, 1):
-        mb.box((0.07, 0.46, 0.05), loc=(sx * px, 0, 0.025), mat="PAL_WoodWeathered", bevel=0.006)             # Fuss
-        mb.box((pw, pw, ph - 0.05), loc=(sx * px, 0, 0.05 + (ph - 0.05) / 2), mat="PAL_WoodWeathered", bevel=0.006)
-        for sy in (-1, 1):                                                                                      # Streben, auf Gehrung
-            sec = [(sy * 0.20, 0.05), (sy * 0.15, 0.05), (sy * pw / 2, 0.30), (sy * pw / 2, 0.40)]
-            if sy < 0: sec = sec[::-1]
-            prism(mb, sec, 0.04, "PAL_WoodDark", _mat4((sx * px, 0, 0), YZ_ALONG_X))
-    yr = -pw / 2 - 0.011
-    mb.box((1.20, 0.022, 0.12), loc=(0, yr, 1.36), mat="PAL_WoodFresh", bevel=0.006)                           # Zapfenleiste
-    mb.box((1.20, 0.022, 0.09), loc=(0, yr, 0.42), mat="PAL_WoodFresh", bevel=0.006)                           # Anschlagleiste
-    for i in range(4):
-        xc = -0.39 + i * 0.26
-        for dx in (-0.050, 0.050):
-            mb.beam((xc + dx, yr + 0.004, 1.350), (xc + dx, yr - 0.011 - 0.125, 1.390), 0.030, 0.030, mat="PAL_WoodDark", bevel=0.0)
-    return mb.build_object(name)
+    """Der Rucksack der Figur, abgestellt: gleiche Geometrie wie in assets_character.py, Unterkante auf dem Boden, Front -Y."""
+    import assets_character as AC
+    mb = MeshBuilder(); AC._backpack(mb); ob = mb.build_object(name); ob.data.transform(Matrix.Rotation(math.pi, 4, "Z")); vs = [v.co for v in ob.data.vertices]
+    mid = [(min(v[i] for v in vs) + max(v[i] for v in vs)) / 2 for i in (0, 1)]; ob.data.transform(Matrix.Translation((-mid[0], -mid[1], -min(v.z for v in vs)))); return ob
 
 # --- Kochstelle am Lagerfeuer ------------------------------------------------------------------------------------------
-def cook_tripod(name="SM_Prop_CookTripod"):
-    """Dreibein ueber der Feuerstelle (SM_Prop_Campfire: Steinring bis ca. 0.58 m Radius): drei geschaelte Stangen, Fuesse auf
-    0.68 m Radius (eine Stange hinten bei +Y, vorn offen), oben mit Seil gebunden, Kette, gusseiserner Topf mit Buegel und
-    Eintopf. Hoehe 1.32 m, Topfboden 0.50 m ueber dem Boden (ueber Scheiten und Flammenfuss). Pivot Boden-Mitte = Feuermitte."""
-    mb = MeshBuilder(); rf = 0.68; zc = 1.17; ph = math.pi / 8
-    for k in range(3):
-        a = math.radians(90 + 120 * k)
-        foot = Vector((rf * math.cos(a), rf * math.sin(a), 0.0))
-        cross = Vector((-math.sin(a) * 0.029, math.cos(a) * 0.029, zc))        # Stangen liegen oben nebeneinander, nicht ineinander
-        rod(mb, foot, foot + (cross - foot) * 1.13, 0.029, 0.021, segs=6, mat="PAL_WoodWeathered", ground=0.0)
-    lathe(mb, [(0.052, zc - 0.062), (0.067, zc - 0.045), (0.058, zc - 0.028), (0.067, zc - 0.010), (0.058, zc + 0.008), (0.067, zc + 0.026),
-               (0.052, zc + 0.044)], 6, "PAL_Rope", phase=math.pi / 6)                                             # Bund: drei Seilwindungen
-    zb = 0.50                                                                  # Topfboden
-    z_bail = zb + 0.395                                                        # Scheitel des Buegels
-    z = z_bail + 0.020; i = 0
-    while z - 0.031 < zc - 0.050:                                              # Kette: Glieder abwechselnd um 90 Grad gedreht
-        gbox(mb, (0.028, 0.008, 0.062), (0, 0, z), "PAL_MetalDark", rot=_rot("Z", 90 * (i % 2))); z += 0.050; i += 1
-    # Topf: bauchig, Wulstrand, echte Vertiefung
-    lathe(mb, [(0.085, 0.0), (0.135, 0.045), (0.150, 0.110), (0.135, 0.175), (0.148, 0.185), (0.148, 0.200), (0.128, 0.200), (0.120, 0.110)],
-          8, "PAL_MetalDark", _mat4((0, 0, zb)), phase=ph)
-    lathe(mb, [(0.1195, zb + 0.109), (0.1225, zb + 0.150)], 8, "PAL_MetalRust", phase=ph)                           # Eintopf
-    for x, y, m in ((0.045, 0.030, "PAL_FlowerYellow"), (-0.050, 0.010, "PAL_MushroomCap"), (0.000, -0.055, "PAL_FlowerYellow")):
-        gbox(mb, (0.034, 0.030, 0.020), (x, y, zb + 0.152), m, rot=_rot("Z", 40 * x * 100))
-    xl = 0.146
-    for sx in (-1, 1):
-        gbox(mb, (0.022, 0.034, 0.030), (sx * xl, 0, zb + 0.180), "PAL_MetalDark")                                  # Oese am Rand
-    tube(mb, [(xl, 0, zb + 0.190), (xl, 0, zb + 0.270), (0.085, 0, z_bail), (-0.085, 0, z_bail), (-xl, 0, zb + 0.270), (-xl, 0, zb + 0.190)],
-         0.006, "PAL_MetalGrey", segs=4, side=(0, 1, 0))
-    return mb.build_object(name)
-
 def _field_stone(mb, x, y, r, h, rng, mat):
     """Kantiger Feldstein (Bruchstein) mit ebener Oberseite auf Hoehe h (traegt den Rost)."""
     chip_stone(mb, rng, (x, y), (r * 2.2, r * 1.75, h), cuts=8, mats=("PAL_RockDark", mat, "PAL_Rock"), el=(0.0, 0.85), keep=(0.72, 0.92),
                taper=(0.72, 0.95), flat_top=True, dark=0.2)
 
-def grill_grate(name="SM_Prop_GrillGrate", seed=17):
-    """Niedriger Grillrost (0.54 x 0.34 m, Oberkante 0.144 m) auf vier Feldsteinen, darunter Glut im Aschebett, darauf eine kleine
-    gusseiserne Pfanne mit Pilzen (Stiel nach vorn links). Steht neben dem Feuer, Front -Y zeigt vom Feuer weg."""
-    rng = random.Random(seed); mb = MeshBuilder(); h = 0.130; t = 0.014; zr = h + t / 2
-    for i, (sx, sy) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))):
-        _field_stone(mb, sx * 0.225, sy * 0.150, rng.uniform(0.072, 0.082), h, rng, "PAL_Rock" if i % 2 == 0 else "PAL_RockDark")
-    lathe(mb, [(0.130, 0.0), (0.095, 0.022)], 7, "PAL_Ash", Matrix.Diagonal((1.35, 1.0, 1.0, 1.0)), jitter=0.06, rng=rng)
-    for x, y, r in ((-0.05, 0.02, 0.026), (0.045, -0.025, 0.022), (0.065, 0.040, 0.019)):
-        octa(mb, r, (x, y, 0.028), "PAL_Ember")
-    yl = 0.163; xl = 0.270
-    for sy in (-1, 1): gbox(mb, (2 * xl, t, t), (0, sy * yl, zr), "PAL_MetalDark")                    # Rahmen laengs
-    for sx in (-1, 1): gbox(mb, (t, 2 * yl - t, t), (sx * (xl - t / 2), 0, zr), "PAL_MetalDark")     # Rahmen quer
-    for i in range(7):                                                                                # Staebe
-        gbox(mb, (0.009, 2 * yl - t, 0.009), (-0.195 + i * 0.065, 0, zr + 0.001), "PAL_MetalGrey")
-    # Pfanne
-    zp = h + t; R = _rot("Z", -125); P = Vector((-0.085, 0.010, zp)); pph = math.pi / 8
-    lathe(mb, [(0.078, 0.0), (0.098, 0.034), (0.090, 0.034), (0.076, 0.008)], 8, "PAL_MetalDark", _mat4(P, R), phase=pph)
-    ap = 0.098 * math.cos(pph)
-    gbox(mb, (0.150, 0.026, 0.011), P + R @ Vector((ap - 0.004 + 0.075, 0, 0.0285)), "PAL_MetalDark", rot=R)
-    for x, y, yaw, cap in ((-0.030, 0.022, 10, "PAL_MushroomCap"), (0.032, 0.020, 80, "PAL_CrateStencil"), (0.004, -0.034, 150, "PAL_MushroomCap")):
-        lathe(mb, [(0.023, 0.008), (0.009, 0.021)], 5, cap, _mat4(P + Vector((x, y, 0)), _rot("Z", yaw)))
-    return mb.build_object(name)
-
-# (Funktion, Herkunft in den Daten)
 MODELS = [
     (axe, "equipment.tools: axe"), (pickaxe, "equipment.tools: pickaxe"), (saw_bow, "equipment.tools: saw_bow"),
     (hammer, "equipment.tools: hammer"), (paint_brush, "equipment.tools: paint_brush"), (paint_roller, "equipment.tools: paint_roller"),
@@ -1454,12 +1356,9 @@ MODELS = [
     (item_paint, "materials: paint"), (item_cloth, "materials: cloth"), (item_electronics, "materials: electronics"), (item_fuel, "materials: fuel"),
     (item_berries, "food: berries"), (item_mushrooms, "food: mushrooms"), (item_fish_raw, "food: fish_raw"), (item_fish_cooked, "food: fish_cooked"),
     (item_mushroom_pan, "food: mushroom_pan"), (item_ration, "food: ration"), (item_pancakes, "food: pancakes"),
-    (backpack, "Requisit (upgrades: backpack_large)"), (tool_rack, "Requisit"),
-    (cook_tripod, "Requisit (tuning: cook, Kochstelle am Lagerfeuer)"), (grill_grate, "Requisit (Kochstelle am Lagerfeuer)"),
+    (backpack, "Requisit (upgrades: backpack_large)"),
 ]
 ALL = [fn for fn, _ in MODELS]
 # Werkzeuge mit Pivot Boden-Mitte statt Griffpunkt (stehen, werden nicht gehalten)
 GROUND_PIVOT_TOOLS = ("SM_Tool_SpottingScope",)
-# Pivot bewusst nicht in der Mitte der Bounding-Box: Dreibein steht mit dem Pivot auf der Feuermitte (Schwerpunkt der drei
-# Fuesse); die Box eines Dreiecks liegt um ein Viertel des Fussradius daneben.
-OFF_CENTRE_PIVOT = ("SM_Prop_CookTripod",)
+OFF_CENTRE_PIVOT = ()

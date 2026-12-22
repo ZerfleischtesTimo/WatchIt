@@ -166,7 +166,7 @@ Jede Schicht in `scatter.layers` ist ein MultiMesh-Feld. Felder einer Schicht:
 | `tint` (optional) | Farbfaktor RGB für die ganze Schicht |
 | `collide` (optional) | `[Radius, Höhe]`: Stamm wird fest (`ForestCollision.AddTrunk`) |
 
-Die sieben Unterwuchs-Schichten vom Abend des 21.12.2026 (Modelle aus `tools/blender/assets_under.py`):
+Die sieben Unterwuchs-Schichten vom Abend des 21.12.2026 (Modelle aus `tools/blender/assets_trees.py` und `assets_forest.py`):
 
 | Schicht | Modelle | Anzahl | Boden |
 |---|---|---|---|

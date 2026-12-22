@@ -354,8 +354,8 @@
  {
   "id": "firefinder_kit",
   "group": "upgrade",
-  "kind": "proxy",
-  "source": "[\"furniture\", \"firefinder\"]",
+  "kind": "model",
+  "source": "SM_Furn_firefinder_stand",
   "alias_of": "firefinder_stand",
   "fallback": false
  },
@@ -370,8 +370,8 @@
  {
   "id": "weather_station",
   "group": "tech",
-  "kind": "proxy",
-  "source": "[\"furniture\", \"weather\"]",
+  "kind": "model",
+  "source": "SM_Furn_weather_station",
   "alias_of": null,
   "fallback": false
  },
@@ -488,6 +488,14 @@
   "fallback": false
  },
  {
+  "id": "pattern_book_2",
+  "group": "catalog",
+  "kind": "proxy",
+  "source": "[\"gear\", \"book\"]",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
   "id": "palette_pack_1",
   "group": "catalog",
   "kind": "proxy",
@@ -506,8 +514,8 @@
  {
   "id": "hammock_kit",
   "group": "catalog",
-  "kind": "proxy",
-  "source": "[\"furniture\", \"hammock\"]",
+  "kind": "model",
+  "source": "SM_Furn_hammock",
   "alias_of": "hammock",
   "fallback": false
  },
@@ -546,16 +554,16 @@
  {
   "id": "bed_wood",
   "group": "furniture",
-  "kind": "proxy",
-  "source": "[\"furniture\", \"bed_wood\"]",
+  "kind": "model",
+  "source": "SM_Furn_bed_wood",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "hammock",
   "group": "furniture",
-  "kind": "proxy",
-  "source": "[\"furniture\", \"hammock\"]",
+  "kind": "model",
+  "source": "SM_Furn_hammock",
   "alias_of": null,
   "fallback": false
  },
@@ -563,31 +571,31 @@
   "id": "radio_station",
   "group": "furniture",
   "kind": "model",
-  "source": "SM_Prop_FieldRadio",
+  "source": "SM_Furn_radio_station",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "map_table",
   "group": "furniture",
-  "kind": "proxy",
-  "source": "[\"furniture\", \"map_table\"]",
+  "kind": "model",
+  "source": "SM_Furn_map_table",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "firefinder_stand",
   "group": "furniture",
-  "kind": "proxy",
-  "source": "[\"furniture\", \"firefinder\"]",
+  "kind": "model",
+  "source": "SM_Furn_firefinder_stand",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "stove_wood",
   "group": "furniture",
-  "kind": "proxy",
-  "source": "[\"furniture\", \"stove\"]",
+  "kind": "model",
+  "source": "SM_Furn_stove_wood",
   "alias_of": null,
   "fallback": false
  },
@@ -618,64 +626,64 @@
  {
   "id": "shelf_wall",
   "group": "furniture",
-  "kind": "proxy",
-  "source": "[\"furniture\", \"shelf_wall\"]",
+  "kind": "model",
+  "source": "SM_Furn_shelf_wall",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "fireproof_chest",
   "group": "furniture",
-  "kind": "proxy",
-  "source": "[\"furniture\", \"chest\"]",
+  "kind": "model",
+  "source": "SM_Furn_fireproof_chest",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "chair_wood",
   "group": "furniture",
-  "kind": "proxy",
-  "source": "[\"furniture\", \"chair\"]",
+  "kind": "model",
+  "source": "SM_Furn_chair_wood",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "armchair",
   "group": "furniture",
-  "kind": "proxy",
-  "source": "[\"furniture\", \"armchair\"]",
+  "kind": "model",
+  "source": "SM_Furn_armchair",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "lightning_stool",
   "group": "furniture",
-  "kind": "proxy",
-  "source": "[\"furniture\", \"stool\"]",
+  "kind": "model",
+  "source": "SM_Furn_lightning_stool",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "table_small",
   "group": "furniture",
-  "kind": "proxy",
-  "source": "[\"furniture\", \"table\"]",
+  "kind": "model",
+  "source": "SM_Furn_table_small",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "rug_round",
   "group": "furniture",
-  "kind": "proxy",
-  "source": "[\"furniture\", \"rug\"]",
+  "kind": "model",
+  "source": "SM_Furn_rug_round",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "curtains",
   "group": "furniture",
-  "kind": "proxy",
-  "source": "[\"furniture\", \"curtains\"]",
+  "kind": "model",
+  "source": "SM_Furn_curtains",
   "alias_of": null,
   "fallback": false
  },
@@ -683,71 +691,71 @@
   "id": "lamp_oil",
   "group": "furniture",
   "kind": "model",
-  "source": "SM_Prop_OilLantern",
+  "source": "SM_Furn_lamp_oil",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "lamp_string",
   "group": "furniture",
-  "kind": "proxy",
-  "source": "[\"furniture\", \"lamp_string\"]",
+  "kind": "model",
+  "source": "SM_Furn_lamp_string",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "plant_pot",
   "group": "furniture",
-  "kind": "proxy",
-  "source": "[\"furniture\", \"plant\"]",
+  "kind": "model",
+  "source": "SM_Furn_plant_pot",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "tape_player",
   "group": "furniture",
-  "kind": "proxy",
-  "source": "[\"furniture\", \"tape_player\"]",
+  "kind": "model",
+  "source": "SM_Furn_tape_player",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "photo_frame",
   "group": "furniture",
-  "kind": "proxy",
-  "source": "[\"furniture\", \"photo_frame\"]",
+  "kind": "model",
+  "source": "SM_Furn_photo_frame",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "hat_rack",
   "group": "furniture",
-  "kind": "proxy",
-  "source": "[\"furniture\", \"hat_rack\"]",
+  "kind": "model",
+  "source": "SM_Furn_hat_rack",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "trophy_shelf",
   "group": "furniture",
-  "kind": "proxy",
-  "source": "[\"furniture\", \"trophy_shelf\"]",
+  "kind": "model",
+  "source": "SM_Furn_trophy_shelf",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "wall_clock",
   "group": "furniture",
-  "kind": "proxy",
-  "source": "[\"furniture\", \"clock\"]",
+  "kind": "model",
+  "source": "SM_Furn_wall_clock",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "monitor_desk",
   "group": "furniture",
-  "kind": "proxy",
-  "source": "[\"furniture\", \"monitor_desk\"]",
+  "kind": "model",
+  "source": "SM_Furn_monitor_desk",
   "alias_of": null,
   "fallback": false
  },
@@ -802,360 +810,360 @@
  {
   "id": "floor_planks",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"floor\", \"planks\"]",
+  "kind": "model",
+  "source": "SM_Build_floor_planks",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "floor_logs",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"floor\", \"logs\"]",
+  "kind": "model",
+  "source": "SM_Build_floor_logs",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "floor_grate",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"floor\", \"grate\"]",
+  "kind": "model",
+  "source": "SM_Build_floor_grate",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "floor_parquet",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"floor\", \"parquet\"]",
+  "kind": "model",
+  "source": "SM_Build_floor_parquet",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "floor_stone",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"floor\", \"stone\"]",
+  "kind": "model",
+  "source": "SM_Build_floor_stone",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "wall_planks",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"wall\", \"planks\"]",
+  "kind": "model",
+  "source": "SM_Build_wall_planks",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "wall_logs",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"wall\", \"logs\"]",
+  "kind": "model",
+  "source": "SM_Build_wall_logs",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "wall_shingles",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"wall\", \"shingles\"]",
+  "kind": "model",
+  "source": "SM_Build_wall_shingles",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "wall_metal",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"wall\", \"metal\"]",
+  "kind": "model",
+  "source": "SM_Build_wall_metal",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "wall_half",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"wall\", \"planks\", null, 1.0]",
+  "kind": "model",
+  "source": "SM_Build_wall_half",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "wall_window_small",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"wall\", \"planks\", [-0.4, 0.4, 0.9, 1.5]]",
+  "kind": "model",
+  "source": "SM_Build_wall_window_small",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "wall_window_large",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"wall\", \"planks\", [-0.7, 0.7, 0.7, 1.6]]",
+  "kind": "model",
+  "source": "SM_Build_wall_window_large",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "wall_door_frame",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"wall\", \"planks\", [-0.45, 0.45, 0.0, 1.7]]",
+  "kind": "model",
+  "source": "SM_Build_wall_door_frame",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "wall_panorama",
   "group": "part",
-  "kind": "proxy",
-  "source": "\"wall_panorama\"",
+  "kind": "model",
+  "source": "SM_Build_wall_panorama",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "door_plank",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"door\", \"plank\"]",
+  "kind": "model",
+  "source": "SM_Build_door_plank",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "door_dutch",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"door\", \"dutch\"]",
+  "kind": "model",
+  "source": "SM_Build_door_dutch",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "door_glass",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"door\", \"glass\"]",
+  "kind": "model",
+  "source": "SM_Build_door_glass",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "door_trap",
   "group": "part",
-  "kind": "proxy",
-  "source": "\"door_trap\"",
+  "kind": "model",
+  "source": "SM_Build_door_trap",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "window_shutters",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"window\", \"shutters\"]",
+  "kind": "model",
+  "source": "SM_Build_window_shutters",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "window_single",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"window\", \"single\"]",
+  "kind": "model",
+  "source": "SM_Build_window_single",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "window_round",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"window\", \"round\"]",
+  "kind": "model",
+  "source": "SM_Build_window_round",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "window_cross",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"window\", \"cross\"]",
+  "kind": "model",
+  "source": "SM_Build_window_cross",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "window_slide",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"window\", \"slide\"]",
+  "kind": "model",
+  "source": "SM_Build_window_slide",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "stair_ladder",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"stair\", \"ladder\"]",
+  "kind": "model",
+  "source": "SM_Build_stair_ladder",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "stair_straight",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"stair\", \"straight\"]",
+  "kind": "model",
+  "source": "SM_Build_stair_straight",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "stair_switch",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"stair\", \"switch\"]",
+  "kind": "model",
+  "source": "SM_Build_stair_switch",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "stair_spiral",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"stair\", \"spiral\"]",
+  "kind": "model",
+  "source": "SM_Build_stair_spiral",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "railing_wood",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"railing\", \"wood\"]",
+  "kind": "model",
+  "source": "SM_Build_railing_wood",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "railing_rope",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"railing\", \"rope\"]",
+  "kind": "model",
+  "source": "SM_Build_railing_rope",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "railing_lattice",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"railing\", \"lattice\"]",
+  "kind": "model",
+  "source": "SM_Build_railing_lattice",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "railing_metal",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"railing\", \"metal\"]",
+  "kind": "model",
+  "source": "SM_Build_railing_metal",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "roof_pyramid",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"roof\", \"pyramid\"]",
+  "kind": "model",
+  "source": "SM_Build_roof_pyramid",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "roof_gable",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"roof\", \"gable\"]",
+  "kind": "model",
+  "source": "SM_Build_roof_gable",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "roof_corrugated",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"roof\", \"corrugated\"]",
+  "kind": "model",
+  "source": "SM_Build_roof_corrugated",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "roof_deck",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"roof\", \"deck\"]",
+  "kind": "model",
+  "source": "SM_Build_roof_deck",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "roof_cell_flat",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"roof\", \"cell\"]",
+  "kind": "model",
+  "source": "SM_Build_roof_cell_flat",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "util_pulley",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"util\", \"pulley\"]",
+  "kind": "model",
+  "source": "SM_Build_util_pulley",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "util_lightning_rod",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"util\", \"rod\"]",
+  "kind": "model",
+  "source": "SM_Build_util_lightning_rod",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "util_bell",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"util\", \"bell\"]",
+  "kind": "model",
+  "source": "SM_Build_util_bell",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "util_solar_mount",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"util\", \"solar_mount\"]",
+  "kind": "model",
+  "source": "SM_Build_util_solar_mount",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "util_flower_box",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"util\", \"flower_box\"]",
+  "kind": "model",
+  "source": "SM_Build_util_flower_box",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "util_balcony_cell",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"util\", \"balcony\"]",
+  "kind": "model",
+  "source": "SM_Build_util_balcony_cell",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "window_boards_small",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"window\", \"boards_small\"]",
+  "kind": "model",
+  "source": "SM_Build_window_boards_small",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "window_boards_large",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"window\", \"boards_large\"]",
+  "kind": "model",
+  "source": "SM_Build_window_boards_large",
   "alias_of": null,
   "fallback": false
  },
  {
   "id": "roof_patch",
   "group": "part",
-  "kind": "proxy",
-  "source": "[\"roof\", \"patch\"]",
+  "kind": "model",
+  "source": "SM_Build_roof_patch",
   "alias_of": null,
   "fallback": false
  }

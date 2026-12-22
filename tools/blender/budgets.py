@@ -1,3 +1,31 @@
 """Dreiecks-Obergrenzen je Modellname (ab 22.12.2026, reicherer Stil). Geht allen anderen BUDGET-Tabellen vor (validate_models.py liest sie als Text).
 Eintrag nur, wo die Vorgabe der Gruppe nicht passt."""
-BUDGET = {}
+BUDGET = {
+    # Turm und Bauteile (assets_style.py, assets_build.py): Daecher stehen einmal je Turm und tragen einzelne Schindeln
+    "SM_Bld_RoofPyramid": 18000, "SM_Bld_RoofPyramidHoles": 18000, "SM_Env_UtilityPole": 2500,
+    "SM_Build_roof_pyramid": 18000, "SM_Build_roof_gable": 14000, "SM_Build_roof_corrugated": 12000, "SM_Build_roof_deck": 12000,
+    "SM_Build_stair_spiral": 3800, "SM_Build_util_pulley": 2200, "SM_Build_util_flower_box": 2000,   # hoechstens wenige je Turm
+    # Werkzeuge, Trag-Gegenstaende, Figur, Pickup (assets_tools.py, assets_character.py, assets_vehicle.py): nah vor der Kamera bzw. nur einmal in der Karte
+    "SM_Tool_Axe": 3400, "SM_Tool_Pickaxe": 3200, "SM_Tool_Hammer": 3700, "SM_Tool_SawBow": 4200, "SM_Tool_Flashlight": 4500, "SM_Tool_Rod": 5700,
+    "SM_Tool_BinocularsOld": 5400, "SM_Tool_Binoculars8x": 5800, "SM_Tool_SpottingScope": 7000, "SM_Tool_HandheldRadio": 5000,
+    "SM_Tool_CameraPhoto": 5200, "SM_Tool_PaintBrush": 4300, "SM_Tool_PaintRoller": 3900, "SM_Tool_StencilSet": 2400,
+    "SM_Item_Berries": 2900, "SM_Item_Cloth": 2900, "SM_Item_Electronics": 2900, "SM_Item_FishCooked": 2900, "SM_Item_FishRaw": 2900,
+    "SM_Item_Fuel": 2900, "SM_Item_Glass": 2900, "SM_Item_MetalSheet": 2900, "SM_Item_MushroomPan": 2900, "SM_Item_Mushrooms": 2900,
+    "SM_Item_Paint": 2900, "SM_Item_Pancakes": 2900, "SM_Item_Plank": 2900, "SM_Item_Ration": 2900, "SM_Item_Scrap": 2900,
+    "SM_Item_SmallParts": 2900, "SM_Item_Stone": 2900, "SM_Item_Wood": 2900,
+    "SM_Prop_Backpack": 6000, "SM_Char_Ranger": 22000, "SM_Veh_Pickup": 30000,
+    # Aussenteile (assets_yard.py): Zaun und Wege stehen in langen Reihen, die Birne haengt zu Dutzenden an der Kette
+    "SM_Build_fence_wood": 1500, "SM_Build_fence_gate": 1500, "SM_Build_fence_gate_Leaf": 1500, "SM_Build_path_stones": 1500, "SM_Build_path_gravel": 1500,
+    "SM_Furn_lamp_post": 5000, "SM_Furn_lamp_mast": 5000, "SM_Furn_bench_wood": 5000, "SM_Furn_picnic_table": 5000, "SM_Prop_StringBulb": 120,
+    # Einrichtung (assets_furn.py) und Lager, Sammelstellen, Werkplatz, Kochstelle, Vorratskiste (assets_camp/work/cozy/crate.py): einzeln, nah betrachtet
+    "SM_Furn_bed_wood": 7300, "SM_Furn_hammock": 4800, "SM_Furn_radio_station": 9500, "SM_Furn_map_table": 7500, "SM_Furn_firefinder_stand": 6200,
+    "SM_Furn_stove_wood": 6200, "SM_Furn_shelf_wall": 8600, "SM_Furn_fireproof_chest": 4100, "SM_Furn_armchair": 5100, "SM_Furn_lightning_stool": 4400,
+    "SM_Furn_rug_round": 4300, "SM_Furn_curtains": 6000, "SM_Furn_lamp_oil": 3200, "SM_Furn_lamp_string": 4700, "SM_Furn_tape_player": 4400,
+    "SM_Furn_hat_rack": 4600, "SM_Furn_trophy_shelf": 8000, "SM_Furn_wall_clock": 3600, "SM_Furn_weather_station": 3800, "SM_Furn_monitor_desk": 8900,
+    "SM_Furn_chair_wood": 3000, "SM_Furn_table_small": 3000, "SM_Furn_plant_pot": 3000, "SM_Furn_photo_frame": 3000,
+    "SM_Prop_FieldCot": 4400, "SM_Prop_FieldRadio": 5900, "SM_Res_BranchPile": 3900, "SM_Res_LumberStack": 3900, "SM_Res_ScrapPile": 6000,
+    "SM_Res_JunkCrate": 5300, "SM_Res_BerryBush": 4600, "SM_Res_MushroomSpot": 4000, "SM_Prop_Sawhorse": 3300, "SM_Prop_StorageCrate": 4600,
+    "SM_Prop_StorageCrateFull": 6400, "SM_Prop_Workbench": 11500, "SM_Prop_DropCrate": 6000, "SM_Prop_NoticeBoard": 7300, "SM_Prop_WashLine": 9600,
+    "SM_Prop_CookTripod": 5100, "SM_Prop_GrillGrate": 3900, "SM_Prop_SupplyCrate": 3800, "SM_Prop_OilLantern": 3000, "SM_Prop_Campfire": 3000,
+    "SM_Prop_LogSeat": 3000, "SM_Res_LooseStones": 3000,
+}

@@ -19,6 +19,8 @@ public partial class DayLight : Node
     private ShaderMaterial? _sky;
     private Backdrop? _backdrop;
     private OmniLight3D _lamp = null!;
+    private ReflectionProbe _interior = null!;
+    private int _interiorStep = -1;
     private StandardMaterial3D _lampGlass = null!;
     private CpuParticles3D _fireflies = null!;
     private double _timer;
@@ -51,6 +53,7 @@ public partial class DayLight : Node
             _sky.SetShaderParameter("cloud_scale", d.Clouds.Scale);
         }
         BuildLamp(world.GetParent(), d.Lamp);
+        BuildInterior(world.GetParent(), d.Interior);
         BuildFireflies(world.GetParent(), d.Fireflies);
         SetupWeather(world.GetParent());
         // Der Himmel aendert sich laufend: Radiance in kleinen Schritten nachfuehren statt in einem Ruck.
@@ -80,6 +83,7 @@ public partial class DayLight : Node
         _env.AmbientLightSkyContribution = d.AmbientSkyContribution;
         var top = Mix(a.SkyTop, b.SkyTop, t);
         _env.AmbientLightColor = Mix(a.SunColor, b.SunColor, t).Lerp(top / Mathf.Max(Mathf.Max(top.R, Mathf.Max(top.G, top.B)), 0.001f), d.AmbientCool);
+        ApplyInterior(d.Interior, hour);
         _env.FogLightColor = Mix(a.FogColor, b.FogColor, t);
         _mist = Mathf.Lerp(a.Mist, b.Mist, t);
         _env.FogDensity = Mathf.Lerp(a.FogDensity, b.FogDensity, t);
@@ -138,6 +142,29 @@ public partial class DayLight : Node
     {
         if (hour >= l.FadeInFromHour) return Mathf.Clamp((hour - l.FadeInFromHour) / (l.FadeInToHour - l.FadeInFromHour), 0f, 1f);
         return 1f - Mathf.Clamp((hour - l.FadeOutFromHour) / (l.FadeOutToHour - l.FadeOutFromHour), 0f, 1f);
+    }
+
+    /// <summary>Das Innere der Kabine: eine Sonde, die dort das blaue Himmelslicht durch warmes ersetzt und die Kabine spiegelt.</summary>
+    private void BuildInterior(Node world, InteriorDef i)
+    {
+        _interior = new ReflectionProbe
+        {
+            Name = "CabinInterior", Position = new Vector3(i.Position[0], i.Position[1], i.Position[2]),
+            Size = new Vector3(i.SizeM[0], i.SizeM[1], i.SizeM[2]), BlendDistance = i.BlendM, BoxProjection = true, Intensity = i.Reflection,
+            UpdateMode = ReflectionProbe.UpdateModeEnum.Once, AmbientMode = ReflectionProbe.AmbientModeEnum.Color, CullMask = RenderLayers.WithoutBulk,
+        };
+        world.AddChild(_interior);
+    }
+
+    private void ApplyInterior(InteriorDef i, float hour)
+    {
+        _interior.AmbientColor = _env.AmbientLightColor.Lerp(new Color(i.Color[0], i.Color[1], i.Color[2]), i.WarmShare);
+        _interior.AmbientColorEnergy = _env.AmbientLightEnergy * i.Gain;
+        // Spiegelung nur stundenweise neu aufnehmen; Verschieben um einen Hauch loest die Aufnahme aus.
+        var step = Mathf.FloorToInt(hour / i.RefreshHours);
+        if (step == _interiorStep) return;
+        _interiorStep = step;
+        _interior.Position = new Vector3(i.Position[0], i.Position[1] + (step % 2) * 0.001f, i.Position[2]);
     }
 
     /// <summary>Petrollampe in der Kabine: warmes Punktlicht und ein leuchtender Glaskoerper (Platzhalter).</summary>

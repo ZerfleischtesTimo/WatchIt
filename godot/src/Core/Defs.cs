@@ -492,6 +492,7 @@ public sealed record DaylightFile
     public required List<DaylightKey> Keys { get; init; }
     public required CloudsDef Clouds { get; init; }
     public required BackdropDef Backdrop { get; init; }
+    public required InteriorDef Interior { get; init; }
     public required LampDef Lamp { get; init; }
     public required FirefliesDef Fireflies { get; init; }
     public required float[] UnlitNightTint { get; init; }
@@ -535,6 +536,20 @@ public sealed record BackdropDef
     public required float PeakShare { get; init; }
     public required float MinHeightFactor { get; init; }
     public required List<BackdropLayerDef> Layers { get; init; }
+}
+
+/// <summary>Kabineninneres: warmes Umgebungslicht statt Himmelsblau (Holz wirft das Licht zurueck).</summary>
+public sealed record InteriorDef
+{
+    public required float[] Position { get; init; }
+    public required float[] SizeM { get; init; }
+    public required float BlendM { get; init; }
+    public required float[] Color { get; init; }
+    /// <summary>Anteil der warmen Farbe am Umgebungslicht (0 = wie draussen).</summary>
+    public required float WarmShare { get; init; }
+    public required float Gain { get; init; }
+    public required float Reflection { get; init; }
+    public required float RefreshHours { get; init; }
 }
 
 public sealed record LampDef

@@ -462,6 +462,7 @@ def tongue_v(mb, x0, x1, z0, z1, y=0.0, mat="PAINT_A", t=TONGUE_T):
 
 # --- Baukasten fuer Turm und Bauteile (22.12.2026, docs/art/stil_reich.md) --------------------------------------------
 KIT_TINT = {"wood": .15, "wood_old": .17, "paint": .085, "rock": .13, "shingle": .12, "metal": .06, "rust": .10, "soil": .06, "moss": .08}
+KIT_TONE = {"rust": (.62, .66, .74), "moss": (.52, .50, .60)}      # Rost und Moos gedaempft (aussen, verwittert)
 
 class Kit(MeshBuilder):
     """MeshBuilder fuer Gezimmertes: Bretter und Balken als Prismen mit gefasten Laengskanten (20 bis 28 statt 44 Dreiecke), runde
@@ -485,19 +486,19 @@ class Kit(MeshBuilder):
     def isle(self, verts, faces, group=None, wrap=False, rod=None, tone=1.0, soft=False):
         """Eigene geschlossene Insel; faces = [(Indizes, Material, weich)]."""
         s = len(self.bm.faces); tb = bmesh.new(); vs = [tb.verts.new(Vector(v)) for v in verts]
-        for idx, mat, soft in faces:
-            f = tb.faces.new([vs[i] for i in idx]); f.material_index = self._mat_index(mat); f.smooth = soft
+        for idx, mat, smooth in faces:
+            f = tb.faces.new([vs[i] for i in idx]); f.material_index = self._mat_index(mat); f.smooth = smooth
         bmesh.ops.recalc_face_normals(tb, faces=tb.faces); tb.to_mesh(self._tmp_me); tb.free(); self.bm.from_mesh(self._tmp_me)
         self._tag(s, group, wrap, rod, tone, soft)
 
-    def loft(self, rings, mat, end=None, soft=False, flat_sides=(), group=None, wrap=False, rod=None, tone=1.0):
+    def loft(self, rings, mat, end=None, soft=False, flat_sides=(), group=None, wrap=False, rod=None, tone=1.0, even=0.0):
         """Koerper aus gleich langen Punktringen; Enden geschlossen (Material `end`), soft = Mantel weich, flat_sides = Seiten ohne Weichheit."""
         n = len(rings[0]); m = len(rings); vs = [p for r in rings for p in r]; end = end or mat
         fs = [(tuple(range(n)), end, False), (tuple(range((m - 1) * n, m * n))[::-1], end, False)]
         for r in range(m - 1):
             for i in range(n):
                 j = (i + 1) % n; fs.append(((r * n + i, r * n + j, r * n + n + j, r * n + n + i), mat, soft and i not in flat_sides))
-        self.isle(vs, fs, group, wrap, rod, tone, (rings[0][0] - rings[-1][0]).length > .4)
+        self.isle(vs, fs, group, wrap, rod, tone, even or (rings[0][0] - rings[-1][0]).length > .4)
 
     # Holz
     def plank(self, size, loc=(0, 0, 0), mat="PAINT_A", lay="floor", rot=None, ch=.005, edges="top", skew=0.0, rng=None, end=None, group=None, wrap=False, tone=1.0):
@@ -607,12 +608,14 @@ class Kit(MeshBuilder):
             old = any(kind[me.polygons[i].material_index] == "wood_old" for i in range(start, stop))
             for i in range(start, stop):
                 p = me.polygons[i]; s = kind[p.material_index] or ""; amp = KIT_TINT.get(s, .03); k = (1 + tint * amp) * tone; rgb = (k * (1 + warm * amp * .25), k, k * (1 - warm * amp * .35))
-                if s == "ends": rgb = (.50 * k, .54 * k, .62 * k) if old else (.8 * k, .8 * k, .8 * k)      # Stirnholz: vergraut an altem Holz
+                if s in KIT_TONE: rgb = tuple(a * b for a, b in zip(rgb, KIT_TONE[s]))
+                if s == "ends": rgb = (.25 * k, .29 * k, .36 * k) if old else (.8 * k, .8 * k, .8 * k)      # Stirnholz: vergraut an altem Holz
                 n = p.normal; tile = surf.SURF.get(s, {}).get("tile_m", (1.0, 1.0)); ref = None; ax = rod[1] if rod else None; f = None
                 if rod and s in surf.GRAIN and abs(n.dot(ax)) < .8: f = Kit.frame(ax)
                 for li in p.loop_indices:
                     c = col[li].color; m = mean.get(key(group, p, V[me.loops[li].vertex_index].co)) if wrap and abs(n.x) < .7 else None
                     if m: c = (m[0] / m[1],) * 3
+                    elif long_ > 1: c = (surf.BASE * (long_ - 1),) * 3               # gleichmaessig (Dachschalung: Ecken liegen unter dem Nachbarbrett)
                     elif long_: c = [surf.BASE * .42 + v * .58 for v in c[:3]]      # lange Teile haben nur an den Enden Ecken: dort oft verdeckt, sonst wird das ganze Holz schwarz
                     col[li].color = (min(1, c[0] * rgb[0]), min(1, c[1] * rgb[1]), min(1, c[2] * rgb[2]), 1)
                     q = V[me.loops[li].vertex_index].co
@@ -772,10 +775,10 @@ def window_boards(name="SM_Bld_WindowBoardsLarge", spec=BOARDS_LARGE, L=.97, y=-
     if len(spec) > 3: mb.stick(Vector((-.36, y - .036, z0 + .08)), Vector((-.30, y - .036, z0 + 1.08)), .11, .02, "PAL_WoodWeathered", (0, -1, 0), skew=.02, rng=rng)
     return mb.build_object(name)
 
-def deck_cell(name="SM_Bld_DeckCell", seed=2, battens=True):
+def deck_boards(mb, seed=2, battens=True):
     """Bodenzelle 1 x 1 m: sechs ungleich breite Dielen entlang X (Fuge 5 mm), Stoesse ueber den Traglatten (x = +-0.3), genagelt, darunter
     zwei Latten bis -0.1 m. Dielen laufen von Zelle zu Zelle durch. Pivot = Oberkante Mitte (Slot-Ursprung)."""
-    mb = Kit(); rng = random.Random(seed); w = [.148, .182, .160, .176, .142, .162]; gap = .005; k = (1 - gap * 6) / sum(w); y = -.5 + gap / 2; t = .043
+    rng = random.Random(seed); w = [.148, .182, .160, .176, .142, .162]; gap = .005; k = (1 - gap * 6) / sum(w); y = -.5 + gap / 2; t = .043
     joint = [None, .3, None, -.3, .3, None]
     for i, bw in enumerate(w):
         bw *= k; yc = y + bw / 2; y += bw + gap; dz = -.0012 * (i % 3); xs = [-.499, .499] if joint[i] is None else [-.499, joint[i] - .0015, joint[i] + .0015, .499]
@@ -784,9 +787,14 @@ def deck_cell(name="SM_Bld_DeckCell", seed=2, battens=True):
             off = (-.013, .013) if joint[i] == x else (0.0,)
             for o in off:
                 for s in (-.3, .3): mb.nail((x + o + rng.uniform(-.004, .004), yc + s * bw, dz - .001), (0, 0, 1), .0065, .0018, segs=4)
+        mb.box((.998, .030 if i < 5 else .0145, .006), (0, y - gap / 2 if i < 5 else .49275, -.040), "PAL_WoodDark", 0.0)      # Feder unter der Fuge: kein Durchblick
+    mb.box((.998, .0145, .006), (0, -.49275, -.040), "PAL_WoodDark", 0.0)
     if battens:
         for x in (-.3, .3): mb.plank((.9, .05, .055), (x, 0, -.0725), "PAL_WoodWeathered", "floory", edges="none", skew=.006, rng=rng)
-    return mb.build_object(name)
+
+def deck_cell(name="SM_Bld_DeckCell", seed=2, battens=True):
+    """Bodenzelle als eigenes Modell (siehe deck_boards)."""
+    mb = Kit(); deck_boards(mb, seed, battens); return mb.build_object(name)
 
 def stair_flight(name="SM_Bld_StairFlight", broken=False, seed=5, missing=(3, 6, 7), tilted=(8,)):
     """Treppenlauf: 3.0 m Steigung auf 3.0 m Lauf in +X, 12 Steigungen (11 Tritte, der zwoelfte ist der obere Boden), 0.9 m ueber alles.
@@ -994,7 +1002,10 @@ def tower_frame(name="SM_Bld_TowerFrame", restored=False, seed=11):
         for sy in (-1, 1): mb.plank((2.4, .045, .045), (sx * 2.5225, sy * 2.5225, 10.245), W, "post", edges="all", ch=.005)
     # Kleinzeug am Geruest: Erdungsdraht, Seilrolle am Zapfen, Laterne am Kopfband
     l = lambda z, r=0.0: leg(1, 1, z) + Vector((1, 1, 0)).normalized() * (rad(z) + r)
-    if restored:
+    if restored:                                              # Fallrohr vom Rinnenablauf zur Kabinenecke, endet gerade ueber dem Umgang (Laufweg bleibt frei)
+        T, k = 11.585, 2.60; e = 3.355; pipe = [(e, e, T + .085), (e, e, T - .02), (k + .12, k + .12, T - .22), (k, k, T - .34), (k, k, T - 2.30)]
+        mb.tube(pipe, .034, "PAL_MetalGrey", 10)
+        for z in (T - .6, T - 1.75): mb.rod((k, k, z - .015), (k, k, z + .015), .041, None, "PAL_MetalDark", 10); mb.box((.05, .02, .02), (k - .04, k - .04, z), "PAL_MetalDark", 0.0, rot=Matrix.Rotation(math.radians(45), 3, "Z"))
         mb.tube([l(z, .010) for z in (.05, 1.5, 3.2, 5.0, 6.8, 8.4)], .006, "PAL_Brass", 5)
         for z in (.8, 2.2, 3.7, 5.6, 7.4): mb.box((.028, .028, .016), l(z, .006), IRON, 0.0, rot=Matrix.Rotation(math.radians(45), 3, "Z"))
     p = leg(1, -1, 1.62) + Vector((0, -rad(1.6), 0)); mb.rod(p + Vector((0, .02, 0)), p + Vector((0, -.17, .035)), .016, .014, "PAL_WoodDark", 8, E)
@@ -1054,7 +1065,7 @@ def shakes(mb, rng, S, rows=14, width=.235, mat="PAINT_A", gone=lambda u, s: Fal
 
 def _roof_board(mb, quad, nrm, th, mat, tone=1.0):
     """Dachbrett als flaches Prisma ohne Fase: quad = 4 Ecken der Unterseite, nrm = Flaechennormale nach aussen, th = Dicke."""
-    mb.loft([list(quad), [p + nrm * th for p in quad]], mat, tone=tone)
+    mb.loft([list(quad), [p + nrm * th for p in quad]], mat, tone=tone, even=1.62)
 
 def gutter(mb, a, b, r=.055, mat="PAL_MetalGrey", hooks=6, up=(0, 0, 1)):
     """Halbrunde Dachrinne von a nach b (Mitte Oberkante), mit Rinnenhaken und Endboeden."""
@@ -1085,7 +1096,7 @@ def hip_cap(mb, p0, p1, n0, n1, w=.13, t=.006, mat="PAL_MetalGrey", nails=5):
 
 def roof_pyramid(name="SM_Bld_RoofPyramid", holes=()):
     """Zeltdach: Schalung (14 Brettlagen je Seite), darauf 14 Reihen gespaltene Schindeln (PAINT_A), Sparren mit Koepfen unter dem Ueberstand,
-    Gratbleche, Traufbrett (PAINT_B), Dachrinne mit Fallrohr, Ofenrohr, Spitze mit Blitzableiter; Fries auf der Kopfschwelle. Traufe +-3.3 m.
+    Gratbleche, Traufbrett (PAINT_B), Dachrinne mit Ablaufstutzen, Ofenrohr, Spitze mit Blitzableiter; Fries auf der Kopfschwelle. Traufe +-3.3 m.
     holes: Liste (seite, lage 0..6, segment 0..2) fehlender Stellen (Ruine: dazu lose Schindeln, Moos, haengende Rinne, Blechflicken).
     Pivot = Mitte auf Kopfschwellen-Oberkante.
     Dicht von innen (User-Befund 22.12.2026): Schalbretter sind am Grat schraeg geschnitten und reichen darueber, die drei Bretter einer Lage
@@ -1136,13 +1147,10 @@ def roof_pyramid(name="SM_Bld_RoofPyramid", holes=()):
         g = nrm * (e + .024 + .062) + up * (base - .012)
         if not ruin: gutter(mb, g - ax * (e + .085), g + ax * (e + .085), mat=TIN)
         elif i == 0: gutter(mb, g - ax * 3.2, g + ax * .9 - up * .05, mat=TIN, hooks=4)
-        elif i == 3: gutter(mb, g - ax * 1.1 - up * .30, g + ax * 3.1, mat=TIN, hooks=3)
-    if not ruin:                                              # Fallrohr an der Kabinenecke, Auslauf ueber dem Umgang
-        a = Vector((e + .06, e + .06, base - .06)); k = 2.60; mb.lathe([(.05, -.075), (.062, -.02), (.062, .02)], (e + .055, e + .055, base - .02), TIN, 12)
-        mb.tube([a, a + Vector((0, 0, -.06)), (k + .12, k + .12, -.22), (k, k, -.34), (k, k, -2.10), (k + .04, k + .04, -2.20), (k + .10, k + .10, -2.24)], .034, TIN, 10)
-        for z in (-.6, -1.75): mb.rod((k, k, z - .015), (k, k, z + .015), .041, None, IRON, 10); mb.box((.05, .02, .02), (k - .04, k - .04, z), IRON, 0.0, rot=Matrix.Rotation(math.radians(45), 3, "Z"))
+        elif i == 3: gutter(mb, g - ax * 1.1 - up * .09 + nrm * .05, g + ax * 3.1, mat=TIN, hooks=3)
+    if not ruin: mb.lathe([(.040, -.030), (.062, .02), (.062, .045)], (e + .055, e + .055, base - .02), TIN, 12)      # Ablaufstutzen; das Fallrohr haengt am Geruest (tower_frame)
     # Ofenrohr (gleiche Lage wie der fruehere Kamin), Spitze mit Kugel und Fangstange, Laufrost
-    x, y = 1.0, .8; rz = base + h * (1 - 1.0 / e) + .05; stove_pipe(mb, x, y, base + h * .55 - .25, base + h * .55 + .80, rz, P[1].n, ruin)
+    x, y = 1.0, .8; rz = base + h * (1 - 1.0 / e) + .05; stove_pipe(mb, x, y, rz - .10, base + h * .55 + .80, rz, P[1].n, ruin)
     if not ruin:
         for a, b in ((1.95, .35), (1.45, 1.60)): mb.tube([(x, y, base + h * .55 + .55), (a, b, base + h * (1 - max(a, b) / e) + .06)], .004, IRON, 4)
     t = base + h; mb.lathe([(.15, t - .055), (.14, t + .04), (.05, t + .10), (.035, t + .16)], (0, 0, 0), TIN, 14)
@@ -1161,7 +1169,7 @@ def antenna_mast(name="SM_Bld_AntennaMast", fallen=False):
     """Funkantenne 4 m: Gittermast-Fuss, Rohr, zwei Dipole mit Isolatoren, Kabel, drei Abspannseile mit Spannschloessern (Anker auf dem Dach des
     Turms, Lage siehe build_style_scene.tower). fallen: geknickt, Seile gerissen. Pivot Fuss-Mitte."""
     mb = Kit(); G = "PAL_MetalRust" if fallen else "PAL_MetalGrey"; D = "PAL_MetalDark"
-    bend = lambda z: Vector((max(0.0, z - 2.3) * (.20 if fallen else 0), 0, z))
+    bend = lambda z: Vector((max(0.0, z - 2.3) * (.13 if fallen else 0), 0, z))
     mb.box((.22, .22, .012), (0, 0, .006), D, 0.0)
     for a in range(4): mb.bolt((.08 * (1 if a % 2 else -1), .08 * (1 if a // 2 else -1), .012), (0, 0, 1), .012, .010, D)
     mb.rod(bend(.01), bend(1.6), .036, .034, G, 12); mb.rod(bend(1.55), bend(2.3), .028, .027, G, 12); mb.rod(bend(2.3), bend(4.0), .024, .016, G, 12)

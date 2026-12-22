@@ -61,8 +61,10 @@ def resolve(i):
         hit = as_model(MAP["model"][i])
         if hit: return hit
         print(f"ICON-WARNUNG {i}: Modell aus icon_map.json fehlt, nehme Rueckfall")
-    hit = as_model(("SM_Tool_" if i in TOOLS else "SM_Item_") + pascal(i))
-    if hit: return hit
+    view = MAP["view"].get(i) or next((v for k, v in MAP["view_prefix"].items() if i.startswith(k)), {})      # Blick je Kennung bzw. Gruppe
+    for name in (("SM_Tool_" if i in TOOLS else "SM_Item_") + pascal(i), f"SM_Furn_{i}", f"SM_Build_{i}"):
+        hit = as_model({**view, "model": name})
+        if hit: return hit
     target = MAP["alias"].get(i) or RECIPES.get(i)
     if target and target != i: return ("alias", target)
     if i in MAP["proxy"]:
@@ -189,6 +191,15 @@ def finish(src, dst):
 
 # ---------------------------------------------------------------- Ablauf
 
+def repaint(objs, colors):
+    """Anstrich fuers Icon: {"PAINT_A": "#..."}; Blech, Rundholz und Bretter unterscheiden sich im Slot sonst kaum."""
+    for m in {m for o in objs for m in o.data.materials if m and m.name.split(".")[0] in colors}:
+        b = m.node_tree.nodes.get("Principled BSDF"); s = b.inputs["Base Color"]; c = (*hex_rgb(colors[m.name.split(".")[0]]), 1)
+        if s.is_linked:                                                        # Vertexfarbe mal Grundfarbe
+            for k in s.links[0].from_node.inputs:
+                if k.type == "RGBA" and not k.is_linked: k.default_value = c
+        else: s.default_value = c
+
 def render_one(i, res, group):
     stylekit.clear_scene(); add_lights()
     kind, source, o = res
@@ -198,6 +209,7 @@ def render_one(i, res, group):
         for ob in objs:
             if ob.parent is None: ob.matrix_world = e @ ob.matrix_world
     meshes = [ob for ob in objs if ob.type == "MESH"]
+    if "paint" in o: repaint(meshes, o["paint"])
     readable_glass(meshes); frame_camera(meshes, o, group)
     tmp = TMP / f"{i}.png"; bpy.context.scene.render.filepath = str(tmp)
     bpy.ops.render.render(write_still=True)

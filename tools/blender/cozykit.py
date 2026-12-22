@@ -418,3 +418,10 @@ def frond_plant(mb, rng, c, n, L, w, mat, rise=(.5, 1.1), droop=.5, cell=None, t
     for k in range(n):
         a += 2.4; el = rng.uniform(*rise); l = L * rng.uniform(.8, 1.1); d = polar(a); s = V((-d.y, d.x, 0)); q = [c + d * (l * math.cos(el) * t) + UP * (l * (math.sin(el) * t - droop * t * t * math.cos(el))) for t in (0, .35, .7, 1)]
         mb.strip(q, s, w, cell if cell is not None else rng.randrange(4), mat, (.5 * tone, 1.2 * tone), (d * .6 + UP).normalized(), fold=.12)
+
+def moss(mb, rng, p, r, flat=.42):
+    """Weiches Moospolster (organischer Klumpen), halb in der Unterlage versenkt."""
+    tb = bmesh.new(); bmesh.ops.create_icosphere(tb, subdivisions=2, radius=1.0); off = V([rng.uniform(-9, 9) for _ in range(3)]); k = r * rng.uniform(.85, 1.2); sx, sy = rng.uniform(.9, 1.4), rng.uniform(.8, 1.2); mi = mb._mat_index("PAL_Moss")
+    for v in tb.verts: q = v.co * (1 + .30 * noise.noise(v.co * 1.8 + off)); v.co = V(p) + V((q.x * k * sx, q.y * k * sy, q.z * k * flat)); v.co.z = max(v.co.z, 0.0)
+    for f in tb.faces: f.smooth = True; f.material_index = mi
+    emit(mb, tb)

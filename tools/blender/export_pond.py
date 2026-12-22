@@ -23,8 +23,9 @@ def export_one(ob, path):
 def stats(ob):
     me = ob.data; me.calc_loop_triangles()
     xs, ys, zs = zip(*[tuple(v.co) for v in me.vertices])
-    edges = {}
+    leaf = [sk.surf.surface_of(m.name) in sk.surf.FOLIAGE for m in me.materials]; edges = {}      # Zweig-Karten sind offen
     for p in me.polygons:
+        if leaf[p.material_index]: continue
         for k in p.edge_keys: edges[k] = edges.get(k, 0) + 1
     nonman = sum(1 for c in edges.values() if c != 2)
     return len(me.loop_triangles), (min(xs), min(ys), min(zs)), (max(xs), max(ys), max(zs)), [m.name for m in me.materials], nonman

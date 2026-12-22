@@ -26,6 +26,11 @@ public partial class SelfTest
             Check(t.F($"weather_look.rain.{path}") > 0f, $"tuning 'weather_look.rain.{path}' positiv");
         Check(t.FArr("weather_look.rain.wind_mps").Length == 2 && t.FArr("weather_look.rain.drop_m").Length == 2 && t.FArr("weather_look.rain.color").Length == 4,
             "Regen: Wind, Tropfen, Farbe");
+        foreach (var type in new[] { "clear", "haze", "rain", "fog", "storm" })
+            Check(t.F($"weather_look.types.{type}.sky_fog") is >= 0f and <= 1f, $"Wetter {type}: Dunst im Himmel 0..1");
+        var inside = GameData.Db.Daylight.Interior;
+        Check(inside.Position.Length == 3 && inside.SizeM.Length == 3 && inside.SizeM[1] > 2.4f && inside.Color.Length == 3 && inside.Gain > 0f && inside.RefreshHours > 0f
+              && inside.WarmShare is >= 0f and <= 1f && inside.Reflection is >= 0f and <= 1f, "Licht im Kabineninneren vollstaendig");
         var iv = t.FArr("weather_look.flash.interval_s");
         Check(iv.Length == 2 && iv[0] > 0f && iv[1] >= iv[0] && t.F("weather_look.flash.length_s") > 0f && t.F("weather_look.flash.brightness") > 1f
               && t.F("weather_look.flash.double_chance") is >= 0f and <= 1f && t.F("weather_look.flash.repeat_gap_s") > 0f, "Blitze: Tuning vollstaendig");

@@ -28,7 +28,7 @@ def material(name, hexcol, rough, surf, mean, foliage):
     L += ["", "[resource]", f'resource_name = "{name}"']
     if foliage: L += ["transparency = 2", "alpha_scissor_threshold = 0.4", "cull_mode = 2"]
     L += ["vertex_color_use_as_albedo = true", "albedo_color = Color(%.4f, %.4f, %.4f, 1)" % tuple(alb), 'albedo_texture = ExtResource("1")']
-    if surf in ("metal",): L.append("metallic = 0.35")
+    if surf in ("metal",): L.append("metallic = 0.2")
     L.append(f"roughness = {min(1.0, rough * 1.1):.3f}")
     if not foliage: L += ['roughness_texture = ExtResource("3")', "roughness_texture_channel = 1"]
     L += ["normal_enabled = true", f"normal_scale = {NORMAL.get(surf, 1.0)}", 'normal_texture = ExtResource("2")']

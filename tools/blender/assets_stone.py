@@ -3,7 +3,7 @@ Ein Stein entsteht aus einem Quader, von dem ebene Stuecke abgeschlagen werden (
 Bruchflaechen statt Kugel-Facetten (Ikosaeder) oder gestapelter Platten. Mehrere Bloecke eines Felsens teilen sich eine
 Kluft (world_cuts): beide Seiten werden an derselben Ebene geschnitten und liegen mit schmaler Fuge buendig aneinander,
 nichts durchdringt sich (D1). Nur stylekit als Abhaengigkeit, damit assets_style, assets_camp, assets_tools und
-assets_under den Baustein teilen koennen."""
+assets_forest den Baustein teilen koennen."""
 import math
 import bmesh
 from mathutils import Matrix, Vector

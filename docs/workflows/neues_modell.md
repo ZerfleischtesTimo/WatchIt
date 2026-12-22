@@ -28,20 +28,24 @@ Welche Oberfläche eine Palettenfarbe trägt, steht in `data/palette.json` (`sur
 | `tools/blender/export_godot_assets.py` | Exportiert die Einzelmodelle aus der Liste `singles` und die zusammengesetzten Türme (`Tower_Ruin.glb`, `Tower_Restored.glb`) nach `godot/assets/models/` |
 | `tools/blender/validate_models.py` | Validator T1–T7, S1–S2 auf den ausgelieferten `.glb` in `godot/assets/models/`; Report nach `art/style_scene/validation/report.md`; Turntables und Kontaktbogen nur mit Pillow |
 | `tools/blender/assets_stone.py` | Steine: `chip_stone` (kantiger Bruchstein aus abgeschlagenen Ebenen, `world_cuts` = gemeinsame Kluft mehrerer Blöcke), `moss_pad`, `fit_box` / `fit_size` (feste Aussenmasse nach dem Bau) |
-| `tools/blender/export_forest.py` | Exportiert und prüft die Bäume und Felsen aus `assets_style.py` / `assets_nature.py` (Budget je Modellname), ohne `export_godot_assets.py` |
-| `tools/blender/assets_deco.py`, `export_deco.py` | Sammelstellen-Modelle und Ufer-/Wald-Deko vom 22.12.2026 (`SM_Res_Boulder`, `SM_Res_FallenTree`, `SM_Env_ReedClump`, `SM_Env_ShoreStones*`, `SM_Env_MushroomRing`); `export_deco.py --dry` zeigt nur die Budgets, `--only=<Name>` exportiert ein Modell. `render_review.py` hat dazu die Ansichten `_e` (Stammfuss, 1.6 m hoch aus 3.5 m) und `_f` (andere Seite). `export_nature.py --only=<Text,Text>` schreibt nur diese Modelle und prüft trotzdem alle; `export_forest.py` lässt Tannen höchstens 4 Materialien (`FIR_MATS`) |
-| `tools/blender/export_props.py` | Exportiert und prüft Props, Werkzeuge, Gegenstände, Sammelstellen (`assets_camp.py`, `assets_tools.py`), Felsen, Findling, Ufersteine, Unterwuchs-Dekor. `--dry` (nur bauen und prüfen), `--only=Teil1,Teil2` (Namensbestandteile). Budget je Modellname in `BUDGET` |
+| `tools/blender/surfacekit.py` | Oberfläche: UV je Material, gebackene Verschattung und Farbabweichung in den Vertexfarben, `export_glb` (alle Export-Skripte gehen hier durch) |
+| `tools/blender/cozykit.py` | Bausteine für reiche Requisiten: Drehkörper `turn`, Rohr `tube`, Rundholz `log`, Bretter `plank`, Stoff `sheet`, `cushion`, `throw`, dazu Bücher, Becher, Gläser, Kerzen, Seile |
+| `tools/blender/assets_trees.py`, `assets_forest.py`, `export_trees.py` | Ganze Natur: Bäume, Sträucher, Farn, Gras; Felsen, Totholz, Blumen, Schilf, Pilze |
+| `tools/blender/assets_camp.py`, `assets_work.py`, `assets_cozy.py`, `assets_furn.py`, `assets_crate.py`, `export_cozy.py` | Möbel, Lager, Werkplatz, Kochstelle, Sammelstellen, Kisten |
+| `tools/blender/assets_tools.py`, `export_tools.py` | Werkzeuge und Trag-Gegenstände. Weitere Familien: `export_build.py` (Bauteile), `export_godot_assets.py` (Turm), `export_pond.py`, `export_birds.py`, `export_character.py`, `export_vehicle.py` |
+| `tools/blender/export_all.sh` | Alle Familien, mehrere Blender-Läufe gleichzeitig. `export_all.sh cozy tools` nur einzelne |
+| `tools/blender/budgets.py` | Dreiecks-Obergrenzen je Modellname, geht allen anderen Tabellen vor |
 | `tools/blender/render_review.py`, `rv.sh` | Prüfbilder einzelner Modelle aus der `.glb` (zwei Ansichten, neutrales Licht) und Kontaktbogen, siehe Schritt 6 |
 | `tools/blender/run_blender.sh` | Startet ein Blender-Skript mit `--background` auf dem unsichtbaren Desktop, zeigt das Log, reicht den Exit-Code durch |
 | `tools/test/hidden_run.py` | Startet ein Programm auf einem unsichtbaren Windows-Desktop |
 | `tools/test/compare.py` | Setzt Vorher/Nachher- und Kachelbilder mit Beschriftung zusammen |
 
-In Arbeit beim Schreiben dieser Anleitung (21.12.2026, noch nicht committet): `tools/blender/assets_nature.py` + `export_nature.py` für Natur-Kleinmodelle (Farn, Blumen, Pilze, Stumpf, Stamm, Birke, Fern-Tanne). `export_nature.py` exportiert nur diese Modelle und prüft Dreieckszahl, Pivot, Geschlossenheit und Material gleich selbst (Zeilen `NATURE … OK`, am Ende `NATURE-EXPORT ALLES OK`). Für eine neue Modellfamilie ist das die schlankere Vorlage als der Weg über `build_style_scene.py`.
+Stilregeln: `docs/art/stil_reich.md`.
 
 ## 1. Bedarf klären
 
 - Steht das Modell in der Asset-Liste (`docs/gdd/11_art_audio.md`, ★ = für Playtest M2 nötig)?
-- Klasse und Tri-Budget (GDD 11, «Tri-Budgets»). Der Validator liest die Tabellen aus `BUDGET_SOURCES` (`validate_models.py`); ein Eintrag je Modellname geht jedem Präfix vor, und von mehreren Namens-Tabellen gilt die letzte der Liste (`export_props.py`, davor `export_forest.py`). Stand 21.12.2026: Werkzeuge `SM_Tool_` 450, `SM_Prop_` 600, Gegenstände 200, Felsen `SM_Env_RockA/B` 340, `SM_Env_MossRock` 200, `SM_Env_PondStones` 300, Sammelstellen je Name 280 bis 560 (`export_props.py`), Bäume je Name in `export_forest.py`. Ursprüngliche Reihenfolge: 1. genauer Modellname in `BUDGET` von `tools/blender/assets_nature.py` (Natur-Kleinmodelle, z. B. `SM_Env_FernA` 120, `SM_Env_FirFar` 40), 2. Präfix in `BUDGET` von `tools/blender/export_camp.py` (`SM_Prop_` 600, `SM_Res_` 300), 3. Liste `BUDGET` in `validate_models.py` nach Namensbestandteil (`Env_Fir` 600, `Env_Rock` 400, `Env_Bush` 300, `Env_` 800, `Furn_` 800, `Veh_` 4000, `Bld_` 1200 …), 4. 1000. Ein neues Natur- oder Lager-Modell bekommt sein Budget also im Export-Skript, nicht im Validator; die Tabellen werden als Text gelesen, nichts wird doppelt gepflegt.
+- Klasse und Tri-Budget (GDD 11, «Tri-Budgets»). Der Validator liest die Tabellen aus `BUDGET_SOURCES` (`validate_models.py`); ein Eintrag je Modellname geht jedem Präfix vor, und von mehreren Namens-Tabellen gilt die letzte der Liste (`budgets.py`). Stand 21.12.2026: Werkzeuge `SM_Tool_` 450, `SM_Prop_` 600, Gegenstände 200, Felsen `SM_Env_RockA/B` 340, `SM_Env_MossRock` 200, `SM_Env_PondStones` 300, Sammelstellen je Name 280 bis 560 (`export_props.py`), Bäume je Name in `export_forest.py`. Ursprüngliche Reihenfolge: 1. genauer Modellname in `BUDGET` von `tools/blender/assets_nature.py` (Natur-Kleinmodelle, z. B. `SM_Env_FernA` 120, `SM_Env_FirFar` 40), 2. Präfix in `BUDGET` von `tools/blender/export_camp.py` (`SM_Prop_` 600, `SM_Res_` 300), 3. Liste `BUDGET` in `validate_models.py` nach Namensbestandteil (`Env_Fir` 600, `Env_Rock` 400, `Env_Bush` 300, `Env_` 800, `Furn_` 800, `Veh_` 4000, `Bld_` 1200 …), 4. 1000. Ein neues Natur- oder Lager-Modell bekommt sein Budget also im Export-Skript, nicht im Validator; die Tabellen werden als Text gelesen, nichts wird doppelt gepflegt.
 - Erwartete Grösse (Warnung S2): Liste `SIZE` in `validate_models.py`, grösste Ausdehnung in Metern. Für ein neues Modell dort einen Eintrag mit dem Entwurfsmass und rund einem Viertel Spielraum ergänzen (spezielle Namen vor allgemeinen, `Env_FirFar` vor `Env_Fir`). Ohne Eintrag gilt für `Prop_*` 0.1 bis 2.5 m, für `Res_*` 0.2 bis 1.6 m, sonst 0.05 bis 30 m.
 - Name: `SM_<Kat>_<Name>` (statisch) bzw. `SK_<Kat>_<Name>` (mit Skelett). Der Validator verlangt das Muster `^S[MK]_[A-Z][a-z]+_[A-Za-z0-9]+$`. Kategorien im Bestand: `Env`, `Prop`, `Bld`, `Veh`; im Validator vorgesehen auch `Furn`, `Char`.
 - **Figuren erst nach 2–3 Referenzbildern vom User.**
@@ -49,7 +53,7 @@ In Arbeit beim Schreiben dieser Anleitung (21.12.2026, noch nicht committet): `t
 
 ## 2. Modell schreiben
 
-Neue Funktion in `tools/blender/assets_style.py` (oder in einer eigenen Datei nach dem Muster von `assets_nature.py`). Vorlage: `supply_crate()`.
+Neue Funktion in `tools/blender/assets_style.py` (oder in einer eigenen Datei nach dem Muster von `assets_cozy.py`). Vorlage: `supply_crate()`.
 
 ```
 def my_prop(name="SM_Prop_MyProp"):
@@ -81,7 +85,7 @@ def my_prop(name="SM_Prop_MyProp"):
 **Anmelden**
 
 - Weg über die Stil-Szene: Objekt in `make_assets()` in `build_style_scene.py` in die Liste `obs` aufnehmen **und** den Namen in `singles` in `export_godot_assets.py` eintragen. (Das Grasbüschel wird in `export_godot_assets.py` gesondert erzeugt, weil es nicht in `make_assets()` steht.)
-- Weg über eine eigene Familie: in `make_all()` der eigenen Asset-Datei aufnehmen (Muster `assets_nature.py` / `export_nature.py`).
+- Weg über eine eigene Familie: in `make_all()` der eigenen Asset-Datei aufnehmen (Muster `assets_cozy.py` / `export_cozy.py`).
 
 ### Bauteile und Möbel des Bausystems (`SM_Build_<id>`, `SM_Furn_<id>`)
 
@@ -113,7 +117,7 @@ Hinweise:
 - Blender-Pfad: Vorgabe `C:\Program Files\Blender Foundation\Blender 5.2\blender.exe`, überschreibbar mit `BLENDER=<pfad>`. Zeitlimit `BLENDER_TIMEOUT` (Sekunden, Vorgabe 900), Log-Datei `BLENDER_LOG`.
 - Exit-Codes: `0` in Ordnung; `1` Python-Fehler im Skript (Traceback steht im Log); `sys.exit(n)` des Skripts kommt als `n` an; `124` Zeitüberschreitung; `3` der unsichtbare Desktop liess sich nicht anlegen (dann wird nichts gestartet); `2` Start fehlgeschlagen oder Blender nicht gefunden.
 - Argumente für das Skript einfach anhängen; der Wrapper setzt das `--` davor. Ein Skript liest sie mit `sys.argv[sys.argv.index("--") + 1:]`. Argumente mit doppelten Anführungszeichen gehen nicht durch die `.bat`.
-- Log lesen: `export_godot_assets.py` endet mit einer Zeile `exportiert: [...]`, `export_nature.py` mit `NATURE-EXPORT ALLES OK`.
+- Log lesen: `export_godot_assets.py` endet mit einer Zeile `exportiert: [...]`, `export_cozy.py` mit `ALLES OK`.
 - Blenders eigenes Python hat **kein Pillow**. Skripte, die Bilder zusammensetzen, müssen ohne auskommen oder das im System-Python tun (`tools/test/compare.py`).
 - Die Skripte laufen auch mit dem Python-Modul `bpy` (`pip install bpy`, so in früheren Linux-Sessions): `python3 tools/blender/export_godot_assets.py`. Auf diesem Windows-Rechner ist der Weg über `run_blender.sh` der geprüfte.
 - Nie `blender.exe` von Hand ohne `--background` und ohne `hidden_run.py` starten.
@@ -158,7 +162,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.5, 32, 7.5)
 
 **c2) Weiher.** Modelle mit Pivot auf dem Wasserspiegel (`tools/blender/assets_pond.py`, Export `export_pond.py`; Validator-Pivot-Art «water», Teile reichen bis 0.4 m unter den Pivot). Standorte stehen in `tuning.json` → `pond.props` als `[x, z, Drehung, Skala]`, die Höhe ist der Pegel. Die heutigen Standorte sind aus `godot/assets/map/heights_core.bin` gerechnet (513 × 513 Float32 über 640 m, Zeile = z): Schilf bei 3–30 cm Wassertiefe, Seerosen ab 50 cm, Steine an der Wasserlinie.
 
-**c3) Unterwuchs.** Jungtannen (`SM_Env_FirYoungA/B`), Wiesenblumen (`SM_Env_FlowersA/B`), Reisig (`SM_Env_BranchPile`), bemooster Findling (`SM_Env_MossRock`) und Beerenstrauch als Dekor (`SM_Env_BerryBush`) stehen in `tools/blender/assets_under.py`, Export `export_under.py` (prüft zusätzlich höchstens 3 Materialien je Modell). Gedacht für `scatter.layers`. Der Findling reicht 0.15 m unter den Pivot (Validator-Pivot-Art «sunk»).
+**c3) Unterwuchs.** Jungtannen (`SM_Env_FirYoungA/B`), Wiesenblumen (`SM_Env_FlowersA/B`), Reisig (`SM_Env_BranchPile`), bemooster Findling (`SM_Env_MossRock`) und Beerenstrauch als Dekor (`SM_Env_BerryBush`) stehen in `tools/blender/assets_trees.py` und `assets_forest.py`, Export `export_trees.py` (prüft zusätzlich höchstens 3 Materialien je Modell). Gedacht für `scatter.layers`. Der Findling reicht 0.15 m unter den Pivot (Validator-Pivot-Art «sunk»).
 
 **d) Platzhalter ersetzen.** Feldbett, Feldfunkgerät, Sammelstellen und Kabinenlampe sind Quader bzw. ein Zylinder, die der Code aus Tuning-Werten baut (`Bed.cs`, `Radio.cs`, `ResourceNode.cs`, `DayLight.BuildLamp`). Ein Modell dafür ersetzt das `MeshInstance3D` im Code; die Kollisionsform bleibt eine einfache Box.
 
@@ -250,7 +254,7 @@ python tools/test/compare.py art/engine/Compare_MyProp_2026-12-21.png \
 - [ ] Funktion im Asset-Skript, Pivot und Front nach Konvention
 - [ ] Gebautes flach schattiert, Fase ≤ 8 mm; nur Organisches weich
 - [ ] Nur `PAL_*` bzw. `PAINT_A` / `PAINT_B`; neue Farben in `data/palette.json`
-- [ ] In der Export-Liste angemeldet (eigene Familie: `export_props.py` / `export_forest.py` mit Budget je Name)
+- [ ] In der Export-Liste angemeldet (Budget je Name in `budgets.py`)
 - [ ] Prüfbilder mit `rv.sh` angesehen, mindestens zwei Durchgänge
 - [ ] Export mit `tools/blender/run_blender.sh <skript>`, Exit-Code 0, Log gelesen
 - [ ] Godot `--headless --import`, `.import`-Dateien dabei

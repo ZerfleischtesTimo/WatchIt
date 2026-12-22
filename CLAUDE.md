@@ -28,12 +28,13 @@
 - Nach jeder Änderung am Spiel: `tools/build/export_build.sh` → `builds/<JJJJ-MM-TT>_<HHMM>_v<version>_<hash>/` + `builds/latest/`. Alte Builds bleiben. `builds/` ist in `.gitignore`.
 
 ## Art
-- Modelle prozedural (`tools/blender/stylekit.py`, `assets_style.py`, `assets_nature.py`, `assets_camp.py`; Export `export_godot_assets.py`, `export_nature.py`, `export_camp.py`), nur Palettenmaterial `PAL_*` bzw. Anmal-Slots `PAINT_A`/`PAINT_B`.
+- **Stil: reich statt Low-Poly** (User-Auftrag 22.12.2026). Es gilt `docs/art/stil_reich.md`: viele echte Einzelteile, Texturen und gebackene Verschattung (`tools/blender/surfacekit.py`), Bausteine in `cozykit.py`. Dateien und Export je Familie: `docs/workflows/neues_modell.md`, alles auf einmal `tools/blender/export_all.sh`. Nur Palettenmaterial `PAL_*` bzw. Anmal-Slots `PAINT_A`/`PAINT_B`, Dreiecks-Obergrenzen in `tools/blender/budgets.py`.
 - Konventionen: Meter, Z-up, Front −Y, Pivot Boden-Mitte (Wände: Kantenmitte unten, Böden: Oberkante Mitte), Namen `SM_<Kat>_<Name>`.
 - `tools/blender/run_blender.sh tools/blender/validate_models.py --no-turntable` muss grün sein (T1–T7, prüft die `.glb` in `godot/assets/models/`). Detail-Regeln D1–D8 vor Abgabe selbst prüfen:
   D1 keine Durchdringungen sichtbarer Teile · D2 Vertiefungen wirklich vertieft · D3 Bänder folgen der Oberfläche · D4 modulare Teile mit definierten Volumen · D5 nichts schwebt · D6 konsistente Massstäbe · D7 Silhouette aus der Spielkamera zuerst · D8 jede Form hat einen Grund.
 - **Harte Kanten (User-Feedback 21.12.2026: «alles so KI-mässig abgerundet»):** Gebautes (Holz, Kisten, Blech, Fundamente) flach schattiert mit höchstens 8 mm Fase, keine weichen Rundungen. Das regelt `stylekit.MeshBuilder.box` (`CHAMFER_MAX`); `flat=False` nur für Organisches. Blender läuft mit `--background` über `tools/blender/run_blender.sh <skript.py>` (nutzt `tools/test/hidden_run.py`).
-- **Ambiente zuerst:** warmes Licht, Luftperspektive, geschichtete Tannen-Silhouetten. Eigene Palette. Keine bestehende Key-Art kopieren.
+- **Spielrichtung:** Basebuilding um den Turm, kein Crafting- und kein Survival-Spiel (`docs/plan_basebuilding.md`).
+- **Ambiente zuerst:** warmes Licht gegen kühle Schatten, Luftperspektive, geschichtete Tannen-Silhouetten. Eigene Palette. Keine bestehende Key-Art kopieren.
 - Spielerfigur: `SM_Char_Ranger` (prozedural, `assets_character.py`), vom User am 21.12.2026 ohne Referenzbilder freigegeben. Weitere Figuren im selben Stil.
 
 ## Lizenzen

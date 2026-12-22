@@ -1,9 +1,9 @@
-"""Exportiert NUR Werkzeuge, Trag-Gegenstaende, Rucksack und Werkzeugstaender (assets_tools.py) als .glb nach godot/assets/models/.
+"""Exportiert NUR Werkzeuge, Trag-Gegenstaende, Rucksack (assets_tools.py) als .glb nach godot/assets/models/.
 Aufruf (ohne Fenster): tools/blender/run_blender.sh tools/blender/export_tools.py [--preview=<ordner>] [--only=<text>] [--no-export] [--crop-z=a,b]
 Schreibt je Modell Name, Daten-ID, Dreiecke, Materialien, Bounding-Box und Pruefungen ins Log (Budget, geschlossene Kanten,
 Normalen, Materialien, Pivot). Ein Modell mit Befund ergibt am Ende Exit-Code 1.
 --preview=<ordner>: zusaetzlich zwei Workbench-Bilder je Modell (nur zur Sichtkontrolle, nicht fuers Repo).
---only=<text>: nur Modelle, deren Name <text> enthaelt.   --no-export: nur pruefen (und Bilder), keine .glb schreiben.
+--only=<text,text>: nur Modelle, deren Name einen der Texte enthaelt.   --no-export: nur pruefen (und Bilder), keine .glb schreiben.
 --crop-z=a,b: Vorschau nur auf den Hoehenbereich a..b richten (Nahbild, z. B. Griff der Angelrute)."""
 import math, sys
 from pathlib import Path
@@ -12,10 +12,11 @@ import bpy, bmesh
 from mathutils import Vector
 import stylekit as sk
 import assets_tools as AT
+from budgets import BUDGET as LIMITS
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "godot/assets/models"; OUT.mkdir(parents=True, exist_ok=True)
-BUDGET = {"SM_Tool_": 4500, "SM_Item_": 1500, "SM_Prop_": 3000}   # Dreiecke muessen UNTER dem Wert liegen
+budget_for = lambda name: LIMITS.get(name, 2900 if name.startswith("SM_Item_") else 600)      # Dreiecks-Obergrenzen: budgets.py
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 PREVIEW = next((Path(a.split("=", 1)[1]) for a in argv if a.startswith("--preview=")), None)
 ONLY = next((a.split("=", 1)[1] for a in argv if a.startswith("--only=")), None)
@@ -46,10 +47,10 @@ def report(ob, src):
     vs = [v.co for v in bm.verts]
     mn = [min(v[i] for v in vs) for i in range(3)]; mx = [max(v[i] for v in vs) for i in range(3)]
     bm.free()
-    budget = next(v for k, v in BUDGET.items() if ob.name.startswith(k))
+    budget = budget_for(ob.name)
     grip = ob.name.startswith("SM_Tool_") and ob.name not in AT.GROUND_PIVOT_TOOLS
     flags = []
-    if tris >= budget: flags.append(f"BUDGET>={budget}")
+    if tris > budget: flags.append(f"BUDGET>{budget}")
     if open_edges: flags.append(f"{open_edges} offene Kanten")
     if vol <= 0: flags.append("Volumen<=0")
     if inverted: flags.append(f"{inverted} Inseln mit Normalen nach innen oder ohne Volumen")
@@ -64,7 +65,7 @@ def report(ob, src):
         for i in (0, 1):
             if ob.name in AT.OFF_CENTRE_PIVOT: break
             if abs(mn[i] + mx[i]) / 2 > max(0.15, (mx[i] - mn[i]) * 0.12): flags.append("Pivot nicht mittig in " + "XY"[i])
-    print(f"MODEL {ob.name} [{src}]: tris={tris}/<{budget} inseln={islands} pivot={'Griff' if grip else 'Boden'} mats={per_mat} "
+    print(f"MODEL {ob.name} [{src}]: tris={tris}/{budget} inseln={islands} pivot={'Griff' if grip else 'Boden'} mats={per_mat} "
           f"min=({mn[0]:.3f},{mn[1]:.3f},{mn[2]:.3f}) max=({mx[0]:.3f},{mx[1]:.3f},{mx[2]:.3f}) "
           f"dims=({mx[0]-mn[0]:.3f},{mx[1]-mn[1]:.3f},{mx[2]-mn[2]:.3f}) {'!! ' + ', '.join(flags) if flags else 'OK'}")
     return not flags

@@ -55,7 +55,7 @@ Nur der Host ändert den Spielzustand; bei Mitspielern sind diese Knöpfe gesper
 | `python3 tools/world/gen_map_source.py` | Quelldaten der fixen Karte (nur bei Neuanlage!) |
 | `godot --path godot --script res://tools/bake_world.gd` | Gelände/Weg/Wald-Ressourcen backen (Szene bleibt unberührt; `--scene` baut sie neu, `--env` schreibt Licht/Materialien neu) |
 | `tools/blender/export_godot_assets.py` | Modelle + Turm-Zustände als .glb nach `godot/assets/models/`. Aufruf über `run_blender.sh` |
-| `tools/blender/export_nature.py` | Natur-Kleinmodelle (Farn, Blumen, Pilze, Stumpf, Stamm, Birke, Fern-Tanne) als .glb, mit Prüfung im Log |
+| `tools/blender/export_trees.py` | Natur (Bäume, Büsche, Felsen, Totholz, Blumen, Schilf) als .glb, mit Prüfung im Log |
 | `tools/blender/export_camp.py` | Lager-Requisiten und Sammelstellen (Lampe, Feldbett, Funkgerät, Lagerfeuer, …) als .glb, mit Prüfung im Log |
 | `tools/build/export_build.sh [--debug]` | Build exportieren nach `builds/<Datum>_<Zeit>_v<Version>_<Hash>/` und `builds/latest/` |
 | `tools/test/run_tests.sh [--skip-net]` | Alle automatischen Prüfungen, headless: Lint, C#-Build, Selbsttest, Turm- und Wald-Kollision, Sammeln, Schlafen, Brände, Lobby- und Netztest mit 2 Instanzen |
@@ -69,7 +69,7 @@ Auf dem Windows-Rechner ist Blender 5.2 installiert (`C:\Program Files\Blender F
 
 ```
 tools/blender/run_blender.sh tools/blender/export_godot_assets.py
-tools/blender/run_blender.sh tools/blender/export_nature.py
+tools/blender/run_blender.sh tools/blender/export_trees.py
 tools/blender/run_blender.sh tools/blender/export_camp.py
 tools/blender/run_blender.sh tools/blender/validate_models.py --no-turntable
 ```
