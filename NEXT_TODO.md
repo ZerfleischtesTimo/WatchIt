@@ -11,7 +11,7 @@
 3. Nach jeder Änderung: `tools/test/run_tests.sh` (nach neuen Texten zuerst `python tools/data/gen_strings.py` und Godot headless mit `--import`, sonst fehlen die Übersetzungen) → committen → pushen → `tools/build/export_build.sh`.
 4. **Der User darf nie ein Godot- oder Blender-Fenster sehen.** Tests, Import und Export laufen headless. Bilder: `tools/test/capture.sh` (startet Godot über `tools/test/hidden_run.py` auf einem unsichtbaren Windows-Desktop; echter Renderer, geprüft am 21.12.2026). Blender: `--background` über `hidden_run.py`.
 5. Linux-Workspace (frühere Sessions): `pip install bpy numpy pillow scipy`, Godot 4.8 Linux, `xvfb-run` für Screenshots. Bake immer mit Fenster/Xvfb, nicht `--headless`.
-6. Letzter Commit am Spiel: `1425d8a` (Turmstufen erreichbar, Sitzen, Möbel-Eckenprüfung, Koch- und Bestelltafeln, Glas, Kabine dicht, Bäume, Weiher), 22.12.2026 08:20. Letzter Build: `builds/2026-12-22_0826_v0.1.0_1425d8a/` (= `builds/latest/`). Volle Tests OK (mit Schritt `furniture`), Lint 0/0, Sim OK, Modelle 149 / FAILS 0.
+6. Letzter Commit am Spiel: siehe `git log` (22.12.2026 vormittags: Gras um Sammelstellen frei, davor Leistung/Schatten, Netztest Möbel, Natur, Weiherwasser, Hauptmenü). Letzter Build: `builds/latest/`. Volle Tests OK (mit `furniture` und `net-furniture`), Lint 0/0, Sim OK, Modelle 149 / FAILS 0.
 
 ## Playtest-Feedback 21./22.12.2026 (Richtung: «Tower-Spiel, kein Survival»)
 Volltext, Ursachen und Entscheide: `docs/feedback/2026-12-21_playtest.md`. Pläne: `docs/plan_bausystem.md`, `docs/plan_intro_freischalten.md`.
@@ -47,6 +47,7 @@ Volltext, Ursachen und Entscheide: `docs/feedback/2026-12-21_playtest.md`. Plän
 | Leistung (22.12.) | gemessen mit neuem `--perf-off=…` (`Debug/PerfToggles.cs`, Liste im Kopf der Datei): 16–17 ms GPU bei 1280×720 kamen zu ~6 ms von den Schattenkarten aller Tannen bis 220 m. Jetzt werfen nur Waldkacheln im Umkreis `tint.chunks.shadow_m` = 40 m der Kamera Schatten → 11–13 ms, im Bild kein Unterschied (`art/engine/Compare_Schatten40m_2026-12-22.png`). Weiche PCSS-Schatten der Sonne ab (`light_angular_distance` 0): sie rauschten als Punktmuster auf den Nadeln. Rest: Nah-Tannen im Hauptbild ~5 ms |
 | Möbel im Netz | Test `net-furniture`: Client baut das Bett, Host hebt die Turmstufe, beide `tower=2`; Client setzt sich, Host sieht es (`[Sitzen] Mitspieler …`) |
 | Natur dritter Durchgang | Strunk mit kräftigen Wurzelanläufen, Busch aus weichen Blattballen, Farn B mit offener Mitte, Eiche mit Astgabel und Kronenlücken (`art/review/2026-12-22e/`). Offen: Beerenbusch (Budget 90 Dreiecke zu knapp für weiche Ballen), Strunk/Eiche am steilen Hang evtl. schwebend |
+| Erster Eindruck (Handtest Spielstart mit Intro) | Funk, «Geh zum Turm», «Sammle 8 Holz» laufen. Gefunden: Asthaufen 5 m vom Start waren im hohen Gras unsichtbar → Gras spart jetzt `grass.node_clear_m` = 1.5 m um jede Sammelstelle aus. Noch eher unauffällig (braun auf Gelbgrün); Idee: leichtes Glitzern an Sammelstellen in den ersten Tagen (User fragen) |
 
 Von Hand spielen ohne Fenster: `tools/test/play.sh <eingabe.txt> <bildordner>` spielt echte Tasten- und Mauseingaben ab (`godot/tools/dev_play.gd`) und legt Bilder ab. Live-Tests mit sichtbarem Fenster sind erlaubt, solange der User nicht am PC ist (Aussage vom 21.12.2026 nachts); sonst gilt weiter: kein Fenster, kein Ton.
 

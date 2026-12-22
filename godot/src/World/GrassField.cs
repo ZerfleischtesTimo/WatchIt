@@ -304,6 +304,35 @@ public partial class GrassField : Node3D
         if (x * x + z * z < _towerClear * _towerClear) return true;
         foreach (var c in _clearings)
             if ((x - c[0]) * (x - c[0]) + (z - c[1]) * (z - c[1]) < c[2] * c[2]) return true;
+        return NearNode(x, z);
+    }
+
+    // Sammelstellen (Asthaufen, Steine, Pilze ...) frei halten, sonst verschwinden sie im hohen Gras (Handtest 22.12.2026).
+    // Lage in Zellen von NodeCellM Metern, einmal gelesen, sobald die Stellen gesetzt sind (gleich auf allen Peers).
+    private const float NodeCellM = 8f;
+    private Dictionary<(int, int), List<Vector2>>? _nodeCells;
+    private float _nodeClear;
+
+    private bool NearNode(float x, float z)
+    {
+        if (_nodeCells is null)
+        {
+            if (GetTree().CurrentScene?.GetNodeOrNull<ResourceNodes>("ResourceNodes") is not { Nodes.Count: > 0 } nodes) return false;
+            _nodeClear = GameData.Tuning.F("grass.node_clear_m");
+            _nodeCells = new Dictionary<(int, int), List<Vector2>>();
+            foreach (var node in nodes.Nodes)
+            {
+                var key = (Mathf.FloorToInt(node.Position.X / NodeCellM), Mathf.FloorToInt(node.Position.Z / NodeCellM));
+                if (!_nodeCells.TryGetValue(key, out var list)) _nodeCells[key] = list = new List<Vector2>();
+                list.Add(new Vector2(node.Position.X, node.Position.Z));
+            }
+        }
+        var (cx, cz) = (Mathf.FloorToInt(x / NodeCellM), Mathf.FloorToInt(z / NodeCellM));
+        for (var dx = -1; dx <= 1; dx++)
+        for (var dz = -1; dz <= 1; dz++)
+            if (_nodeCells.TryGetValue((cx + dx, cz + dz), out var list))
+                foreach (var p in list)
+                    if ((p.X - x) * (p.X - x) + (p.Y - z) * (p.Y - z) < _nodeClear * _nodeClear) return true;
         return false;
     }
 

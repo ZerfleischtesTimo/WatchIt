@@ -20,7 +20,7 @@ public partial class SelfTest
                      "min_cover", "forest_share", "forest_scale", "forest_min_scale", "min_scale", "max_scale", "tip_mix",
                      "blade.height_m", "blade.width_m", "blade.tuft_radius_m", "blade.lean_m", "flowers.height_m", "flowers.head_m" })
             Check(t.F($"grass.{path}") > 0f, $"tuning 'grass.{path}' vorhanden und positiv");
-        foreach (var path in new[] { "far_widen", "height_jitter", "sink_m", "pond_margin_m", "sway_m", "tone_var", "backlight", "normal_bend", "flowers.share" })
+        foreach (var path in new[] { "far_widen", "height_jitter", "sink_m", "pond_margin_m", "node_clear_m", "sway_m", "tone_var", "backlight", "normal_bend", "flowers.share" })
             Check(t.F($"grass.{path}") >= 0f, $"tuning 'grass.{path}' vorhanden und nicht negativ");
         foreach (var path in new[] { "builds_per_frame", "blade.count", "blade.seed", "flowers.per_tuft" })
             Check(t.I($"grass.{path}") > 0, $"tuning 'grass.{path}' vorhanden und positiv");
