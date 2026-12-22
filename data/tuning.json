@@ -1059,7 +1059,7 @@
     "spark_speed": 1.6
   },
   "audio": {
-    "_doc": "Ton (GDD Kap. 11). Alle Dateien erzeugt tools/audio/gen_audio.py selbst (keine fremden Aufnahmen). Lautstaerken in dB relativ zur Datei. buses: werden von Audio/AudioService.cs angelegt und auf Master geleitet. ambience: nicht ortsgebundene Schleifen; fade_s = Echtzeit-Sekunden fuer eine volle Ein- oder Ausblendung, unter silent_db wird der Spieler gestoppt. Voegel/Grillen: Fenster ueber die Uhrzeit relativ zu sunrise_hour/sunset_hour aus daylight.json (Versatz in Spielstunden), blend_h = Breite der Ueberblendung um die Grenze. wind: height_gain_db kommt dazu, wenn der Hoerer height_full_m ueber dem Gelaende steht (oben im Turm windiger). rain: Regenrauschen, folgt der Regenmenge des Wetters (weather_look, 0..1); wildlife_cut = so stark verstummen Voegel und Grillen bei vollem Regen. thunder: nach jedem Blitz (DayLight.Flashed) einer der Donner aus paths, delay_s [min, max] spaeter (Entfernung), Lautstaerke volume_db +- volume_jitter_db, Tonhoehe +- pitch_jitter. owl: einzelner Ruf in zufaelligem Abstand (Echtzeit-Sekunden), nur wenn das Grillen-Fenster mindestens min_night erreicht; distance_m = Abstand der Quelle vom Hoerer (nur Richtung, keine Daempfung). sources: 3D-Quellen; unit_size_m = Abstand mit voller Lautstaerke, max_distance_m = Hoergrenze. Lagerfeuer nur solange Camp.Burning > 0, Lampe nach daylight.json -> lamp. radio = Funkknacken am Funkgeraet, wenn ein Brand gemeldet wird. steps: Schritt des lokalen Spielers alle walk_distance_m bzw. sprint_distance_m (ab sprint_speed_share des Wegs zwischen Geh- und Sprinttempo); Holz, wenn die Fuesse mehr als wood_above_ground_m ueber dem Gelaende stehen; Spruenge ueber teleport_m in einem Tick zaehlen nicht. ui: notice wartet notice_delay_s und entfaellt, wenn in den letzten notice_quiet_s ein anderer Klang (Sammeln, Markieren, Melden, Wecken) kam; wake spielt, wenn der lokale Spieler hoechstens wake_window_h nach time.sleep_wake_hour aus dem Schlaf kommt.",
+    "_doc": "Ton (GDD Kap. 11). Alle Dateien erzeugt tools/audio/gen_audio.py selbst (keine fremden Aufnahmen). Lautstaerken in dB relativ zur Datei. buses: werden von Audio/AudioService.cs angelegt und auf Master geleitet. ambience: nicht ortsgebundene Schleifen; fade_s = Echtzeit-Sekunden fuer eine volle Ein- oder Ausblendung, unter silent_db wird der Spieler gestoppt. Voegel/Grillen: Fenster ueber die Uhrzeit relativ zu sunrise_hour/sunset_hour aus daylight.json (Versatz in Spielstunden), blend_h = Breite der Ueberblendung um die Grenze. wind: height_gain_db kommt dazu, wenn der Hoerer height_full_m ueber dem Gelaende steht (oben im Turm windiger). rain: Regenrauschen, folgt der Regenmenge des Wetters (weather_look, 0..1), laeuft wie der Donner ueber den Bus bus; steht ueber dem Hoerer innert roof_probe_m etwas Festes (Strahl alle roof_check_s), klingt beides dumpf (Tiefpass von open_cutoff_hz auf roof_cutoff_hz, ueber roof_blend_s) und der Regen trommelt roof_gain_db lauter aufs Dach; wildlife_cut = so stark verstummen Voegel und Grillen bei vollem Regen. thunder: nach jedem Blitz (DayLight.Flashed) einer der Donner aus paths, delay_s [min, max] spaeter (Entfernung), Lautstaerke volume_db +- volume_jitter_db, Tonhoehe +- pitch_jitter. owl: einzelner Ruf in zufaelligem Abstand (Echtzeit-Sekunden), nur wenn das Grillen-Fenster mindestens min_night erreicht; distance_m = Abstand der Quelle vom Hoerer (nur Richtung, keine Daempfung). sources: 3D-Quellen; unit_size_m = Abstand mit voller Lautstaerke, max_distance_m = Hoergrenze. Lagerfeuer nur solange Camp.Burning > 0, Lampe nach daylight.json -> lamp. radio = Funkknacken am Funkgeraet, wenn ein Brand gemeldet wird. steps: Schritt des lokalen Spielers alle walk_distance_m bzw. sprint_distance_m (ab sprint_speed_share des Wegs zwischen Geh- und Sprinttempo); Holz, wenn die Fuesse mehr als wood_above_ground_m ueber dem Gelaende stehen; Spruenge ueber teleport_m in einem Tick zaehlen nicht. ui: notice wartet notice_delay_s und entfaellt, wenn in den letzten notice_quiet_s ein anderer Klang (Sammeln, Markieren, Melden, Wecken) kam; wake spielt, wenn der lokale Spieler hoechstens wake_window_h nach time.sleep_wake_hour aus dem Schlaf kommt.",
     "buses": [
       {
         "name": "Ambience",
@@ -1072,6 +1072,10 @@
       {
         "name": "UI",
         "volume_db": -3.0
+      },
+      {
+        "name": "Weather",
+        "volume_db": -2.0
       }
     ],
     "ambience": {
@@ -1110,7 +1114,14 @@
       "rain": {
         "path": "res://assets/audio/amb_rain_loop.wav",
         "volume_db": -12.0,
-        "wildlife_cut": 0.85
+        "wildlife_cut": 0.85,
+        "bus": "Weather",
+        "roof_probe_m": 14.0,
+        "roof_check_s": 0.25,
+        "roof_blend_s": 0.7,
+        "open_cutoff_hz": 18000.0,
+        "roof_cutoff_hz": 950.0,
+        "roof_gain_db": 2.5
       },
       "thunder": {
         "paths": ["res://assets/audio/thunder_1.wav", "res://assets/audio/thunder_2.wav", "res://assets/audio/thunder_3.wav"],

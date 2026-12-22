@@ -1,4 +1,5 @@
 using System.Linq;
+using Godot;
 using SmokeSpotters.Core;
 using SmokeSpotters.World;
 
@@ -44,6 +45,15 @@ public partial class SelfTest
             var end = WorldWeather.Now(day, t.F("weather_look.blend_h") + 0.01f);
             Check(start.From == WorldWeather.On(day - 1) && start.T < 0.01f && end.From == end.To && end.T >= 1f, "Wetter: Uebergang vom Vortag");
         }
+        // Ton unter dem Dach: Grenzfrequenz von offen zu dumpf, Mitte dazwischen
+        var openHz = t.F("audio.ambience.rain.open_cutoff_hz");
+        var roofHz = t.F("audio.ambience.rain.roof_cutoff_hz");
+        Check(roofHz > 0f && openHz > roofHz && t.F("audio.ambience.rain.roof_probe_m") > 2f && t.F("audio.ambience.rain.roof_check_s") > 0f
+              && t.F("audio.ambience.rain.roof_blend_s") > 0f && t.F("audio.ambience.rain.wildlife_cut") is >= 0f and <= 1f, "Regen unter dem Dach: Tuning vollstaendig");
+        Check(Mathf.IsEqualApprox(Audio.AudioService.RoofCutoff(openHz, roofHz, 0f), openHz) && Mathf.IsEqualApprox(Audio.AudioService.RoofCutoff(openHz, roofHz, 1f), roofHz)
+              && Audio.AudioService.RoofCutoff(openHz, roofHz, 0.5f) is var mid && mid < openHz && mid > roofHz, "Regen unter dem Dach: Tiefpass mischt");
+        var thunderDelay = t.FArr("audio.ambience.thunder.delay_s");
+        Check(thunderDelay.Length == 2 && thunderDelay[0] >= 0f && thunderDelay[1] >= thunderDelay[0], "Donner: Verzoegerung");
         Check(WorldWeather.ForecastText(3).Length > 0 && !WorldWeather.ForecastText(3).Contains("FORECAST_"), "Wetterbericht hat Text");
         Check(Enumerable.Range(1, 60).All(d => WorldWeather.DangerOn(d) is >= Fires.FireRules.DangerMin && WorldWeather.DangerOn(d) <= Fires.FireRules.DangerMax(t)),
             "Wetterbericht: Gefahrenstufe im gueltigen Bereich");

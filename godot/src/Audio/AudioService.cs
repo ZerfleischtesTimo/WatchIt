@@ -21,6 +21,8 @@ namespace SmokeSpotters.Audio;
 public partial class AudioService : Node3D
 {
     private const float HoursPerDay = 24f;
+    /// <summary>Kollisionsebene der Welt (Gelaende, Turm, gebaute Teile), wie in BuildService.</summary>
+    private const uint RoofLayer = 1;
 
     [Export] public NodePath WorldPath = "../World";
     [Export] public NodePath PlayersPath = "../Players";
@@ -47,6 +49,9 @@ public partial class AudioService : Node3D
     private Layer _wind = null!, _birds = null!, _crickets = null!, _rain = null!;
     private AudioStreamPlayer[] _thunder = Array.Empty<AudioStreamPlayer>();
     private float _wildlifeCut, _thunderDb, _thunderDbJitter, _thunderPitchJitter, _thunderIn = -1f;
+    private AudioEffectLowPassFilter? _roofFilter;
+    private float _roof, _roofCheck;
+    private bool _underRoof;
     private AudioStreamPlayer3D _owl = null!, _campfire = null!, _lamp = null!, _radio = null!;
     private AudioStreamPlayer[] _stepsGrass = Array.Empty<AudioStreamPlayer>(), _stepsWood = Array.Empty<AudioStreamPlayer>();
     private AudioStreamPlayer _gather = null!, _mark = null!, _notice = null!, _wake = null!;
@@ -77,9 +82,11 @@ public partial class AudioService : Node3D
         _wind = Loop("Wind", "audio.ambience.wind", ambBus);
         _birds = Loop("Birds", "audio.ambience.birds", ambBus);
         _crickets = Loop("Crickets", "audio.ambience.crickets", ambBus);
-        _rain = Loop("Rain", "audio.ambience.rain", ambBus);
+        var weatherBus = t.S("audio.ambience.rain.bus");
+        _rain = Loop("Rain", "audio.ambience.rain", weatherBus);
         _thunder = Enumerable.Range(0, t.Count("audio.ambience.thunder.paths"))
-            .Select(i => OneShot($"Thunder{i}", t.S($"audio.ambience.thunder.paths.{i}"), ambBus)).ToArray();
+            .Select(i => OneShot($"Thunder{i}", t.S($"audio.ambience.thunder.paths.{i}"), weatherBus)).ToArray();
+        _roofFilter = WeatherFilter(weatherBus);
         // Die Eule hat nur eine Richtung, keine Entfernungsdaempfung.
         _owl = Source("Owl", "audio.ambience.owl", ambBus, loop: false);
         _owl.AttenuationModel = AudioStreamPlayer3D.AttenuationModelEnum.Disabled;
@@ -265,7 +272,8 @@ public partial class AudioService : Node3D
         // Regen: folgt der Regenmenge des Wetters; Voegel und Grillen verstummen dabei weitgehend.
         var rain = Mathf.Clamp(DayLight.WeatherLookNow().Rain, 0f, 1f);
         var wildlife = 1f - rain * _wildlifeCut;
-        Follow(_rain, rain, dt);
+        UpdateRoof(listener, dt);
+        Follow(_rain, rain, dt, _roof * GameData.Tuning.F("audio.ambience.rain.roof_gain_db"));
         Follow(_birds, Window(hour, _birdsFrom, _birdsTo, _birdsBlend) * wildlife, dt);
         Follow(_crickets, night * wildlife, dt);
         if (_thunderIn >= 0f)
@@ -370,6 +378,41 @@ public partial class AudioService : Node3D
     // ------------------------------------------------------------------ Ereignisse
 
     private void OnGained(string id, int count) => PlayUi(_gather);
+
+    /// <summary>
+    /// Unter dem Dach: ein Strahl nach oben (World-Layer) alle <c>roof_check_s</c>; der Tiefpass auf dem Wetter-Bus folgt weich.
+    /// </summary>
+    private void UpdateRoof(Camera3D? listener, float dt)
+    {
+        var t = GameData.Tuning;
+        _roofCheck -= dt;
+        if (_roofCheck <= 0f && listener is not null)
+        {
+            _roofCheck = t.F("audio.ambience.rain.roof_check_s");
+            var from = listener.GlobalPosition;
+            var query = PhysicsRayQueryParameters3D.Create(from, from + Vector3.Up * t.F("audio.ambience.rain.roof_probe_m"), RoofLayer);
+            _underRoof = GetWorld3D().DirectSpaceState.IntersectRay(query).Count > 0;
+        }
+        _roof = Mathf.MoveToward(_roof, _underRoof ? 1f : 0f, dt / Mathf.Max(t.F("audio.ambience.rain.roof_blend_s"), 0.01f));
+        if (_roofFilter is not null)
+            _roofFilter.CutoffHz = RoofCutoff(t.F("audio.ambience.rain.open_cutoff_hz"), t.F("audio.ambience.rain.roof_cutoff_hz"), _roof);
+    }
+
+    /// <summary>Grenzfrequenz zwischen offen und unter dem Dach, logarithmisch gemischt (klingt gleichmaessiger als linear).</summary>
+    public static float RoofCutoff(float openHz, float roofHz, float roof) =>
+        Mathf.Exp(Mathf.Lerp(Mathf.Log(openHz), Mathf.Log(roofHz), Mathf.Clamp(roof, 0f, 1f)));
+
+    /// <summary>Tiefpass auf dem Wetter-Bus anlegen (einmal je Bus) und zurueckgeben.</summary>
+    private static AudioEffectLowPassFilter? WeatherFilter(string bus)
+    {
+        var index = AudioServer.GetBusIndex(bus);
+        if (index < 0) return null;
+        for (var i = 0; i < AudioServer.GetBusEffectCount(index); i++)
+            if (AudioServer.GetBusEffect(index, i) is AudioEffectLowPassFilter existing) return existing;
+        var filter = new AudioEffectLowPassFilter { CutoffHz = GameData.Tuning.F("audio.ambience.rain.open_cutoff_hz") };
+        AudioServer.AddBusEffect(index, filter);
+        return filter;
+    }
 
     /// <summary>Blitz: Donner nach einer zufaelligen Laufzeit (ein Donner zur Zeit).</summary>
     private void OnFlash()
