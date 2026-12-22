@@ -544,7 +544,8 @@
       "paint_m2": 0.1,
       "label_de": "Wanduhr",
       "label_en": "Wall clock",
-      "wall_mounted": true
+      "wall_mounted": true,
+      "function": "clock"
     },
     {
       "id": "weather_station",

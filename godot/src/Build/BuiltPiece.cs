@@ -50,7 +50,8 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
         ? string.Format(Tr("HUD_REPAIR_PROMPT"), Tr(_nameKey), _owner.MaterialList(_owner.RepairCost(Data)))
         : Usable
             ? string.Format(Tr("BUILD_PROMPT_USE"), UsePrompt(), BuildService.KeyName(InputSetup.Dismantle))
-            : string.Format(Tr(_furniture ? "BUILD_PROMPT_FURNITURE" : "BUILD_PROMPT_PART"), Tr(_nameKey),
+            : string.Format(Tr(_furniture ? "BUILD_PROMPT_FURNITURE" : "BUILD_PROMPT_PART"),
+                Function == FurnitureUse.Clock ? $"{Tr(_nameKey)} · {TimeService.Instance.ClockText}" : Tr(_nameKey),
                 BuildService.KeyName(InputSetup.Interact), BuildService.KeyName(InputSetup.Dismantle));
     public float HoldTimeS => Repairable ? GameData.Tuning.F("repair.hold_time_s") : Usable ? 0f : GameData.Tuning.F("build.place.pickup_hold_s");
     /// <summary>
@@ -138,6 +139,30 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
         Reach = new Vector2(max.X - min.X, max.Z - min.Z).Length() / 2f;
         AddChild(visual);
         if (Function == FurnitureUse.Light) AddLight();
+        if (Function == FurnitureUse.Clock) AddTick();
+    }
+
+    /// <summary>Wanduhr: leises Ticken als Schleife am Moebel (<c>audio.sources.clock</c>). Ohne Tonausgabe (Tests) nichts.</summary>
+    private void AddTick()
+    {
+        var t = GameData.Tuning;
+        const string p = "audio.sources.clock";
+        if (AudioServer.GetDriverName() == "Dummy" || !ResourceLoader.Exists(t.S($"{p}.path"))) return;
+        var stream = GD.Load<AudioStream>(t.S($"{p}.path"));
+        if (stream is AudioStreamWav { LoopMode: AudioStreamWav.LoopModeEnum.Disabled } wav)
+        {
+            wav = (AudioStreamWav)wav.Duplicate();
+            wav.LoopMode = AudioStreamWav.LoopModeEnum.Forward;
+            wav.LoopEnd = (int)(wav.Data.Length / (wav.Stereo ? 4 : 2));
+            stream = wav;
+        }
+        var player = new AudioStreamPlayer3D
+        {
+            Name = "Tick", Stream = stream, Bus = t.S("audio.sources.bus"), VolumeDb = t.F($"{p}.volume_db"),
+            AttenuationModel = AudioStreamPlayer3D.AttenuationModelEnum.InverseDistance,
+            UnitSize = t.F($"{p}.unit_size_m"), MaxDistance = t.F($"{p}.max_distance_m"), Autoplay = true,
+        };
+        AddChild(player);
     }
 
     /// <summary>Lampe: warmes Punktlicht aus <c>build.function.light</c>, Helligkeit nach der Uhrzeit wie die Kabinenlampe (<see cref="DayLight.LampFactor"/>).</summary>
@@ -170,6 +195,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
     public void SetCarried(bool carried)
     {
         Visible = !carried;
+        if (GetNodeOrNull<AudioStreamPlayer3D>("Tick") is { } tick) tick.StreamPaused = carried;
         foreach (var child in GetChildren())
             if (child is CollisionShape3D shape) shape.SetDeferred(CollisionShape3D.PropertyName.Disabled, carried);
     }

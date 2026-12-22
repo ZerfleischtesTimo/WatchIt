@@ -293,6 +293,19 @@ def lamp_hiss_loop(rng):
     return normalize(hiss + 0.3 * breath, -12.0)
 
 
+def clock_tick_loop(rng):
+    """Wanduhr: Tick und Tack im Sekundentakt, kurz und trocken (Klick plus kleiner Resonanzton), sehr leise."""
+    n = 8 * SR
+    out = np.zeros(n)
+    for second in range(8):
+        f = 2350.0 if second % 2 == 0 else 1980.0
+        gain = 1.0 + rng.uniform(-0.08, 0.08)
+        click = band(rng.standard_normal(int(0.03 * SR)), 1800, 6500, 2.0)
+        place(out, second * SR, unit(click) * ar(len(click), 0.0008, 0.004), 0.55 * gain, wrap=False)
+        place(out, second * SR, _note(f, 0.05, 0.007, harmonics=((1, 1.0), (2.7, 0.25))), 0.35 * gain, wrap=False)
+    return normalize(out, -14.0)
+
+
 # ---------------------------------------------------------------- Schritte
 
 def step_grass(rng):
@@ -479,6 +492,7 @@ SOUNDS = [
     ("amb_owl_night", amb_owl_night, False),
     ("fire_crackle_loop", fire_crackle_loop, True),
     ("lamp_hiss_loop", lamp_hiss_loop, True),
+    ("clock_tick_loop", clock_tick_loop, True),
     *[(f"step_grass_{i}", step_grass, False) for i in range(1, 5)],
     *[(f"step_wood_{i}", step_wood, False) for i in range(1, 5)],
     ("ui_gather", ui_gather, False),

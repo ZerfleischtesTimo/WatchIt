@@ -228,7 +228,7 @@ public partial class AudioService : Node3D
         foreach (var p in new[]
                  {
                      "audio.ambience.wind", "audio.ambience.birds", "audio.ambience.crickets", "audio.ambience.owl", "audio.ambience.rain",
-                     "audio.sources.campfire", "audio.sources.lamp", "audio.sources.radio",
+                     "audio.sources.campfire", "audio.sources.lamp", "audio.sources.radio", "audio.sources.clock",
                      "audio.ui.gather", "audio.ui.mark", "audio.ui.notice", "audio.ui.wake",
                  })
             yield return t.S($"{p}.path");

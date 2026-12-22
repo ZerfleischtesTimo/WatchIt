@@ -59,6 +59,10 @@ public partial class SelfTest
         Check(plainTrust == t.I("economy.checkin_trust") && plainCredits == 0 && wxTrust >= plainTrust && wxCredits > 0,
             "Morgenmeldung: mit Wetterstation mehr, ohne wie bisher");
         Check(GameData.Db.FurnitureById.Values.Any(f => f.Function == Build.FurnitureRules.FunctionForecast), "Es gibt ein Moebel mit Wetterbericht");
+        // Wanduhr
+        Check(!Build.FurnitureRules.Interactive(Build.FurnitureUse.Clock) && t.F("audio.sources.clock.volume_db") < 0f
+              && t.F("audio.sources.clock.unit_size_m") > 0f && t.F("audio.sources.clock.max_distance_m") > 0f,
+            "Wanduhr: tickt leise in der Naehe, E hebt sie auf (keine Bedienung)");
         // Wind nach Wetter
         Check(Mathf.IsEqualApprox(t.F("weather_look.types.clear.wind"), 1f) && t.F("weather_look.types.storm.wind") > t.F("weather_look.types.rain.wind")
               && t.F("weather_look.types.rain.wind") > 1f && t.F("weather_look.types.fog.wind") < 1f && ProjectSettings.HasSetting("shader_globals/day_wind")

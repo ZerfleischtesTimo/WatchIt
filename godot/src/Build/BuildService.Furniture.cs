@@ -25,12 +25,14 @@ public enum FurnitureUse
     Map,
     /// <summary><c>function: forecast</c>: E zeigt Wetter und Gefahrenstufe fuer heute und morgen (<see cref="World.WorldWeather"/>).</summary>
     Forecast,
+    /// <summary><c>function: clock</c>: tickt leise (<c>audio.sources.clock</c>), der Hinweis zeigt die Uhrzeit. E hebt sie wie Deko auf.</summary>
+    Clock,
 }
 
 /// <summary>Reine Regeln fuer Moebel mit Funktion (im Selbsttest geprueft).</summary>
 public static class FurnitureRules
 {
-    public const string FunctionSleep = "sleep", FunctionCook = "cook", FunctionMap = "map", FunctionForecast = "forecast";
+    public const string FunctionSleep = "sleep", FunctionCook = "cook", FunctionMap = "map", FunctionForecast = "forecast", FunctionClock = "clock";
 
     public static FurnitureUse UseOf(Tuning t, FurnitureDef def) =>
         (def.StorageSlots ?? 0) > 0 ? FurnitureUse.Storage
@@ -38,6 +40,7 @@ public static class FurnitureRules
         : def.Function == FunctionCook ? FurnitureUse.Cook
         : def.Function == FunctionMap ? FurnitureUse.Map
         : def.Function == FunctionForecast ? FurnitureUse.Forecast
+        : def.Function == FunctionClock ? FurnitureUse.Clock
         : !def.RequiresPower && def.Tags.Contains(t.S("build.function.light.tag")) ? FurnitureUse.Light
         : def.Tags.Contains(t.S("build.function.sit.tag")) ? FurnitureUse.Sit
         : FurnitureUse.None;

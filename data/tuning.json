@@ -1150,6 +1150,12 @@
         "unit_size_m": 1.0,
         "max_distance_m": 6.0
       },
+      "clock": {
+        "path": "res://assets/audio/clock_tick_loop.wav",
+        "volume_db": -20.0,
+        "unit_size_m": 0.8,
+        "max_distance_m": 5.0
+      },
       "radio": {
         "path": "res://assets/audio/ui_report_radio.wav",
         "volume_db": -6.0,
