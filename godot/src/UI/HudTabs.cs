@@ -168,6 +168,7 @@ public sealed class HudBackpackTab : IHudTab
         var weight = Inventory.Info(db, id).Weight;
         parts.Add(string.Format(tr("HUD_DETAIL_WEIGHT"), $"{weight:0.##}"));
         if (have > 1) parts.Add(string.Format(tr("HUD_DETAIL_TOTAL"), have, $"{weight * have:0.##}"));
+        if (have > 0 && GroundItems.Droppable(db, id)) parts.Add(string.Format(tr("HUD_DETAIL_DROP"), InputSetup.KeyName(InputSetup.Drop)));
         if (db.Materials.Food.FirstOrDefault(f => f.Id == id) is { } food)
             parts.Add(food.CookTo is { Length: > 0 } ? tr("HUD_DETAIL_RAW") : string.Format(tr("HUD_DETAIL_SATIETY"), food.Satiety));
         return parts;

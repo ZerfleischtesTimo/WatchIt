@@ -629,3 +629,6 @@ WEATHER_fog,fog,Nebel
 WEATHER_storm,thunderstorm,Gewitter
 FORECAST_READ,Read the forecast,Wetterbericht lesen
 FORECAST_TEXT,"Today {0}, fire danger {1}. Tomorrow {2}, fire danger {3}.","Heute {0}, Brandgefahr {1}. Morgen {2}, Brandgefahr {3}."
+GROUND_PICKUP,Pick up {0} ×{1},{0} ×{1} aufheben
+HUD_DROPPED,Put down,Abgelegt
+HUD_DETAIL_DROP,[{0}] put it down,[{0}] ablegen

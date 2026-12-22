@@ -59,6 +59,13 @@ public partial class SelfTest
         Check(plainTrust == t.I("economy.checkin_trust") && plainCredits == 0 && wxTrust >= plainTrust && wxCredits > 0,
             "Morgenmeldung: mit Wetterstation mehr, ohne wie bisher");
         Check(GameData.Db.FurnitureById.Values.Any(f => f.Function == Build.FurnitureRules.FunctionForecast), "Es gibt ein Moebel mit Wetterbericht");
+        // Ablegen (Items/GroundItems.cs)
+        Check(t.F("ground.drop_ahead_m") > 0f && t.F("ground.merge_m") > 0f && t.FArr("ground.box_m").Length == 3 && t.FArr("ground.box_m").All(v => v > 0f)
+              && t.F("ground.model_scale") > 0f && t.F("ground.reach_extra_m") >= 0f, "Ablegen: Tuning vollstaendig");
+        Check(Items.GroundItems.Droppable(GameData.Db, "wood") && !Items.GroundItems.Droppable(GameData.Db, "axe")
+              && !Items.GroundItems.Droppable(GameData.Db, Items.ToolService.Hands) && !Items.GroundItems.Droppable(GameData.Db, ""),
+            "Ablegen: Rucksack-Dinge ja, Werkzeuge und leere Hand nein");
+        Check(HasText("GROUND_PICKUP") && HasText("HUD_DROPPED") && HasText("HUD_DETAIL_DROP"), "Ablegen: Texte vorhanden");
         Check(WorldWeather.ForecastText(3).Length > 0 && !WorldWeather.ForecastText(3).Contains("FORECAST_"), "Wetterbericht hat Text");
         Check(Enumerable.Range(1, 60).All(d => WorldWeather.DangerOn(d) is >= Fires.FireRules.DangerMin && WorldWeather.DangerOn(d) <= Fires.FireRules.DangerMax(t)),
             "Wetterbericht: Gefahrenstufe im gueltigen Bereich");

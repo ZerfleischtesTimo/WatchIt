@@ -1378,5 +1378,13 @@
     },
     "rain": {"amount": 7000, "radius_m": 22.0, "height_m": 16.0, "speed_mps": 16.0, "wind_mps": [1.6, 0.6], "spread_deg": 3.0, "drop_m": [0.014, 0.55], "color": [0.8, 0.84, 0.9, 0.36]},
     "flash": {"interval_s": [9.0, 28.0], "length_s": 0.09, "brightness": 2.4, "double_chance": 0.45, "repeat_gap_s": 0.14}
+  },
+  "ground": {
+    "_doc": "Ablegen in die Welt (Items/GroundItems.cs): Taste G legt den gewaehlten Stapel aus dem Rucksack drop_ahead_m vor die Fuesse (auf den Boden darunter); liegt in merge_m schon ein Haufen derselben Sache, kommt es dazu. E hebt auf, soweit es in den Rucksack passt. box_m = Interaktions-Quader [Breite, Hoehe, Tiefe] (nicht im Weg), model_scale = Groesse des Modells (wie in der Hand: SM_Item_*), reach_extra_m = Zuschlag auf die Reichweite (der Haufen liegt am Boden, das Auge ist hoch). Werkzeuge und Handgeraete legt man nicht ab.",
+    "drop_ahead_m": 0.7,
+    "merge_m": 0.9,
+    "box_m": [0.45, 0.3, 0.45],
+    "model_scale": 1.6,
+    "reach_extra_m": 0.5
   }
 }

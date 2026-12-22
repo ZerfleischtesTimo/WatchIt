@@ -34,6 +34,8 @@ public partial class InventoryService : Node
 
     public override void _Ready()
     {
+        // Abgelegtes in der Welt: Kind dieses Dienstes, damit es auf allen Peers denselben Pfad hat.
+        AddChild(new GroundItems());
         NetSession.Instance.PlayerLeft += OnPlayerLeft;
         // Test: Startmaterial per --give=plank:8,small_parts:4 (Host-Spieler) und --give-all=... (jeder Spieler)
         if (NetSession.Instance.IsHost && OS.IsDebugBuild() && (CmdArgs.Has("give") || CmdArgs.Has("give-all")))

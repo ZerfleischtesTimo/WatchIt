@@ -10,6 +10,7 @@
 #    craft: Werkbank (aufstellen, Axt aus Material herstellen ueber die Liste, ohne Material kein Werkzeug)
 #    cook: Kochen am Lagerfeuer (Bot braet 3 Pilze zur Pilzpfanne ueber die Liste; roher Fisch wird gebraten und danach gegessen)
 #    food: Hunger und Essen aus der Hand (Bot isst Beeren aus der Hotbar, Saettigung steigt; ueber die Nacht sinkt sie, aber nicht auf 0)
+#    drop: Ablegen in die Welt (G) und wieder aufheben (Bot legt 5 Holz ab und nimmt sie zurueck)
 #    quests: Auftraege (erster Auftrag durch Sammeln erledigt, Sprung per --quest, Reparatur-Auftrag, schon Erfuelltes zaehlt sofort)
 #    binoculars: Fernglas (Bot haelt es ans Auge: Sichtfeld eng; Glimmen auf 2000 m ist nur durchs Fernglas markierbar)
 #    danger: Gefahrenstufe des Tages (Tag 1 = Stufe 1, --danger=5 gilt auch nach dem Tageswechsel; die Raten prueft der Selbsttest)
@@ -22,12 +23,12 @@
 # Aufruf: tools/test/run_tests.sh [--skip-net] [--only=<schritt>[,<schritt>...]] [--list]
 #   --skip-net   Schritte 10-14 auslassen
 #   --only=...   nur die genannten Schritte, in der gewohnten Reihenfolge (zum Wiederholen eines einzelnen Schritts).
-#                Namen: lint build selftest tower forest gather sleep fire report repair store save duty food faint orders craft cook tools binoculars quests danger furniture | lobby direct net-gather net-sleep net-report net-repair net-store net-food net-order net-craft net-cook net-tools net-duty net-furniture net-state
+#                Namen: lint build selftest tower forest gather sleep fire report repair store save duty food drop faint orders craft cook tools binoculars quests danger furniture | lobby direct net-gather net-sleep net-report net-repair net-store net-food net-order net-craft net-cook net-tools net-duty net-furniture net-state
 #                Die letzte Zeile lautet dann "NUR ... OK", NICHT "ALLE TESTS OK": Vor einem Commit zaehlt nur der volle Lauf.
 #                --only baut nicht von selbst: nach C#-Aenderungen "build" mit angeben (--only=build,selftest).
 #   --list       Schrittnamen ausgeben und beenden
 set -euo pipefail
-STEPS_SOLO=(lint build selftest tower forest gather sleep fire report repair store save duty food faint orders craft cook tools binoculars quests danger furniture)
+STEPS_SOLO=(lint build selftest tower forest gather sleep fire report repair store save duty food drop faint orders craft cook tools binoculars quests danger furniture)
 STEPS_NET=(lobby direct net-gather net-sleep net-report net-repair net-store net-food net-order net-craft net-cook net-tools net-duty net-furniture net-state)
 SKIP_NET=0; ONLY=""
 for arg in "$@"; do
@@ -162,6 +163,15 @@ if step report "Rauch markieren und melden (Solo, headless)"; then
     --stage-demo=3 --tp=3,32.3,6,0 --quit-after=14 --settings=user://nettest_host.cfg >"$LOG/report2.log" 2>&1 || true
   if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/report2.log"; then echo "Fehler im Log: $LOG/report2.log"; exit 1; fi
   grep -o -E "\[Brand\] 1 gemeldet von Peer 1: Stufe 0, \+40 CR, \+3 V, mit Feuerpeiler" "$LOG/report2.log" || { echo "Feuerpeiler wirkt nicht, Log: $LOG/report2.log"; exit 1; }
+fi
+
+if step drop "Ablegen und Aufheben (Solo, headless)"; then
+  # Der Bot nimmt 5 Holz, legt sie nach 2 s vor die Fuesse und hebt sie 1 s spaeter wieder auf.
+  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-walk-s=0 --bot-turn=0 --give=wood:5 --bot-drop=wood --hour=15 --tp=6,32.3,5,0 \
+    --quit-after=8 --settings=user://nettest_host.cfg >"$LOG/drop.log" 2>&1 || true
+  if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/drop.log"; then echo "Fehler im Log: $LOG/drop.log"; exit 1; fi
+  grep -E "\[Ablegen\] Peer 1 legt wood x5 ab" "$LOG/drop.log" || { echo "Nichts abgelegt, Log: $LOG/drop.log"; exit 1; }
+  grep -E "\[Ablegen\] Peer 1 hebt wood x5 auf$" "$LOG/drop.log" || { echo "Nicht wieder aufgehoben, Log: $LOG/drop.log"; exit 1; }
 fi
 
 if step save "Speichern und Laden (Solo, headless)"; then

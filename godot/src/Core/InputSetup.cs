@@ -30,6 +30,8 @@ public static class InputSetup
     public const string Dismantle = "dismantle";
     /// <summary>Bauplanphase: Vorschau drehen (zusaetzlich zum Mausrad).</summary>
     public const string Rotate = "rotate";
+    /// <summary>Den gewaehlten Stapel aus dem Rucksack vor die Fuesse legen (<see cref="Items.GroundItems"/>).</summary>
+    public const string Drop = "drop";
     /// <summary>Inventar-Fenster des HUD oeffnen und schliessen.</summary>
     public const string Inventory = "inventory";
     public const string Pause = "pause";
@@ -61,11 +63,21 @@ public static class InputSetup
         for (var i = 0; i < HotbarKeys; i++) Bind(Hotbar(i), Key.Key1 + i);
         Bind(Dismantle, Key.X);
         Bind(Rotate, Key.R);
+        Bind(Drop, Key.G);
         Bind(Inventory, Key.Tab, Key.I);
         Bind(Pause, Key.Escape);
         Bind(Console, OS.FindKeycodeFromString(GameData.Tuning.S("debug.console_key")));
         Bind(Admin, OS.FindKeycodeFromString(GameData.Tuning.S("debug.admin.admin_key")));
         Bind(ReloadTuning, OS.FindKeycodeFromString(GameData.Tuning.S("debug.hot_reload_key")));
+    }
+
+    /// <summary>Anzeigename der ersten Taste einer Aktion (fuer Hinweise), «?» ohne Belegung.</summary>
+    public static string KeyName(string action)
+    {
+        if (!InputMap.HasAction(action) || InputMap.ActionGetEvents(action).Count == 0) return "?";
+        return InputMap.ActionGetEvents(action)[0] is InputEventKey key
+            ? OS.GetKeycodeString(key.PhysicalKeycode != Key.None ? key.PhysicalKeycode : key.Keycode)
+            : InputMap.ActionGetEvents(action)[0].AsText();
     }
 
     private static void Bind(string action, params Key[] keys)

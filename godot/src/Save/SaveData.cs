@@ -31,6 +31,8 @@ public sealed class SaveData
     public List<BuiltSave> Built { get; set; } = new();
     /// <summary>Gelieferte Musterbuecher und Fundstuecke (Build.UnlockService). Fehlt in aelteren Staenden: dann nichts davon.</summary>
     public UnlockSave Unlocks { get; set; } = new();
+    /// <summary>Abgelegte Haufen in der Welt (Items/GroundItems.cs). Kam spaeter dazu: fehlt es, liegt nichts herum.</summary>
+    public List<GroundSave> Ground { get; set; } = new();
     /// <summary>Je Spielername (bis zur eigenen Steam-AppID gibt es keine feste Kennung).</summary>
     public Dictionary<string, PlayerSave> Players { get; set; } = new();
 }
@@ -158,4 +160,12 @@ public sealed class PlayerSave
     public string Equipped { get; set; } = "";
     /// <summary>Saettigung (SurvivalService). Fehlt in aelteren Staenden: dann gilt der Startwert.</summary>
     public float? Satiety { get; set; }
+}
+
+/// <summary>Ein abgelegter Haufen: Sache, Anzahl, Lage (Weltkoordinaten, Boden).</summary>
+public sealed class GroundSave
+{
+    public string Id { get; set; } = "";
+    public int Count { get; set; }
+    public float[] Pos { get; set; } = new float[3];
 }
