@@ -75,3 +75,23 @@ Offen:
 - `SM_Env_StumpA`: Die fünf Wurzeln sind weiterhin breite, eher flache Keile (nur bis etwa 0.25 m über den Fuss hinaus). Falls sie im Spiel wie bei den Tannen stören: auf Rücken mit versenkter Grundfläche wie in `_bark_trunk` umbauen.
 - `SM_Env_FirFar` hat weiter die alte Stammfarbe ohne Wurzelanlauf (gewollt, nicht angefasst).
 
+## Nachtrag 22.12.2026 (e): Strunk, Busch, Farn B, Eiche
+
+Anlass: vier Naturmodelle wirkten im Spiel noch schwach (Strunk-Wurzeln als flache Keile, Busch aus der Nähe kantig und klobig, Farn B in der Mitte klobig, Eichenkrone wie ein Kugelhaufen).
+
+Bilder in `art/review/2026-12-22e/` (Blender, EEVEE, neutrales Licht; **nicht in der Engine geprüft**): `SM_Env_<Modell>_vorher_*.png`, `SM_Env_<Modell>_nachher_*.png`, Übersicht `Uebersicht_Natur_vorher_nachher.png`.
+
+| Modell | Dreiecke vorher → nachher (Budget) | Masse vorher → nachher (m) | Was |
+|---|---|---|---|
+| `SM_Env_StumpA` | 258 → 278 (300) | 0.97 × 1.28 × 0.63 → 1.16 × 1.30 × 0.67 | Fünf kräftige, kurze Wurzelanläufe (`assets_nature._root_flare`, 14 Dreiecke): Querschnitt Trapez mit schmalem Rücken, treten bei etwa 0.25 m aus der Rinde, Knie 0.14 bis 0.18 m hoch, tauchen danach steil ab; Fuss und Nase `ROOT_SINK` = 0.055 m unter dem Boden. Vorher flache Keile mit spitzem Ende auf Bodenhöhe. Stammfuss ebenfalls auf −0.055 m |
+| `SM_Env_BushA` | 292 → 276 (300) | 1.48 × 0.98 × 0.65 → 1.49 × 1.01 × 0.64 | Kuppel aus 12 ungleich grossen, verbeulten, **weich schattierten** Blattballen (`leaf_ball(..., smooth=True)`) in drei Etagen, unterer Kranz mit dem Bauch im Boden, drei Triebe mit Blättern ragen heraus. Vorher 12 flache, gezackte Schollen auf sichtbaren Ästchen. Weiter 3 Materialien, Mass über `BUSH_SIZE` |
+| `SM_Env_FernB` | 168 → 168 (170) | 1.13 × 1.21 × 0.83 → 1.20 × 1.28 × 0.79 | Trichterwedel schlanker (Breite 0.21 statt 0.27 der Länge), neues Fiederschema `PINNAE_SLIM`: das erste Paar ist nur ein Stiel, Fiedern ab einem Sechstel der Länge; Ansatz 5 cm neben der Mitte, Wedel etwas weiter nach aussen. Die Mitte ist offen statt eines dunklen Klumpens. `SM_Env_FernA` unverändert |
+| `SM_Env_OakA` | 448 → 416 (449) | 9.29 × 8.35 × 8.60 → 9.14 × 8.02 × 8.50 | Gerüst: Stamm gabelt sich bei etwa 2 m sichtbar (Y-Gabel aus zwei dicken Hauptästen und einem dünneren, schiefen Leittrieb), an jedem Knick zwei Nebenäste. Krone aus 9 bewusst ungleich grossen Laubmassen (Kuppe r 3.0 mit 8 Ecken, zwei Schultern, unten zwei grosse und vier kleinere mit Lücken, durch die man die Äste sieht) und 5 kleinen Büscheln, die den Umriss brechen; die Kuppe ist höher gewölbt (`OAK_DOME`). Vier Wurzelanläufe wie beim Strunk statt fünf flacher Keile. Vorher 11 fast gleich grosse Schollen + 8 Büschel |
+
+Geprüft: `export_nature.py --only=StumpA,FernB,OakA` und `export_forest.py --only=BushA` ALLES OK (geschlossen, nur `PAL_*`, Unterkante innerhalb ±0.07 m); `validate_models.py --no-turntable`: 149 Modelle, FAILS 0, 7 Warnungen (vorher 8: Farn B hat jetzt kurze Kanten, S1 erfüllt). Pivot, Namen, Front und die Materialsätze unverändert (beim Busch nur andere Reihenfolge der Flächen).
+
+Offen:
+
+- Busch weich schattiert, alle anderen Pflanzen und Bäume facettiert. Im Spiel prüfen, ob das zwischen den Tannen passt; falls zu weich: `smooth=False` in `assets_style.bush` (gleiche Form, facettiert).
+- Strunk und Eiche reichen 0.055 m unter den Pivot (die Pivot-Prüfung erlaubt 0.07). Am steilen Hang kann die Talseite trotzdem schweben; tiefer ginge nur mit Pivot-Art «sunk» wie bei den Tannen (Validator und `export_nature.py` anpassen).
+- `SM_Env_BerryBush` nicht geändert: Budget 90, davon 26 Dreiecke für die Beeren; weiche Ballen wie beim Busch bräuchten etwa 110.

@@ -44,6 +44,9 @@ Volltext, Ursachen und Entscheide: `docs/feedback/2026-12-21_playtest.md`. Plän
 | Wasser im Weiher (22.12.) | dichter und ruhiger: Farbe/Deckkraft nach Tiefe (der kantige Grund scheint nicht mehr durch), leichte Himmelsspiegelung bei flachem Blick, sanfte Wellen statt grellem Sonnenfleck, unterbrochener Ufersaum (`pond_water.gdshader`, Werte `tuning.pond`). Vergleich `art/engine/Compare_Weiher_2026-12-22.png` |
 | Hauptmenü im Spielstil | Spielen- und Einstellungstafel im selben warmen Braun mit Rand wie das HUD, Eingabefelder, Auswahl, Regler und Schalter mit Bernstein statt Godot-Grau (`HudTheme.AddFormControls`), Lobbyliste als eingelassenes Feld |
 | Handtest 22.12. vormittags (`play.sh`) | Stuhl über das Baumenü gebaut, hingesetzt, umgesehen, aufgestanden; Bett gebaut → «Turmstufe 2: Unterschlupf», Hinweis, «Neu» an Kategorien, Fehlliste für Stufe 3 im Reiter Aufträge. Gefunden und behoben: Blick blieb beim Hinsetzen steil nach unten |
+| Leistung (22.12.) | gemessen mit neuem `--perf-off=…` (`Debug/PerfToggles.cs`, Liste im Kopf der Datei): 16–17 ms GPU bei 1280×720 kamen zu ~6 ms von den Schattenkarten aller Tannen bis 220 m. Jetzt werfen nur Waldkacheln im Umkreis `tint.chunks.shadow_m` = 40 m der Kamera Schatten → 11–13 ms, im Bild kein Unterschied (`art/engine/Compare_Schatten40m_2026-12-22.png`). Weiche PCSS-Schatten der Sonne ab (`light_angular_distance` 0): sie rauschten als Punktmuster auf den Nadeln. Rest: Nah-Tannen im Hauptbild ~5 ms |
+| Möbel im Netz | Test `net-furniture`: Client baut das Bett, Host hebt die Turmstufe, beide `tower=2`; Client setzt sich, Host sieht es (`[Sitzen] Mitspieler …`) |
+| Natur dritter Durchgang | Strunk mit kräftigen Wurzelanläufen, Busch aus weichen Blattballen, Farn B mit offener Mitte, Eiche mit Astgabel und Kronenlücken (`art/review/2026-12-22e/`). Offen: Beerenbusch (Budget 90 Dreiecke zu knapp für weiche Ballen), Strunk/Eiche am steilen Hang evtl. schwebend |
 
 Von Hand spielen ohne Fenster: `tools/test/play.sh <eingabe.txt> <bildordner>` spielt echte Tasten- und Mauseingaben ab (`godot/tools/dev_play.gd`) und legt Bilder ab. Live-Tests mit sichtbarem Fenster sind erlaubt, solange der User nicht am PC ist (Aussage vom 21.12.2026 nachts); sonst gilt weiter: kein Fenster, kein Ton.
 
@@ -134,6 +137,8 @@ Von Hand spielen ohne Fenster: `tools/test/play.sh <eingabe.txt> <bildordner>` s
 5. 2–3 Referenzbilder für die Spielfigur (aktuell grüne Kapsel).
 6. Pickup schadensfrei (aktuell) oder mit Pannen?
 7. Einstellungen als Panel (aktuell) oder diegetisch am Funkgerät?
+8. **Neu 22.12.:** Was kommt nach Turmstufe 5? Heute endet die Auftragskette dort (laut Sim erreicht Solo Stufe 5 in Saison 1 nicht). Vorschlag: Saison-Ziele (Brände gemeldet, Tage ohne Waldbrand) oder Einrichtungs-Aufträge (Wohnlichkeit).
+9. **Neu 22.12.:** Dachfries unter der Traufe in Holzgrau (deckt die frühere Lücke) und Innenseite der Kabinenwände in derselben roten Farbe wie aussen: so lassen oder innen Holz natur?
 8. **CI aktivieren:** `tools/ci/github_ci.yml` nach `.github/workflows/ci.yml` kopieren. Mein Push wurde abgelehnt, weil dem Git-Token der Scope `workflow` fehlt (`gh auth refresh -s workflow` oder Datei im GitHub-Webinterface anlegen).
 
 ### Design-Fragen aus dem GDD-Abgleich (21.12.2026): GDD und Code weichen ab, Entscheid offen
@@ -181,7 +186,7 @@ Von Hand spielen ohne Fenster: `tools/test/play.sh <eingabe.txt> <bildordner>` s
 - Kartentafel: Die Pins zeigen noch Beispiel-Spielstände (gespeichert wird in einen Platz `slot1`).
 - Menü: Lobby-Einträge und Eingabefelder nutzen noch das Standard-Aussehen von Godot (kein Logbuch-Stil).
 - Tests laufen über einen eigenen Selbsttest statt GdUnit4. Die CI-Vorlage ist noch nicht aktiv und startet die Engine nicht.
-- Performance: 9–10 ms GPU je Bild auf RTX 2070 bei 1280×720 (gemessen 21.12.2026 nachts nach der Wald-Kachelung, vorher 29 ms). Auf Zielhardware (GTX 1060 / Steam Deck) nicht gemessen, Tannen ohne LOD/Chunks.
+- Performance: 11–13 ms GPU je Bild auf RTX 2070 bei 1280×720 (gemessen 22.12.2026 nach Schatten-Umkreis; zwischendurch 16–17 ms durch neue Tannen und Streuung). Auf Zielhardware (GTX 1060 / Steam Deck) nicht gemessen, Tannen ohne LOD/Chunks.
 - Grafik (unverändert): Fernberge ohne Detail, Weg ohne Steine/Pfützen, Turmholz zu hell/orange (AgX), kein See im Osten (nur der kleine Weiher), keine Tiere, Rauch ohne Nah-Partikel.
 - Credits im Menü verschwinden teils hinter Baumkronen.
 

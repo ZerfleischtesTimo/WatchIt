@@ -22,13 +22,13 @@
 # Aufruf: tools/test/run_tests.sh [--skip-net] [--only=<schritt>[,<schritt>...]] [--list]
 #   --skip-net   Schritte 10-14 auslassen
 #   --only=...   nur die genannten Schritte, in der gewohnten Reihenfolge (zum Wiederholen eines einzelnen Schritts).
-#                Namen: lint build selftest tower forest gather sleep fire report repair store save duty food faint orders craft cook tools binoculars quests danger furniture | lobby direct net-gather net-sleep net-report net-repair net-store net-food net-order net-craft net-cook net-tools net-duty net-state
+#                Namen: lint build selftest tower forest gather sleep fire report repair store save duty food faint orders craft cook tools binoculars quests danger furniture | lobby direct net-gather net-sleep net-report net-repair net-store net-food net-order net-craft net-cook net-tools net-duty net-furniture net-state
 #                Die letzte Zeile lautet dann "NUR ... OK", NICHT "ALLE TESTS OK": Vor einem Commit zaehlt nur der volle Lauf.
 #                --only baut nicht von selbst: nach C#-Aenderungen "build" mit angeben (--only=build,selftest).
 #   --list       Schrittnamen ausgeben und beenden
 set -euo pipefail
 STEPS_SOLO=(lint build selftest tower forest gather sleep fire report repair store save duty food faint orders craft cook tools binoculars quests danger furniture)
-STEPS_NET=(lobby direct net-gather net-sleep net-report net-repair net-store net-food net-order net-craft net-cook net-tools net-duty net-state)
+STEPS_NET=(lobby direct net-gather net-sleep net-report net-repair net-store net-food net-order net-craft net-cook net-tools net-duty net-furniture net-state)
 SKIP_NET=0; ONLY=""
 for arg in "$@"; do
   case "$arg" in
@@ -699,6 +699,16 @@ if step lobby "Lobbytest (LAN-Lobby oeffnen, finden, beitreten, headless)"; then
     net_pair duty "--hour=8.1" "--bot-checkin --tp=3,32.3,6,0"
     grep -E "\[Dienst\] Morgenmeldung von Peer [0-9]{2,}: \+1 V" "$LOG/host_duty.log" || { echo "Host: keine Morgenmeldung vom Client, Log: $LOG/host_duty.log"; exit 1; }
     grep -o -E "eco=1/60/candidate .*duty=1/0/0 " "$LOG/client_duty.log" || { echo "Client: Stand nach der Morgenmeldung falsch, Log: $LOG/client_duty.log"; exit 1; }
+  fi
+
+  if step net-furniture "Moebel im Netz (Client baut das Bett, Host hebt die Turmstufe; Client setzt sich, Host sieht es)"; then
+    net_pair stage "--stage-demo=2 --stage-demo-without=bed_cot --give-all=wood:6,cloth:2" "--bot-walk-s=0 --bot-turn=0 --tp=0.5,41.2,-1.5,90 --bot-build=bed_cot"
+    grep -E "\[Bau\] Peer [0-9]{2,} setzt bed_cot" "$LOG/host_stage.log" || { echo "Host: Client hat das Bett nicht gesetzt, Log: $LOG/host_stage.log"; exit 1; }
+    grep -E "\[Turm\] Stufe 2 erreicht \(shelter\)" "$LOG/host_stage.log" || { echo "Host: Stufe 2 nicht erreicht, Log: $LOG/host_stage.log"; exit 1; }
+    grep -o -E "tower=2:11/11 .*built=115" "$LOG/client_stage.log" | tail -1 | grep -q . || { echo "Client: Turmstufe oder Teile falsch, Log: $LOG/client_stage.log"; exit 1; }
+    net_pair seat "--give-all=plank:3" "--bot-walk-s=0 --bot-turn=0 --bot-build=chair_wood --bot-use=chair_wood"
+    grep -E "\[Sitzen\] Mitspieler Peer [0-9]{2,} sitzt" "$LOG/host_seat.log" || { echo "Host: sitzender Client nicht angekommen, Log: $LOG/host_seat.log"; exit 1; }
+    echo "MOEBEL IM NETZ OK"
   fi
 
   if step net-state "Nachzuegler bekommt den Stand (Lager, Stationen, Lieferung, Auftrag, Turm)"; then

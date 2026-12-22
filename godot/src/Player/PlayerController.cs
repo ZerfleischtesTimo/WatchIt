@@ -339,8 +339,16 @@ public partial class PlayerController : CharacterBody3D
         NetPitch = _head.Rotation.X;
     }
 
+    private bool _remoteSeated;
+
     private void InterpolateRemote(float dt)
     {
+        // Mitspieler setzt sich oder steht auf (repliziert ueber NetSeated); Logzeile fuer den Netztest
+        if (NetSeated != _remoteSeated)
+        {
+            _remoteSeated = NetSeated;
+            GD.Print($"[Sitzen] Mitspieler Peer {PeerId} {(NetSeated ? "sitzt" : "steht auf")}");
+        }
         var k = 1f - Mathf.Exp(-dt / Mathf.Max(_interpS, 0.001f));
         GlobalPosition = GlobalPosition.Lerp(NetPosition, k);
         Rotation = new Vector3(0, Mathf.LerpAngle(Rotation.Y, NetYaw, k), 0);

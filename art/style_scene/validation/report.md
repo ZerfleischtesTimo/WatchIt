@@ -44,9 +44,9 @@ Turntables: nicht gerendert (--no-turntable).
 | SM_Env_BerryBush | 1 | 90 / 90 | 0.92×0.56×0.53 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
 | SM_Env_BirchA | 1 | 408 / 460 | 3.18×3.09×6.76 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_BranchPile | 1 | 86 / 90 | 1.89×1.55×0.33 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
-| SM_Env_BushA | 1 | 292 / 300 | 1.48×0.98×0.65 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| SM_Env_BushA | 1 | 276 / 300 | 1.49×1.01×0.64 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_FernA | 1 | 168 / 170 | 1.33×1.49×0.54 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
-| SM_Env_FernB | 1 | 168 / 170 | 1.13×1.21×0.83 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
+| SM_Env_FernB | 1 | 168 / 170 | 1.2×1.28×0.79 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_FirA | 1 | 696 / 800 | 3.29×3.27×11.28 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1); Pivot-Art «sunk»: Pivot ist die Bodenlinie; Stammfuss und Wurzeln reichen 0.18 m darunter (am Hang schwebt die Talseite sonst) |
 | SM_Env_FirB | 1 | 774 / 900 | 6.13×5.78×14.18 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1); Pivot-Art «sunk»: Pivot ist die Bodenlinie; Stammfuss und Wurzeln reichen 0.18 m darunter (am Hang schwebt die Talseite sonst) |
 | SM_Env_FirC | 1 | 458 / 700 | 2.55×2.41×8.18 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1); Pivot-Art «sunk»: Pivot ist die Bodenlinie; Stammfuss und Wurzeln reichen 0.18 m darunter (am Hang schwebt die Talseite sonst) |
@@ -65,7 +65,7 @@ Turntables: nicht gerendert (--no-turntable).
 | SM_Env_MossRock | 1 | 172 / 200 | 1.31×0.88×0.71 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Pivot-Art «sunk»: Pivot ist die Bodenlinie; der Findling reicht 0.15 m darunter (Hanglage) |
 | SM_Env_MushroomRing | 1 | 140 / 150 | 0.92×0.84×0.13 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_MushroomsA | 1 | 56 / 60 | 0.34×0.34×0.18 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
-| SM_Env_OakA | 1 | 448 / 449 | 9.29×8.35×8.6 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
+| SM_Env_OakA | 1 | 416 / 449 | 9.14×8.02×8.5 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
 | SM_Env_PineA | 1 | 336 / 399 | 7.54×6.37×12.0 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_PondStones | 1 | 264 / 300 | 2.03×0.76×0.48 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Pivot-Art «water»: Pivot ist der Wasserspiegel; Halme, Pfaehle und Steine reichen bis 0.4 m darunter (Uferboeschung) |
 | SM_Env_ReedClump | 1 | 172 / 200 | 1.66×1.08×2.32 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Pivot-Art «water»: Pivot ist der Wasserspiegel; Halme, Pfaehle und Steine reichen bis 0.4 m darunter (Uferboeschung) |
@@ -76,7 +76,7 @@ Turntables: nicht gerendert (--no-turntable).
 | SM_Env_ShoreStonesA | 1 | 234 / 260 | 1.34×0.68×0.29 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Pivot-Art «sunk»: Pivot ist die Bodenlinie; die Kiesel reichen 0.12 m darunter (Ufer, Hang) |
 | SM_Env_ShoreStonesB | 1 | 206 / 230 | 0.97×0.8×0.26 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Pivot-Art «sunk»: Pivot ist die Bodenlinie; die Kiesel reichen 0.12 m darunter (Ufer, Hang) |
 | SM_Env_SnagA | 1 | 148 / 400 | 1.95×1.52×8.03 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
-| SM_Env_StumpA | 1 | 258 / 300 | 0.97×1.28×0.63 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| SM_Env_StumpA | 1 | 278 / 300 | 1.16×1.3×0.67 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_UtilityPole | 1 | 136 / 800 | 1.4×0.32×8.0 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Fauna_BirdBody | 1 | 136 / 160 | 0.04×0.17×0.04 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Fauna_BirdPerch | 1 | 208 / 260 | 0.05×0.13×0.09 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
@@ -179,7 +179,7 @@ Turntables: nicht gerendert (--no-turntable).
 | Tower_Ruin › SM_Bld_WindowCross | 3 | 468 / 600 | 0.9×0.04×1.2 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | Tower_Ruin › SM_Bld_WindowCrossBroken | 11 | 420 / 600 | 0.9×0.04×1.2 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 
-**Ergebnis:** 0 harte Fehler (T*), 8 Warnungen (S*).
+**Ergebnis:** 0 harte Fehler (T*), 7 Warnungen (S*).
 
 T1 Naming · T2 Transforms angewendet · T3 Pivot · T4 Tri-Budget · T5 nur Palettenmaterial · T6 geschlossen (keine Kante mit ungerader Flaechenzahl, Ecken ueber die Position verschmolzen) · T7 Normalen aussen · S1 Fasen · S2 Proportionen · – = entfaellt bzw. Ausnahme
 

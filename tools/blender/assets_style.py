@@ -797,11 +797,12 @@ def pickup(name="SM_Veh_Pickup"):
     return mb.build_object(name)
 
 def leaf_ball(mb, rng, loc, r, scale=(1, 1, 1), mats=("PAL_PinNeedleDark", "PAL_PinNeedle", "PAL_PinNeedleLite"), jitter=0.2,
-              cut=0.5, lims=(-0.3, 0.42), squash=None):
+              cut=0.5, lims=(-0.3, 0.42), squash=None, smooth=False):
     """Facettierter Blattballen (20 Dreiecke, eine geschlossene Insel): Ikosaeder, zufaellig gedreht und verbeult, Unterseite
     bei -cut * Hoehe flach gekappt. Material je Flaeche nach Neigung: mats = (Unterseite, Flanke, Oberseite); lims = Grenzen
     der Normalen-Z dafuer. So liest sich jeder Ballen von oben hell und von unten dunkel. squash = (x, y, z) verzerrt den
-    Ikosaeder vor dem Drehen, damit er nicht als regelmaessiger Wuerfel-Koerper lesbar bleibt."""
+    Ikosaeder vor dem Drehen, damit er nicht als regelmaessiger Wuerfel-Koerper lesbar bleibt. smooth = weich schattiert
+    (organisch, Strauch)."""
     tb = bmesh.new(); bmesh.ops.create_icosphere(tb, subdivisions=1, radius=1.0)
     rot = Matrix.Rotation(rng.uniform(0, math.tau), 3, "Z") @ Matrix.Rotation(rng.uniform(0, math.pi), 3, "X") @ \
           Matrix.Rotation(rng.uniform(0, math.tau), 3, "Z")
@@ -814,7 +815,7 @@ def leaf_ball(mb, rng, loc, r, scale=(1, 1, 1), mats=("PAL_PinNeedleDark", "PAL_
         v.co = p + Vector(loc)
     bmesh.ops.recalc_face_normals(tb, faces=tb.faces); tb.normal_update()
     for f in tb.faces:
-        f.smooth = False
+        f.smooth = smooth
         f.material_index = mb._mat_index(mats[0] if f.normal.z < lims[0] else mats[2] if f.normal.z > lims[1] else mats[1])
     tb.to_mesh(mb._tmp_me); tb.free(); mb.bm.from_mesh(mb._tmp_me)
 
@@ -875,34 +876,34 @@ def _twig(mb, p0, p1, r0, r1, segs=3):
     p0, p1 = Vector(p0), Vector(p1); d = p1 - p0
     mb.cone(r0, r1, d.length, loc=p0, mat="PAL_Bark", segs=segs, flat=True, rot=Vector((0, 0, 1)).rotation_difference(d.normalized()).to_matrix())
 
-# Laubschollen des Strauchs in drei Etagen: (x, y, z, Radius, Etage 0 = unten/dunkel ... 2 = oben/hell, eigenes Aestchen)
-BUSH_PADS = ((0.50, 0.08, 0.20, 0.27, 0, True), (-0.47, 0.14, 0.22, 0.28, 0, True), (-0.15, -0.31, 0.18, 0.24, 0, True),
-             (0.23, 0.31, 0.20, 0.23, 0, True), (0.30, -0.27, 0.17, 0.21, 0, True), (-0.24, 0.33, 0.21, 0.20, 0, True),
-             (0.25, 0.02, 0.37, 0.25, 1, True), (-0.22, 0.07, 0.39, 0.26, 1, True), (0.03, -0.21, 0.34, 0.20, 1, True),
-             (0.00, 0.27, 0.36, 0.19, 1, False), (0.04, 0.03, 0.51, 0.22, 2, True), (-0.31, -0.06, 0.49, 0.14, 2, False))
+# Blattballen des Strauchs, bewusst ungleich gross: unterer Kranz (Bauch im Boden), Mitte, Kuppe.
+# (x, y, Hoehe der Mitte m oder None = auf dem Boden, Radius m, Etage 0 = unten/dunkel ... 2 = oben/hell)
+BUSH_BALLS = ((0.53, 0.08, None, 0.25, 0), (0.24, -0.31, None, 0.23, 0), (-0.20, -0.33, None, 0.25, 0), (-0.54, -0.04, None, 0.24, 0),
+              (-0.30, 0.31, None, 0.22, 0), (0.17, 0.34, None, 0.23, 0),
+              (0.22, -0.04, 0.32, 0.26, 1), (-0.25, 0.02, 0.33, 0.27, 1), (0.00, -0.20, 0.27, 0.20, 1), (0.03, 0.21, 0.30, 0.21, 1),
+              (0.07, 0.00, 0.47, 0.19, 2), (-0.32, -0.10, 0.43, 0.14, 2))
 # Kahle Triebe, die aus dem Umriss ragen, mit zwei kantigen Blaettern am Ende: (Richtung rad, Auslage, Hoehe)
-BUSH_SHOOTS = ((1.30, 0.20, 0.62), (3.85, 0.66, 0.38), (5.45, 0.62, 0.42), (0.15, 0.78, 0.47), (2.55, 0.60, 0.50))
+BUSH_SHOOTS = ((1.30, 0.30, 0.62), (3.75, 0.78, 0.36), (5.80, 0.74, 0.40))
 BUSH_SIZE = (1.58, 1.07, 0.62)   # Breite, Tiefe, Hoehe wie das Modell bis 21.12.2026: die Buesche sind mit festen Lagen und Skalen gebacken
 
 def bush(name="SM_Env_BushA", seed=4):
-    """Laubstrauch in Etagen: 12 flache, gezackte Laubschollen (leaf_pad) in drei Hoehen auf sichtbaren Aestchen aus einem
-    gemeinsamen Stock, dazwischen Luecken; dazu 5 duenne Triebe mit je zwei kantigen Blaettern, die aus dem Umriss ragen.
-    Unterseiten und untere Etage dunkel, Oberseiten hell (2 Gruentoene + Rinde = 3 Materialien). Pivot Boden-Mitte."""
+    """Laubstrauch als Kuppel aus 12 ungleich grossen, verbeulten und weich schattierten Blattballen (leaf_ball, je 20
+    Dreiecke) in drei Etagen; der untere Kranz steckt mit dem Bauch im Boden. Weiche Ballen verschiedener Groesse geben
+    einen unregelmaessigen, organischen Umriss (vorher 12 flache, gezackte Laubschollen auf Aestchen, Durchsicht 22.12.2026:
+    aus der Naehe kantig und klobig). Drei duenne Triebe mit je zwei kantigen Blaettern ragen aus dem Umriss. Unterseiten
+    dunkel, Oberseiten hell (2 Gruentoene + Rinde = 3 Materialien). Pivot Boden-Mitte."""
     rng = random.Random(seed); mb = MeshBuilder(); dark, lite = "PAL_PinNeedle", "PAL_Fern"
-    for i, (x, y, z, r, tier, twig) in enumerate(BUSH_PADS):
-        a = math.atan2(y, x); out = math.hypot(x, y)
-        if twig:
-            foot = Vector((math.cos(a) * 0.05, math.sin(a) * 0.05, -0.005)) if out > 0.1 else Vector((0, 0, -0.005))
-            _twig(mb, foot, (x, y, z + 0.02), 0.032, 0.0)                      # endet im Inneren der Scholle
-        leaf_pad(mb, rng, (x, y, z), r, n=6, plateau=True, up=0.26, down=0.30, droop=0.16,
-                 tilt=(a, 0.08 + 0.22 * min(out / 0.5, 1.0)), squash=(rng.uniform(1.0, 1.2), rng.uniform(0.8, 1.0)),
-                 mats=(dark, dark, lite) if tier == 0 else (dark, lite, lite), lim=0.86, top_r=0.58, accent=0.3 if tier == 0 else 0.0)
+    for x, y, z, r, tier in BUSH_BALLS:
+        r *= rng.uniform(0.92, 1.08); sc = (rng.uniform(1.05, 1.22), rng.uniform(0.95, 1.08), rng.uniform(0.80, 0.92))
+        if z is None: z = r * sc[2] * 0.42                                     # unterer Kranz: Kappe 0.08 r unter dem Boden
+        leaf_ball(mb, rng, (x, y, z), r, scale=sc, mats=(dark, dark if tier == 0 else lite, lite), jitter=0.16, cut=0.5,
+                  lims=(-0.25, 0.30 if tier == 0 else 0.10), smooth=True)
     for a, ln, up in BUSH_SHOOTS:
         d = Vector((math.cos(a), math.sin(a), 0)); tip = d * ln + Vector((0, 0, up)); s = Vector((-d.y, d.x, 0))
-        _twig(mb, (0, 0, -0.005), tip, 0.022, 0.0)
+        _twig(mb, (0, 0, -0.005), tip, 0.020, 0.0)
         for sg, t in ((1, 0.80), (-1, 0.93)):
-            b = tip * t; e = b + d * 0.13 + s * (sg * 0.10) + Vector((0, 0, 0.05))
-            leaf_wedge(mb, b - Vector((0, 0, 0.01)), e, 0.11, lite, dark)
+            b = tip * t; e = b + d * 0.12 + s * (sg * 0.09) + Vector((0, 0, 0.05))
+            leaf_wedge(mb, b - Vector((0, 0, 0.01)), e, 0.10, lite, dark)
     ob = mb.build_object(name); vs = ob.data.vertices                          # Umriss auf das alte Mass bringen (Pivot bleibt)
     ext = [max(abs(v.co[k]) for v in vs) for k in (0, 1)]; top = max(v.co.z for v in vs)
     for v in vs:

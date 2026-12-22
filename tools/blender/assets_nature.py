@@ -41,14 +41,14 @@ def _arc(B, M, T, t):
 # Ende des vorigen: so entsteht ein durchgehendes Blatt mit Saegezahn-Rand, am Ansatz schmal (Stiel), spitz am Ende.
 PINNAE = ((0.00, 0.42, 0.62), (0.145, 0.565, 1.00), (0.29, 0.71, 0.95), (0.435, 0.855, 0.74), (0.58, 1.00, 0.46))
 
-def _frond(mb, yaw, length, width, a, b, c, e, mat, under="PAL_PinNeedleLite", inner="PAL_PinNeedle", sweep=0.78, pinnae=None):
+def _frond(mb, yaw, length, width, a, b, c, e, mat, under="PAL_PinNeedleLite", inner="PAL_PinNeedle", sweep=0.78, pinnae=None, foot=0.02):
     """Gefiederter Farnwedel (4 Dreiecke je Fiederpaar) entlang einer gebogenen Mittelrippe, zur Spitze hin schmaler.
     Jedes Paar ist ein flaches, geschlossenes Tetraeder: Rippe oben, die zwei Fiederspitzen stehen seitlich ab, zeigen
     nach vorn und haengen etwas. Oberseite `mat` (das erste Paar am Ansatz `inner`, dunkler: die Rosette ist innen
     dunkel), Unterseite `under`: so ist der Wedel von beiden Seiten da.
-    a/b = Lage der Wedelmitte (aussen/hoch), c/e = Lage der Spitze, je in Wedellaengen."""
+    a/b = Lage der Wedelmitte (aussen/hoch), c/e = Lage der Spitze, je in Wedellaengen. foot = Abstand des Ansatzes von der Mitte."""
     d = Vector((math.cos(yaw), math.sin(yaw), 0)); s = Vector((-d.y, d.x, 0)); L = length
-    B = d * 0.02 - UP * 0.01; M = d * (a * L) + UP * (b * L); T = d * (c * L) + UP * (e * L)
+    B = d * foot - UP * 0.01; M = d * (a * L) + UP * (b * L); T = d * (c * L) + UP * (e * L)
     prev = None
     for t0, t1, wf in (pinnae or PINNAE):
         p0 = _arc(B, M, T, t0); p1 = _arc(B, M, T, t1)
@@ -64,19 +64,24 @@ def _frond(mb, yaw, length, width, a, b, c, e, mat, under="PAL_PinNeedleLite", i
 # --- Bodenbewuchs ----------------------------------------------------------------------------
 # Kurzer Wedel (4 Fiederpaare, 16 Dreiecke) fuer die zweite Reihe einer Rosette
 PINNAE_SHORT = ((0.00, 0.50, 0.66), (0.20, 0.70, 1.00), (0.42, 0.88, 0.80), (0.62, 1.00, 0.48))
+# Schlanker Wedel fuer SM_Env_FernB: das erste Paar ist nur ein Stiel (16 % Breite), die Fiedern beginnen erst bei einem
+# Sechstel der Laenge. Vorher war der Trichter am Ansatz breit und dunkel und wirkte in der Mitte klobig (Durchsicht 22.12.2026).
+PINNAE_SLIM = ((0.00, 0.30, 0.16), (0.16, 0.50, 0.80), (0.33, 0.68, 1.00), (0.50, 0.85, 0.74), (0.66, 1.00, 0.42))
 
 def fern(name="SM_Env_FernA", seed=21, upright=False):
     """Farn als volle Rosette aus 9 gefiederten Wedeln in zwei Reihen (168 Dreiecke): 6 lange, gebogene Wedel verschiedener
     Laenge mit Saegezahn-Rand, deren Spitzen haengen, und 3 kurze dazwischen, die die Mitte fuellen (vorher sah man bei 6
     Wedeln von oben auf den kahlen Boden). Oberseiten Farngruen, am Ansatz dunkel, Unterseiten eine Stufe dunkler.
     A flach und breit (ca. 0.5 m hoch): aussen liegende Wedel, innen drei steile junge.
-    B hoeher und aufrecht (ca. 0.8 m): aussen der Trichter, darunter drei flach abstehende alte Wedel."""
+    B hoeher und aufrecht (ca. 0.8 m): aussen der Trichter aus schlanken Wedeln (PINNAE_SLIM, unten nur Stiel, Ansatz 5 cm
+    neben der Mitte: die Mitte bleibt offen), darunter drei flach abstehende alte Wedel."""
     rng = random.Random(seed); mb = MeshBuilder(); n = 6; y0 = rng.uniform(0, math.tau)
     for i in range(n):
         yaw = y0 + i / n * math.tau + rng.uniform(-0.2, 0.2); k = (1.0, 0.8)[i % 2] * rng.uniform(0.94, 1.06)
         if upright:
-            L = 1.02 * k                                                    # Trichter: steil nach aussen, oben leicht ueberhaengend
-            _frond(mb, yaw, L, L * 0.27, rng.uniform(0.24, 0.30), rng.uniform(0.52, 0.60), rng.uniform(0.64, 0.76), rng.uniform(0.70, 0.80), "PAL_Fern")
+            L = 1.02 * k                                                    # Trichter: steil nach aussen, oben leicht ueberhaengend;
+            _frond(mb, yaw, L, L * 0.21, rng.uniform(0.29, 0.35), rng.uniform(0.52, 0.60), rng.uniform(0.68, 0.80), rng.uniform(0.66, 0.76), "PAL_Fern",
+                   pinnae=PINNAE_SLIM, foot=0.05)                           # schlank, unten nur Stiel: die Mitte bleibt offen
         else:
             L = 0.80 * k
             _frond(mb, yaw, L, L * 0.30, rng.uniform(0.40, 0.46), rng.uniform(0.44, 0.56), rng.uniform(0.90, 1.0), rng.uniform(0.05, 0.18), "PAL_Fern")
@@ -84,8 +89,8 @@ def fern(name="SM_Env_FernA", seed=21, upright=False):
         yaw = y0 + (i * 2 + 0.5) / n * math.tau + rng.uniform(-0.25, 0.25)
         if upright:
             L = 0.62 * rng.uniform(0.9, 1.1)                                # alte Wedel: flach, Spitze fast am Boden
-            _frond(mb, yaw, L, L * 0.34, rng.uniform(0.42, 0.48), rng.uniform(0.34, 0.42), rng.uniform(0.92, 1.0), rng.uniform(0.04, 0.10), "PAL_Fern",
-                   pinnae=PINNAE_SHORT)
+            _frond(mb, yaw, L, L * 0.28, rng.uniform(0.42, 0.48), rng.uniform(0.34, 0.42), rng.uniform(0.92, 1.0), rng.uniform(0.04, 0.10), "PAL_Fern",
+                   pinnae=PINNAE_SHORT, foot=0.06)
         else:
             L = 0.58 * rng.uniform(0.9, 1.1)                                # junge Wedel: steil, hell
             _frond(mb, yaw, L, L * 0.30, rng.uniform(0.20, 0.26), rng.uniform(0.50, 0.58), rng.uniform(0.52, 0.64), rng.uniform(0.74, 0.86), "PAL_Fern",
@@ -219,13 +224,31 @@ def _moss_drape(mb, cols, top_normal, mat="PAL_Moss", lift=0.022, edge=0.007, co
     faces += [((loop[q], ci, loop[(q + 1) % len(loop)]), mat) for q in range(len(loop))]
     _island(mb, grid + [centre], faces)
 
+ROOT_SINK = 0.055   # m: so tief tauchen Wurzelanlauf und Stammfuss von Strunk und Eiche unter den Pivot (Pivot-Pruefung erlaubt 0.07)
+
+def _root_flare(mb, rng, a, r_in, h_in, r_foot, reach, w, h_knee, mat="PAL_Bark", sink=ROOT_SINK):
+    """Kraeftiger, kurzer Wurzelanlauf (14 Dreiecke, eine geschlossene Insel) in Richtung a: Querschnitt ein Trapez (schmaler,
+    flacher Ruecken oben, schraege Flanken, breiter Fuss `sink` unter dem Boden), so wirkt die Wurzel rund und massig statt
+    wie ein Keil. Beginnt im Stamm (r_in, Ruecken auf h_in, tritt also erst weiter oben aus der Rinde), faellt bis zum Knie
+    bei r_foot + reach * 0.5 auf h_knee und taucht danach steil ab: die Nase liegt reach * 1.05 ueber den
+    Stammfuss r_foot hinaus unter dem Boden, man sieht nie ein spitzes Ende auf dem Boden (D5). w = halbe Fussbreite."""
+    d = Vector((math.cos(a), math.sin(a), 0)); s = Vector((-d.y, d.x, 0)); bend = rng.uniform(-0.25, 0.25) * w
+    rk = r_foot + reach * rng.uniform(0.45, 0.55); w1 = w * rng.uniform(0.80, 0.90)
+    def sec(r, h, hw, lat):
+        c = d * r + s * lat
+        return [c - s * hw - UP * sink, c - s * (hw * 0.5) + UP * h, c + s * (hw * 0.5) + UP * h, c + s * hw - UP * sink]
+    v = sec(r_in, h_in, w, 0.0) + sec(rk, h_knee, w1, bend) + [d * (r_foot + reach * 1.05) + s * (bend * 2.0) - UP * sink]
+    f = [(0, 1, 2, 3), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0), (4, 8, 5), (5, 8, 6), (6, 8, 7), (7, 8, 4)]
+    _island(mb, v, [(q, mat) for q in f])
+
 def stump(name="SM_Env_StumpA", seed=51):
-    """Baumstrunk ca. 0.55 m: Rindenmantel mit Wurzelanlauf, fuenf kurze Wurzelruecken, die stumpf im Boden enden, schraege
-    Saegeflaeche mit Rindenrand, hellem Splint und dunklerem Kern, an der hohen Kante die stehen gebliebene Bruchleiste. Moos laeuft an zwei Stellen von der Saegeflaeche ueber die Kante (_moss_drape)."""
+    """Baumstrunk ca. 0.55 m: Rindenmantel mit Wurzelanlauf, fuenf kraeftige, kurze Wurzelanlaeufe (_root_flare), die aus der
+    Rinde treten und steil in den Boden tauchen, schraege Saegeflaeche mit Rindenrand, hellem Splint und dunklerem Kern, an
+    der hohen Kante die stehen gebliebene Bruchleiste. Moos laeuft an zwei Stellen von der Saegeflaeche ueber die Kante (_moss_drape)."""
     rng = random.Random(seed); mb = MeshBuilder(); n = 9; ph = rng.uniform(0, math.tau)
     hd = Vector((0.25, 0.97, 0)).normalized()                                  # Richtung der hohen Kante (Bruchleiste)
     cut = lambda p: Vector((p.x, p.y, 0.46 + 0.16 * p.dot(hd)))                # schraege Saegeflaeche
-    rings = [_ring((0, 0, -0.02), X_, Y_, n, 0.40, ph, rng, 0.10), _ring((0, 0, 0.13), X_, Y_, n, 0.345, ph, rng, 0.05),
+    rings = [_ring((0, 0, -ROOT_SINK), X_, Y_, n, 0.40, ph, rng, 0.10), _ring((0, 0, 0.13), X_, Y_, n, 0.345, ph, rng, 0.05),
              _ring((0, 0, 0.30), X_, Y_, n, 0.31, ph, rng, 0.04)]
     top = _ring((0, 0, 0), X_, Y_, n, 0.295, ph, rng, 0.04)
     rings += [[cut(p) for p in top]] + [[cut(p * f) for p in top] for f in (0.88, 0.66, 0.46, 0.24)]   # Jahresringe: hell/dunkel im Wechsel
@@ -248,14 +271,12 @@ def stump(name="SM_Env_StumpA", seed=51):
         pts = [cut(c - s * 0.06 - d * 0.03), cut(c + s * 0.06 - d * 0.03), cut(c + d * 0.045)]
         _polys(mb, [p - UP * 0.012 for p in pts] + [cut(c + d * 0.02 + s * rng.uniform(-0.03, 0.03)) + UP * hh],
                [(0, 1, 3), (1, 2, 3), (2, 0, 3), (0, 2, 1)], "PAL_WoodFresh")
-    P = lambda ang, r, z: Vector((math.cos(ang) * r, math.sin(ang) * r, z))
-    for a, reach, w in ((1.48, 0.64, 0.30), (4.63, 0.65, 0.32), (0.17, 0.56, 0.28), (2.62, 0.48, 0.30), (3.76, 0.50, 0.27)):
-        a2 = a + rng.uniform(-0.18, 0.18); kr = reach * 0.74; zt = rng.uniform(0.27, 0.34)
-        K = P(a2, kr, rng.uniform(0.12, 0.16)); perp = Vector((-math.sin(a2), math.cos(a2), 0)); Kg = P(a2, kr, -0.02)
-        tip = P(a2 + rng.uniform(-0.12, 0.12), reach, -0.02)
-        v = [P(a, 0.27, zt), P(a - w, 0.33, -0.02), P(a + w, 0.33, -0.02), K, Kg - perp * 0.08, Kg + perp * 0.08, tip]
-        _polys(mb, v, [(0, 1, 4), (0, 4, 3), (0, 3, 5), (0, 5, 2), (3, 4, 6), (3, 6, 5), (1, 2, 5, 6, 4), (0, 2, 1)], "PAL_Bark")
+    for a, reach, w in STUMP_ROOTS:                                            # Wurzelanlaeufe: treten bei etwa 0.25 m aus der Rinde
+        _root_flare(mb, rng, a + rng.uniform(-0.12, 0.12), 0.20, rng.uniform(0.32, 0.38), 0.38, reach, w, rng.uniform(0.14, 0.18))
     return mb.build_object(name)
+
+# Wurzelanlaeufe des Strunks: (Richtung rad, Reichweite ueber den Stammfuss hinaus m, halbe Fussbreite m)
+STUMP_ROOTS = ((1.48, 0.26, 0.13), (4.63, 0.28, 0.14), (0.17, 0.23, 0.12), (2.62, 0.20, 0.12), (3.76, 0.22, 0.12))
 
 def log(name="SM_Env_LogA", seed=61, length=3.0):
     """Liegender Stamm entlang X, ca. 3 m, liegt auf einer Mantelflaeche: dickes Ende schraeg gesaegt (Rindenrand, heller
@@ -458,47 +479,52 @@ def _limb(mb, pts, radii, segs=4, mat="PAL_Bark", roll=0.0):
             faces.append((((nr - 1) * segs + k, (nr - 1) * segs + (k + 1) % segs, tip), mat))
     _island(mb, verts, faces)
 
-# Hauptaeste der Eiche: (Ansatz im Stamm, Knick, Ende in einer Scholle), Radien dazu. Der letzte ist der Leittrieb.
-OAK_LIMBS = ((((0.05, 0.00, 1.95), (1.55, -0.35, 3.45), (3.00, 0.40, 4.85)), (0.25, 0.18, 0.10)),
-             (((-0.05, 0.03, 2.15), (-1.35, 0.75, 3.30), (-2.90, 0.95, 4.95)), (0.24, 0.17, 0.10)),
-             (((0.00, -0.05, 1.85), (0.55, -1.40, 3.40), (0.25, -2.80, 4.85)), (0.23, 0.17, 0.10)),
-             (((0.00, 0.05, 2.30), (-0.55, 1.50, 3.85), (-0.85, 2.90, 5.15)), (0.22, 0.16, 0.09)),
-             (((0.00, 0.00, 2.20), (0.38, 0.20, 4.30), (0.05, 0.45, 6.50)), (0.29, 0.21, 0.11)))
-# Nebenaeste: (Ansatz auf einem Hauptast, Ende in einer Scholle)
-OAK_TWIGS = (((1.55, -0.35, 3.45), (2.30, -1.95, 5.20)), ((-1.35, 0.75, 3.30), (-2.05, -1.95, 5.40)),
-             ((0.38, 0.20, 4.30), (2.05, 2.15, 5.70)), ((-0.55, 1.50, 3.85), (0.85, 3.35, 4.75)))
-# Grosse Laubschollen: (x, y, z, Radius, Lage 0 = Rand unten, 1 = Mitte, 2 = Kuppe)
-OAK_PADS = ((2.95, 0.40, 5.00, 1.95, 0), (-2.80, 1.00, 5.10, 1.85, 0), (0.30, -2.75, 5.00, 1.85, 0), (-0.85, 2.80, 5.30, 1.75, 0),
-            (-2.10, -2.00, 5.50, 1.75, 0), (2.10, 2.20, 5.80, 1.75, 0), (2.30, -2.00, 5.30, 1.55, 0),
-            (0.90, -0.60, 6.60, 2.10, 1), (-1.10, 0.50, 6.80, 2.10, 1), (0.40, 1.50, 7.00, 1.70, 1), (0.00, 0.30, 7.90, 1.90, 2))
-# Kleine Schollen (First statt Kuppe) am Rand und auf der Krone: (x, y, z, Radius, Lage)
-OAK_TUFTS = ((3.85, -0.90, 4.65, 1.00, 0), (-3.60, -0.50, 4.60, 1.00, 0), (-0.60, -3.40, 4.55, 0.95, 0), (0.85, 3.15, 4.85, 1.00, 0),
-             (-2.50, 2.60, 4.85, 1.00, 0), (1.60, -1.90, 7.05, 1.10, 2), (-1.80, -0.90, 7.30, 1.15, 2), (-2.40, 1.90, 6.40, 1.10, 1))
+# Eiche (Durchsicht 22.12.2026: die Krone wirkte wie ein Haufen gleich grosser Kugeln). Jetzt ein lesbares Geruest: der Stamm
+# gabelt sich bei etwa 2 m in zwei kraeftige Hauptaeste (Y-Gabel) und einen duenneren, schiefen Leittrieb; jeder Hauptast
+# gabelt sich am Knick noch einmal. Hauptaeste: (Ansatz im Stamm, Knick, Ende in einer Laubmasse), Radien dazu.
+OAK_LIMBS = ((((0.00, 0.00, 1.80), (1.05, -0.45, 3.30), (2.55, -0.75, 4.55)), (0.31, 0.22, 0.12)),
+             (((0.00, 0.00, 1.90), (-0.95, 0.55, 3.40), (-2.45, 1.05, 4.65)), (0.31, 0.22, 0.12)),
+             (((0.00, 0.00, 2.05), (0.30, 0.30, 4.10), (0.10, 0.50, 6.60)), (0.24, 0.17, 0.09)))
+# Nebenaeste: (Ansatz auf einem Knick, Ende in einer Laubmasse). Zwei je Hauptast-Knick, zwei aus dem Leittrieb.
+OAK_TWIGS = (((1.05, -0.45, 3.30), (0.75, -2.55, 4.75)), ((1.05, -0.45, 3.30), (2.40, 1.35, 5.15)),
+             ((-0.95, 0.55, 3.40), (-0.90, 2.70, 4.95)), ((-0.95, 0.55, 3.40), (-2.40, -1.55, 4.90)),
+             ((0.30, 0.30, 4.10), (1.65, -1.10, 6.25)), ((0.30, 0.30, 4.10), (-1.55, 1.15, 6.35)))
+# Laubmassen in drei Lagen, bewusst ungleich gross: eine breite Kuppe, zwei Schultern, darunter ein Kranz aus zwei grossen
+# und vier kleineren Massen mit Luecken dazwischen (dort sieht man die Aeste). (x, y, z, Radius, Ecken, Lage 0 = unten ... 2 = Kuppe)
+OAK_MASSES = ((0.10, 0.45, 6.85, 3.00, 8, 2),
+              (1.75, -1.15, 6.25, 2.10, 6, 1), (-1.65, 1.20, 6.35, 2.20, 6, 1),
+              (2.65, -0.75, 4.75, 2.20, 8, 0), (-2.55, 1.05, 4.85, 2.10, 8, 0),
+              (0.75, -2.65, 4.90, 1.65, 6, 0), (-0.90, 2.80, 5.05, 1.55, 6, 0), (2.50, 1.45, 5.25, 1.30, 6, 0), (-2.50, -1.65, 5.00, 1.25, 6, 0))
+# Kleine Bueschel (First statt Kuppe) brechen den Umriss: am Rand ueber die Massen hinaus und als Hoecker auf der Kuppe.
+OAK_TUFTS = ((3.95, -1.30, 4.55, 0.75, 0), (-3.75, 1.45, 4.65, 0.70, 0), (1.25, -3.65, 4.65, 0.65, 0),
+             (-0.30, 1.75, 7.75, 0.90, 2), (1.35, 0.00, 7.55, 0.80, 2))
+OAK_ROOTS = 4
+OAK_DOME = ((0.40, 0.58), (0.46, 0.52), (0.50, 0.50))   # je Lage: Hoehe der Kuppe und Groesse des Plateaus (in Radien, leaf_pad up / top_r)
 
 def oak(name="SM_Env_OakA", seed=111):
-    """Breiter Laubbaum ca. 9 m (Eiche): kurzer, kraeftiger Stamm (Wurzelanlauf und Wurzelkeile wie bisher, Fuss auf dem
-    Pivot), der sich ab etwa 2 m in vier knorrige, geknickte Hauptaeste und einen schiefen Leittrieb teilt, dazu vier
-    Nebenaeste. Breite, flach gewoelbte Krone aus ueberlappenden, kantigen Laubschollen (leaf_pad) in drei Lagen: Rand,
-    Mitte, Kuppe. Die Schollen sitzen auf den Astenden, neigen sich nach aussen, sind unten dunkel und oben hell, die Kuppe
-    am hellsten. Zwischen den Schollen bleiben die Aeste sichtbar."""
+    """Breiter Laubbaum ca. 8.5 m (Eiche): kurzer, kraeftiger Stamm mit vier Wurzelanlaeufen (_root_flare, tauchen in den
+    Boden), der sich bei etwa 2 m sichtbar gabelt: zwei dicke, geknickte Hauptaeste und ein duennerer, schiefer Leittrieb,
+    an den Knicken je zwei Nebenaeste. Krone aus ungleich grossen, kantigen Laubmassen (leaf_pad) in drei Lagen: eine breite,
+    flache Kuppe, zwei Schultern, darunter ein Kranz aus grossen und kleinen Massen mit Luecken, durch die man Gabeln und Aeste
+    sieht; kleine Bueschel brechen den Umriss. Unten dunkel, oben hell, die Kuppe am hellsten."""
     rng = random.Random(seed); mb = MeshBuilder()
-    axis = [(0, 0, -0.02), (0, 0, 2.4), (0.05, 0.03, 3.4)]
-    _fir_trunk(mb, rng, axis, [(-0.02, 0.56), (0.65, 0.42), (2.4, 0.36), (3.4, 0.0)], segs=7)
-    for i in range(5):                                                    # Wurzelkeile, Unterseite auf z=0
-        a = i / 5 * math.tau + rng.uniform(-0.3, 0.3); w = rng.uniform(0.30, 0.38); reach = rng.uniform(0.85, 1.05)
-        p = lambda ang, r, z: (math.cos(ang) * r, math.sin(ang) * r, z)
-        _polys(mb, [p(a, 0.34, rng.uniform(0.55, 0.75)), p(a - w, 0.44, 0), p(a + w, 0.44, 0), p(a + rng.uniform(-0.1, 0.1), reach, 0)],
-               [(0, 1, 2), (0, 3, 1), (0, 2, 3), (1, 3, 2)], "PAL_Bark")
+    axis = [(0, 0, -ROOT_SINK), (0, 0, 1.9), (0.08, 0.04, 2.6)]
+    _fir_trunk(mb, rng, axis, [(-ROOT_SINK, 0.56), (0.6, 0.42), (1.9, 0.37), (2.6, 0.0)], segs=7)
+    y0 = rng.uniform(0, math.tau)
+    for i in range(OAK_ROOTS):                                            # Wurzelanlaeufe: treten bei etwa 0.6 m aus der Rinde
+        _root_flare(mb, rng, y0 + (i + rng.uniform(-0.15, 0.15)) / OAK_ROOTS * math.tau, 0.28, rng.uniform(0.80, 0.95), 0.50,
+                    rng.uniform(0.38, 0.48), rng.uniform(0.22, 0.26), rng.uniform(0.22, 0.28))
     for pts, radii in OAK_LIMBS:
         _limb(mb, pts, radii, segs=4, roll=rng.uniform(0, 1.5))
     for p0, p1 in OAK_TWIGS:
-        _stick(mb, p0, p1, 0.10, 0.05, "PAL_Bark", segs=3, roll=rng.uniform(0, 2.0))
+        _stick(mb, p0, p1, 0.12, 0.06, "PAL_Bark", segs=3, roll=rng.uniform(0, 2.0))
     shade = (("PAL_PinNeedle", "PAL_PinNeedleLite", "PAL_Leaf"), ("PAL_PinNeedle", "PAL_Leaf", "PAL_Moss"), ("PAL_PinNeedleLite", "PAL_Leaf", "PAL_Moss"))
-    for x, y, z, r, layer in OAK_PADS:
+    for x, y, z, r, n, layer in OAK_MASSES:
         out = math.hypot(x, y)
-        leaf_pad(mb, rng, (x, y, z), r, n=6, plateau=True, up=rng.uniform(0.30, 0.38), down=rng.uniform(0.32, 0.40), droop=rng.uniform(0.14, 0.24),
-                 tilt=(math.atan2(y, x), 0.05 + 0.17 * min(out / 3.2, 1.0)), squash=(rng.uniform(0.95, 1.15), rng.uniform(0.85, 1.05)),
-                 mats=shade[layer], lim=0.80, top_r=rng.uniform(0.55, 0.68), accent=0.25)
+        up, top_r = OAK_DOME[layer]                                       # Kuppe hoch gewoelbt, unten flachere Polster
+        leaf_pad(mb, rng, (x, y, z), r, n=n, plateau=True, up=up * rng.uniform(0.92, 1.08), down=rng.uniform(0.32, 0.40), droop=rng.uniform(0.18, 0.28),
+                 tilt=(math.atan2(y, x), 0.05 + 0.20 * min(out / 3.0, 1.0)), squash=(rng.uniform(0.95, 1.15), rng.uniform(0.85, 1.05)),
+                 mats=shade[layer], lim=0.80, ratio=(1.0, 0.62), top_r=top_r * rng.uniform(0.9, 1.1), accent=0.25)
     for x, y, z, r, layer in OAK_TUFTS:
         leaf_pad(mb, rng, (x, y, z), r, n=4, plateau=True, up=rng.uniform(0.36, 0.46), down=0.40, droop=0.18,
                  tilt=(math.atan2(y, x), 0.20), mats=shade[layer], lim=0.80, ratio=(1.0, 0.8), top_r=0.5, accent=0.25)

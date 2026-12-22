@@ -52,6 +52,7 @@ public partial class DebugHud : CanvasLayer
         _fires = GetNode<Fires.FireSystem>("../Fires");
         _inventory = GetNode<InventoryService>("../Inventory");
         _players = GetNode("../Players");
+        Debug.PerfToggles.AttachIfRequested(this);
 
         // Wer schlaeft, sieht fast schwarz.
         _dim = new ColorRect { Color = new Color(0.03f, 0.02f, 0.02f, 0.88f), Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };

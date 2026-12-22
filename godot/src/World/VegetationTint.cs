@@ -17,6 +17,12 @@ public partial class VegetationTint : Node
     private const int TransformFloats = 12;
     private const int ColorFloats = 4;
 
+    // Nah-Kacheln des Waldes mit Mittelpunkt (Welt) und ihrer Schatten-Einstellung: Schatten werfen nur die Kacheln
+    // im Umkreis tint.chunks.shadow_m der Kamera (die Schattenkarten aller Tannen bis 220 m kosteten ~6 ms GPU).
+    private readonly List<(MultiMeshInstance3D Piece, Vector3 Center, GeometryInstance3D.ShadowCastingSetting Shadow)> _near = new();
+    private float _shadowM, _shadowCheckS;
+    private double _shadowLeft;
+
     public override void _Ready()
     {
         var t = GameData.Tuning;
@@ -37,10 +43,29 @@ public partial class VegetationTint : Node
             var tinted = Tinted(source, fresh ?? source.Mesh, node.GlobalTransform, noise, cool, warm, jitter);
             count += source.InstanceCount;
             // Grosse Waldknoten in Kacheln teilen: nur Sichtbares wird gezeichnet, ferne Kacheln zeigen das Fernmodell.
-            if (t.Has($"tint.chunks.lod.{name}")) Chunk(node, tinted, vegetation, t, t.S($"tint.chunks.lod.{name}"));
+            if (t.Has($"tint.chunks.lod.{name}")) Chunk(node, tinted, vegetation, t, t.S($"tint.chunks.lod.{name}"), _near);
             else node.Multimesh = tinted;
         }
         GD.Print($"[Welt] Faerbung: {count} Instanzen");
+        _shadowM = t.F("tint.chunks.shadow_m");
+        _shadowCheckS = t.F("tint.chunks.shadow_check_s");
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_near.Count == 0 || (_shadowLeft -= delta) > 0) return;
+        _shadowLeft = _shadowCheckS;
+        if (GetViewport().GetCamera3D() is not { } cam) return;
+        var eye = cam.GlobalPosition;
+        // Abstand bis zur naechsten Stelle der Kachel (waagrecht), nicht bis zur Mitte: sonst verliert die Kachel unter dem Spieler ihre Schatten
+        var half = GameData.Tuning.F("tint.chunks.size_m") * 0.5f;
+        foreach (var (piece, center, shadow) in _near)
+        {
+            var dx = Mathf.Max(Mathf.Abs(eye.X - center.X) - half, 0f);
+            var dz = Mathf.Max(Mathf.Abs(eye.Z - center.Z) - half, 0f);
+            var want = dx * dx + dz * dz <= _shadowM * _shadowM ? shadow : GeometryInstance3D.ShadowCastingSetting.Off;
+            if (piece.CastShadow != want) piece.CastShadow = want;
+        }
     }
 
     /// <summary>Kachel-Index einer Lage bei Kachelgroesse <paramref name="size"/>.</summary>
@@ -51,7 +76,8 @@ public partial class VegetationTint : Node
     /// Kollision sie nicht doppelt liest). Bis <c>lod_begin_m</c> das volle Modell, dahinter das Fernmodell ohne Schatten.
     /// Der urspruengliche Knoten bleibt mit seinen Daten bestehen und wird nur unsichtbar.
     /// </summary>
-    private static void Chunk(MultiMeshInstance3D node, MultiMesh tinted, Node vegetation, Tuning t, string lodModel)
+    private static void Chunk(MultiMeshInstance3D node, MultiMesh tinted, Node vegetation, Tuning t, string lodModel,
+        List<(MultiMeshInstance3D, Vector3, GeometryInstance3D.ShadowCastingSetting)> nearOut)
     {
         var size = t.F("tint.chunks.size_m");
         var lodBegin = t.F("tint.chunks.lod_begin_m");
@@ -84,7 +110,9 @@ public partial class VegetationTint : Node
                 System.Array.Copy(buffer, list[n] * stride, distant, n * stride, stride);
                 foreach (var k in new[] { 0, 1, 2, 4, 5, 6, 8, 9, 10 }) distant[n * stride + k] *= ratio;
             }
-            holder.AddChild(Piece($"N_{key.Item1}_{key.Item2}", tinted.Mesh, near, list.Count, tinted.UseCustomData, node.CastShadow, 0f, farMesh is null ? node.VisibilityRangeEnd : lodBegin, margin));
+            var nearPiece = Piece($"N_{key.Item1}_{key.Item2}", tinted.Mesh, near, list.Count, tinted.UseCustomData, node.CastShadow, 0f, farMesh is null ? node.VisibilityRangeEnd : lodBegin, margin);
+            holder.AddChild(nearPiece);
+            nearOut.Add((nearPiece, holder.GlobalTransform * new Vector3((key.Item1 + 0.5f) * size, 0f, (key.Item2 + 0.5f) * size), node.CastShadow));
             if (farMesh is not null)
                 holder.AddChild(Piece($"F_{key.Item1}_{key.Item2}", farMesh, distant, list.Count, tinted.UseCustomData, GeometryInstance3D.ShadowCastingSetting.Off, lodBegin, node.VisibilityRangeEnd, margin));
         }
