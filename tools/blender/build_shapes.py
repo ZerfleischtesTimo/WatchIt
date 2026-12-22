@@ -16,7 +16,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-TOL = 0.003   # m: so genau muss ein Modell den Soll-Quader treffen (Bretter sind 0.998 m lang, damit Nachbarn nicht flimmern)
+TOL = 0.003   # m: so genau muss ein Modell den Soll-Quader treffen (Dielen der Boeden sind 0.998 m lang; Wandteile genau 1 m, sonst Fuge)
 
 
 def _load(name):

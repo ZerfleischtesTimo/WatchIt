@@ -22,12 +22,12 @@
 # Aufruf: tools/test/run_tests.sh [--skip-net] [--only=<schritt>[,<schritt>...]] [--list]
 #   --skip-net   Schritte 10-14 auslassen
 #   --only=...   nur die genannten Schritte, in der gewohnten Reihenfolge (zum Wiederholen eines einzelnen Schritts).
-#                Namen: lint build selftest tower forest gather sleep fire report repair store save duty food faint orders craft cook tools binoculars quests danger | lobby direct net-gather net-sleep net-report net-repair net-store net-food net-order net-craft net-cook net-tools net-duty net-state
+#                Namen: lint build selftest tower forest gather sleep fire report repair store save duty food faint orders craft cook tools binoculars quests danger furniture | lobby direct net-gather net-sleep net-report net-repair net-store net-food net-order net-craft net-cook net-tools net-duty net-state
 #                Die letzte Zeile lautet dann "NUR ... OK", NICHT "ALLE TESTS OK": Vor einem Commit zaehlt nur der volle Lauf.
 #                --only baut nicht von selbst: nach C#-Aenderungen "build" mit angeben (--only=build,selftest).
 #   --list       Schrittnamen ausgeben und beenden
 set -euo pipefail
-STEPS_SOLO=(lint build selftest tower forest gather sleep fire report repair store save duty food faint orders craft cook tools binoculars quests danger)
+STEPS_SOLO=(lint build selftest tower forest gather sleep fire report repair store save duty food faint orders craft cook tools binoculars quests danger furniture)
 STEPS_NET=(lobby direct net-gather net-sleep net-report net-repair net-store net-food net-order net-craft net-cook net-tools net-duty net-state)
 SKIP_NET=0; ONLY=""
 for arg in "$@"; do
@@ -515,7 +515,52 @@ if [[ $SKIP_NET -eq 0 ]]; then
   # Steam bleibt in den Tests aus (--no-steam), sonst erscheint der Benutzer als "spielt Spacewar".
   COMMON=(--headless --path "$ROOT/godot" -- --no-steam --bot)
 
-  if step lobby "Lobbytest (LAN-Lobby oeffnen, finden, beitreten, headless)"; then
+  if step furniture "Moebel mit Funktion, Sperren und Turmstufen (Solo, headless)"; then
+  # Gemessen am 22.12.2026: Kiste gibt 4 Plaetze (8 -> 12) und nimmt Holz; Bett laesst schlafen; der Holzofen ist bis Rang 1
+  # gesperrt (ohne --unlock-all nicht setzbar) und kocht mit --unlock-all einen Fisch.
+  frun() { # $1 = Logname, Rest = Argumente
+    local name="$1"; shift
+    "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --no-save --solo --bot --bot-walk-s=0 --bot-turn=0 "$@" \
+      --settings=user://nettest_host.cfg >"$LOG/furn_$name.log" 2>&1 || true
+    if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/furn_$name.log"; then echo "Fehler im Log: $LOG/furn_$name.log"; exit 1; fi
+  }
+  frun crate --bot-build=crate_storage --bot-use=crate_storage --give=plank:4,wood:10 --quit-after=14
+  grep -F "[Lager] Plaetze 8 -> 12 (1 gesetzte Lagermoebel)" "$LOG/furn_crate.log" && grep -F "[Lager] Peer 1 lagert ein: wood=10" "$LOG/furn_crate.log" \
+    && grep -o -E "store=wood=10 .*built=92" "$LOG/furn_crate.log" | tail -1 \
+    || { echo "Gesetzte Lagerkiste nimmt nichts auf, Log: $LOG/furn_crate.log"; exit 1; }
+  frun bed --bot-build=bed_cot --bot-use=bed_cot --give=wood:6,cloth:2 --hour=22 --quit-after=14
+  grep -F "[Schlaf] Peer 1 liegt im gesetzten Bett bed_cot" "$LOG/furn_bed.log" && grep -F "[Schlaf] Peer 1 schlaeft, 1/1" "$LOG/furn_bed.log" \
+    || { echo "Im gesetzten Bett schlaeft niemand, Log: $LOG/furn_bed.log"; exit 1; }
+  frun locked --bot-build=stove_wood --give=scrap:8,stone:4,small_parts:2 --quit-after=10
+  if grep -q -F "setzt stove_wood" "$LOG/furn_locked.log"; then echo "Gesperrter Holzofen liess sich setzen, Log: $LOG/furn_locked.log"; exit 1; fi
+  grep -o -E "inv=scrap=8,small_parts=2,stone=4 .*built=91" "$LOG/furn_locked.log" | tail -1 | cut -c1-60 \
+    || { echo "Gesperrter Holzofen hat Material gekostet, Log: $LOG/furn_locked.log"; exit 1; }
+  frun stove --unlock-all --bot-build=stove_wood --bot-cook=cook_fish_raw --give=scrap:8,stone:4,small_parts:2,fish_raw:1 --bot-hold-scale=0.2 --quit-after=30
+  grep -F "[Kochen] Peer 1 steht am Ofen stove_wood" "$LOG/furn_stove.log" && grep -F "[Kochen] Peer 1 fertig: cook_fish_raw" "$LOG/furn_stove.log" \
+    && grep -o -E "inv=fish_cooked=1 " "$LOG/furn_stove.log" | tail -1 \
+    || { echo "Am gesetzten Ofen wurde nicht gekocht, Log: $LOG/furn_stove.log"; exit 1; }
+  # Turmstufen: Bett in den Stufe-2-Turm ohne Bett setzen hebt auf Stufe 2 und schaltet frei; ein Fenster ausbauen senkt sie wieder.
+  frun stage_up --stage-demo=2 --stage-demo-without=bed_cot --tp=0.5,41.2,-1.5,90 --bot-build=bed_cot --give=wood:6,cloth:2 --quit-after=12
+  grep -F "[Turm] Stufe 2 erreicht (shelter)" "$LOG/furn_stage_up.log" && grep -F "[Freischalten] wall_metal (turmstufe 2)" "$LOG/furn_stage_up.log" \
+    && grep -o -E "tower=2:11/11" "$LOG/furn_stage_up.log" | tail -1 \
+    || { echo "Bett im Turm hebt die Stufe nicht, Log: $LOG/furn_stage_up.log"; exit 1; }
+  frun stage_down --stage-demo=2 --tp=-1.0,41.2,1.5,180 --bot-dismantle-node=Win3 --quit-after=12
+  grep -F "[Turm] Stufe sinkt auf 1 (fehlt: weather_tight_openings 19/20)" "$LOG/furn_stage_down.log" \
+    && grep -o -E "tower=1:11/11" "$LOG/furn_stage_down.log" | tail -1 \
+    || { echo "Ausgebautes Fenster senkt die Stufe nicht, Log: $LOG/furn_stage_down.log"; exit 1; }
+  frun stage_top --stage-demo=5 --quit-after=8
+  grep -F "[Turm] Demo Stufe 5 gesetzt: Turmstufe 5" "$LOG/furn_stage_top.log" || { echo "Stufe 5 nicht erreichbar, Log: $LOG/furn_stage_top.log"; exit 1; }
+  # Sitzen: E auf dem Stuhl setzt sich hin (rein lokal, Log-Zeile vom Spieler)
+  frun chair --bot-build=chair_wood --bot-use=chair_wood --give=plank:3 --quit-after=12
+  grep -F "[Sitzen] Peer 1 sitzt auf chair_wood" "$LOG/furn_chair.log" || { echo "Auf dem Stuhl sitzt niemand, Log: $LOG/furn_chair.log"; exit 1; }
+  # Moebel stehen ganz auf: ein Bett ueber dem Treppenloch haengt ueber die Kante
+  frun overhang --stage-demo=2 --stage-demo-without=bed_cot --tp=-1.0,41.2,-1.0,180 --bot-build=bed_cot --give=wood:6,cloth:2 --quit-after=10
+  grep -F "nicht setzen" "$LOG/furn_overhang.log" | grep -F "BUILD_OVERHANG" | head -1 || { echo "Bett ueber dem Treppenloch wurde nicht abgelehnt, Log: $LOG/furn_overhang.log"; exit 1; }
+  if grep -q -F "setzt bed_cot" "$LOG/furn_overhang.log"; then echo "Bett ueber dem Treppenloch gesetzt, Log: $LOG/furn_overhang.log"; exit 1; fi
+  echo "MOEBELTEST OK"
+fi
+
+if step lobby "Lobbytest (LAN-Lobby oeffnen, finden, beitreten, headless)"; then
     "$GODOT" "${COMMON[@]}" --lobby-host=Testturm --quit-after=22 --settings=user://nettest_host.cfg >"$LOG/host.log" 2>&1 &
     HOST_PID=$!
     sleep 4

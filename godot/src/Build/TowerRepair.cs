@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using SmokeSpotters.Core;
+using SmokeSpotters.Fires;
 using SmokeSpotters.Items;
 using SmokeSpotters.Net;
 using SmokeSpotters.Player;
@@ -25,6 +26,13 @@ namespace SmokeSpotters.Build;
 /// Reparieren an der Stelle = das Startteil auf «heil» setzen bzw. das fehlende Teil setzen.</item>
 /// </list>
 /// Host-autoritativ: Clients fragen an, der Host prueft Reichweite, Voraussetzung und Material (Rucksack, dann Lager).
+/// <para><b>Turmstufe</b> (<see cref="Stage"/>): reine Funktion (<see cref="TowerRules.Stage(GameDb, Tuning, IReadOnlyList{RepairSpotDef}, TowerState)"/>)
+/// ueber die erledigten Kern-Stellen, die gesetzten Teile des <see cref="BuildService"/> und den Rang. Jeder Peer hat diesen Stand und
+/// rechnet dieselbe Stufe; ueber das Netz geht dafuer nichts Eigenes. Die Stufe folgt dem Stand: Wer ein Fenster ausbaut oder das
+/// Bett wegtraegt, kann sie senken. <see cref="BestStage"/> (hoechste je erreichte Stufe) sinkt nie; daran haengen die Freischaltungen.
+/// Der Host meldet: <c>[Turm] Stufe N erreicht (id)</c> beim ersten Mal (dazu <see cref="StageReached"/>), <c>wieder erreicht</c>
+/// danach, <c>[Turm] Stufe sinkt auf N (fehlt: …)</c> beim Abbau. Still bleibt es beim Laden, beim Setzen des Stands und in den
+/// ersten Bildern nach dem Start. <see cref="Missing"/> liefert dem HUD, was zur naechsten Stufe fehlt.</para>
 /// </summary>
 public partial class TowerRepair : Node3D
 {
@@ -35,9 +43,13 @@ public partial class TowerRepair : Node3D
     [Export] public NodePath ModelPath = "Model";
     [Export] public NodePath PlayersPath = "../Players";
     [Export] public NodePath InventoryPath = "../Inventory";
+    [Export] public NodePath EconomyPath = "../Economy";
+
+    /// <summary>So viele Bilder nach dem Start gilt jeder Stand als Ausgangslage (Dienste setzen ihren Zustand verzoegert).</summary>
+    private const int SettleFrames = 3;
 
     public event Action? Changed;
-    /// <summary>Host: Eine Turmstufe wurde durch eine Reparatur erreicht (nicht beim Laden oder Setzen des Stands).</summary>
+    /// <summary>Host: Eine Turmstufe wurde zum ersten Mal erreicht (nicht beim Laden oder Setzen des Stands).</summary>
     public event Action<int>? StageReached;
 
     /// <summary>Ein getauschter Knoten: das Ruinenteil (null = fehlte) liegt ausgehaengt bereit, falls der Stand zurueckgesetzt wird.</summary>
@@ -54,6 +66,11 @@ public partial class TowerRepair : Node3D
     private Node3D? _model;
     private Node3D? _restored;
     private BuildService? _build;
+    private EconomyService? _economy;
+    /// <summary>Host: groesser 0 = der Stand wird gerade gesetzt (Laden, Test, Dev), Stufen werden nicht gemeldet.</summary>
+    private int _quiet;
+    private ulong _settleUntil;
+    private bool _stateRestored, _demoStarted;
     /// <summary>Stellen der Huelle: Stellen-Index -> Startteil aus <c>tower_parts.json</c>.</summary>
     private readonly Dictionary<int, TowerPartDef> _shell = new();
     /// <summary>Erledigte Kern-Stellen (Liste des Hosts).</summary>
@@ -68,6 +85,24 @@ public partial class TowerRepair : Node3D
     public int Total => _spots.Count;
     /// <summary>Turmstufe aus <c>tower.stages</c>, auf allen Peers aus demselben Stand gerechnet.</summary>
     public int Stage { get; private set; }
+    /// <summary>
+    /// Hoechste Stufe, die der Turm je hatte. Sinkt nie: Was eine Stufe im Baumenue geoeffnet hat, bleibt offen, auch wenn die
+    /// Stufe durch Abbauen wieder faellt. Nachzuegler bekommen den Wert vom Host; im Spielstand: <see cref="RestoreBest"/>.
+    /// </summary>
+    public int BestStage { get; private set; }
+
+    /// <summary>Der Stand, aus dem die Stufe folgt (Kern-Stellen, gesetzte Teile, Lage des Turms, Rang).</summary>
+    public TowerState State() => new(DoneSet(), _build?.Pieces ?? Array.Empty<Placed>(),
+        _build?.TowerTransform ?? _tower?.GlobalTransform ?? Transform3D.Identity, _economy?.Rank.Rank ?? 0);
+
+    /// <summary>Die Stufe ueber der heutigen (fuers HUD); 0 = der Turm ist ganz oben.</summary>
+    public int NextStage => GameData.Db.Tower.Stages.Any(s => s.Stage == Stage + 1) ? Stage + 1 : 0;
+
+    /// <summary>Was zur naechsten Stufe fehlt (Textschluessel, ist/soll). Leer = nichts mehr, oder ganz oben. Auf jedem Peer.</summary>
+    public IReadOnlyList<TowerNeed> Missing() => TowerRules.Missing(GameData.Db, GameData.Tuning, _defs, State());
+
+    /// <summary>Alle Bedingungen einer Stufe mit ihrem Stand, erfuellte eingeschlossen (Liste mit Haken). Auf jedem Peer.</summary>
+    public IReadOnlyList<TowerNeed> Needs(int stage) => TowerRules.Needs(GameData.Db, GameData.Tuning, _defs, State(), stage);
 
     /// <summary>Ids der erledigten Stellen (fuer den Spielstand).</summary>
     public IReadOnlyCollection<string> DoneIds => _spots.Where(s => s.Done).Select(s => s.Def.Id).ToList();
@@ -78,6 +113,9 @@ public partial class TowerRepair : Node3D
     {
         _inventory = GetNode<InventoryService>(InventoryPath);
         _players = GetNode(PlayersPath);
+        _economy = GetNodeOrNull<EconomyService>(EconomyPath);
+        if (_economy is not null) _economy.Changed += OnBuildChanged; // der Rang zaehlt fuer die Stufe
+        _settleUntil = Engine.GetProcessFrames() + SettleFrames;
         Place();
         NetSession.Instance.PlayerJoined += OnPlayerJoined;
         Hook(); // der BuildService haengt spaeter im Baum und meldet sich dann selbst (BuildService._Ready)
@@ -90,6 +128,7 @@ public partial class TowerRepair : Node3D
     public override void _ExitTree()
     {
         NetSession.Instance.PlayerJoined -= OnPlayerJoined;
+        if (_economy is not null && IsInstanceValid(_economy)) _economy.Changed -= OnBuildChanged;
         if (_build is not null && IsInstanceValid(_build)) _build.Changed -= OnBuildChanged;
         _build = null;
         if (Current == this) Current = null;
@@ -146,9 +185,55 @@ public partial class TowerRepair : Node3D
         build.Changed += OnBuildChanged;
         ApplyPendingShell();
         Refresh();
+        // Test/Dev: --stage-demo=N setzt den Beispiel-Turm fuer Stufe N (nach dem Start aller Dienste).
+        if (NetSession.Instance.IsHost && OS.IsDebugBuild() && CmdArgs.Has("stage-demo") && !_demoStarted)
+        {
+            _demoStarted = true;
+            Callable.From(() => Demo((int)CmdArgs.GetFloat("stage-demo", 1f), CmdArgs.Get("stage-demo-without"))).CallDeferred();
+        }
     }
 
     private void OnBuildChanged() => Refresh();
+
+    /// <summary>Host: still, solange der Stand gesetzt wird (Laden, Test, Dev) und in den ersten Bildern nach dem Start.</summary>
+    private bool Quiet => _quiet > 0 || Engine.GetProcessFrames() < _settleUntil || (Save.SaveService.Loaded is not null && !_stateRestored);
+
+    /// <summary>
+    /// Host (Dev, Test): setzt den Beispiel-Turm fuer eine Stufe (<see cref="TowerRules.DemoPieces"/>): ersetzt ALLE gesetzten Teile
+    /// (auch frei Gebautes) durch die Huelle samt den noetigen Moebeln, erledigt die noetigen Kern-Stellen und hebt das Vertrauen
+    /// auf den verlangten Rang. <paramref name="without"/> = Kennungen (Moebel, Bauteil) oder Knotennamen (<c>Win3</c>), die fehlen
+    /// sollen, mit Komma getrennt: So bleibt der letzte Schritt fuer den Test-Bot. Meldet nichts ausser der eigenen Log-Zeile.
+    /// </summary>
+    public bool Demo(int stage, string without = "")
+    {
+        if (!NetSession.Instance.IsHost || _build is null) return false;
+        var db = GameData.Db;
+        stage = Math.Clamp(stage, 1, db.Tower.Stages.Max(s => s.Stage));
+        var skip = without.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet();
+        _quiet++;
+        try
+        {
+            var pieces = TowerRules.DemoPieces(db, GameData.Tuning, _build.TowerTransform, stage).Where(p => !skip.Contains(p.Id) && !skip.Contains(p.Tag));
+            _build.Restore(pieces.Select(p => new Save.BuiltSave { Id = p.Id, Pos = new[] { p.Pos.X, p.Pos.Y, p.Pos.Z }, YawDeg = p.YawDeg, State = p.State, Node = p.Tag }));
+            // Bis Stufe 1 steht die Ruine: Dort erledigen die Stellen der Huelle ihre Startteile selbst.
+            Restore(TowerRules.SpotsFor(db, _defs, stage), shell: stage <= 1);
+            var rank = db.Progression.Ranks.FirstOrDefault(r => r.Rank == TowerRules.RankFor(db, stage));
+            if (_economy is not null && rank is not null && _economy.Trust < rank.TrustMin) _economy.Add(rank.TrustMin - _economy.Trust, 0);
+            Refresh();
+        }
+        finally { _quiet--; }
+        GD.Print($"[Turm] Demo Stufe {stage} gesetzt: Turmstufe {Stage}, {_build.Count} Teile{(skip.Count > 0 ? $", ohne {string.Join(",", skip.OrderBy(x => x))}" : "")}");
+        return Stage >= stage;
+    }
+
+    /// <summary>Host: hoechste erreichte Stufe aus dem Spielstand uebernehmen (nach <see cref="Restore"/>); nie unter der heutigen Stufe.</summary>
+    public void RestoreBest(int best)
+    {
+        if (!NetSession.Instance.IsHost) return;
+        BestStage = Math.Max(Stage, Math.Clamp(best, 0, GameData.Db.Tower.Stages.Max(s => s.Stage)));
+        Publish(_coreDone);
+        Changed?.Invoke();
+    }
 
     /// <summary>Die offene Reparaturstelle zu einem Startteil (Knotenname); null = keine, oder schon erledigt.</summary>
     public RepairSpot? SpotOfTag(string tag) =>
@@ -245,6 +330,11 @@ public partial class TowerRepair : Node3D
     private void AnnounceStage(int stage) =>
         _inventory.ShowLocal(string.Format(Tr("HUD_TOWER_STAGE"), stage, Tr(TowerRules.StageKey(GameData.Db, stage))));
 
+    /// <summary>HUD-Meldung an alle: «Turm ist wieder auf Stufe 1: Begehbar» (etwas wurde abgebaut).</summary>
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void AnnounceStageDown(int stage) =>
+        _inventory.ShowLocal(string.Format(Tr("HUD_TOWER_STAGE_DOWN"), stage, Tr(TowerRules.StageKey(GameData.Db, stage))));
+
     private static float DistanceToBox(RepairSpot spot, Vector3 point)
     {
         var local = spot.GlobalTransform.AffineInverse() * point;
@@ -267,24 +357,35 @@ public partial class TowerRepair : Node3D
         _pendingShell.Clear();
         if (shell)
             foreach (var s in _spots.Where(s => wanted.Contains(s.Def.Id) && _shell.ContainsKey(s.Index))) _pendingShell.Add(s.Index);
-        Publish(_spots.Where(s => wanted.Contains(s.Def.Id) && !_shell.ContainsKey(s.Index)).Select(s => s.Index));
-        // Mit Stellen der Huelle folgt die Zeile, sobald die Startteile gesetzt sind (ApplyPendingShell).
-        if (_pendingShell.Count == 0) GD.Print($"[Reparatur] Stand gesetzt: {DescribeDone()}, Turmstufe {Stage}");
-        ApplyPendingShell();
+        _quiet++;
+        try
+        {
+            Publish(_spots.Where(s => wanted.Contains(s.Def.Id) && !_shell.ContainsKey(s.Index)).Select(s => s.Index));
+            // Mit Stellen der Huelle folgt die Zeile, sobald die Startteile gesetzt sind (ApplyPendingShell).
+            if (_pendingShell.Count == 0) GD.Print($"[Reparatur] Stand gesetzt: {DescribeDone()}, Turmstufe {Stage}");
+            ApplyPendingShell();
+        }
+        finally { _quiet--; }
+        _stateRestored = true;
     }
 
     /// <summary>Host: vorgemerkte Stellen der Huelle auf die Startteile uebertragen, sobald es sie gibt.</summary>
     private void ApplyPendingShell()
     {
         if (_build is null || _pendingShell.Count == 0 || !NetSession.Instance.IsHost) return;
-        foreach (var index in _pendingShell.OrderBy(i => i).ToList())
+        _quiet++;
+        try
         {
-            var (def, part) = (_spots[index].Def, _shell[index]);
-            if (def.Mode == TowerRules.ModeBuild) _build.PlaceStartPart(part.Node, 0);
-            else _build.RepairStartPart(part.Node, 0);
+            foreach (var index in _pendingShell.OrderBy(i => i).ToList())
+            {
+                var (def, part) = (_spots[index].Def, _shell[index]);
+                if (def.Mode == TowerRules.ModeBuild) _build.PlaceStartPart(part.Node, 0);
+                else _build.RepairStartPart(part.Node, 0);
+            }
+            _pendingShell.Clear();
+            Refresh();
         }
-        _pendingShell.Clear();
-        Refresh();
+        finally { _quiet--; }
         GD.Print($"[Reparatur] Stand gesetzt: {DescribeDone()}, Turmstufe {Stage}");
     }
 
@@ -293,18 +394,23 @@ public partial class TowerRepair : Node3D
     private void Publish(IEnumerable<int> done)
     {
         var list = done.Distinct().OrderBy(i => i).ToArray();
-        ApplyDone(list);
-        if (NetSession.Instance.IsHost && !NetSession.Instance.IsSolo) Rpc(MethodName.ApplyDone, list);
+        ApplyDone(list, BestStage);
+        if (NetSession.Instance.IsHost && !NetSession.Instance.IsSolo) Rpc(MethodName.ApplyDone, list, BestStage);
     }
 
-    /// <summary>Vollstaendige Liste der erledigten Kern-Stellen; jeder Peer gleicht seine Turm-Darstellung damit ab.</summary>
+    /// <summary>
+    /// Vollstaendige Liste der erledigten Kern-Stellen; jeder Peer gleicht seine Turm-Darstellung damit ab. <paramref name="best"/> =
+    /// hoechste je erreichte Stufe beim Host (fuer Nachzuegler, die den Weg dahin nicht gesehen haben).
+    /// </summary>
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    private void ApplyDone(int[] done)
+    private void ApplyDone(int[] done, int best)
     {
+        var raised = best > BestStage;
+        if (raised) BestStage = best;
         _coreDone.Clear();
         foreach (var index in done)
             if (index >= 0 && index < _spots.Count && !_shell.ContainsKey(index)) _coreDone.Add(index);
-        Refresh();
+        if (!Refresh() && raised) Changed?.Invoke();
     }
 
     /// <summary>Ist diese Stelle der Huelle nach dem Stand der gesetzten Teile erledigt? Ohne Teile (Client vor dem ersten Stand): nein.</summary>
@@ -313,10 +419,11 @@ public partial class TowerRepair : Node3D
 
     /// <summary>
     /// Gleicht jede Stelle mit dem Stand ab (Kern: Liste des Hosts; Huelle: gesetzte Teile), tauscht die Kern-Knoten, rechnet die
-    /// Turmstufe und meldet Aenderungen. Der Host schreibt dabei die Log-Zeile und meldet neu erreichte Stufen, wenn ein Spieler
-    /// dahintersteht (Reparatur, Setzen, Abbauen), nicht beim Laden oder Setzen des Stands.
+    /// Turmstufe aus Stellen, Teilen und Rang und meldet Aenderungen. Der Host schreibt die Log-Zeile einer Reparatur, wenn ein
+    /// Spieler dahintersteht, und meldet Stufen (erreicht, wieder erreicht, gesunken), solange nicht gerade ein Stand gesetzt
+    /// wird (<see cref="Quiet"/>). Wahr = es hat sich etwas geaendert (<see cref="Changed"/> ist gemeldet).
     /// </summary>
-    private void Refresh()
+    private bool Refresh()
     {
         var actor = _actor != 0 ? _actor : _build?.LastActor ?? 0;
         var (any, rebuilt) = (false, false);
@@ -336,26 +443,42 @@ public partial class TowerRepair : Node3D
             if (want) fresh.Add(spot);
         }
         if (rebuilt) _tower?.Rebuild();
-        var before = Stage;
-        Stage = TowerRules.Stage(GameData.Db, _defs, DoneSet());
-        if (!any && before == Stage) return;
-        if (NetSession.Instance.IsHost && actor != 0)
+        var (before, bestBefore) = (Stage, BestStage);
+        Stage = TowerRules.Stage(GameData.Db, GameData.Tuning, _defs, State());
+        BestStage = Math.Max(BestStage, Stage);
+        if (!any && before == Stage && bestBefore == BestStage) return false;
+        if (NetSession.Instance.IsHost)
         {
-            foreach (var spot in fresh)
-            {
-                _inventory.Tell(actor, "HUD_REPAIR_DONE");
-                GD.Print($"[Reparatur] Peer {actor} repariert {spot.Def.Id}, Turmstufe {Stage}");
-            }
-            // Jede neu erreichte Stufe einzeln melden (eine Reparatur kann theoretisch zwei Stufen schliessen).
-            for (var stage = before + 1; stage <= Stage; stage++)
-            {
-                GD.Print($"[Turm] Stufe {stage} erreicht");
-                AnnounceStage(stage);
-                if (!NetSession.Instance.IsSolo) Rpc(MethodName.AnnounceStage, stage);
-                StageReached?.Invoke(stage);
-            }
+            if (actor != 0)
+                foreach (var spot in fresh)
+                {
+                    _inventory.Tell(actor, "HUD_REPAIR_DONE");
+                    GD.Print($"[Reparatur] Peer {actor} repariert {spot.Def.Id}, Turmstufe {Stage}");
+                }
+            if (!Quiet) ReportStage(before, bestBefore);
         }
         Changed?.Invoke();
+        return true;
+    }
+
+    /// <summary>Host: jede neu erreichte Stufe einzeln melden (ein Schritt kann zwei Stufen schliessen), ebenso eine gesunkene.</summary>
+    private void ReportStage(int before, int bestBefore)
+    {
+        var db = GameData.Db;
+        string Id(int stage) => db.Tower.Stages.FirstOrDefault(s => s.Stage == stage)?.Id ?? "?";
+        for (var stage = before + 1; stage <= Stage; stage++)
+        {
+            var first = stage > bestBefore;
+            GD.Print($"[Turm] Stufe {stage} {(first ? "erreicht" : "wieder erreicht")} ({Id(stage)})");
+            AnnounceStage(stage);
+            if (!NetSession.Instance.IsSolo) Rpc(MethodName.AnnounceStage, stage);
+            if (first) StageReached?.Invoke(stage);
+        }
+        if (Stage >= before) return;
+        var missing = TowerRules.Needs(db, GameData.Tuning, _defs, State(), Stage + 1).Where(n => !n.Met).Select(n => $"{n.Type} {n.Have}/{n.Need}");
+        GD.Print($"[Turm] Stufe sinkt auf {Stage} (fehlt: {string.Join(", ", missing)})");
+        AnnounceStageDown(Stage);
+        if (!NetSession.Instance.IsSolo) Rpc(MethodName.AnnounceStageDown, Stage);
     }
 
     /// <summary>Tauscht die Knoten einer Stelle zwischen Ruine und ausgebautem Modell.</summary>
@@ -422,7 +545,7 @@ public partial class TowerRepair : Node3D
     private void OnPlayerJoined(long peer)
     {
         if (!NetSession.Instance.IsHost || peer == Multiplayer.GetUniqueId()) return;
-        RpcId(peer, MethodName.ApplyDone, _coreDone.OrderBy(i => i).ToArray());
+        RpcId(peer, MethodName.ApplyDone, _coreDone.OrderBy(i => i).ToArray(), BestStage);
     }
 
     /// <summary>Testausgabe: <c>stufe:erledigt/alle</c>.</summary>

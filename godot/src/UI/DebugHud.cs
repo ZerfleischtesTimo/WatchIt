@@ -180,7 +180,8 @@ public partial class DebugHud : CanvasLayer
 
         var interactor = _me?.GetNodeOrNull<Interactor>("Interactor");
         var target = interactor?.Target;
-        _promptPill.Visible = target is not null;
+        // Unter einer offenen Liste (Kochen, Herstellen, Bestellen) oder dem Inventar stoert der Hinweis.
+        _promptPill.Visible = target is not null && !Hud.InventoryOpen && Build.CraftService.Current?.MenuOpen != true && Items.OrderService.Current?.MenuOpen != true;
         if (target is null) return;
         _promptKey.Text = KeyName(InputSetup.Interact);
         _promptMouse.Visible = target.Repeat;

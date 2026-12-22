@@ -27,7 +27,7 @@ Der Turm steht. Gerüst, Kabine, Dach und Treppen sind da, aber jahrelang vernac
 
 Die alte Farbe (Margits Scheunenrot mit Creme) ist verblasst (Verwitterung 0.8). Die erste Entscheidung „neu streichen oder Abes Farben auffrischen?“ ist ein kleiner Story-Moment. Reparieren nutzt dasselbe Werkzeug wie Bauen (Hammer, `Rechtsklick` auf beschädigtes Teil, zeigt Kosten; Stand: E halten an einer festen Reparaturstelle, siehe oben). Danach geht es mit dem **Ausbau** weiter: Podest-Räume auf L1/L2, Balkon erweitern, Dachausguck, Varianten tauschen.
 
-**Vernageln vs. Verglasen** ist eine typische frühe Abwägung: Bretter sind billig und machen die Kabine wetterfest (Turmstufe 2), blockieren aber die Sicht. Glas kostet Gutschriften, verbessert aber das Entdecken.
+**Vernageln vs. Verglasen** ist eine typische frühe Abwägung: Bretter sind billig und machen die Kabine wetterfest (Turmstufe 2), blockieren aber die Sicht. Glas kostet Gutschriften, verbessert aber das Entdecken und zählt für Turmstufe 3 (10 verglaste Fenster) und 5 (16).
 
 ## Grundprinzip
 
@@ -60,7 +60,7 @@ Der Turm ist ein **Raster-Gerüst** mit festen Ebenen. Auf diesem Gerüst setzen
 **Baufluss (Stand, User-Entscheid 21.12.2026: «Baumenü im Inventar, nicht über eine Station»):**
 `Inventar (Tab/I)` → Reiter **Bauen** → Kategorie links (Herstellen, Möbel, dann die Kategorien aus `buildparts.json`) → Kachel mit Icon, Name und Kosten (`vorhanden/nötig`, fehlendes Material rot). Gesperrtes bleibt sichtbar, blass mit **Schloss** und Grund («ab Rang …», «ab Turmstufe …», «am Brett bestellen: …», «Bauplan finden (Alte Kiste)», «kommt später»).
 
-**Freischalten (Stand 22.12.2026, `Build/UnlockService.cs`, Kurve in `docs/plan_intro_freischalten.md`):** Frei sind von Anfang an die Grundteile aus Holz (Dielen, Bretter- und Blockwand, Tür, einfache Fenster, Holzgeländer, gerade Treppe, Feldbett, Lagerkiste, Stuhl, Tisch). Alles andere geht über einen von vier Wegen auf, der am Teil steht (`unlock`): Rang (Schindeln und Wohnliches, dann Blech, dann Steinplatten und Glastür), Turmstufe 1 (Seilgeländer, erste Deko), Musterbücher vom Anschlagbrett (Fischgratparkett, Bullauge, Panoramawand, Schiebefenster, Hängematte) und vier alte Baupläne aus alten Kisten (Teppich, Stalltür, Gittergeländer, Blitzhocker). Der Host entscheidet, alle sehen dasselbe; beim Freischalten kommt eine Hinweis-Einblendung, und `BuildCatalog.RecentUnlocks` führt die Liste für eine «Neu»-Markierung (im HUD noch nicht gezeigt). Regel für die Daten: keine Sperre ohne Weg, den es heute gibt, sonst `later: true` («kommt später»); Lint und Selbsttest prüfen das. Turmstufe 2 und höher sind heute nicht erreichbar und sperren deshalb nichts Setzbares.
+**Freischalten (Stand 22.12.2026, `Build/UnlockService.cs`, Kurve in `docs/plan_intro_freischalten.md`):** Frei sind von Anfang an die Grundteile aus Holz (Dielen, Bretter- und Blockwand, Tür, einfache Fenster, Holzgeländer, gerade Treppe, Feldbett, Lagerkiste, Stuhl, Tisch). Alles andere geht über einen von vier Wegen auf, der am Teil steht (`unlock`): Rang (Schindeln, Holzbett und Holzofen, dann Gitterrost, dann Steinplatten), Turmstufe (1: Seilgeländer und erste Deko, 2: Blechwand und Metallgeländer, 3: Glastür, 4: Ohrensessel, 5: feuerfeste Truhe; es zählt die höchste je erreichte Stufe), Musterbücher vom Anschlagbrett (Fischgratparkett, Bullauge, Panoramawand, Schiebefenster, Hängematte) und vier alte Baupläne aus alten Kisten (Teppich, Stalltür, Gittergeländer, Blitzhocker). Der Host entscheidet, alle sehen dasselbe; beim Freischalten kommt eine Hinweis-Einblendung, und `BuildCatalog.RecentUnlocks` führt die Liste für eine «Neu»-Markierung (im HUD noch nicht gezeigt). Regel für die Daten: keine Sperre ohne Weg, den es heute gibt, sonst `later: true` («kommt später»); Lint und Selbsttest prüfen das. Alle fünf Turmstufen sind erreichbar (Abschnitt «Turmstufen»); keine verlangt ein Teil, das erst sie selbst öffnet.
 
 - **Herstellen:** Klick stellt sofort her, ohne Station und ohne Ladebalken. Zutaten erst aus dem Rucksack, dann aus dem Lager (in Reichweite `build.storage_pull_radius_m`). Was nicht geht, steht vorher auf der Kachel und als Meldung beim Klick.
 - **Bauplanphase:** Klick auf ein Möbel oder Bauteil schliesst das Inventar. Halbtransparente Vorschau am Blickpunkt, grün = setzbar, rot = nicht (Meldung nennt den Grund, auch fehlendes Material). `Mausrad` oder `R` dreht (Möbel 15°, Bauteile 90°), `Linksklick` setzt und zieht das Material sofort ab, `Rechtsklick` oder `Esc` bricht ab. Bei Bauteilen bleibt die Vorschau für das nächste gleiche Teil stehen (Wand an Wand), bei Möbeln endet sie nach dem Setzen.
@@ -68,7 +68,7 @@ Der Turm ist ein **Raster-Gerüst** mit festen Ebenen. Auf diesem Gerüst setzen
 - **Turm umbauen (User-Vorgabe 21.12.2026: «Wände, Böden, Türen, Fenster selber wegmachen oder ergänzen, die Treppe woanders bauen»):** Die Hülle des Turms (Dielen, Kabinenwände, Fenster, Geländer, Treppenläufe) besteht aus gewöhnlichen Bauteilen, die beim Start schon stehen (`data/tower_parts.json`), teils kaputt oder vernagelt. Alles davon lässt sich abbauen und woanders neu setzen. Fest bleibt nur der Kern: Stützgerüst mit Podesten, Kabinenpfosten, Dachstuhl und Dach.
 - **Reparieren:** Kaputtes Teil ansehen, `E` halten (Hammer): Kosten = Bauteilkosten × `tower.ruin_start.repair_cost_share`, das Teil wird heil. Die Reparaturstellen des Turms (Treppenläufe, Kabinenwände, fehlende Dielen) zeigen auf diese Teile und gelten als erledigt, sobald dort nichts Kaputtes mehr steht bzw. die Lücke einen Boden hat.
 - **Aufheben (Möbel):** `X` halten nimmt das Möbel in die Bauplanphase, ohne Kosten und ohne Platz im Rucksack (Möbel ohne Bedienung auch `E` halten). Linksklick stellt es hin, Rechtsklick oder Abbruch stellt es an den alten Ort zurück, `X` zerlegt es (Material zurück). So trägt man z. B. den Holzofen in die Kabine hoch.
-- **Möbel mit Funktion** (Stand 22.12.2026, Code; Details und Prüfliste in `docs/plan_bausystem.md`): `E` benutzt sie sofort. **Lagerkiste / feuerfeste Truhe:** jedes gesetzte Stück gibt dem gemeinsamen Lager `storage_slots` Plätze dazu und ist ein Punkt zum Einlagern; abbauen geht nur, wenn der Bestand danach noch Platz hat. **Feldbett / Holzbett / Hängematte:** Schlafplatz wie das Start-Feldbett. **Holzofen:** Kochliste wie am Lagerfeuer, auch oben im Turm (ein Kochvorgang für die Gruppe, egal an welcher Kochstelle). **Petroleumlampe:** leuchtet ab der Dämmerung (`tuning.build.function.light`). Stuhl und Sessel sind noch Deko.
+- **Möbel mit Funktion** (Stand 22.12.2026, Code; Details und Prüfliste in `docs/plan_bausystem.md`): `E` benutzt sie sofort. **Lagerkiste / feuerfeste Truhe:** jedes gesetzte Stück gibt dem gemeinsamen Lager `storage_slots` Plätze dazu und ist ein Punkt zum Einlagern; abbauen geht nur, wenn der Bestand danach noch Platz hat. **Feldbett / Holzbett / Hängematte:** Schlafplatz wie das Start-Feldbett. **Holzofen:** Kochliste wie am Lagerfeuer, auch oben im Turm (ein Kochvorgang für die Gruppe, egal an welcher Kochstelle). **Petroleumlampe:** leuchtet ab der Dämmerung (`tuning.build.function.light`). **Stuhl, Sessel, Hocker** (Tag `seat`, seit 22.12.2026): `E` setzt sich hin, Blick in die Vorderseite des Möbels, Kamera tiefer; Bewegen, Springen oder `E` steht auf (vor dem Möbel). Rein darstellend: die Haltung geht über den Spieler-Sync (`NetSeated`), der Host prüft nichts (`tuning.build.function.sit`). **Möbel stehen ganz auf:** neben der Mitte müssen auch die vier Ecken aufliegen (höchstens `build.place.furniture_overhang_m` tiefer), sonst «Hängt über die Kante».
 
 Regeln der frei gesetzten Teile (`Build/BuildGrid.cs → BuildRules`, Raster 1 m ab Turmmitte, Höhenstufe 0.5 m; neben Teilen mit Versatz, etwa dem Kabinenboden auf 9.045 m, übernimmt ein neues Teil deren Höhe): Böden brauchen Auflage (Boden daneben auf gleicher Höhe, Wand darunter, fester Grund, die Träger des Turmkerns unter Kabine und Umgang, oder fremde Geometrie wie die Turmplattform daneben). Wände, Geländer und Treppen brauchen einen Boden an der Kante oder festen Grund. Türen und Fenster passen nur in eine Wand mit passender Öffnung. Möbel stehen frei auf jeder begehbaren Fläche. Details, Netz, Spielstand und offene Punkte: `docs/plan_bausystem.md`.
 
@@ -78,13 +78,13 @@ Noch nicht umgesetzt aus den Regeln oben: Dächer, Falltüren, Deko, Wandmöbel,
 
 | Kategorie | Varianten |
 |---|---|
-| Böden | Dielen · Rundholz · Gitterrost (Stufe 2) · Fischgrätparkett (Musterbuch) · Steinplatten (Stufe 3, feuerfest) |
-| Wände | Bretter · Blockbohlen · Schindeln (Rang 1) · Blech (Stufe 2, feuerfest) · Brüstung · kleine Öffnung · grosse Öffnung · Türrahmen · Panorama (Stufe 3) |
-| Türen | Brettertür · Stalltür zweigeteilt (Rang 1) · Glastür (Stufe 3) · Falltür |
-| Fenster | Fensterladen · Einfachfenster · Bullauge (Musterbuch) · Sprossenfenster · Schiebefenster (Rang 2) |
+| Böden | Dielen · Rundholz · Gitterrost (Rang 2) · Fischgrätparkett (Musterbuch) · Steinplatten (Rang 3, feuerfest) |
+| Wände | Bretter · Blockbohlen · Schindeln (Rang 1) · Blech (Stufe 2, feuerfest) · Brüstung · kleine Öffnung · grosse Öffnung · Türrahmen · Panorama (Musterbuch) |
+| Türen | Brettertür · Stalltür zweigeteilt (Fund) · Glastür (Stufe 3) · Falltür |
+| Fenster | Fensterladen · Einfachfenster · Bullauge (Musterbuch) · Sprossenfenster · Schiebefenster (Musterbuch) |
 | Treppen | Leiter · gerade Treppe · Podesttreppe · Wendeltreppe (Stufe 3) |
-| Geländer | Holz · Seil · Gitter (Rang 1) · Metall (Stufe 2) |
-| Dächer | Zeltdach (klassisch) · Satteldach (Rang 1) · Wellblech (Stufe 2) · Flachdach mit Ausguck (Stufe 4, öffnet L4) · Vordach-Zelle |
+| Geländer | Holz · Seil (Stufe 1) · Gitter (Fund) · Metall (Stufe 2) |
+| Dächer | Zeltdach (klassisch) · Satteldach (Rang 1) · Wellblech (Rang 2) · Flachdach mit Ausguck (Stufe 4, öffnet L4) · Vordach-Zelle |
 | Technik/Deko aussen | Seilzug · Blitzableiter · Alarmglocke · Solarhalterung · Blumenkasten · Balkonzelle |
 
 **Gameplay-Wirkung von Varianten:**
@@ -145,22 +145,41 @@ Kein Brennstoff, das Feuer muss nicht brennen; nach dem Kochen lodert es bei all
 
 - Frei platzierbar: Snap 0.25 m (Shift = frei), Rotation 15°-Schritte (Mausrad), Wandmöbel rasten an Wänden.
 - Funktionsmöbel: Funkstation (einmalig, reparierbar), Feuerpeiler-Sockel, Kartentisch, Holzofen (kochen), Werkbank, Sägebock, Lagerkisten, Kamerapult.
-- **Gemütlichkeit** = Σ `comfort` aller Möbel in L3 (Kabine), gedeckelt pro Möbeltyp auf 3 Exemplare (Spam-Schutz). Wirkung: Voraussetzung für Turmstufe 4 (≥ 40) und 5 (≥ 80). Ab 40 gibt es +20 % Ausdauer-Regeneration am Morgen, ab 80 +1 Schlaf-Zeitraffer (×7).
+- **Gemütlichkeit (Wohnlichkeit)** = Σ `comfort` aller Möbel im Turm (Kabinenebene und höher), gedeckelt pro Möbeltyp auf 3 Exemplare (Spam-Schutz). Wirkung: Voraussetzung für Turmstufe 4 (≥ 30) und 5 (≥ 50); die früheren Werte 40 und 80 rechneten mit Wandmöbeln, die noch «kommt später» sind. Ab 40 gibt es +20 % Ausdauer-Regeneration am Morgen, ab 80 +1 Schlaf-Zeitraffer (×7).
 - **Eigene Fotos:** Die Fotokamera speichert Bilder (`user://photos/`). Bilderrahmen zeigen ein gewähltes Foto als Textur im Spiel (Host verteilt es komprimiert, max. 256×256, an Clients). Das ist ein Social-Media-Hook (Kap. 14).
 - **Fundstück-Regal:** Gefundene Kuriositäten (Abes Tasse, Margits Pinsel, Tannenzapfen des Nachbarn, Kassettenhüllen) stellen sich automatisch aus.
 
 ## Turmstufen (Ziele für den Ausbau)
 
-| Stufe | Name | Kernanforderungen (vollständig `tower.json`) | Wirkung |
-|---|---|---|---|
-| 0 | Ruine | – | Sicht ×0.6 |
-| 1 | Begehbar | Treppenläufe + Stützstreben repariert, höchstens 3 morsche Dielen, Funkstation repariert | Sicht ×0.8, Auftrag „Landeplatz räumen“ |
-| 2 | Unterschlupf | Träger repariert, keine Dachlöcher, keine kaputten Wände, Tür, alle 16 Öffnungen wetterfest (Glas oder Bretter), 1 Bett | Schlafen im Turm, 6 Innenlagerplätze, Sicht ×0.95 |
-| 3 | Wachstation | Antenne aufgerichtet, Feuerpeiler repariert, Kartentisch, 10 verglaste Öffnungen, Rang ≥ 1 | Peilgenauigkeit 1.0, Ring Fern meldbar, 10 Innenlager, Sicht ×1.05 |
-| 4 | Ausgebaut | Balkon + Geländer komplett, Seilzug, Sichtblock ∅ ≤ 0.3 (Bretter wieder durch Glas ersetzt), Gemütlichkeit ≥ 40 | Patrouille +0.5 h, 16 Innenlager, Sicht ×1.15 |
-| 5 | Hauptwache | Dachausguck, 2 Solar, 1 Batterie, 4 Kameras, Gemütlichkeit ≥ 80 | 24 Innenlager, Sicht ×1.25 |
+Stand 22.12.2026 (`Build/TowerRules.cs`, `Build/TowerRepair.cs`, Daten `tower.json → stages` und `cabin`): Alle fünf Stufen sind im Spiel erreichbar. Die Stufe ist eine reine Funktion über das, was steht: erledigte Kern-Stellen (Treppe, Strebe, Dach, Funkstation), die gesetzten Teile (Startteile des Turms, frei Gebautes, Möbel) und der Rang. Jeder Peer rechnet sie aus demselben Stand, über das Netz geht dafür nichts Eigenes.
 
-Der Fortschritt ist im Logbuch (Taste J) als Checkliste mit Haken sichtbar. Ausserdem zeigt die Ruine Geister-Umrisse für fehlende Kernteile.
+| Stufe | Name | Bedingungen (vollständig `tower.json`) | Öffnet im Baumenü | Wirkung (Zielbild) |
+|---|---|---|---|---|
+| 0 | Ruine | – | – | Sicht ×0.6 |
+| 1 | Begehbar | Treppenläufe 2 und 3, Stützstrebe, 3 Dielen in der Kabine, Funkstation | Seilgeländer, Hutständer, Topfpflanze | Sicht ×0.8 |
+| 2 | Unterschlupf | Dach geflickt · Kabine dicht (rundum Wände, keine kaputt, jedes Fenster verglast oder vernagelt) · 1 Bett im Turm | Blechwand, Metallgeländer | Schlafen im Turm, Sicht ×0.95 |
+| 3 | Wachstation | Rang Feuerwächter · 10 verglaste Fenster · Kartentisch · Feuerpeiler-Sockel | Glastür | Sicht ×1.05 |
+| 4 | Ausgebaut | Boden von Kabine und Umgang vollständig (43 Zellen) · Geländer rundum · Wohnlichkeit ≥ 30 | Ohrensessel | Sicht ×1.15 |
+| 5 | Hauptwache | Rang Oberwächter · 16 verglaste Fenster · Holzofen · 3 Lagermöbel · Wohnlichkeit ≥ 50 | Feuerfeste Truhe | Sicht ×1.25 |
+
+Die Regeln, je Bedingung eine (alle in `TowerRules.NeedOf`, im Selbsttest `SelfTest.Stages.cs` geprüft):
+
+- **Kabine dicht** (`weather_tight_openings`): Vom Treppenloch aus (dort kommt man an, `cabin.hatch_cells`) wird der Raum abgelaufen: alle Zellen, die ohne Wand dazwischen erreichbar sind. Kommt man so bis hinter die Grenze der Ebene (9×9), ist die Kabine offen: Das HUD sagt «Kabine rundum schliessen», ohne Zähler. Sonst zählen die Wandfelder, die den Raum begrenzen: dicht ist eine volle Wand (keine Brüstung), die nicht kaputt ist und in deren Öffnung ein Einsatz sitzt, der nicht kaputt ist. **Vernagelt zählt als dicht.** Böden spielen keine Rolle, Geländer halten nichts ab. Die Regel folgt dem Umbau: Wer eine Wand versetzt (Erker, grössere Kabine), bleibt dicht, solange der Raum wieder geschlossen ist. Die einfachere Regel «jede Aussenkante des 5×5-Felds hat eine Wand» hätte jeden Umbau der Kabine mit einer tieferen Stufe bestraft.
+- **Verglast** (`glass_inserts_or_panorama`, `min`): Wandfelder der Kabinenebene mit heiler Wand und heilem Einsatz, in dessen Kosten Glas steht (`cabin.glass_material`), oder eine Wand, die selbst aus Glas ist (Panorama). Vernagelt und kaputt zählen nicht. Start: 3 von 20.
+- **Möbel im Turm** (`furniture_tag`, `tag`, `min`): Möbel mit dem Tag über dem Turmfeld (bis zur Grenze der Ebene) und auf Kabinenhöhe oder höher (`cabin.height_slack_m`). Umgang und ein selbst gebautes Obergeschoss zählen mit, das Lager am Turmfuss nicht.
+- **Wohnlichkeit** (`comfort`, `min`): Summe `comfort` der Möbel im Turm, je Möbelart höchstens `cabin.comfort_max_per_kind` (3) Exemplare.
+- **Boden vollständig** (`deck_floor`): jede Zelle des Kernfelds (7×7) ausser dem Treppenloch hat einen Boden, egal welchen.
+- **Geländer rundum** (`railing_closed`): jede Kante eines Bodens der Kabinenebene, hinter der es hinuntergeht (kein Boden, nicht das Treppenloch), hat ein heiles Geländer oder eine Wand. Wer den Umgang erweitert, braucht das Geländer aussen.
+- **Rang** (`rank`, `min`): Rang der Gruppe (`EconomyService`), sinkt nie.
+- **Kern, Schäden, Geräte** (`core_complete`, `damage_max`, `item_repaired`): wie bisher aus den Reparaturstellen.
+
+**Die Stufe kann wieder sinken.** Wer ein Fenster ausbaut oder das Bett aus dem Turm trägt, senkt sie; das HUD meldet «Turm ist wieder auf Stufe 1: Begehbar», das Log `[Turm] Stufe sinkt auf 1 (fehlt: …)`. Stellt man es wieder hin, steigt sie («wieder erreicht»). **Nichts wird zurückgenommen:** Was eine Stufe im Baumenü geöffnet hat, bleibt offen (es zählt die höchste je erreichte Stufe, `TowerRepair.BestStage`), erledigte Aufträge bleiben erledigt. Ein Auftrag mit dem Ziel «Turmstufe N», der erst später an die Reihe kommt, verlangt die Stufe dann aber wirklich.
+
+Kein Zirkel: Eine Stufe verlangt nur, was vor ihr setzbar ist, ohne Bestellung und ohne Fund (Lint und Selbsttest bauen dafür einen Beispiel-Turm, `TowerRules.DemoPieces`).
+
+Fürs HUD: `TowerRepair.Missing()` (was zur nächsten Stufe fehlt), `TowerRepair.Needs(stufe)` (alle Bedingungen einer Stufe mit Haken), `TowerRepair.NextStage`. Je Eintrag ein Textschlüssel `TOWER_NEED_…` (mit `{0}`, wenn `Arg` gesetzt ist) und `Have`/`Need`; `Need == 1` ist ein Ja/Nein. Überschrift `TOWER_NEED_TITLE`, ganz oben `TOWER_NEED_TOP`.
+
+Noch nicht gebaut: die Wirkungen der Stufen ausser der Sicht (Schlafen im Turm ist schon mit jedem Bett möglich, Innenlager, Patrouille), Seilzug, Dachausguck, Strom und Kameras (alles «kommt später» und darum nicht mehr Bedingung einer Stufe), die Geister-Umrisse.
 
 ## Ausrüstungs-Upgrades (Spieler)
 

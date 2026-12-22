@@ -258,7 +258,7 @@
       "outdoor_ok": true,
       "fireproof": true,
       "unlock": {
-        "rank": 2
+        "tower_stage": 5
       }
     },
     {
@@ -298,7 +298,7 @@
       "label_de": "Ohrensessel",
       "label_en": "Armchair",
       "unlock": {
-        "rank": 1
+        "tower_stage": 4
       }
     },
     {

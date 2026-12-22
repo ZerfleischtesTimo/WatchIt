@@ -170,8 +170,9 @@ public partial class RadioCaption : Control
         _panel.Size = min;
         _panel.Position = new Vector2((view.X - min.X) / 2f, view.Y - t.I("intro.caption_bottom_px") - min.Y);
         _alpha = Mathf.MoveToward(_alpha, _showing ? 1f : 0f, dt / fade);
-        // Unter einem offenen Inventar oder Baumenue stoert die Tafel: so lange ausblenden, der Satz laeuft weiter.
-        _panel.Visible = _alpha > 0f && !Hud.InventoryOpen;
+        // Unter einem offenen Inventar oder ueber der Bauplan-Hilfe stoert die Tafel: so lange ausblenden, der Satz laeuft weiter.
+        _panel.Visible = _alpha > 0f && !Hud.InventoryOpen && Build.BuildService.Current?.Placing != true
+                         && Build.CraftService.Current?.MenuOpen != true && Items.OrderService.Current?.MenuOpen != true;
         _panel.Modulate = new Color(1f, 1f, 1f, _alpha);
     }
 }

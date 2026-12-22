@@ -25,7 +25,7 @@ public partial class DebugHud
         panel.GrowVertical = Control.GrowDirection.Both;
         panel.AddThemeStyleboxOverride("panel", HudTheme.Panel(HudTheme.MenuPad));
         root.AddChild(panel);
-        rows = HudTheme.MakeColumn(panel, HudTheme.Gap / 4);
+        rows = HudTheme.MakeColumn(panel, HudTheme.Gap / 2);
         return panel;
     }
 
@@ -55,25 +55,48 @@ public partial class DebugHud
             _orderRows.RemoveChild(child);
             child.QueueFree();
         }
-        var size = GameData.Tuning.I("orders.menu_font_size");
-        Text(_orderRows, size).Text = string.Format(Tr("ORDER_TITLE"), _economy.Credits);
-        Text(_orderRows, size).Text = "";
+        var title = HudTheme.MakeRow(_orderRows, HudTheme.Gap / 2);
+        var heading = HudTheme.MakeLabel(title, HudTheme.FontTitlePx, HudTheme.Accent);
+        heading.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
+        heading.Text = string.Format(Tr("ORDER_TITLE"), _economy.Credits);
         var rows = orders.Rows();
         for (var i = 0; i < rows.Count; i++)
         {
             var (entry, block) = rows[i];
-            var number = i < InputSetup.HotbarKeys ? (i + 1).ToString() : "·";
-            var line = block == OrderService.Block.None
-                ? string.Format(Tr("ORDER_ROW"), number, EquipmentName(entry.Id), entry.Price)
-                : string.Format(Tr("ORDER_ROW_LOCKED"), number, EquipmentName(entry.Id), entry.Price, BlockText(entry, block));
-            var label = Text(_orderRows, size);
-            label.HorizontalAlignment = HorizontalAlignment.Left;
-            label.Text = (i == orders.Cursor ? "> " : "   ") + line;
-            if (block != OrderService.Block.None) label.AddThemeColorOverride("font_color", OrderLocked);
+            OrderRow(entry, block, i, i == orders.Cursor);
         }
-        Text(_orderRows, size).Text = "";
-        Text(_orderRows, size).Text = string.Format(Tr("ORDER_HINT"), KeyName(InputSetup.Interact), KeyName(InputSetup.Pause));
+        var hint = HudTheme.MakeLabel(_orderRows, HudTheme.FontSmallPx, HudTheme.InkDim);
+        hint.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
+        hint.Text = string.Format(Tr("ORDER_HINT"), KeyName(InputSetup.Interact), KeyName(InputSetup.Pause));
         _orders.Visible = true;
+    }
+
+    /// <summary>Eine Zeile als Feld wie an der Werkbank: Tastenkappe, Icon, Name, Preis mit Muenze, bei Sperre der Grund.</summary>
+    private void OrderRow(OrderService.Entry entry, OrderService.Block block, int index, bool selected)
+    {
+        var free = block == OrderService.Block.None;
+        var field = HudTheme.MakePanel(_orderRows, HudTheme.Slot(selected));
+        var row = HudTheme.MakeRow(field, HudTheme.Gap / 2);
+        HudTheme.MakeKeyCap(row, index < InputSetup.HotbarKeys ? (index + 1).ToString() : "·");
+        var name = EquipmentName(entry.Id);
+        var icon = HudIcons.For(entry.Id, name, GameData.Tuning.I("build.menu.cost_icon_px"));
+        icon.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        icon.Modulate = free ? Colors.White : OrderLocked;
+        row.AddChild(icon);
+        var label = HudTheme.MakeLabel(row, HudTheme.FontPx, free ? HudTheme.Ink : OrderLocked);
+        label.HorizontalAlignment = HorizontalAlignment.Left;
+        label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        label.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
+        label.Text = name;
+        var price = HudTheme.MakeRow(row, HudTheme.Gap / 4);
+        HudGlyph.Make(price, HudGlyph.Kind.Coin, block == OrderService.Block.Credits ? HudTheme.Warn : HudTheme.Accent, HudTheme.GlyphPx * 2 / 3);
+        var amount = HudTheme.MakeLabel(price, HudTheme.FontSmallPx, block == OrderService.Block.Credits ? HudTheme.Warn : free ? HudTheme.Ink : HudTheme.InkDim);
+        amount.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
+        amount.Text = entry.Price.ToString();
+        if (free) return;
+        var reason = HudTheme.MakeLabel(row, HudTheme.FontSmallPx, HudTheme.InkDim);
+        reason.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
+        reason.Text = BlockText(entry, block);
     }
 
     /// <summary>Grund einer gesperrten Zeile: beim Rang mit dessen Namen («ab Feuerwaechter»).</summary>

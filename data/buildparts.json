@@ -255,7 +255,7 @@
         "fireproof": true
       },
       "unlock": {
-        "rank": 2
+        "tower_stage": 2
       }
     },
     {
@@ -382,7 +382,7 @@
       "label_de": "Glastür",
       "label_en": "Glass door",
       "unlock": {
-        "rank": 3
+        "tower_stage": 3
       }
     },
     {
@@ -604,7 +604,7 @@
       "label_de": "Metallgeländer",
       "label_en": "Metal railing",
       "unlock": {
-        "rank": 2
+        "tower_stage": 2
       }
     },
     {

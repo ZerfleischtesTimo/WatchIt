@@ -28,6 +28,8 @@ public partial class PlayerAvatar : Node3D
     public int FixedColor { get; set; } = -1;
     /// <summary>Nur Schatten werfen (eigener Spieler).</summary>
     public bool ShadowOnly { get; set; }
+    /// <summary>Sitzhaltung (Spieler auf einem Sitzmoebel): Becken auf Sitzhoehe, Beine nach vorn, kein Laufen.</summary>
+    public bool Seated { get; set; }
     /// <summary>Das Modell ist geladen; sonst bleibt der Platzhalter des Spielers sichtbar.</summary>
     public bool HasModel => _hips is not null;
 
@@ -47,6 +49,7 @@ public partial class PlayerAvatar : Node3D
     private float _stride, _fullSwing, _legSwing, _armSwing, _twist, _lean, _sway, _smoothS, _speedMax;
     private float _breathHz, _breathM, _idleArm, _pitchLimit, _holdArm, _holdSwing;
     private float[] _snapRay = { 0f, 0f };
+    private float _seatHeight, _seatLegs;
 
     /// <summary>Haengt die Figur an einen Spieler. <paramref name="local"/>: nur der Schatten ist zu sehen.</summary>
     public static PlayerAvatar Attach(PlayerController player, Node3D head, bool local)
@@ -58,7 +61,7 @@ public partial class PlayerAvatar : Node3D
 
     /// <summary>
     /// Dev (<c>--avatar-preview[=werkzeug]</c>): stellt vor dem Spieler eine laufende Kopie auf (an Ort, ohne Netz), damit
-    /// sich die Figur im Spiel fotografieren laesst. Abstand, Drehung, Tempo, Farbe: <c>avatar.preview_*</c>.
+    /// sich die Figur im Spiel fotografieren laesst. Abstand, Drehung, Tempo, Farbe: <c>avatar.preview_*</c>. Mit <c>--avatar-seated</c> sitzt sie.
     /// </summary>
     public static void SpawnPreview(Node3D player, string tool)
     {
@@ -68,6 +71,7 @@ public partial class PlayerAvatar : Node3D
         {
             Name = "AvatarPreview", FixedSpeed = t.F("avatar.preview_speed_mps"), FixedColor = t.I("avatar.preview_color"),
             _snapLeft = t.F("avatar.preview_snap_s"),
+            Seated = CmdArgs.Has("avatar-seated"), // Dev: Sitzhaltung ansehen (--avatar-seated)
         };
         var at = player.GlobalPosition + forward * t.F("avatar.preview_distance_m");
         // Schaut dem Spieler entgegen, um preview_yaw_deg weggedreht (Dreiviertel-Ansicht).
@@ -111,6 +115,8 @@ public partial class PlayerAvatar : Node3D
         _holdArm = Mathf.DegToRad(t.F("avatar.hold_arm_deg"));
         _holdSwing = t.F("avatar.hold_swing_factor");
         _snapRay = t.FArr("avatar.preview_ray_m");
+        _seatHeight = t.F("build.function.sit.seat_height_m");
+        _seatLegs = Mathf.DegToRad(t.F("build.function.sit.leg_angle_deg"));
         if (_shirt is not null) ApplyColor(_colorIndex);
     }
 
@@ -261,6 +267,11 @@ public partial class PlayerAvatar : Node3D
 
     private void Animate(float dt)
     {
+        if (Seated)
+        {
+            AnimateSeated(dt);
+            return;
+        }
         var amount = SwingAmount(_speed, _fullSwing);
         if (amount > 0.02f) _phase = AdvancePhase(_phase, _speed, _stride, dt);
         else _phase = Mathf.LerpAngle(_phase, 0f, Mathf.Min(1f, dt * 6f)); // im Stehen zurueck in die Grundstellung
@@ -287,5 +298,27 @@ public partial class PlayerAvatar : Node3D
         if (_backpack is not null) _backpack.Rotation = new Vector3(-_sway * Mathf.Abs(swing), 0, _sway * swing * 0.5f);
         if (_head is not null)
             _head.Rotation = new Vector3(HeadPitch(PitchSource?.Rotation.X ?? 0f, _pitchLimit) - _torso.Rotation.X, -_twist * swing * 0.5f, 0);
+    }
+
+    /// <summary>
+    /// Sitzen: Becken auf <c>build.function.sit.seat_height_m</c> ueber dem Fuss (der Spieler steht am Fuss des Moebels),
+    /// beide Beine um <c>leg_angle_deg</c> nach vorn (die Figur hat keine Knie), Atmen wie im Stehen, Arme ruhig.
+    /// </summary>
+    private void AnimateSeated(float dt)
+    {
+        _speed = 0f;
+        _phase = 0f;
+        _breath = Mathf.PosMod(_breath + Mathf.Tau * _breathHz * dt, Mathf.Tau);
+        var breath = Mathf.Sin(_breath);
+        _legL!.Rotation = new Vector3(-_seatLegs, 0, 0);
+        if (_legR is not null) _legR.Rotation = new Vector3(-_seatLegs, 0, 0);
+        _hips!.Position = new Vector3(_hipsRest.X, _seatHeight, _hipsRest.Z);
+        _hips.Rotation = Vector3.Zero;
+        _torso!.Position = _torsoRest + Vector3.Up * (_breathM * breath);
+        _torso.Rotation = Vector3.Zero;
+        if (_armL is not null) _armL.Rotation = new Vector3(-_seatLegs / 3f, 0, _idleArm * breath);
+        if (_armR is not null) _armR.Rotation = _tool is null ? new Vector3(-_seatLegs / 3f, 0, -_idleArm * breath) : new Vector3(-_holdArm, 0, 0);
+        if (_backpack is not null) _backpack.Rotation = Vector3.Zero;
+        if (_head is not null) _head.Rotation = new Vector3(HeadPitch(PitchSource?.Rotation.X ?? 0f, _pitchLimit), 0, 0);
     }
 }

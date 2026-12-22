@@ -14,7 +14,6 @@ public partial class SelfTest
     {
         var db = GameData.Db;
         var t = GameData.Tuning;
-        Check(t.Has("craft.menu_font_size") && t.I("craft.menu_font_size") > 0, "tuning 'craft.menu_font_size' vorhanden und positiv");
         Check(t.Has("craft.menu_radius_m") && t.F("craft.menu_radius_m") > t.F("interact.range_m"), "Die Liste bleibt in Reichweite der Station offen");
         Check(t.Has("craft.stations") && t.Count("craft.stations") > 0, "tuning 'craft.stations' hat mindestens eine Station");
 

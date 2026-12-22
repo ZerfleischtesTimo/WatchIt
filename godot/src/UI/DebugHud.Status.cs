@@ -48,7 +48,11 @@ public partial class DebugHud
 
         _economy.Changed += RefreshStatus;
         _fires.Changed += RefreshStatus;
-        if (Build.TowerRepair.Current is { } repair) repair.Changed += RefreshStatus;
+        if (Build.TowerRepair.Current is { } repair)
+        {
+            repair.Changed += RefreshStatus;
+            repair.Changed += RefreshActiveTab; // Auftrags-Reiter: Fehlliste zur naechsten Turmstufe
+        }
     }
 
     private static Label Number(Control parent)

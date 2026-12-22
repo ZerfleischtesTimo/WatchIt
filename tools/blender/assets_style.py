@@ -72,60 +72,80 @@ def _fir_trunk(mb, rng, axis, rings, segs=7):
     _island(mb, verts, faces)
 
 TRUNK_SINK = 0.18      # m: so tief reicht der Stammfuss der Tannen unter den Pivot (am Hang schwebt die Talseite sonst)
+TRUNK_FLARE = (1.50, 1.36, 1.12)   # Wurzelanlauf: Stammradius im Boden, an der Bodenlinie, 0.22 m darueber (Vielfache des Radius ueber dem Anlauf)
+ROOT_REACH = (0.26, 0.36)          # m: so weit reicht ein Wurzelruecken an der Bodenlinie ueber den Stammfuss hinaus (kurz und kraeftig)
+TRUNK_STEP = 0.85                  # m: etwa so hoch ist ein Rindenfeld im kahlen Stamm
+STUB_MAX = 0.30                    # m: laengster Aststummel, gemessen ab Stammoberflaeche
 
-def _bark_trunk(mb, rng, axis, rings, segs, crown_z, mats=("PAL_Bark", "PAL_WoodCharred"), dark=(0.10, 0.10), roots=3, furrows=2):
-    """Stamm mit Wurzelanlauf und Rindenfeldern (Durchsicht 22.12.2026: die Staemme wirkten im Wald wie glatte Saeulen).
+def _trunk_r(rings, z):
+    """Stammradius in Hoehe z zwischen dem Ring ueber dem Anlauf und dem Kronenansatz (rings wie bei _bark_trunk)."""
+    (_, _), (z1, r1), (z2, r2), _ = rings
+    return r1 + (r2 - r1) * min(1.0, max(0.0, (z - z1) / (z2 - z1)))
+
+def _bark_trunk(mb, rng, axis, rings, segs, crown_z, mat="PAL_Bark", roots=4):
+    """Stamm mit Wurzelanlauf und kantiger Rinde, nur ein Material (Handtest 22.12.2026: die dunklen Borkenstreifen wirkten im
+    Spiel als grosse schwarze Flaechen, die Wurzeln als lange, flache Zacken).
     rings = [(z Fuss, r Fuss), (z, r ueber dem Anlauf), (z, r am Kronenansatz), (z Spitze, 0)] wie bei _fir_trunk. Daraus:
-    Fussring TRUNK_SINK unter dem Boden und Ring an der Bodenlinie, beide mit `roots` ausgestellten Ecken (Wurzelanlauf),
-    eingezogener Ring darueber, ein versetzter und verdrehter Ring auf halber Hoehe des kahlen Stamms (Knick, bricht die
-    langen Flaechen), Kronenansatz, Spitze. Rinde mit dunklen Laengsstreifen (Borkenfurchen) und einzelnen dunklen Dreiecken
-    (Anteil dark = (unter, in der Krone)).
-    An jeder ausgestellten Ecke laeuft eine Wurzel als Keil in den Boden aus. Eine Insel fuer den Stamm, je eine je Wurzel."""
-    (z0, r0), (z1, r1), (z2, r2), (zt, _) = rings; yaw = rng.uniform(0, math.tau); U = Vector((0, 0, 1))
-    lobes = {round(i * segs / roots) % segs for i in range(roots)}; zm = z1 + (z2 - z1) * rng.uniform(0.36, 0.48)
-    shift = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), 0)) * (0.16 * r1)
-    spec = [(-TRUNK_SINK, r0 * 1.30, 0.34, 0.0, None), (0.02, r0 * 1.12, 0.30, 0.0, None), (0.24, r0 * 0.90, 0.08, 0.05, None),
-            (z1 + 0.25, r1 * 0.98, 0.0, 0.12, None), (zm, (r1 + r2) / 2 * 1.04, 0.0, 0.30, shift), (z2, r2, 0.0, 0.18, None)]
-    verts = []; ang = []
+    Wurzelanlauf = der Stammfuss selbst wird breiter (TRUNK_FLARE, Fussring TRUNK_SINK unter dem Boden), an `roots` Ecken leicht
+    ausgestellt. Darueber alle TRUNK_STEP ein Ring im kahlen Stamm, jeder gegen den vorigen um eine halbe Feldbreite verdreht, etwas
+    dicker oder duenner und versetzt: die Felder werden zu gegenlaeufigen Dreiecken, flaches Shading gliedert die Rinde ohne zweites Material.
+    An jeder ausgestellten Ecke ein Wurzelruecken: Keil mit dreieckigem Querschnitt und Grat, der ROOT_REACH weit reicht und
+    stumpf in den Boden abtaucht (Grundflaeche TRUNK_SINK unter dem Boden, darum an der Bodenlinie noch breit).
+    Eine Insel fuer den Stamm, je eine je Wurzel (10 Dreiecke)."""
+    (z0, r0), (z1, r1), (z2, r2), (zt, _) = rings; yaw = rng.uniform(0, math.tau); half = math.pi / segs
+    lobes = sorted({round(i * segs / roots) % segs for i in range(roots)})
+    sh = lambda f: Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), 0)) * (f * r1)
+    R = lambda z: _trunk_r(rings, z); zl = z1 + 0.15; nm = max(2, round((z2 - zl) / TRUNK_STEP) - 1)
+    # (z, Radius, Ausstellung der Wurzelecken, Verdrehung in halben Feldbreiten, Versatz)
+    spec = [(-TRUNK_SINK, r1 * TRUNK_FLARE[0], 0.10, 0.0, None), (0.03, r1 * TRUNK_FLARE[1], 0.10, 0.0, None),
+            (0.22, r1 * TRUNK_FLARE[2], 0.04, 0.15, None), (zl, r1, 0.0, -0.5, None)]
+    for i in range(nm):                                                    # kahler Stamm: Ringe abwechselnd verdreht, dicker/duenner, versetzt
+        z = zl + (z2 - zl) * (i + 1 + rng.uniform(-0.18, 0.18)) / (nm + 1)
+        spec.append((z, R(z) * (1.07, 0.96)[i % 2], 0.0, (0.5, -0.5)[i % 2] + rng.uniform(-0.15, 0.15), sh(0.16)))
+    spec.append((z2, r2, 0.0, (0.5, -0.5)[nm % 2], None))
+    verts = []; ang = []; rad = []
     for j, (z, r, lobe, twist, off) in enumerate(spec):
-        c = _axis(axis, max(z, axis[0][2])) + (off or Vector()); c.z = z; row = []
+        c = _axis(axis, max(z, axis[0][2])) + (off or Vector()); c.z = z; row = []; rr_row = []
         for k in range(segs):
-            a = yaw + twist + k / segs * math.tau; rr = r * ((1 + lobe) if k in lobes else (1 - lobe * 0.35)) * rng.uniform(0.95, 1.06)
-            verts.append(c + Vector((math.cos(a) * rr, math.sin(a) * rr, 0))); row.append(a)
-        ang.append(row)
+            a = yaw + twist * half + k / segs * math.tau; rr = r * ((1 + lobe) if k in lobes else (1 - lobe * 0.3)) * rng.uniform(0.96, 1.05)
+            verts.append(c + Vector((math.cos(a) * rr, math.sin(a) * rr, 0))); row.append(a); rr_row.append(rr)
+        ang.append(row); rad.append(rr_row)
     verts.append(_axis(axis, zt)); top = len(verts) - 1; nr = len(spec)
-    faces = [(list(range(segs))[::-1], mats[0])]
-    # Borke: `furrows` Laengsstreifen (je eine Spalte Felder) sind dunkel, jeder beginnt und endet auf anderer Hoehe; durch die
-    # Verdrehung der Ringe laufen sie leicht schraeg. Dazu einzelne dunkle Dreiecke. Keine Zufallsfelder (wirkten gescheckt).
-    cols = rng.sample(range(segs), furrows if segs < 7 else furrows + 1); span = {k: (rng.choice((0, 1, 2)), rng.choice((3, 4, 5))) for k in cols}
+    faces = [(list(range(segs))[::-1], mat)]
     for j in range(nr - 1):
+        flip = spec[j + 1][3] < spec[j][3]                                  # Diagonale gegen die Verdrehung: kurze Kante, klare Facetten
         for k in range(segs):
             a, b = j * segs + k, j * segs + (k + 1) % segs
-            strip = k in span and span[k][0] <= j < span[k][1]
-            m1 = mats[1] if strip or rng.random() < dark[0] else mats[0]; m2 = mats[1] if strip or rng.random() < dark[0] else mats[0]
-            faces.append(((a, b, b + segs), m1)); faces.append(((a, b + segs, a + segs), m2))
+            if flip: faces.append(((a, b, a + segs), mat)); faces.append(((b, b + segs, a + segs), mat))
+            else: faces.append(((a, b, b + segs), mat)); faces.append(((a, b + segs, a + segs), mat))
     for k in range(segs):
-        faces.append((((nr - 1) * segs + k, (nr - 1) * segs + (k + 1) % segs, top), mats[1] if rng.random() < dark[1] else mats[0]))
+        faces.append((((nr - 1) * segs + k, (nr - 1) * segs + (k + 1) % segs, top), mat))
     _island(mb, verts, faces)
-    for k in sorted(lobes):                                                # Wurzeln: Ruecken vom Stamm (0.4 m hoch) bis unter den Boden
-        a = ang[1][k] + rng.uniform(-0.12, 0.12); w = 0.36; reach = r0 * rng.uniform(2.5, 3.1)
-        P = lambda aa, r, z: Vector((math.cos(aa) * r, math.sin(aa) * r, z))
-        _island(mb, [P(a, r0 * 0.72, rng.uniform(0.36, 0.5)), P(a - w, r0 * 0.9, -TRUNK_SINK), P(a + w, r0 * 0.9, -TRUNK_SINK),
-                     P(a + rng.uniform(-0.15, 0.15), reach, -TRUNK_SINK)],
-                [((0, 1, 2), mats[0]), ((0, 3, 1), mats[0]), ((0, 2, 3), mats[1]), ((1, 3, 2), mats[0])])
+    P = lambda aa, r, z, lat=0.0: Vector((math.cos(aa) * r - math.sin(aa) * lat, math.sin(aa) * r + math.cos(aa) * lat, z))
+    f = r1 / 0.25                                                          # Wurzeln wachsen mit dem Stamm
+    for k in lobes:
+        a = ang[1][k] + rng.uniform(-0.10, 0.10); rg = rad[1][k]; reach = rng.uniform(*ROOT_REACH) * (0.85 + 0.15 * f)
+        h0 = rng.uniform(0.46, 0.62) * (0.8 + 0.2 * f); w0 = rng.uniform(0.17, 0.21) * f; w1 = w0 * rng.uniform(0.95, 1.1)
+        rk = rg + reach * 0.62; hk = rng.uniform(0.15, 0.20); bend = rng.uniform(-0.05, 0.05); ri = r1 * 0.55
+        v = [P(a, ri, h0), P(a, ri, -TRUNK_SINK, -w0), P(a, ri, -TRUNK_SINK, w0),                    # im Stamm: Grat, Grundflaeche links/rechts
+             P(a, rk, hk, bend), P(a, rk, -TRUNK_SINK, bend - w1), P(a, rk, -TRUNK_SINK, bend + w1),   # Knie kurz vor dem Abtauchen
+             P(a, rg + reach * 1.30, -TRUNK_SINK, bend * 2)]                                         # Nase unter dem Boden
+        _island(mb, v, [((0, 2, 1), mat), ((0, 1, 4, 3), mat), ((0, 3, 5, 2), mat), ((1, 2, 5, 4), mat),
+                        ((3, 4, 6), mat), ((3, 6, 5), mat), ((4, 5, 6), mat)])
 
-def _stub(mb, rng, p, yaw, ln, r=0.07, mat="PAL_Bark", end="PAL_WoodCharred"):
-    """Toter Aststummel (14 Dreiecke): Dreikant mit Knick, beginnt in der Stammachse, haengt aussen leicht, bricht stumpf ab;
-    die Bruchflaeche ist dunkel (morsch; kein eigenes Material, denn jede Flaeche mehr kostet bei 45 000 Tannen Zeichenaufrufe).
-    Vorher: gerade Spitze."""
+def _stub(mb, rng, p, yaw, ln, r=0.07, mat="PAL_Bark", end=None, inner=0.0):
+    """Toter Aststummel (14 Dreiecke): Dreikant mit Knick, beginnt in der Stammachse (inner = Stammradius dort), steigt leicht
+    an und bricht nach `ln` ab der Stammoberflaeche stumpf ab. Kein eigenes Material fuer die Bruchflaeche: jede Flaeche mehr
+    kostet bei 45 000 Tannen Zeichenaufrufe. Kein langer Dorn: ln hoechstens STUB_MAX."""
     p = Vector(p); d = Vector((math.cos(yaw), math.sin(yaw), 0)); s = Vector((-d.y, d.x, 0)); U = Vector((0, 0, 1))
-    pts = [p, p + d * (ln * 0.55) + U * (ln * rng.uniform(0.10, 0.22)), p + d * ln + U * (ln * rng.uniform(-0.08, 0.10)) + s * (ln * rng.uniform(-0.12, 0.12))]
-    rad = (r, r * 0.72, r * 0.5); verts = []; roll = rng.uniform(0, 2.0)
+    ln = min(ln, STUB_MAX); L = inner + ln; up = rng.uniform(0.22, 0.38)
+    pts = [p, p + d * (inner + ln * 0.5) + U * (inner * 0.12 + ln * up * 0.35), p + d * L + U * (inner * 0.12 + ln * up) + s * (ln * rng.uniform(-0.15, 0.15))]
+    rad = (r, r * 0.80, r * 0.52); verts = []; roll = rng.uniform(0, 2.0)
     for q, rr in zip(pts, rad):
         for k in range(3):
             a = roll + k * math.tau / 3
             verts.append(q + (s * math.cos(a) + U * math.sin(a)) * rr)
-    faces = [((2, 1, 0), mat), ((6, 7, 8), end)]
+    faces = [((2, 1, 0), mat), ((6, 7, 8), end or mat)]
     for i in range(2):
         for k in range(3):
             a, b = i * 3 + k, i * 3 + (k + 1) % 3
@@ -203,7 +223,7 @@ def _fir_core(mb, rng, c, apex, r, hang, n=5, mat=D_):
     faces = [((0, 2 + k, 2 + (k + 1) % n), mat) for k in range(n)] + [((1, 2 + (k + 1) % n, 2 + k), mat) for k in range(n)]
     _island(mb, verts, faces)
 
-# Tannen. Je Variante: Hoehe, Stammachse, Stammringe (z, r), Aststummel (z, Laenge) und die Krone: `crown` = (unterste Etage z,
+# Tannen. Je Variante: Hoehe, Stammachse, Stammringe (z, r), Aststummel (z, Laenge ab Stammoberflaeche), Wurzelruecken und die Krone: `crown` = (unterste Etage z,
 # oberste Etage z, Anzahl Etagen), `radius` = (groesster Radius, Radius der obersten Etage, Form-Exponent: > 1 schlank, < 1
 # bauchig), `boughs` = Aeste je Etage (unten, oben), `droop` = Haengen der Astspitzen in Astlaengen (unten, oben),
 # `fine` = so viele Etagen von unten bekommen Aeste mit Seitenzipfeln und einen dunklen Kern, `skip` = Anteil fehlender Aeste,
@@ -212,17 +232,17 @@ def _fir_core(mb, rng, c, apex, r, hang, n=5, mat=D_):
 FIRS = {
     # A: hoher, schlanker Altbaum, Krone ab 3.9 m (Astspitzen bis etwa 3.2 m)
     "A": dict(seed=11, height=11.1, axis=[(0, 0, -0.05), (0, 0, 0.5), (0.07, 0.03, 3.9), (-0.08, 0.10, 11.1)],
-              rings=[(-0.05, 0.33), (0.45, 0.25), (4.1, 0.19), (10.6, 0.0)], segs=7, stubs=[(1.25, 0.42), (2.0, 0.62), (2.7, 0.75), (3.3, 0.5)], old_stubs=3,
+              rings=[(-0.05, 0.33), (0.45, 0.25), (4.1, 0.19), (10.6, 0.0)], segs=7, stubs=[(1.25, 0.20), (2.0, 0.28), (2.7, 0.30), (3.3, 0.22)], roots=4, old_stubs=3,
               crown=(3.95, 9.5, 10), radius=(1.85, 0.62, 0.85), boughs=(7, 5), droop=(0.46, 0.30), fine=7, skip=0.08,
               lop=(0.6, 0.10), gap=None),
     # B: breiter, voller Baum, Krone ab 3.2 m (Astspitzen bis etwa 2.3 m)
     "B": dict(seed=23, height=14.0, axis=[(0, 0, -0.05), (0, 0, 0.5), (-0.04, 0.05, 3.2), (0.08, -0.06, 14.0)],
-              rings=[(-0.05, 0.38), (0.5, 0.29), (3.5, 0.24), (13.4, 0.0)], segs=7, stubs=[(1.1, 0.5), (1.7, 0.8), (2.2, 0.55), (2.7, 0.7)], old_stubs=4,
+              rings=[(-0.05, 0.38), (0.5, 0.29), (3.5, 0.24), (13.4, 0.0)], segs=7, stubs=[(1.1, 0.22), (1.7, 0.30), (2.2, 0.20), (2.7, 0.28)], roots=4, old_stubs=4,
               crown=(3.25, 12.1, 11), radius=(3.30, 0.80, 0.85), boughs=(8, 5), droop=(0.42, 0.28), fine=8, skip=0.06,
               lop=(4.0, 0.08), gap=None),
     # C: juenger, schmal, schief, lueckige Krone (auf einer Seite fehlen zwei Etagen)
     "C": dict(seed=37, height=8.0, axis=[(0, 0, -0.05), (0, 0, 0.4), (0.12, 0.02, 2.4), (0.85, 0.14, 8.0)],
-              rings=[(-0.05, 0.27), (0.4, 0.20), (2.6, 0.155), (7.7, 0.0)], segs=6, stubs=[(1.05, 0.36), (1.6, 0.55), (2.15, 0.45)], old_stubs=2,
+              rings=[(-0.05, 0.27), (0.4, 0.20), (2.6, 0.155), (7.7, 0.0)], segs=6, stubs=[(1.05, 0.18), (1.6, 0.28), (2.15, 0.22)], roots=3, old_stubs=2,
               crown=(2.6, 6.75, 8), radius=(1.50, 0.50, 0.9), boughs=(6, 5), droop=(0.48, 0.30), fine=5, skip=0.10,
               lop=(2.4, 0.16), gap=((2, 3), -0.9, 2.6)),
 }
@@ -238,18 +258,18 @@ def fir_whorls(v):
     return out
 
 def fir(name="SM_Env_FirA", variant="A"):
-    """Tanne mit sichtbarem Stamm: Wurzelanlauf mit drei Wurzeln, Rindenfelder, Knick, tote Aststummel (_bark_trunk, _stub;
+    """Tanne mit sichtbarem Stamm: breiter Stammfuss mit kurzen Wurzelruecken, kantig verdrehte Rinde, tote Aststummel (_bark_trunk, _stub;
     der Stammfuss reicht TRUNK_SINK unter den Pivot), darueber Astetagen aus einzelnen, haengenden Aesten
     (_bough): ungleich lang, von Etage zu Etage versetzt, einzelne fehlen, dazwischen sieht man den Stamm. Unterseiten und
     Kern dunkel, Oberseiten mittel, Astspitzen und Wipfel hell. Varianten siehe FIRS. Pivot Boden-Mitte."""
     v = FIRS[variant]; rng = random.Random(v["seed"]); mb = MeshBuilder(); axis = v["axis"]
     for _ in range(1 + (len(v["rings"]) - 1) * v["segs"] + 1 + 2 * v["old_stubs"]): rng.random()   # Verbrauch wie der fruehere Stamm: die Krone bleibt gleich
     trng = random.Random(v["seed"] + 500)                                      # Stamm, Wurzeln und Stummel wuerfeln fuer sich
-    _bark_trunk(mb, trng, axis, v["rings"], v["segs"], v["crown"][0])
+    _bark_trunk(mb, trng, axis, v["rings"], v["segs"], v["crown"][0], roots=v["roots"])
     yaw = trng.uniform(0, math.tau)
     for z, ln in v["stubs"]:                                                   # tote Aststummel im kahlen Stammbereich
         yaw += trng.uniform(1.7, 2.9)
-        _stub(mb, trng, _axis(axis, z), yaw, ln)
+        _stub(mb, trng, _axis(axis, z), yaw, ln, inner=_trunk_r(v["rings"], z))
     wh = fir_whorls(v); yaw0 = rng.uniform(0, math.tau); H = v["height"]
     for i, (z, R, n, droop, t) in enumerate(wh):
         last = i + 1 == len(wh); dz = (H - z) if last else (wh[i + 1][0] - z)
@@ -424,12 +444,45 @@ def supply_crate(name="SM_Prop_SupplyCrate"):
     return mb.build_object(name)
 
 # --- Turm-Bauteile ---------------------------------------------------------------------------
+# Wandteile sind genau eine Zelle breit (Befund 22.12.2026: mit 0.998 m blieb zwischen zwei Wandteilen eine 2-mm-Fuge zum
+# Himmel, ueber die ganze Wandhoehe). Stossen zwei Teile aneinander, beruehren sich nur die Stirnflaechen (gegenlaeufige
+# Normalen, nie sichtbar): kein Flimmern. Die Fasen der Brettenden bilden am Stoss eine V-Fuge wie zwischen zwei Brettern.
+WALL_W = 1.0
+# Brettfugen gehen nicht durch die Wand (Befund 22.12.2026: 1.5-cm-Fugen der Bruestung zeigten von innen helle Striche).
+# In jeder Fuge sitzt eine Feder (Nut und Feder): TONGUE_T stark, mittig in der Brettstaerke, greift TONGUE_LAP in beide
+# Bretter. Die Fuge bleibt aussen und innen als echte Vertiefung (bei 5 cm Brettern 1.7 cm tief), Licht kommt nicht durch.
+TONGUE_T = 0.016
+TONGUE_LAP = 0.004
+
+def board(mb, size, loc=(0, 0, 0), mat="PAINT_A", bevel=0.012):
+    """Brett, Band oder Rahmenholz einer Wand (Wand in XZ, Dicke Y): wie MeshBuilder.box (Fase hoechstens CHAMFER_MAX), aber
+    die vier Kanten quer durch die Wand (parallel zu Y) bleiben scharf. Grund (Befund 22.12.2026): Wo zwei gefaste Ecken
+    zusammenstossen (Wandteil an Wandteil, Brett an Rahmen, Fluegel an Pfosten), schnitten diese Fasen ein kleines Dreieck
+    quer durch die ganze Wand, durch das man den Himmel sah. Sichtbare Kanten (vorn, hinten) behalten ihre Fase."""
+    tb = bmesh.new(); bmesh.ops.create_cube(tb, size=1.0); bmesh.ops.scale(tb, vec=Vector(size), verts=tb.verts)
+    off = min(bevel, MeshBuilder.CHAMFER_MAX, min(size) * 0.45)
+    edges = [e for e in tb.edges if abs((e.verts[1].co - e.verts[0].co).normalized().y) < 0.5]
+    if off > 0:
+        bmesh.ops.bevel(tb, geom=edges, offset=off, segments=1, profile=0.5, affect="EDGES", clamp_overlap=True)
+    mb._commit(tb, mat, Matrix.Translation(Vector(loc)), True)
+
+def tongue(mb, x0, x1, z0, z1, y=0.0, mat="PAINT_A", t=TONGUE_T):
+    """Feder in einer waagrechten Brettfuge: Fuge von z0 (Oberkante Brett darunter) bis z1 (Unterkante Brett darueber),
+    Laenge x0..x1, mittig bei y. Ohne Fase: liegt im Fugengrund, die Kanten sieht man nicht."""
+    mb.box((x1 - x0, t, z1 - z0 + 2 * TONGUE_LAP), loc=((x0 + x1) / 2, y, (z0 + z1) / 2), mat=mat, bevel=0.0)
+
+def tongue_v(mb, x0, x1, z0, z1, y=0.0, mat="PAINT_A", t=TONGUE_T):
+    """Feder in einer senkrechten Brettfuge (x0..x1 = Fuge zwischen zwei Brettern, z0..z1 = Brettlaenge)."""
+    mb.box((x1 - x0 + 2 * TONGUE_LAP, t, z1 - z0), loc=((x0 + x1) / 2, y, (z0 + z1) / 2), mat=mat, bevel=0.0)
+
 def wall_planks(name="SM_Bld_WallPlanks"):
-    """Bretterwand (Zellkante 1 m, H 2.4 m). Pivot = Kantenmitte unten, Wand liegt in XZ, Dicke +-Y. Bretter = PAINT_A."""
+    """Bretterwand (Zellkante 1 m, H 2.4 m). Pivot = Kantenmitte unten, Wand liegt in XZ, Dicke +-Y. Bretter = PAINT_A,
+    Fugen mit Feder (siehe TONGUE_T)."""
     mb = MeshBuilder(); n = 6; gap = 0.018; bh = (2.4 - gap * (n - 1)) / n
     for i in range(n):
         z = i * (bh + gap) + bh / 2
-        mb.box((0.998, 0.05, bh), loc=(0, 0, z), mat="PAINT_A", bevel=0.012)
+        board(mb, (WALL_W, 0.05, bh), loc=(0, 0, z), mat="PAINT_A", bevel=0.012)
+        if i: tongue(mb, -WALL_W / 2, WALL_W / 2, z - bh / 2 - gap, z - bh / 2)
     return mb.build_object(name)
 
 def wall_window_small(name="SM_Bld_WallWindowSmall"):
@@ -555,28 +608,46 @@ def tower_frame(name="SM_Bld_TowerFrame", restored=False, seed=11):
     for i, (x, y) in enumerate(posts):
         hgt = 2.445
         mb.box((0.14, 0.14, hgt), loc=(x, y, 9.0 + hgt / 2), mat="PAL_WoodWeathered", bevel=0.015)
-    if True:   # Kopfschwelle rundum auf Pfosten (Auflager Dach)
+    if True:   # Kopfschwelle rundum auf Pfosten (Auflager Dach). Innen wie bisher bei 2.32 m, aussen bis 2.525 m = Aussenseite
+        # der Kabinenwaende (Waende 5 cm dick auf der Zellkante 2.5 m): so deckt sie die Wandkrone ganz. Vorher endete sie bei
+        # 2.48 m, und zwischen den Fasen von Wandkrone und Schwelle blieb ein Haarspalt zum Himmel (Befund 22.12.2026).
+        p_out, p_in = 2.525, 2.32; pw = p_out - p_in; pc = (p_out + p_in) / 2
         for sy in (-1, 1):
-            mb.box((5.0, 0.16, 0.14), loc=(0, sy * 2.4, 11.445 + 0.07), mat="PAL_WoodWeathered", bevel=0.015)
+            mb.box((2 * p_out, pw, 0.14), loc=(0, sy * pc, 11.445 + 0.07), mat="PAL_WoodWeathered", bevel=0.015)
         for sx in (-1, 1):
-            mb.box((0.16, 4.64, 0.14), loc=(sx * 2.4, 0, 11.445 + 0.07), mat="PAL_WoodWeathered", bevel=0.015)
+            mb.box((pw, 2 * p_in, 0.14), loc=(sx * pc, 0, 11.445 + 0.07), mat="PAL_WoodWeathered", bevel=0.015)
+    if True:   # Eckleisten der Kabine (Befund 22.12.2026): Die Kabinenwaende (5 cm, mittig auf der Zellkante 2.5 m) enden genau an
+        # der Zellkante. An jeder Aussenecke fehlte darum ein Quadrat 2.5 x 2.5 cm ueber die ganze Wandhoehe, auf Hoehe der
+        # Fensterrahmen (stehen 2 cm vor) sogar 4.5 x 4.5 cm: vom Balkon eine dunkle Kerbe in der Ecke. Die Leiste fuellt das
+        # Quadrat ausserhalb beider Waende (2.5 .. 2.545 m): beruehrt die Wandenden nur flaechig, durchdringt kein Wandteil,
+        # aussen buendig mit den Fensterrahmen. Steht auf dem Kabinenboden (9.045) und traegt die Kopfschwelle (11.445).
+        # Teil des Kerns, weil kein einzelnes Wandteil weiss, dass es an einer Ecke steht.
+        c0, cw, z0c, z1c = 2.5, 0.045, 9.045, 11.445
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                mb.box((cw, cw, z1c - z0c), loc=(sx * (c0 + cw / 2), sy * (c0 + cw / 2), (z0c + z1c) / 2), mat="PAL_WoodWeathered", bevel=0.006)
     return mb.build_object(name)
 
 def wall_window_large(name="SM_Bld_WallWindowLarge", damaged=False):
     """Wand mit grosser Oeffnung (Fensterband): Bruestung 0.95 m, Oeffnung 0.9 x 1.2 m, Sturz. damaged: ein Brett fehlt,
-    eines haengt schief. Pivot Kantenmitte unten."""
-    mb = MeshBuilder(); t = 0.05; ob, ot = 0.95, 2.15
+    eines haengt schief. Pivot Kantenmitte unten.
+    Dicht (Befund 22.12.2026): Bretter, Baender und Sturz WALL_W breit (vorher 0.998 m, Fuge zum Nachbarn), Bruestungsfugen
+    mit Feder (vorher 1.5 cm durch die ganze Wand), Rahmenpfosten 5 cm (vorher 4.5 cm: neben dem 0.9 m breiten Fluegel blieb
+    je ein 4-mm-Schlitz ueber die ganze Fensterhoehe), Bretter und Rahmen mit board() (keine Fase quer durch die Wand).
+    Die beschaedigte Variante hat ohnehin ein Loch und keine Federn."""
+    mb = MeshBuilder(); t = 0.05; ob, ot = 0.95, 2.15; W = WALL_W; post = 0.05
     n = 3; gap = 0.015; bh = (ob - 0.06 - gap * (n - 1)) / n
     for i in range(n):
         if damaged and i == 1: continue
         if damaged and i == 0:
             mb.box((0.7, t, bh), loc=(-0.12, -0.01, bh / 2 + 0.06), mat="PAINT_A", bevel=0.01, rot=Matrix.Rotation(math.radians(9), 3, "Y")); continue
-        mb.box((0.998, t, bh), loc=(0, 0, i * (bh + gap) + bh / 2), mat="PAINT_A", bevel=0.01)
-    mb.box((0.998, t, 2.4 - ot - 0.06), loc=(0, 0, ot + 0.06 + (2.4 - ot - 0.06) / 2), mat="PAINT_A", bevel=0.01)
-    mb.box((0.998, t + 0.04, 0.06), loc=(0, 0, ob - 0.03), mat="PAINT_B", bevel=0.01)
-    mb.box((0.998, t + 0.04, 0.06), loc=(0, 0, ot + 0.03), mat="PAINT_B", bevel=0.01)
+        board(mb, (W, t, bh), loc=(0, 0, i * (bh + gap) + bh / 2), mat="PAINT_A", bevel=0.01)
+        if i and not damaged: tongue(mb, -W / 2, W / 2, i * (bh + gap) - gap, i * (bh + gap))
+    board(mb, (W, t, 2.4 - ot - 0.06), loc=(0, 0, ot + 0.06 + (2.4 - ot - 0.06) / 2), mat="PAINT_A", bevel=0.01)
+    board(mb, (W, t + 0.04, 0.06), loc=(0, 0, ob - 0.03), mat="PAINT_B", bevel=0.01)
+    board(mb, (W, t + 0.04, 0.06), loc=(0, 0, ot + 0.03), mat="PAINT_B", bevel=0.01)
     for sx in (-1, 1):
-        mb.box((0.045, t + 0.04, ot - ob), loc=(sx * (0.5 - 0.0235), 0, (ob + ot) / 2), mat="PAINT_B", bevel=0.008)
+        board(mb, (post, t + 0.04, ot - ob), loc=(sx * (W / 2 - post / 2), 0, (ob + ot) / 2), mat="PAINT_B", bevel=0.008)
     mb.box((1.0, 0.12, 0.035), loc=(0, -0.06, ob - 0.075), mat="PAINT_B", bevel=0.008)
     return mb.build_object(name)
 
@@ -607,28 +678,62 @@ def window_boards(name="SM_Bld_WindowBoardsLarge"):
         mb.box((1.04, 0.03, 0.2), loc=(0, -0.05, z), mat="PAINT_A", bevel=0.008, rot=Matrix.Rotation(math.radians(a), 3, "Y"))
     return mb.build_object(name)
 
+def _roof_board(mb, quad, nrm, th, mat):
+    """Dachbrett als flaches Prisma ohne Fase: quad = 4 Ecken der Unterseite (in der Dachflaeche), nrm = Flaechennormale
+    nach aussen, th = Dicke. Fuer Bretter, deren Enden schraeg am Grat abgeschnitten sind (box() kann nur Quader)."""
+    tb = bmesh.new()
+    lo = [tb.verts.new(p) for p in quad]; hi = [tb.verts.new(p + nrm * th) for p in quad]
+    for i in range(4):
+        j = (i + 1) % 4; tb.faces.new((lo[i], lo[j], hi[j], hi[i]))
+    tb.faces.new(list(reversed(lo))); tb.faces.new(hi)
+    mb._commit(tb, mat, None, True)
+
 def roof_pyramid(name="SM_Bld_RoofPyramid", holes=()):
-    """Zeltdach aus Brett-Lagen (7 Lagen x 4 Seiten x 3 Segmente), Traufe +-3.3 m, Gratbalken, Stirnbrett, Kamin, Spitze.
-    holes: Liste (seite, lage, segment) fehlender Bretter (Dachloecher der Ruine). Pivot = Mitte auf Kopfschwellen-Oberkante."""
+    """Zeltdach aus Brett-Lagen (7 Lagen x 4 Seiten x 3 Segmente), Traufe +-3.3 m, Gratbalken, Stirnbrett, Kamin, Spitze,
+    Fries auf der Kopfschwelle. holes: Liste (seite, lage, segment) fehlender Bretter (Dachloecher der Ruine).
+    Pivot = Mitte auf Kopfschwellen-Oberkante.
+    Dicht von innen (User-Befund 22.12.2026, Luecken zum Himmel an Graten und Traufe): Die Randbretter jeder Lage sind am
+    Grat schraeg abgeschnitten und reichen bis an den Grat (vorher Rechteckbretter: an jedem Grat eine Saegezahnreihe offener
+    Dreiecke). Die drei Bretter einer Lage stossen ohne Fuge (vorher 1 cm Schlitz durch das ganze Dach); Mittelbretter und
+    jede zweite Lage liegen 1.5 bzw. 3 mm hoeher, damit sich ueberlappende Bretter nie in einer Ebene liegen (kein Flimmern).
+    Der Fries schliesst den Spalt zwischen Kopfschwelle (Wandkrone + 0.14 m) und Dachunterseite (an der Wand 0.5 m hoeher)."""
     mb = MeshBuilder(); e, h, th, n = 3.3, 1.6, 0.05, 7
     up = Vector((0, 0, 1)); base = 0.12
     sides = [(Vector((0, -1, 0)), Vector((1, 0, 0))), (Vector((1, 0, 0)), Vector((0, 1, 0))),
              (Vector((0, 1, 0)), Vector((-1, 0, 0))), (Vector((-1, 0, 0)), Vector((0, -1, 0)))]
-    slope = math.hypot(e, h); wd = slope / n + 0.06
+    slope = math.hypot(e, h); lap = 0.03                   # lap: Lagen ueberlappen je 3 cm (wie bisher wd = slope/n + 0.06)
+    hip_over = 0.012; seam_lap = 0.005                     # Brettende 12 mm ueber den Grat, Mittelbrett 5 mm ueber die Randbretter
+    half = lambda s: e * (1 - s / slope)                   # halbe Breite der Dachflaeche (Grat zu Grat) im Abstand s von der Traufe
     for si, (nrm, ax) in enumerate(sides):
         d = (-nrm * e + up * h).normalized(); zax = ax.cross(d)
-        rot = Matrix((ax, d, zax)).transposed()
+        eave = nrm * e + up * base
         for ci in range(n):
-            rm = e * (1 - (ci + 0.5) / n); zm = base + h * (ci + 0.5) / n
-            L = 2 * rm + 0.05
-            for k in range(3):
-                if (si, ci, k) in holes: continue
-                off = (k - 1) * L / 3
-                c = nrm * rm + ax * off + up * zm + zax * (th / 2) - d * 0.0
-                mb.box((L / 3 - 0.01, wd, th), loc=c, mat="PAINT_A", bevel=0.0, rot=rot)
-    for sx in (-1, 1):   # Gratbalken ueber den Stoessen
-        for sy in (-1, 1):
-            mb.beam((sx * e, sy * e, base + 0.06), (sx * 0.05, sy * 0.05, base + h + 0.02), 0.12, 0.1, mat="PAINT_B")
+            s0 = ci * slope / n - lap; s1 = min((ci + 1) * slope / n + lap, slope - 0.02)
+            rm = e * (1 - (ci + 0.5) / n); m = rm / 3     # Stoss zwischen Rand- und Mittelbrett (wie bisher ein Drittel)
+            hip0, hip1 = half(s0) + hip_over, half(s1) + hip_over
+            if hip1 > m + 0.05:
+                segs = [(0, (-hip0, -m + seam_lap), (-hip1, -m + seam_lap)),
+                        (1, (-m - seam_lap, m + seam_lap), (-m - seam_lap, m + seam_lap)),
+                        (2, (m - seam_lap, hip0), (m - seam_lap, hip1))]
+            else:                                          # oberste Lage: zu schmal fuer drei Bretter, ein Brett bis an beide Grate
+                segs = [(1, (-hip0, hip0), (-hip1, hip1))]
+            for k, (a0, b0), (a1, b1) in segs:
+                if (si, ci, k) in holes or (len(segs) == 1 and any((si, ci, kk) in holes for kk in range(3))): continue
+                lift = zax * (0.003 * (ci % 2) + (0.0015 if k == 1 else 0.0))
+                p = lambda s, u: eave + d * s + ax * u + lift
+                _roof_board(mb, [p(s0, a0), p(s0, b0), p(s1, b1), p(s1, a1)], zax, th, "PAINT_A")
+    # Fries: steht auf der Kopfschwelle (Oberkante = Pivot), aussen buendig mit Schwelle und Kabinenwand (2.525 m), und
+    # reicht bis in die Dachbretter. Ohne ihn sah man von innen ueber der Kopfschwelle unter der Traufe hindurch in den Himmel.
+    fr_out, fr_t = 2.525, 0.05; fr_in = fr_out - fr_t
+    fr_top = base + h * (1 - fr_in / e) + 0.02             # 2 cm in die Bretter (Unterseite an der Innenkante + 2 cm)
+    for nrm, ax in sides:
+        along_x = abs(nrm.y) > 0.5                          # Laengsseiten bis an die Aussenkante, Querseiten stossen stumpf dazwischen
+        L = 2 * fr_out if along_x else 2 * fr_in
+        mb.box((L, fr_t, fr_top), loc=nrm * (fr_out - fr_t / 2) + up * (fr_top / 2), mat="PAL_WoodWeathered", bevel=0.008,
+               rot=None if along_x else Matrix.Rotation(math.radians(90), 3, "Z"))
+    for sx in (-1, 1):   # Gratbalken ueber den Stoessen, ueberall 6 cm ueber der Gratlinie (vorher oben nur 4.4 cm: die
+        for sy in (-1, 1):   # Unterkante stach 6 mm unter den Grat und war von innen als heller Strich zu sehen)
+            mb.beam((sx * e, sy * e, base + 0.06), (sx * 0.05, sy * 0.05, base + h * (1 - 0.05 / e) + 0.06), 0.12, 0.1, mat="PAINT_B")
     for nrm, ax in sides:   # Stirnbretter
         mb.box((2 * e + 0.1, 0.04, 0.14), loc=nrm * (e + 0.02) + up * (base - 0.02), mat="PAINT_B", bevel=0.01,
                rot=Matrix((ax, nrm.cross(-ax) * -1, up)).transposed() if False else (Matrix.Rotation(math.radians(90), 3, "Z") if abs(nrm.x) > 0.5 else None))

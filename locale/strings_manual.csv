@@ -222,6 +222,8 @@ BUILD_BAD_NEEDS_FRAME,Needs a wall with a matching opening,Braucht eine Wand mit
 BUILD_BAD_HAS_INSERT,Remove the door or window first,Zuerst Tür oder Fenster ausbauen
 BUILD_BAD_CARRIES,Still carries other parts · remove those first,Trägt noch andere Teile · zuerst diese abbauen
 BUILD_BAD_GROUND,Needs solid ground,Braucht festen Grund
+BUILD_OVERHANG,Hangs over the edge,Hängt über die Kante
+SEAT_SIT,Sit down,Hinsetzen
 BUILD_BAD_BLOCKED,No room here,Hier ist kein Platz
 BUILD_PROMPT_FURNITURE,{0} · hold [{1}] pick up,{0} · [{1}] halten: aufheben
 BUILD_PROMPT_USE,{0} · hold [{1}] pick up,{0} · [{1}] halten: aufheben
@@ -252,6 +254,11 @@ RADIO_Q_BUILD_CHAIR,A chair will not hurt. You will be sitting here a while.,Ein
 RADIO_Q_STORE_WOOD,"Build up a stock. What is in storage, you do not have to carry.","Leg dir einen Vorrat an. Was im Lager liegt, musst du nicht tragen."
 RADIO_Q_RADIO_STATION,The field radio is a stopgap. The radio station belongs in the tower.,Das Feldfunkgerät ist ein Notbehelf. Die Funkstation gehört in den Turm.
 RADIO_Q_TOWER_STAGE_1,"Braces, floorboards, radio. Then the tower counts as walkable.","Streben, Dielen, Funk. Dann gilt der Turm als begehbar."
+RADIO_Q_TOWER_STAGE_2,"Next the cabin has to keep the weather out: roof patched, walls closed, a bed up there.","Als Nächstes muss die Kabine dicht sein: Dach geflickt, Wände zu, oben ein Bett."
+RADIO_Q_TOWER_STAGE_3,"For a proper watch station you need a map table, a fire finder stand and glass in the windows.","Für eine richtige Wachstation brauchst du Kartentisch, Feuerpeiler-Sockel und Glas in den Fenstern."
+RADIO_Q_TOWER_STAGE_4,"Make it a place to stay: full floor, railing all round, something to sit on.","Mach einen Ort zum Bleiben daraus: Boden ganz, Geländer rundum, etwas zum Sitzen."
+RADIO_Q_TOWER_STAGE_5,"Stove, storage, glass all round. Then it is the main lookout of the district.","Ofen, Lager, rundum Glas. Dann ist es die Hauptwache im Bezirk."
+HINT_TOWER_NEEDS,"[{0}] Tasks: shows what the tower still needs","[{0}] Aufträge: dort steht, was dem Turm noch fehlt"
 HINT_PICKUP,[{0}] pick up,[{0}] aufheben
 HINT_INVENTORY,"[{0}] inventory, tab Build","[{0}] Inventar, Reiter Bauen"
 HINT_REPAIR,[{0}] hold: repair,[{0}] halten: reparieren
@@ -311,3 +318,22 @@ ADMIN_V_LEAVES,Falling leaves,Laub
 ADMIN_QUEST_DONE,Complete current task,Aktuellen Auftrag erledigen
 ADMIN_QUEST_SKIP,Skip the introduction,Einführung überspringen
 ADMIN_QUEST_NONE,No open task,Kein offener Auftrag
+TOWER_NEED_TITLE,"For tower stage {0} «{1}»:","Für Turmstufe {0} «{1}»:"
+TOWER_NEED_TOP,The tower is fully built out.,Der Turm ist voll ausgebaut.
+TOWER_NEED_CORE,"Repair: {0}","Instand setzen: {0}"
+TOWER_NEED_ITEM,"Set up: {0}","Aufstellen: {0}"
+TOWER_NEED_DAMAGE_ROTTEN_FLOOR,Replace rotten floorboards,Morsche Dielen ersetzen
+TOWER_NEED_DAMAGE_ROOF_HOLES,Patch the holes in the roof,Löcher im Dach flicken
+TOWER_NEED_CLOSED,Close the cabin all round (a wall is missing),Kabine rundum schliessen (eine Wand fehlt)
+TOWER_NEED_TIGHT,"Cabin weathertight (mend walls, glaze or board up windows)","Kabine dicht (Wände flicken, Fenster verglasen oder vernageln)"
+TOWER_NEED_GLASS,Glazed windows in the cabin,Verglaste Fenster in der Kabine
+TOWER_NEED_FURNITURE_BED,Bed in the tower,Bett im Turm
+TOWER_NEED_FURNITURE_MAP_TABLE,Map table in the tower,Kartentisch im Turm
+TOWER_NEED_FURNITURE_FIREFINDER,Fire finder stand in the tower,Feuerpeiler-Sockel im Turm
+TOWER_NEED_FURNITURE_STOVE,Stove in the tower,Ofen im Turm
+TOWER_NEED_FURNITURE_STORAGE,Storage furniture in the tower,Lagermöbel im Turm
+TOWER_NEED_COMFORT,Comfort (furniture in the tower),Wohnlichkeit (Möbel im Turm)
+TOWER_NEED_DECK,Floor of cabin and walkway complete,Boden von Kabine und Umgang vollständig
+TOWER_NEED_RAILING,Railing all round,Geländer rundum
+TOWER_NEED_RANK,"Rank: {0}","Rang: {0}"
+HUD_TOWER_STAGE_DOWN,"Tower is back at stage {0}: {1}","Turm ist wieder auf Stufe {0}: {1}"

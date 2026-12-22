@@ -121,6 +121,12 @@ public partial class CraftService
         if (NetSession.Instance.IsHost) TakeCooked(Multiplayer.GetRemoteSenderId(), site);
     }
 
+    /// <summary>Dev (<c>--hud-menu=cook</c>, Bilder): die Kochliste am Lagerfeuer oeffnen, egal wo man steht.</summary>
+    public void DevOpenCookMenu()
+    {
+        if (CookBench is { } bench) OpenMenu(bench.Index);
+    }
+
     /// <summary>Liste der Kochstelle an einem gesetzten Ofen oeffnen (dieselbe Liste wie am Lagerfeuer).</summary>
     public void OpenCookMenu(int site)
     {

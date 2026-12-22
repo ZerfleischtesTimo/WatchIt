@@ -89,6 +89,8 @@ public sealed class TowerSave
     /// Staenden (falsch): Dann setzt das Laden die Startteile neu und uebernimmt <see cref="Repaired"/> auf sie.
     /// </summary>
     public bool Parts { get; set; }
+    /// <summary>Hoechste je erreichte Turmstufe (sinkt nie, haelt Freischaltungen). Fehlt in aelteren Staenden: 0 = aktuelle Stufe.</summary>
+    public int BestStage { get; set; }
 }
 
 public sealed class DutySave

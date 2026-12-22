@@ -19,6 +19,8 @@ public enum FurnitureUse
     Cook,
     /// <summary>Tag <c>build.function.light.tag</c> ohne Strom: leuchtet nachts von selbst, keine Bedienung.</summary>
     Light,
+    /// <summary>Tag <c>build.function.sit.tag</c>: E setzt sich hin (rein lokal, die Haltung geht ueber den Spieler-Sync).</summary>
+    Sit,
 }
 
 /// <summary>Reine Regeln fuer Moebel mit Funktion (im Selbsttest geprueft).</summary>
@@ -31,13 +33,14 @@ public static class FurnitureRules
         : def.Function == FunctionSleep ? FurnitureUse.Sleep
         : def.Function == FunctionCook ? FurnitureUse.Cook
         : !def.RequiresPower && def.Tags.Contains(t.S("build.function.light.tag")) ? FurnitureUse.Light
+        : def.Tags.Contains(t.S("build.function.sit.tag")) ? FurnitureUse.Sit
         : FurnitureUse.None;
 
     public static FurnitureUse UseOf(GameDb db, Tuning t, string id) =>
         db.FurnitureById.TryGetValue(id, out var def) ? UseOf(t, def) : FurnitureUse.None;
 
     /// <summary>Die Interaktionstaste benutzt das Moebel (statt es aufzuheben).</summary>
-    public static bool Interactive(FurnitureUse use) => use is FurnitureUse.Storage or FurnitureUse.Sleep or FurnitureUse.Cook;
+    public static bool Interactive(FurnitureUse use) => use is FurnitureUse.Storage or FurnitureUse.Sleep or FurnitureUse.Cook or FurnitureUse.Sit;
 
     /// <summary>Lagerplaetze, die ein gesetztes Teil mitbringt (0 = keine, auch fuer Bauteile und Unbekanntes).</summary>
     public static int StorageSlots(GameDb db, string id) => db.FurnitureById.TryGetValue(id, out var def) ? def.StorageSlots ?? 0 : 0;

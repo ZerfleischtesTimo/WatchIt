@@ -21,14 +21,10 @@ public static class UnlockRules
     public const string CauseRank = "rang", CauseStage = "turmstufe", CauseCatalog = "katalog", CauseFind = "fund", CauseDev = "dev";
 
     /// <summary>
-    /// Hoechste Turmstufe, die das Spiel heute erreichen kann: der Stand, wenn alle Reparaturstellen erledigt sind. Stufen, deren
-    /// Bedingungen <see cref="TowerRules.Met"/> noch nicht auswertet (Moebel, Rang, dichte Fenster), zaehlen nicht.
+    /// Hoechste Turmstufe, die das Spiel heute erreichen kann (<see cref="TowerRules.MaxStage"/>): alle Reparaturstellen erledigt,
+    /// hoechster Rang und ein Beispiel-Turm aus Teilen, die vor der jeweiligen Stufe setzbar sind.
     /// </summary>
-    public static int MaxStage(GameDb db, Tuning t)
-    {
-        var spots = TowerRules.Spots(t);
-        return TowerRules.Stage(db, spots, spots.Select(s => s.Id).ToHashSet());
-    }
+    public static int MaxStage(GameDb db, Tuning t) => TowerRules.MaxStage(db, t);
 
     /// <summary>Katalogposten, der beim Eintreffen etwas freischaltet (<c>consumables_catalog.unlocks</c>), oder null.</summary>
     public static CatalogItemDef? CatalogItem(GameDb db, string id) =>
@@ -190,7 +186,8 @@ public partial class UnlockService : Node
     private void MarkDirty() => _dirty = true;
 
     private int Rank => _economy?.Rank.Rank ?? 0;
-    private int Stage => TowerRepair.Current?.Stage ?? 0;
+    /// <summary>Hoechste je erreichte Turmstufe: Freigeschaltetes bleibt, auch wenn die Stufe durch Abbauen wieder sinkt.</summary>
+    private int Stage => TowerRepair.Current?.BestStage ?? 0;
 
     /// <summary>Rang und Turmstufe von jetzt; Besitz und Dev-Freigaben liest <see cref="BuildCatalog.LockOf"/> selbst.</summary>
     public UnlockContext Context() => new(Rank, Stage, _ => false, _ => false);

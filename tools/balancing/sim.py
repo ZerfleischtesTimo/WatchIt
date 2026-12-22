@@ -65,7 +65,11 @@ STAGE_BUNDLES = {
     5: bundle([("part", "roof_deck", 1), ("part", "util_solar_mount", 2), ("buy", "solar_panel", 2), ("buy", "battery_bank", 1),
                ("buy", "camera", 4), ("furn", "monitor_desk", 1), ("furn", "bed_wood", 1), ("furn", "lamp_string", 3)]),
 }
-STAGE_RANK_REQ = {3: 1}
+# Rang je Turmstufe aus tower.json (Bedingung "rank"). Die STAGE_BUNDLES oben sind der Referenz-Bauweg des vollen Spiels
+# (samt Systemen, die noch «kommt spaeter» sind: Seilzug, Dachausguck, Strom, Kameras) und damit teurer als die heutigen
+# Bedingungen der Stufen; die Zielpruefung haengt an diesen Kosten.
+STAGE_RANK_REQ = {s["stage"]: max(r["min"] for r in s["requirements"] if r["type"] == "rank")
+                  for s in TW["stages"] if any(r["type"] == "rank" for r in s["requirements"])}
 # Kaufpriorität (Werkzeuge), Bedingung = Rang
 PICKUP = None  # wird unten aus equipment.vehicle berechnet
 SHOP = [("axe", 0), ("binoculars_8x", 1), ("backpack_large", 1), ("handheld_radio", 1), ("saw_bow", 1), ("pack_frame", 2), ("alarm_clock", 1)]

@@ -89,8 +89,9 @@ public static class AdminCommands
     };
 
     /// <summary>
-    /// Stellen, die erledigt sein muessen, damit der Turm die naechste Stufe erreicht: der Reihe nach jede Stelle dazu, deren
-    /// Voraussetzungen stehen, bis die Stufe steigt (oder nichts mehr geht). Im Selbsttest geprueft.
+    /// Stellen, die erledigt sein muessen, damit der Turm allein durch Reparaturen die naechste Stufe erreicht: der Reihe nach jede
+    /// Stelle dazu, deren Voraussetzungen stehen, bis die Stufe steigt (oder nichts mehr geht). Im Selbsttest geprueft. Reicht bis
+    /// Stufe 1; ab Stufe 2 zaehlen die gesetzten Teile, dafuer setzt <c>repair stage</c> den Beispiel-Turm (<see cref="TowerRepair.Demo"/>).
     /// </summary>
     public static HashSet<string> NextStage(GameDb db, IReadOnlyList<RepairSpotDef> spots, IEnumerable<string> doneIds)
     {
@@ -123,7 +124,7 @@ public static class AdminCommands
             var got = GameData.Db.Equipment.Tools.Count(t => ToolService.IsCarried(GameData.Db, t.Id) && tools.Grant(Me, t.Id, notify: false));
             return $"{got} Werkzeuge erhalten";
         }));
-        console.Register("repair", "repair all|stage", "Turm: alles reparieren oder bis zur naechsten Turmstufe (Host)", Repair);
+        console.Register("repair", "repair all|stage [n]", "Turm: alle Stellen reparieren, oder Beispiel-Turm fuer die naechste Stufe bzw. Stufe n setzen (ersetzt alle gesetzten Teile; Host)", Repair);
         console.Register("fire", "fire [peilung distanz]", "Setzt einen Brand; ohne Angabe in Blickrichtung (Host)", Fire);
         console.Register("nofires", "nofires", "Loescht alle Braende (Host)", _ => Host(NoFires));
         console.Register("danger", "danger <stufe>", "Setzt die Gefahrenstufe fuer heute (Host)", Danger);
@@ -183,8 +184,15 @@ public static class AdminCommands
         if (TowerRepair.Current is not { } repair) return NoGame;
         var mode = args.Length > 0 ? args[0] : "";
         if (mode == "all") repair.Restore(repair.Spots.Select(s => s.Def.Id).ToList());
-        else if (mode == "stage") repair.Restore(NextStage(GameData.Db, repair.Spots.Select(s => s.Def).ToList(), repair.DoneIds));
-        else return "Aufruf: repair all | repair stage";
+        else if (mode == "stage")
+        {
+            // Ab Stufe 2 haengt die Stufe an den gesetzten Teilen (Fenster, Bett, Gelaender) und am Rang: Der Beispiel-Turm setzt
+            // Huelle, Moebel, Kern-Stellen und Vertrauen so, dass die Stufe gilt. Er ersetzt alles, was schon gebaut ist.
+            var want = args.Length > 1 && args[1].IsValidInt() ? args[1].ToInt() : repair.NextStage;
+            if (want <= 0) return $"Turmstufe {repair.Stage}: hoeher geht es nicht.";
+            if (!repair.Demo(want)) return $"Beispiel-Turm fuer Stufe {want} gesetzt, der Turm steht aber auf Stufe {repair.Stage} (fehlt: {string.Join(", ", repair.Missing().Select(n => $"{n.Type} {n.Have}/{n.Need}"))})";
+        }
+        else return "Aufruf: repair all | repair stage [n]";
         return $"Turmstufe {repair.Stage}, {repair.DoneCount}/{repair.Total} repariert";
     });
 

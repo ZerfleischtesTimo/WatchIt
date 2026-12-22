@@ -231,7 +231,7 @@
     "paint_units_per_m2": 0.5,
     "paint_slots_per_part": 2,
     "function": {
-      "_doc": "Moebel mit Funktion (Build/BuildService.Furniture.cs, BuiltPiece.cs, GDD Kap. 05). Was ein gesetztes Moebel kann, folgt aus furniture.json: storage_slots = Lagerplaetze fuers gemeinsame Lager und Punkt zum Einlagern; function sleep = Schlafplatz; function cook = Zugang zur Kochstelle; Tag light.tag ohne requires_power = Lampe. light = Punktlicht der Lampe: energy bei voller Helligkeit (Ein- und Ausblenden nach der Uhrzeit wie die Kabinenlampe, daylight.json lamp.fade_*), range_m, attenuation, color RGB, offset_y_m = Hoehe des Lichts ueber dem Fuss des Moebels, shadow = wirft Schatten (aus: viele Lampen bleiben guenstig), update_s = so oft wird die Helligkeit nachgefuehrt.",
+      "_doc": "Moebel mit Funktion (Build/BuildService.Furniture.cs, BuiltPiece.cs, GDD Kap. 05). Was ein gesetztes Moebel kann, folgt aus furniture.json: storage_slots = Lagerplaetze fuers gemeinsame Lager und Punkt zum Einlagern; function sleep = Schlafplatz; function cook = Zugang zur Kochstelle; Tag light.tag ohne requires_power = Lampe. light = Punktlicht der Lampe: energy bei voller Helligkeit (Ein- und Ausblenden nach der Uhrzeit wie die Kabinenlampe, daylight.json lamp.fade_*), range_m, attenuation, color RGB, offset_y_m = Hoehe des Lichts ueber dem Fuss des Moebels, shadow = wirft Schatten (aus: viele Lampen bleiben guenstig), update_s = so oft wird die Helligkeit nachgefuehrt. sit = Sitzmoebel (Tag sit.tag): E setzt sich hin, Bewegen, Springen oder E steht auf; seat_height_m = Sitzhoehe ueber dem Fuss des Moebels (Becken der Figur), eye_drop_m = so viel tiefer als im Stehen liegt der Blick, stand_offset_m = Aufstehen so weit vor dem Moebel (Blickrichtung beim Hinsetzen), leg_angle_deg = Beine nach vorn (Figur hat keine Knie). Rein darstellend, der Host prueft nichts.",
       "light": {
         "tag": "light",
         "energy": 1.6,
@@ -241,6 +241,13 @@
         "offset_y_m": 0.22,
         "shadow": false,
         "update_s": 0.5
+      },
+      "sit": {
+        "tag": "seat",
+        "seat_height_m": 0.45,
+        "eye_drop_m": 0.5,
+        "stand_offset_m": 0.75,
+        "leg_angle_deg": 80
       }
     },
     "statics": {
@@ -265,7 +272,7 @@
       "locked_alpha": 0.55
     },
     "place": {
-      "_doc": "Freies Bausystem (Build/BuildService.cs, GDD Kap. 05, docs/plan_bausystem.md). Das Baumenue ist ein Reiter im Inventar; Auswahl = Bauplanphase mit Vorschau. deconstruct_refund (oben) = Anteil der Kosten, der beim Abbauen zurueckkommt (User-Entscheid 21.12.2026: alles). range_m = so weit reicht der Blickstrahl der Vorschau, distance_m = Abstand der Vorschau ohne Treffer, host_slack_m = Zugabe bei der Reichweitenpruefung des Hosts. Raster der Bauteile: grid_cell_m (Zellen, Mitte auf ganzen Metern ab Turmmitte), height_snap_m (Hoehenstufen ab Turmfuss), Drehung part_rot_snap_deg; Moebel: furniture_snap_m / furniture_rot_snap_deg. ground_tolerance_m = so tief darf Boden/Gelaende unter einem Bauteil liegen, damit es als aufliegend gilt; support_tolerance_m = Toleranz beim Andocken an fremde Geometrie (Turm); occupied_tolerance_m = liegt fremde Geometrie so knapp unter der Oberkante, ist der Platz belegt; probe_up_m = Starthoehe der Tastrays ueber dem Teil. floor_thickness_m / wall_thickness_m / railing_height_m / furniture_height_m (Moebel ohne height_m) = Masse der Platzhalter-Quader und der Kollision. door_* / window_* = Oeffnungen in Wandteilen (Breite, Hoehe, Bruestung). stair_* = Rampe der Treppe (wie World/TowerCollision.cs): Lauf = footprint[1] Zellen, Steigung level_height_m. slots = Bauteil-Slots, die das System heute setzen kann; stair_parts = Treppen, die es heute gibt; hidden = Moebel, die nicht im Katalog stehen (alte Stationen); alles andere bleibt sichtbar mit Schloss «kommt spaeter». dismantle_hold_s / pickup_hold_s = Haltezeit zum Abbauen (Taste dismantle) bzw. Aufheben (Interagieren). max_pieces = Obergrenze gesetzter Teile (Netz, Spielstand). colors = Platzhalterfarbe je Material der Kosten (erstes Material zaehlt), glass = Scheiben; ghost_ok / ghost_bad / ghost_alpha = Vorschau. bot_distance_m = Abstand, in dem der Test-Bot setzt (--bot-build). Turm als Startteile (data/tower_parts.json): dock_cells = ein neues Bauteil uebernimmt die Hoehe des naechsten gesetzten Teils derselben Hoehenstufe, wenn eines hoechstens so viele Zellen entfernt liegt (Podeste 3.045 / 6.045 statt 3.0 / 6.0); start_paint = Anstrich der Startteile (PAINT_A / PAINT_B der Modelle; Waende und Fenster wall_a / wall_b, Boeden und Treppen floor_a). Modelle: SM_Build_<id>[_Broken|_Boarded] bzw. SM_Furn_<id>, Quader nur als Rueckfall.",
+      "_doc": "Freies Bausystem (Build/BuildService.cs, GDD Kap. 05, docs/plan_bausystem.md). Das Baumenue ist ein Reiter im Inventar; Auswahl = Bauplanphase mit Vorschau. deconstruct_refund (oben) = Anteil der Kosten, der beim Abbauen zurueckkommt (User-Entscheid 21.12.2026: alles). range_m = so weit reicht der Blickstrahl der Vorschau, distance_m = Abstand der Vorschau ohne Treffer, host_slack_m = Zugabe bei der Reichweitenpruefung des Hosts. Raster der Bauteile: grid_cell_m (Zellen, Mitte auf ganzen Metern ab Turmmitte), height_snap_m (Hoehenstufen ab Turmfuss), Drehung part_rot_snap_deg; Moebel: furniture_snap_m / furniture_rot_snap_deg. ground_tolerance_m = so tief darf Boden/Gelaende unter einem Bauteil liegen, damit es als aufliegend gilt; support_tolerance_m = Toleranz beim Andocken an fremde Geometrie (Turm); occupied_tolerance_m = liegt fremde Geometrie so knapp unter der Oberkante, ist der Platz belegt; furniture_overhang_m = so tief darf der Grund unter den vier Ecken eines Moebels liegen (sonst «haengt ueber», z. B. Bett auf der Gelaenderkante); probe_up_m = Starthoehe der Tastrays ueber dem Teil. floor_thickness_m / wall_thickness_m / railing_height_m / furniture_height_m (Moebel ohne height_m) = Masse der Platzhalter-Quader und der Kollision. door_* / window_* = Oeffnungen in Wandteilen (Breite, Hoehe, Bruestung). stair_* = Rampe der Treppe (wie World/TowerCollision.cs): Lauf = footprint[1] Zellen, Steigung level_height_m. slots = Bauteil-Slots, die das System heute setzen kann; stair_parts = Treppen, die es heute gibt; hidden = Moebel, die nicht im Katalog stehen (alte Stationen); alles andere bleibt sichtbar mit Schloss «kommt spaeter». dismantle_hold_s / pickup_hold_s = Haltezeit zum Abbauen (Taste dismantle) bzw. Aufheben (Interagieren). max_pieces = Obergrenze gesetzter Teile (Netz, Spielstand). colors = Platzhalterfarbe je Material der Kosten (erstes Material zaehlt), glass = Scheiben; ghost_ok / ghost_bad / ghost_alpha = Vorschau. bot_distance_m = Abstand, in dem der Test-Bot setzt (--bot-build). Turm als Startteile (data/tower_parts.json): dock_cells = ein neues Bauteil uebernimmt die Hoehe des naechsten gesetzten Teils derselben Hoehenstufe, wenn eines hoechstens so viele Zellen entfernt liegt (Podeste 3.045 / 6.045 statt 3.0 / 6.0); start_paint = Anstrich der Startteile (PAINT_A / PAINT_B der Modelle; Waende und Fenster wall_a / wall_b, Boeden und Treppen floor_a). Modelle: SM_Build_<id>[_Broken|_Boarded] bzw. SM_Furn_<id>, Quader nur als Rueckfall.",
       "range_m": 5.0,
       "distance_m": 2.5,
       "host_slack_m": 2.0,
@@ -274,6 +281,7 @@
       "ground_tolerance_m": 0.75,
       "support_tolerance_m": 0.15,
       "occupied_tolerance_m": 0.03,
+      "furniture_overhang_m": 0.15,
       "dock_cells": 3,
       "probe_up_m": 0.25,
       "floor_thickness_m": 0.1,
@@ -974,11 +982,10 @@
     "autosave_interval_s": 300.0
   },
   "orders": {
-    "_doc": "Bestellen und Lieferung (OrderService.cs, GDD Kap. 02/04, docs/plan_kernloop.md Paket 4): Am Anschlagbrett beim Turm bestellt man Werkzeuge (equipment.tools mit price) und Verbrauchsgueter (equipment.consumables_catalog mit gives) gegen Gutschriften; beim naechsten Tageswechsel liegt alles in der Abwurfkiste. max_pending = offene Bestellungen der Gruppe. preview_ranks = so viele Raenge ueber dem eigenen zeigt die Liste gesperrt an, der Rest bleibt verborgen. menu_radius_m = wer weiter vom Brett weggeht, schliesst die Liste. menu_font_size = Schrift der Liste. board_* / drop_*: position_xz in Weltmetern (Hoehe aus dem Gelaende), yaw_deg (Brett: Tafel zeigt vom Turm weg zum Lagerplatz, wer liest, schaut zum Turm), size_m (Breite, Hoehe, Tiefe) und color = Kollision und Platzhalter-Quader, model aus assets/models. drop_hold_time_s = Haltezeit zum Oeffnen der Kiste. Reichweite wie ueberall interact.range_m. Beide Lagen stehen als Kreise in scatter.clearings.",
+    "_doc": "Bestellen und Lieferung (OrderService.cs, GDD Kap. 02/04, docs/plan_kernloop.md Paket 4): Am Anschlagbrett beim Turm bestellt man Werkzeuge (equipment.tools mit price) und Verbrauchsgueter (equipment.consumables_catalog mit gives) gegen Gutschriften; beim naechsten Tageswechsel liegt alles in der Abwurfkiste. max_pending = offene Bestellungen der Gruppe. preview_ranks = so viele Raenge ueber dem eigenen zeigt die Liste gesperrt an, der Rest bleibt verborgen. menu_radius_m = wer weiter vom Brett weggeht, schliesst die Liste. board_* / drop_*: position_xz in Weltmetern (Hoehe aus dem Gelaende), yaw_deg (Brett: Tafel zeigt vom Turm weg zum Lagerplatz, wer liest, schaut zum Turm), size_m (Breite, Hoehe, Tiefe) und color = Kollision und Platzhalter-Quader, model aus assets/models. drop_hold_time_s = Haltezeit zum Oeffnen der Kiste. Reichweite wie ueberall interact.range_m. Beide Lagen stehen als Kreise in scatter.clearings.",
     "max_pending": 6,
     "preview_ranks": 1,
     "menu_radius_m": 4.0,
-    "menu_font_size": 20,
     "board_position_xz": [4.5, 4.0],
     "board_yaw_deg": 48.0,
     "board_size_m": [1.26, 1.87, 0.2],
@@ -1171,7 +1178,7 @@
     "hud_radius_m": 6.0
   },
   "craft": {
-    "_doc": "Werkplatz am Turm (CraftService.cs, GDD Kap. 05, docs/plan_kernloop.md Paket 2): fester Saegebock, bis das freie Bausystem steht. station_furniture = Moebel aus furniture.json; seine cost sind die Kosten fuers Aufstellen, sein Rezept ist das erste aus materials.crafting mit dieser station (Dauer time_s = Haltezeit). Bis er aufgestellt ist, liegt dort nur ein Hinweis (marker_model, steht nicht im Weg), Haltezeit setup_hold_time_s. position_xz in Weltmetern, Hoehe aus dem Gelaende. size_m / color und marker_size_m / marker_color = Kollision und Platzhalter-Quader. stations = weitere feste Stationen mit denselben Feldern (furniture statt station_furniture), heute die Werkbank westlich des Turms, suedlich neben dem Zugang zur Treppe (der Zugang bei z = 0.5 bleibt frei; Lage steht auch in scatter.clearings). Hat eine Station mehr als ein Rezept, oeffnet die Interaktionstaste eine Liste (HUD, wie am Anschlagbrett) und die Auswahl stellt sofort her: Material in Rucksack oder Lager, Werkzeuge (Rezept mit tool) direkt an den Hersteller. menu_radius_m = wer weiter weggeht, schliesst die Liste; menu_font_size = Schrift der Liste.",
+    "_doc": "Werkplatz am Turm (CraftService.cs, GDD Kap. 05, docs/plan_kernloop.md Paket 2): fester Saegebock, bis das freie Bausystem steht. station_furniture = Moebel aus furniture.json; seine cost sind die Kosten fuers Aufstellen, sein Rezept ist das erste aus materials.crafting mit dieser station (Dauer time_s = Haltezeit). Bis er aufgestellt ist, liegt dort nur ein Hinweis (marker_model, steht nicht im Weg), Haltezeit setup_hold_time_s. position_xz in Weltmetern, Hoehe aus dem Gelaende. size_m / color und marker_size_m / marker_color = Kollision und Platzhalter-Quader. stations = weitere feste Stationen mit denselben Feldern (furniture statt station_furniture), heute die Werkbank westlich des Turms, suedlich neben dem Zugang zur Treppe (der Zugang bei z = 0.5 bleibt frei; Lage steht auch in scatter.clearings). Hat eine Station mehr als ein Rezept, oeffnet die Interaktionstaste eine Liste (HUD, wie am Anschlagbrett) und die Auswahl stellt sofort her: Material in Rucksack oder Lager, Werkzeuge (Rezept mit tool) direkt an den Hersteller. menu_radius_m = wer weiter weggeht, schliesst die Liste;",
     "_doc_enabled": "stations_enabled = false (User-Entscheid 21.12.2026): Die festen Stationen Saegebock und Werkbank stehen nicht mehr in der Welt; alle Rezepte aus materials.crafting stellt man im Baumenue her (Build/BuildService.Make.cs), sofort und ohne Station. Die Felder unten bleiben fuer Daten-Lint, Selbsttest und alte Spielstaende. Die Kochstelle (cook) ist davon nicht betroffen.",
     "stations_enabled": false,
     "station_furniture": "sawhorse",
@@ -1185,7 +1192,6 @@
     "marker_color": [0.66, 0.52, 0.34],
     "setup_hold_time_s": 2.0,
     "menu_radius_m": 4.0,
-    "menu_font_size": 20,
     "stations": [
       {
         "furniture": "workbench",

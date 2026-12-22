@@ -25,6 +25,12 @@ public partial class SelfTest
         Check(t.Has($"{light}.offset_y_m") && t.F($"{light}.offset_y_m") >= 0f, $"tuning '{light}.offset_y_m' vorhanden");
         Check(t.Has($"{light}.color") && t.FArr($"{light}.color") is { Length: 3 }, $"tuning '{light}.color' hat 3 Werte");
         Check(t.Has($"{light}.shadow"), $"tuning '{light}.shadow' vorhanden");
+        const string sit = "build.function.sit";
+        Check(t.Has($"{sit}.tag") && t.S($"{sit}.tag").Length > 0, $"tuning '{sit}.tag' vorhanden");
+        foreach (var path in new[] { $"{sit}.seat_height_m", $"{sit}.eye_drop_m", $"{sit}.stand_offset_m", $"{sit}.leg_angle_deg" })
+            Check(t.Has(path) && t.F(path) > 0f, $"tuning '{path}' vorhanden und positiv");
+        Check(t.F($"{sit}.eye_drop_m") < t.F("player.eye_height_m"), "Im Sitzen bleibt der Blick ueber dem Boden");
+        Check(FurnitureRules.Interactive(FurnitureUse.Sit), "Sitzmoebel: E setzt sich hin");
         foreach (var path in new[] { "interact.range_m", "interact.host_range_slack_m", "storage.hud_radius_m", "build.storage_pull_radius_m", "craft.menu_radius_m" })
             Check(t.Has(path) && t.F(path) > 0f, $"tuning '{path}' vorhanden und positiv");
 
@@ -34,7 +40,7 @@ public partial class SelfTest
             ["crate_storage"] = FurnitureUse.Storage, ["fireproof_chest"] = FurnitureUse.Storage, ["shelf_wall"] = FurnitureUse.Storage,
             ["bed_cot"] = FurnitureUse.Sleep, ["bed_wood"] = FurnitureUse.Sleep, ["hammock"] = FurnitureUse.Sleep,
             ["stove_wood"] = FurnitureUse.Cook, ["lamp_oil"] = FurnitureUse.Light,
-            ["lamp_string"] = FurnitureUse.None, ["chair_wood"] = FurnitureUse.None, ["armchair"] = FurnitureUse.None, ["table_small"] = FurnitureUse.None,
+            ["lamp_string"] = FurnitureUse.None, ["chair_wood"] = FurnitureUse.Sit, ["armchair"] = FurnitureUse.Sit, ["table_small"] = FurnitureUse.None,
         };
         foreach (var (id, use) in expect)
             Check(db.FurnitureById.ContainsKey(id) && FurnitureRules.UseOf(db, t, id) == use, $"Moebel '{id}': Funktion {use}");

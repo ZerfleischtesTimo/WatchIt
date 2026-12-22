@@ -50,8 +50,8 @@ public partial class Interactor : Node
                 : Input.MouseMode == Input.MouseModeEnum.Captured && Input.IsActionJustPressed(InputSetup.Mark)))
             fires.RequestMark();
 
-        // Mit einem Bauplan in der Hand zaehlt nur das Setzen: kein Hinweis, kein E auf Dinge dahinter.
-        var target = Build.BuildService.Current is { Placing: true } ? null : Find();
+        // Mit einem Bauplan in der Hand zaehlt nur das Setzen: kein Hinweis, kein E auf Dinge dahinter. Im Sitzen ebenso.
+        var target = Build.BuildService.Current is { Placing: true } || _player.NetSeated ? null : Find(); // im Sitzen: E steht auf
         if (!ReferenceEquals(target, Target))
         {
             Target = target;

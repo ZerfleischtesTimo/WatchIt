@@ -66,6 +66,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
         FurnitureUse.Storage => $"{Tr(_nameKey)}: {Tr("STORAGE_DEPOSIT")}",
         FurnitureUse.Sleep => SleepService.Current?.LocalSleeping == true ? Tr("BED_WAKE") : string.Format(Tr("BED_SLEEP"), Tr(_nameKey)),
         FurnitureUse.Cook => CraftService.Current?.CookPrompt() is { Length: > 0 } cooking ? cooking : $"{Tr(_nameKey)}: {Tr("COOK_PROMPT")}",
+        FurnitureUse.Sit => $"{Tr(_nameKey)}: {Tr("SEAT_SIT")}",
         _ => Tr(_nameKey),
     };
 
@@ -81,6 +82,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
                 else craft.OpenCookMenu(Data.Uid);
                 break;
             case FurnitureUse.Cook: break;
+            case FurnitureUse.Sit: _owner.LocalPlayer?.SitOn(this); break;
             default: _owner.BeginMove(Data.Uid); break;
         }
     }

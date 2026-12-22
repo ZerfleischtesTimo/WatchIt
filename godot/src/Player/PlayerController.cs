@@ -18,6 +18,8 @@ public partial class PlayerController : CharacterBody3D
     [Export] public float NetPitch { get; set; }
     /// <summary>Werkzeug in der Hand (Kennung aus equipment.json, leer oder "hands" = nichts). Setzt der Eigentuemer.</summary>
     [Export] public string NetTool { get; set; } = "";
+    /// <summary>Sitzt auf einem Sitzmoebel (Figur sitzt, Kamera tiefer). Setzt der Eigentuemer, die anderen sehen die Haltung.</summary>
+    [Export] public bool NetSeated { get; set; }
 
     public long PeerId { get; private set; }
     public string DisplayName { get; set; } = "";
@@ -43,6 +45,10 @@ public partial class PlayerController : CharacterBody3D
     private float _staminaMax, _staminaDrain, _staminaRegen, _interpS;
     private float _gravity;
     private float _botTime;
+    private float _eyeHeight, _eyeDrop, _standOffset;
+    private Vector3 _standAt;
+    private Build.BuiltPiece? _seat;
+    private ulong _stoodFrame;
 
     public override void _EnterTree()
     {
@@ -117,6 +123,9 @@ public partial class PlayerController : CharacterBody3D
         // Absprunggeschwindigkeit aus der Sprunghoehe: v = sqrt(2 g h)
         _jumpSpeed = Mathf.Sqrt(2f * _gravity * t.F("player.jump_height_m"));
         FloorMaxAngle = Mathf.DegToRad(t.F("player.floor_max_angle_deg"));
+        _eyeHeight = t.F("player.eye_height_m");
+        _eyeDrop = t.F("build.function.sit.eye_drop_m");
+        _standOffset = t.F("build.function.sit.stand_offset_m");
         GetNode<MultiplayerSynchronizer>("Sync").ReplicationInterval = 1.0 / t.F("net.sync_hz");
     }
 
@@ -153,6 +162,7 @@ public partial class PlayerController : CharacterBody3D
 
     public override void _Process(double delta)
     {
+        _avatar.Seated = NetSeated;
         if (NetTool != _shownTool) ShowTool(NetTool);
         if (IsLocal) UpdateAim((float)delta);
     }
@@ -218,6 +228,11 @@ public partial class PlayerController : CharacterBody3D
 
     private void SimulateLocal(float dt)
     {
+        if (NetSeated)
+        {
+            SimulateSeated(dt);
+            return;
+        }
         var input = Vector2.Zero;
         var wantsSprint = false;
         var wantsJump = false;
@@ -261,6 +276,64 @@ public partial class PlayerController : CharacterBody3D
         }
 
         NetPosition = GlobalPosition;
+        NetYaw = Rotation.Y;
+        NetPitch = _head.Rotation.X;
+    }
+
+    /// <summary>
+    /// Lokal: auf ein Sitzmoebel setzen. Fuesse an den Fuss des Moebels, Blick in seine Vorderseite (Modell: vorn = +Z),
+    /// Kamera um <c>build.function.sit.eye_drop_m</c> tiefer, keine Kollision (sonst stiesse die Kapsel am Stuhl an).
+    /// Aufgestanden wird <c>stand_offset_m</c> vor dem Moebel.
+    /// </summary>
+    public void SitOn(Build.BuiltPiece seat)
+    {
+        // Im selben Bild aufgestanden (dieselbe Taste E): nicht gleich wieder hinsetzen
+        if (!IsLocal || NetSeated || Engine.GetPhysicsFrames() == _stoodFrame) return;
+        _seat = seat;
+        var basis = new Basis(Vector3.Up, Mathf.DegToRad(seat.Data.YawDeg));
+        _standAt = seat.Data.Pos + basis * new Vector3(0, 0, _standOffset);
+        GlobalPosition = seat.Data.Pos;
+        Rotation = new Vector3(0, Mathf.DegToRad(seat.Data.YawDeg) + Mathf.Pi, 0);
+        Velocity = Vector3.Zero;
+        CollisionMask = 0;
+        _head.Position = new Vector3(0, _eyeHeight - _eyeDrop, 0);
+        NetSeated = true;
+        NetPosition = GlobalPosition;
+        NetYaw = Rotation.Y;
+        GD.Print($"[Sitzen] Peer {PeerId} sitzt auf {seat.Data.Id} (Teil {seat.Data.Uid})");
+    }
+
+    /// <summary>Lokal: aufstehen (Bewegen, Springen, Interagieren, oder das Moebel ist weg).</summary>
+    public void StandUp()
+    {
+        if (!IsLocal || !NetSeated) return;
+        NetSeated = false;
+        _seat = null;
+        _stoodFrame = Engine.GetPhysicsFrames();
+        CollisionMask = WorldLayer;
+        _head.Position = new Vector3(0, _eyeHeight, 0);
+        GlobalPosition = _standAt;
+        Velocity = Vector3.Zero;
+        NetPosition = GlobalPosition;
+        GD.Print($"[Sitzen] Peer {PeerId} steht auf");
+    }
+
+    private void SimulateSeated(float dt)
+    {
+        // Moebel weggenommen (abgebaut, aufgehoben): aufstehen
+        if (_seat is null || !IsInstanceValid(_seat) || !_seat.IsInsideTree())
+        {
+            StandUp();
+            return;
+        }
+        if (World.SleepService.Current?.LocalSleeping != true && Input.MouseMode == Input.MouseModeEnum.Captured && !CmdArgs.Has("bot")
+            && (Input.GetVector(InputSetup.MoveLeft, InputSetup.MoveRight, InputSetup.MoveForward, InputSetup.MoveBack).LengthSquared() > 0.01f
+                || Input.IsActionJustPressed(InputSetup.Jump) || Input.IsActionJustPressed(InputSetup.Interact)))
+        {
+            StandUp();
+            return;
+        }
+        Stamina = Mathf.Min(Stamina + _staminaRegen * dt, _staminaMax);
         NetYaw = Rotation.Y;
         NetPitch = _head.Rotation.X;
     }

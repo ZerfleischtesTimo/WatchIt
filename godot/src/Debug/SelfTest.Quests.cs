@@ -178,9 +178,11 @@ public partial class SelfTest
                 case QuestRules.Repaired: Repaired.Add(target); break;
                 case QuestRules.OwnsTool: Tools.Add(target); break;
                 case QuestRules.TowerStage:
-                    // Der Weg zur Stufe: alle Stellen reparieren, die Stufe folgt aus den Turmregeln.
+                    // Der Weg zur Stufe: alle Stellen reparieren, die Stufe folgt aus den Turmregeln. Hoehere Stufen haengen an
+                    // gesetzten Teilen und am Rang; dafuer zaehlt, dass der Beispiel-Turm sie erreicht (TowerRules.MaxStage).
                     foreach (var s in spots) Repaired.Add(s.Id);
                     Stage = TowerRules.Stage(db, spots, Repaired);
+                    if (goal.Count > Stage && TowerRules.MaxStage(db, GameData.Tuning) >= goal.Count) Stage = goal.Count;
                     break;
                 default:
                     if (QuestRules.CounterKey(goal.Type, goal.Target) is { } key) Counters[key] = goal.Count;

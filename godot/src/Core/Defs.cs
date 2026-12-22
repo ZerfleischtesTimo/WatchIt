@@ -345,11 +345,29 @@ public sealed record TowerStageDef
     public required Dictionary<string, JsonElement> Effects { get; init; }
 }
 
+/// <summary>Kabinenebene fuer die Turmstufen (<c>tower.cabin</c>, gelesen von <c>Build/TowerRules.cs</c>); Zellen relativ zum Turmfuss.</summary>
+public sealed record TowerCabinDef
+{
+    [JsonPropertyName("_doc")] public string? Doc { get; init; }
+    /// <summary>Oberkante des Kabinenbodens ueber dem Turmfuss.</summary>
+    [JsonPropertyName("y_m")] public required float YM { get; init; }
+    /// <summary>Halbe Kantenlaenge des Felds, das der Kern traegt (Kabine samt Umgang).</summary>
+    public required int DeckHalfCells { get; init; }
+    /// <summary>So weit darf die Ebene wachsen; dahinter ist draussen.</summary>
+    public required int LimitHalfCells { get; init; }
+    /// <summary>Treppenloch: Zellen (x, z), in denen nie ein Boden liegt; der Raum um sie ist die Kabine.</summary>
+    public required int[][] HatchCells { get; init; }
+    public required string GlassMaterial { get; init; }
+    public required float HeightSlackM { get; init; }
+    public required int ComfortMaxPerKind { get; init; }
+}
+
 public sealed record TowerFile
 {
     [JsonPropertyName("_doc")] public string? Doc { get; init; }
     public required List<TowerLevelDef> Levels { get; init; }
     public required JsonElement RuinStart { get; init; }
+    public required TowerCabinDef Cabin { get; init; }
     public required List<TowerStageDef> Stages { get; init; }
 }
 

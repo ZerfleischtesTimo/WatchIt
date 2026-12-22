@@ -31,7 +31,7 @@ Jeder Knopf führt einen Konsolenbefehl aus. Die Antwort steht unten im Fenster 
 | | Auswahl + Menge + Geben | `give <id> <n>` | Ein Material gezielt |
 | | Alle Werkzeuge | `tools` | Alle tragbaren Werkzeuge (einzeln: `tool <id>`) |
 | Turm | Alles reparieren | `repair all` | Alle Reparaturstellen erledigt |
-| | Turmstufe +1 | `repair stage` | So viele Stellen der Reihe nach, bis die nächste Turmstufe erreicht ist |
+| | Turmstufe +1 | `repair stage [n]` | Setzt den Beispiel-Turm der nächsten (oder n-ten) Stufe: ersetzt **alle** gesetzten Teile (Hülle und nötige Möbel) und hebt das Vertrauen auf den nötigen Rang. Gleich beim Start: `--stage-demo=N`, Teile weglassen mit `--stage-demo-without=<id|Knoten,…>` |
 | | Zum Turmfuss | `tp foot` | Eigene Figur neben den Treppenantritt |
 | | In die Kabine | `tp cabin` | Eigene Figur auf den Kabinenboden (auch `tp <x> <y> <z>`) |
 | Welt | Brand auslösen | `fire [peilung distanz]` | Neuer Brand in Blickrichtung, `debug.admin.fire_distance_m` vom Turm |
@@ -63,6 +63,11 @@ tools/test/capture.sh res://scenes/game/Game.tscn out.png --solo --bot --bot-wal
 | Inventar, Reiter Bauen | `--hud-inventory=HUD_TAB_BUILD --give=wood:7,stone:3` |
 | Inventar, Reiter Aufträge | `--hud-inventory=HUD_TAB_QUESTS` |
 | Bauplanphase mit Hilfe-Tafel | `--hud-place=floor_planks` (rot ohne Material: `--hud-place=crate_storage`) |
+| Kochliste am Lagerfeuer | `--hud-menu=cook --tp=-1.2,32.6,11.5,0 --give=fish_raw:2` (nah am Feuer, sonst schliesst sie) |
+| Bestellkatalog | `--hud-menu=orders --tp=4.5,32.6,6.5,0` |
+| «Neu» im Baumenü | `--stage-demo=2 --stage-demo-without=bed_cot --tp=0.5,41.2,-1.5,90 --bot --bot-build=bed_cot --give=wood:6,cloth:2 --hud-inventory=HUD_TAB_BUILD --frames=400` |
+| Turm einer Stufe | `--stage-demo=5 --tp=-1.0,41.2,1.5,180` (Kabine) |
+| Spielerfigur sitzend | `--avatar-preview --avatar-seated` |
 | Admin-Panel | `--admin` |
 | Debug-Zeile | `--debug-hud` |
 

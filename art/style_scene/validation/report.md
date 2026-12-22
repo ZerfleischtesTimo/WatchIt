@@ -6,9 +6,9 @@ Turntables: nicht gerendert (--no-turntable).
 
 | Modell | Anz. | Tris / Budget | Masse (m) | T1 | T2 | T3 | T4 | T5 | T6 | T7 | S1 | S2 | Hinweise |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| SM_Build_door_dutch | 1 | 556 / 700 | 0.04×0.8×2.0 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 0.04×0.80×2.00 |
+| SM_Build_door_dutch | 1 | 628 / 700 | 0.04×0.8×2.0 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 0.04×0.80×2.00 |
 | SM_Build_door_glass | 1 | 412 / 700 | 0.04×0.8×2.0 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 0.04×0.80×2.00 |
-| SM_Build_door_plank | 1 | 396 / 700 | 0.04×0.8×2.0 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 0.04×0.80×2.00 |
+| SM_Build_door_plank | 1 | 444 / 700 | 0.04×0.8×2.0 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 0.04×0.80×2.00 |
 | SM_Build_floor_grate | 1 | 432 / 700 | 1.0×1.0×0.1 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 1.00×1.00×0.10 |
 | SM_Build_floor_logs | 1 | 160 / 700 | 1.0×1.0×0.1 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 1.00×1.00×0.10 |
 | SM_Build_floor_parquet | 1 | 548 / 700 | 1.0×1.0×0.1 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 1.00×1.00×0.10 |
@@ -21,25 +21,25 @@ Turntables: nicht gerendert (--no-turntable).
 | SM_Build_railing_wood_Broken | 1 | 396 / 700 | 1.31×0.1×1.24 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 1.00×0.10×1.00 · Abweichung: Pfosten sitzt mittig auf dem Zellen-Eckpunkt am -X-Ende (wie SM_Bld_RailingWood): ragt dort 4.5 cm ueber die Zelle, das +X-Ende endet 4.5 cm vor dem Eckpunkt am Pfosten des Nachbarn. So stossen Gelaender in Reihe und ueber Eck ohne Durchdringung; beschaedigt: Teile fehlen oder haengen |
 | SM_Build_stair_straight | 1 | 684 / 1200 | 0.9×3.0×4.12 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 0.90×3.00×3.00 · Abweichung: Handlauf steht ueber dem Lauf (der Quader des Spiels kennt nur die Stufen) |
 | SM_Build_stair_straight_Broken | 1 | 472 / 1200 | 0.9×3.0×4.12 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 0.90×3.00×3.00 · Abweichung: Handlauf steht ueber dem Lauf (der Quader des Spiels kennt nur die Stufen); beschaedigt: Teile fehlen oder haengen |
-| SM_Build_wall_door_frame | 1 | 264 / 700 | 1.0×0.09×2.4 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 1.00×0.10×2.40 · Abweichung: Bretter 5 cm stark wie am Turm (mittig im 10-cm-Quader): die Kabinenpfosten stehen 2.5 cm hinter der Wandachse |
-| SM_Build_wall_half | 1 | 176 / 700 | 1.0×0.1×1.2 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 1.00×0.10×1.20 · Abweichung: Bretter 5 cm stark wie am Turm (mittig im 10-cm-Quader): die Kabinenpfosten stehen 2.5 cm hinter der Wandachse |
+| SM_Build_wall_door_frame | 1 | 180 / 700 | 1.0×0.09×2.4 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 1.00×0.10×2.40 · Abweichung: Bretter 5 cm stark wie am Turm (mittig im 10-cm-Quader): die Kabinenpfosten stehen 2.5 cm hinter der Wandachse |
+| SM_Build_wall_half | 1 | 148 / 700 | 1.0×0.1×1.2 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 1.00×0.10×1.20 · Abweichung: Bretter 5 cm stark wie am Turm (mittig im 10-cm-Quader): die Kabinenpfosten stehen 2.5 cm hinter der Wandachse |
 | SM_Build_wall_logs | 1 | 224 / 700 | 1.0×0.1×2.4 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 1.00×0.10×2.40 · Abweichung: Bretter 5 cm stark wie am Turm (mittig im 10-cm-Quader): die Kabinenpfosten stehen 2.5 cm hinter der Wandachse |
 | SM_Build_wall_metal | 1 | 228 / 700 | 1.0×0.1×2.4 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 1.00×0.10×2.40 · Abweichung: Bretter 5 cm stark wie am Turm (mittig im 10-cm-Quader): die Kabinenpfosten stehen 2.5 cm hinter der Wandachse |
-| SM_Build_wall_panorama | 1 | 232 / 700 | 1.0×0.1×2.4 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 1.00×0.10×2.40 · Abweichung: Bretter 5 cm stark wie am Turm (mittig im 10-cm-Quader): die Kabinenpfosten stehen 2.5 cm hinter der Wandachse |
-| SM_Build_wall_planks | 1 | 264 / 700 | 1.0×0.05×2.4 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 1.00×0.10×2.40 · Abweichung: Bretter 5 cm stark wie am Turm (mittig im 10-cm-Quader): die Kabinenpfosten stehen 2.5 cm hinter der Wandachse |
-| SM_Build_wall_shingles | 1 | 564 / 700 | 1.0×0.1×2.4 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 1.00×0.10×2.40 · Abweichung: Bretter 5 cm stark wie am Turm (mittig im 10-cm-Quader): die Kabinenpfosten stehen 2.5 cm hinter der Wandachse |
-| SM_Build_wall_window_large | 1 | 396 / 700 | 1.0×0.16×2.4 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 1.00×0.10×2.40 · Abweichung: Bretter 5 cm stark wie am Turm (mittig im 10-cm-Quader): die Kabinenpfosten stehen 2.5 cm hinter der Wandachse; Fensterbank ragt aussen (-Y) 7 cm ueber den Quader |
-| SM_Build_wall_window_large_Broken | 1 | 352 / 700 | 1.0×0.16×2.39 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 1.00×0.10×2.40 · Abweichung: Bretter 5 cm stark wie am Turm (mittig im 10-cm-Quader): die Kabinenpfosten stehen 2.5 cm hinter der Wandachse; Fensterbank ragt aussen (-Y) 7 cm ueber den Quader; beschaedigt: Teile fehlen oder haengen |
-| SM_Build_wall_window_small | 1 | 484 / 700 | 1.0×0.16×2.4 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 1.00×0.10×2.40 · Abweichung: Bretter 5 cm stark wie am Turm (mittig im 10-cm-Quader): die Kabinenpfosten stehen 2.5 cm hinter der Wandachse; Fensterbank ragt aussen (-Y) 7 cm ueber den Quader |
+| SM_Build_wall_panorama | 1 | 164 / 700 | 1.0×0.1×2.4 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 1.00×0.10×2.40 · Abweichung: Bretter 5 cm stark wie am Turm (mittig im 10-cm-Quader): die Kabinenpfosten stehen 2.5 cm hinter der Wandachse |
+| SM_Build_wall_planks | 1 | 228 / 700 | 1.0×0.05×2.4 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 1.00×0.10×2.40 · Abweichung: Bretter 5 cm stark wie am Turm (mittig im 10-cm-Quader): die Kabinenpfosten stehen 2.5 cm hinter der Wandachse |
+| SM_Build_wall_shingles | 1 | 540 / 700 | 1.0×0.1×2.4 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 1.00×0.10×2.40 · Abweichung: Bretter 5 cm stark wie am Turm (mittig im 10-cm-Quader): die Kabinenpfosten stehen 2.5 cm hinter der Wandachse |
+| SM_Build_wall_window_large | 1 | 292 / 700 | 1.0×0.16×2.4 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 1.00×0.10×2.40 · Abweichung: Bretter 5 cm stark wie am Turm (mittig im 10-cm-Quader): die Kabinenpfosten stehen 2.5 cm hinter der Wandachse; Fensterbank ragt aussen (-Y) 7 cm ueber den Quader |
+| SM_Build_wall_window_large_Broken | 1 | 256 / 700 | 1.0×0.16×2.39 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 1.00×0.10×2.40 · Abweichung: Bretter 5 cm stark wie am Turm (mittig im 10-cm-Quader): die Kabinenpfosten stehen 2.5 cm hinter der Wandachse; Fensterbank ragt aussen (-Y) 7 cm ueber den Quader; beschaedigt: Teile fehlen oder haengen |
+| SM_Build_wall_window_small | 1 | 348 / 700 | 1.0×0.16×2.4 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 1.00×0.10×2.40 · Abweichung: Bretter 5 cm stark wie am Turm (mittig im 10-cm-Quader): die Kabinenpfosten stehen 2.5 cm hinter der Wandachse; Fensterbank ragt aussen (-Y) 7 cm ueber den Quader |
 | SM_Build_window_boards_large | 1 | 204 / 700 | 0.99×0.03×1.01 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 0.90×0.04×1.20 · Abweichung: Bretter sind aussen auf den Rahmen genagelt: liegen vor der Wand (-Y) und greifen seitlich auf die Pfosten |
 | SM_Build_window_boards_small | 1 | 136 / 700 | 0.62×0.03×0.55 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 0.50×0.04×0.70 · Abweichung: Bretter sind aussen auf den Rahmen genagelt: liegen vor der Wand (-Y) und greifen seitlich auf die Pfosten |
-| SM_Build_window_cross | 1 | 468 / 700 | 0.9×0.04×1.2 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 0.90×0.04×1.20 |
+| SM_Build_window_cross | 1 | 324 / 700 | 0.9×0.04×1.2 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 0.90×0.04×1.20 |
 | SM_Build_window_cross_Boarded | 1 | 204 / 700 | 0.99×0.03×1.01 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 0.90×0.04×1.20 · Abweichung: Bretter aussen auf den Rahmen genagelt |
-| SM_Build_window_cross_Broken | 1 | 436 / 700 | 0.9×0.04×1.2 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 0.90×0.04×1.20 · Abweichung: beschaedigt: Teile fehlen oder haengen |
+| SM_Build_window_cross_Broken | 1 | 292 / 700 | 0.9×0.04×1.2 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 0.90×0.04×1.20 · Abweichung: beschaedigt: Teile fehlen oder haengen |
 | SM_Build_window_round | 1 | 444 / 700 | 0.5×0.04×0.7 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 0.50×0.04×0.70 |
-| SM_Build_window_shutters | 1 | 440 / 700 | 0.5×0.04×0.7 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 0.50×0.04×0.70 |
-| SM_Build_window_single | 1 | 244 / 700 | 0.5×0.04×0.7 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 0.50×0.04×0.70 |
-| SM_Build_window_slide | 1 | 464 / 700 | 0.9×0.04×1.2 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 0.90×0.04×1.20 |
+| SM_Build_window_shutters | 1 | 404 / 700 | 0.5×0.04×0.7 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 0.50×0.04×0.70 |
+| SM_Build_window_single | 1 | 164 / 700 | 0.5×0.04×0.7 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 0.50×0.04×0.70 |
+| SM_Build_window_slide | 1 | 304 / 700 | 0.9×0.04×1.2 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 0.90×0.04×1.20 |
 | SM_Char_Ranger | 1 | 1592 / 2000 | 0.66×0.6×1.75 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Gliederfigur aus 9 starren Teilen, Pivots an den Gelenken |
 | SM_Env_BerryBush | 1 | 90 / 90 | 0.92×0.56×0.53 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
 | SM_Env_BirchA | 1 | 408 / 460 | 3.18×3.09×6.76 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
@@ -47,9 +47,9 @@ Turntables: nicht gerendert (--no-turntable).
 | SM_Env_BushA | 1 | 292 / 300 | 1.48×0.98×0.65 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_FernA | 1 | 168 / 170 | 1.33×1.49×0.54 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
 | SM_Env_FernB | 1 | 168 / 170 | 1.13×1.21×0.83 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
-| SM_Env_FirA | 1 | 640 / 800 | 3.29×3.27×11.28 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1); Pivot-Art «sunk»: Pivot ist die Bodenlinie; Stammfuss und Wurzeln reichen 0.18 m darunter (am Hang schwebt die Talseite sonst) |
-| SM_Env_FirB | 1 | 732 / 900 | 6.13×5.78×14.18 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1); Pivot-Art «sunk»: Pivot ist die Bodenlinie; Stammfuss und Wurzeln reichen 0.18 m darunter (am Hang schwebt die Talseite sonst) |
-| SM_Env_FirC | 1 | 428 / 700 | 2.55×2.41×8.18 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1); Pivot-Art «sunk»: Pivot ist die Bodenlinie; Stammfuss und Wurzeln reichen 0.18 m darunter (am Hang schwebt die Talseite sonst) |
+| SM_Env_FirA | 1 | 696 / 800 | 3.29×3.27×11.28 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1); Pivot-Art «sunk»: Pivot ist die Bodenlinie; Stammfuss und Wurzeln reichen 0.18 m darunter (am Hang schwebt die Talseite sonst) |
+| SM_Env_FirB | 1 | 774 / 900 | 6.13×5.78×14.18 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1); Pivot-Art «sunk»: Pivot ist die Bodenlinie; Stammfuss und Wurzeln reichen 0.18 m darunter (am Hang schwebt die Talseite sonst) |
+| SM_Env_FirC | 1 | 458 / 700 | 2.55×2.41×8.18 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1); Pivot-Art «sunk»: Pivot ist die Bodenlinie; Stammfuss und Wurzeln reichen 0.18 m darunter (am Hang schwebt die Talseite sonst) |
 | SM_Env_FirFar | 1 | 50 / 60 | 3.71×3.12×11.0 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
 | SM_Env_FirYoungA | 1 | 148 / 150 | 1.05×0.99×1.65 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_FirYoungB | 1 | 208 / 215 | 1.54×1.43×2.84 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
@@ -76,7 +76,7 @@ Turntables: nicht gerendert (--no-turntable).
 | SM_Env_ShoreStonesA | 1 | 234 / 260 | 1.34×0.68×0.29 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Pivot-Art «sunk»: Pivot ist die Bodenlinie; die Kiesel reichen 0.12 m darunter (Ufer, Hang) |
 | SM_Env_ShoreStonesB | 1 | 206 / 230 | 0.97×0.8×0.26 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Pivot-Art «sunk»: Pivot ist die Bodenlinie; die Kiesel reichen 0.12 m darunter (Ufer, Hang) |
 | SM_Env_SnagA | 1 | 148 / 400 | 1.95×1.52×8.03 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
-| SM_Env_StumpA | 1 | 284 / 300 | 1.02×1.28×0.63 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| SM_Env_StumpA | 1 | 258 / 300 | 0.97×1.28×0.63 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_UtilityPole | 1 | 136 / 800 | 1.4×0.32×8.0 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Fauna_BirdBody | 1 | 136 / 160 | 0.04×0.17×0.04 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Fauna_BirdPerch | 1 | 208 / 260 | 0.05×0.13×0.09 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
@@ -152,29 +152,29 @@ Turntables: nicht gerendert (--no-turntable).
 | SM_Tool_StencilSet | 1 | 120 / 450 | 0.22×0.02×0.29 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Pivot-Art «grip»: Pivot ist der Griffpunkt (Werkzeug wird in der Hand gehalten), Kopf nach +Z |
 | SM_Veh_Pickup | 1 | 824 / 4000 | 2.03×5.05×1.74 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | Tower_Core_Restored › SM_Bld_AntennaMast | 1 | 116 / 1200 | 0.9×0.08×4.0 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
-| Tower_Core_Restored › SM_Bld_RoofPyramid | 1 | 1696 / 2500 | 6.7×6.7×2.56 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
-| Tower_Core_Restored › SM_Bld_TowerFrame | 1 | 3696 / 9000 | 7.0×7.0×11.64 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| Tower_Core_Restored › SM_Bld_RoofPyramid | 1 | 1776 / 2500 | 6.7×6.7×2.57 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| Tower_Core_Restored › SM_Bld_TowerFrame | 1 | 3872 / 9000 | 7.0×7.0×11.64 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | Tower_Core_Ruin › SM_Bld_AntennaMast | 1 | 116 / 1200 | 0.9×0.08×4.0 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
-| Tower_Core_Ruin › SM_Bld_RoofPyramidHoles | 1 | 1624 / 2500 | 6.7×6.7×2.56 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
-| Tower_Core_Ruin › SM_Bld_TowerFrameRuin | 1 | 3652 / 9000 | 7.0×7.0×11.64 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| Tower_Core_Ruin › SM_Bld_RoofPyramidHoles | 1 | 1704 / 2500 | 6.7×6.7×2.57 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| Tower_Core_Ruin › SM_Bld_TowerFrameRuin | 1 | 3828 / 9000 | 7.0×7.0×11.64 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | Tower_Restored › SM_Bld_AntennaMast | 1 | 116 / 1200 | 0.9×0.08×4.0 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | Tower_Restored › SM_Bld_DeckCell | 43 | 176 / 300 | 1.0×1.0×0.05 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | Tower_Restored › SM_Bld_RailingWood | 28 | 396 / 600 | 1.0×0.1×1.05 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
-| Tower_Restored › SM_Bld_RoofPyramid | 1 | 1696 / 2500 | 6.7×6.7×2.56 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| Tower_Restored › SM_Bld_RoofPyramid | 1 | 1776 / 2500 | 6.7×6.7×2.57 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | Tower_Restored › SM_Bld_StairFlight | 3 | 924 / 1200 | 3.17×1.08×3.86 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
-| Tower_Restored › SM_Bld_TowerFrame | 1 | 3696 / 9000 | 7.0×7.0×11.64 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
-| Tower_Restored › SM_Bld_WallWindowLarge | 20 | 396 / 600 | 1.0×0.16×2.4 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| Tower_Restored › SM_Bld_TowerFrame | 1 | 3872 / 9000 | 7.0×7.0×11.64 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| Tower_Restored › SM_Bld_WallWindowLarge | 20 | 292 / 600 | 1.0×0.16×2.4 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | Tower_Restored › SM_Bld_WindowCross | 20 | 468 / 600 | 0.9×0.04×1.2 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | Tower_Ruin › SM_Bld_AntennaMast | 1 | 116 / 1200 | 0.9×0.08×4.0 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | Tower_Ruin › SM_Bld_DeckCell | 32 | 176 / 300 | 1.0×1.0×0.05 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | Tower_Ruin › SM_Bld_RailingWood | 16 | 396 / 600 | 1.0×0.1×1.05 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
-| Tower_Ruin › SM_Bld_RoofPyramidHoles | 1 | 1624 / 2500 | 6.7×6.7×2.56 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| Tower_Ruin › SM_Bld_RoofPyramidHoles | 1 | 1704 / 2500 | 6.7×6.7×2.57 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | Tower_Ruin › SM_Bld_StairFlight | 1 | 924 / 1200 | 3.17×1.08×3.86 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | Tower_Ruin › SM_Bld_StairFlightBroken | 1 | 616 / 1200 | 3.17×1.01×3.86 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | Tower_Ruin › SM_Bld_StairFlightBrokenB | 1 | 616 / 1200 | 3.17×1.01×3.86 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
-| Tower_Ruin › SM_Bld_TowerFrameRuin | 1 | 3652 / 9000 | 7.0×7.0×11.64 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
-| Tower_Ruin › SM_Bld_WallWindowLarge | 17 | 396 / 600 | 1.0×0.16×2.4 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
-| Tower_Ruin › SM_Bld_WallWindowLargeDamaged | 3 | 352 / 600 | 1.0×0.16×2.39 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| Tower_Ruin › SM_Bld_TowerFrameRuin | 1 | 3828 / 9000 | 7.0×7.0×11.64 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| Tower_Ruin › SM_Bld_WallWindowLarge | 17 | 292 / 600 | 1.0×0.16×2.4 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| Tower_Ruin › SM_Bld_WallWindowLargeDamaged | 3 | 256 / 600 | 1.0×0.16×2.39 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | Tower_Ruin › SM_Bld_WindowBoardsLarge | 6 | 132 / 600 | 1.06×0.03×1.01 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | Tower_Ruin › SM_Bld_WindowCross | 3 | 468 / 600 | 0.9×0.04×1.2 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | Tower_Ruin › SM_Bld_WindowCrossBroken | 11 | 420 / 600 | 0.9×0.04×1.2 | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |

@@ -5,7 +5,9 @@ Jedes Modell sitzt im Quader, den das Spiel fuer das Bauteil rechnet (BuildShape
 in build_shapes.py): gleicher Pivot, gleiche Ausrichtung. Blender: Wand liegt in XZ, Aussenseite -Y (Godot +Z), Treppe laeuft
 nach +Y (Godot -Z), Tuerblatt steht offen nach +Y. Aussehen und Profile folgen den Turm-Modulen SM_Bld_* (assets_style.py):
 gleiche Brettzahl, gleiche Rahmen, Anmal-Slots PAINT_A (Flaeche) und PAINT_B (Rahmen, Leisten).
-Harte Kanten: nur MeshBuilder.box (Fase hoechstens 8 mm) und kantige Prismen."""
+Harte Kanten: nur MeshBuilder.box (Fase hoechstens 8 mm) und kantige Prismen.
+Dicht (Befund 22.12.2026, Licht durch die Kabinenwaende): Wandteile genau eine Zelle breit (WHW), Brettfugen mit Feder
+(assets_style.tongue), Bretter, Rahmen und Fluegelhoelzer mit assets_style.board (keine Fase quer durch die Wand)."""
 import math, random
 from mathutils import Matrix, Vector
 from stylekit import MeshBuilder
@@ -16,8 +18,9 @@ import build_shapes as S
 CELL, WALL_H, WT, FT, RAIL_H, LEAF = S.CELL, S.WALL_H, S.WALL_T, S.FLOOR_T, S.RAIL_H, S.LEAF
 assert abs(CELL - 1.0) < 1e-6 and abs(WT - 0.1) < 1e-6 and abs(FT - 0.1) < 1e-6 and abs(RAIL_H - 1.0) < 1e-6 and abs(WALL_H - 2.4) < 1e-6, \
     "assets_build.py ist fuer Zelle 1 m, Wand 2.4 x 0.1 m, Boden 0.1 m, Gelaender 1 m entworfen: bei anderem Tuning Entwurf anpassen"
-HW = CELL / 2 - 0.001      # halbe Brettlaenge: 1 mm Luft je Seite, damit Nachbarn nicht flimmern
-PT = 0.05                  # Brettstaerke der Waende (wie SM_Bld_WallPlanks)
+HW = CELL / 2 - 0.001      # halbe Dielenlaenge der Boeden: 1 mm Luft je Seite
+WHW = A.WALL_W / 2         # halbe Breite der Wandteile: genau eine Zelle, Nachbarn stossen ohne Fuge (assets_style.WALL_W)
+PT = 0.05                 # Brettstaerke der Waende (wie SM_Bld_WallPlanks)
 WOOD = "PAL_WoodWeathered"
 RZ90 = Matrix.Rotation(math.radians(90), 4, "Z")
 
@@ -34,24 +37,27 @@ def prism(mb, poly, a, b, mat, plane="xy"):
 
 
 def rows(mb, x0, x1, z0, z1, mat="PAINT_A", target=0.4, gap=0.018, y=0.0, t=PT):
-    """Waagrechte Bretter zwischen z0 und z1 (Fugen `gap`), etwa `target` hoch."""
+    """Waagrechte Bretter zwischen z0 und z1 (Fugen `gap`), etwa `target` hoch. In jeder Fuge eine Feder (assets_style.tongue):
+    die Fuge bleibt als Vertiefung, laesst aber kein Licht durch."""
     n = max(1, round((z1 - z0) / target)); bh = ((z1 - z0) - gap * (n - 1)) / n
     for i in range(n):
-        mb.box((x1 - x0, t, bh), loc=((x0 + x1) / 2, y, z0 + i * (bh + gap) + bh / 2), mat=mat, bevel=0.012)
+        zb = z0 + i * (bh + gap)
+        A.board(mb, (x1 - x0, t, bh), loc=((x0 + x1) / 2, y, zb + bh / 2), mat=mat, bevel=0.012)
+        if i: A.tongue(mb, x0, x1, zb - gap, zb, y=y, mat=mat)
 
 
 def sash(mb, x0, x1, z0, z1, f=0.035, d=LEAF, y=0.0, nx=1, nz=1, keep=None, mat="PAINT_B", m=0.022, glass_y=0.012):
     """Fensterfluegel: Rahmen (Profil f, Tiefe d um y), nx x nz Felder mit Sprossen m, je Feld eine Scheibe (duenn, bei
     y + glass_y). keep = Menge (Spalte, Zeile) der vorhandenen Scheiben, None = alle."""
     w, h, xc, zc = x1 - x0, z1 - z0, (x0 + x1) / 2, (z0 + z1) / 2
-    for z in (z0 + f / 2, z1 - f / 2): mb.box((w, d, f), loc=(xc, y, z), mat=mat, bevel=0.006)
-    for x in (x0 + f / 2, x1 - f / 2): mb.box((f, d, h - 2 * f), loc=(x, y, zc), mat=mat, bevel=0.006)
+    for z in (z0 + f / 2, z1 - f / 2): A.board(mb, (w, d, f), loc=(xc, y, z), mat=mat, bevel=0.006)
+    for x in (x0 + f / 2, x1 - f / 2): A.board(mb, (f, d, h - 2 * f), loc=(x, y, zc), mat=mat, bevel=0.006)
     pw = (w - 2 * f - m * (nx - 1)) / nx; ph = (h - 2 * f - m * (nz - 1)) / nz
     for c in range(1, nx):
-        mb.box((m, d * 0.75, h - 2 * f), loc=(x0 + f + c * pw + (c - 0.5) * m, y, zc), mat=mat, bevel=0.004)
+        A.board(mb, (m, d * 0.75, h - 2 * f), loc=(x0 + f + c * pw + (c - 0.5) * m, y, zc), mat=mat, bevel=0.004)
     for r in range(1, nz):
         for c in range(nx):
-            mb.box((pw, d * 0.75, m), loc=(x0 + f + c * (pw + m) + pw / 2, y, z0 + f + r * ph + (r - 0.5) * m), mat=mat, bevel=0.004)
+            A.board(mb, (pw, d * 0.75, m), loc=(x0 + f + c * (pw + m) + pw / 2, y, z0 + f + r * ph + (r - 0.5) * m), mat=mat, bevel=0.004)
     for r in range(nz):
         for c in range(nx):
             if keep is not None and (c, r) not in keep: continue
@@ -162,19 +168,19 @@ def wall_logs(name):
     for i in range(n):
         z = i * h
         poly = [(-t, z + 0.04), (-0.025, z), (0.025, z), (t, z + 0.04), (t, z + h - 0.04), (0.025, z + h), (-0.025, z + h), (-t, z + h - 0.04)]
-        prism(mb, poly, -HW, HW, "PAINT_A", "yz")
+        prism(mb, poly, -WHW, WHW, "PAINT_A", "yz")
     return mb.build_object(name)
 
 
 def wall_shingles(name):
     """Schindelwand: 8 Reihen ueberlappender Schindeln (PAINT_A) aussen auf einer Bretterschalung."""
     mb = MeshBuilder(); rng = random.Random(7); n = 8; pitch = WALL_H / n; th = 0.014
-    rows(mb, -HW, HW, 0.0, WALL_H, mat=WOOD, target=0.8, gap=0.015, y=0.02, t=0.06)
+    rows(mb, -WHW, WHW, 0.0, WALL_H, mat=WOOD, target=0.8, gap=0.015, y=0.02, t=0.06)
     for k in range(n):
         L = min(pitch + 0.035, WALL_H - k * pitch); a = math.asin(0.02 / L)
         rot = Matrix.Rotation(-a, 3, "X")
         base = (-0.375, -0.125, 0.125, 0.375) if k % 2 else (-0.25, 0.0, 0.25)    # Reihen im Verband versetzt
-        xs = [-HW] + [c + rng.uniform(-0.04, 0.04) for c in base] + [HW]
+        xs = [-WHW] + [c + rng.uniform(-0.04, 0.04) for c in base] + [WHW]
         for x0, x1 in zip(xs[:-1], xs[1:]):
             mb.box((x1 - x0 - 0.009, th, L), loc=((x0 + x1) / 2, -0.033, k * pitch + L / 2), mat="PAINT_A", bevel=0.0, rot=rot)
     return mb.build_object(name)
@@ -183,34 +189,35 @@ def wall_shingles(name):
 def wall_metal(name):
     """Blechwand: Trapezblech (PAINT_A, 7 Sicken aussen) auf drei Holzriegeln."""
     mb = MeshBuilder()
-    mb.box((2 * HW, 0.012, WALL_H), loc=(0, -0.014, WALL_H / 2), mat="PAINT_A", bevel=0.0)
+    mb.box((2 * WHW, 0.012, WALL_H), loc=(0, -0.014, WALL_H / 2), mat="PAINT_A", bevel=0.0)
     for i in range(7):
         xc = -0.42 + i * 0.14
         prism(mb, [(xc - 0.045, -0.02), (xc + 0.045, -0.02), (xc + 0.025, -0.05), (xc - 0.025, -0.05)], 0.0, WALL_H, "PAINT_A", "xy")
     for z in (0.15, WALL_H / 2, WALL_H - 0.15):
-        mb.box((2 * HW, 0.058, 0.07), loc=(0, 0.021, z), mat=WOOD, bevel=0.008)
+        mb.box((2 * WHW, 0.058, 0.07), loc=(0, 0.021, z), mat=WOOD, bevel=0.008)
     return mb.build_object(name)
 
 
 def wall_half(name):
     """Bruestungswand: 3 Bretter (PAINT_A) und eine Abdeckleiste ueber die ganze Wanddicke (PAINT_B)."""
     mb = MeshBuilder(); h = S.wall_height(S.PARTS["wall_half"])
-    rows(mb, -HW, HW, 0.0, h - 0.045)
-    mb.box((2 * HW, WT, 0.04), loc=(0, 0, h - 0.02), mat="PAINT_B", bevel=0.012)
+    rows(mb, -WHW, WHW, 0.0, h - 0.045)
+    A.tongue(mb, -WHW, WHW, h - 0.045, h - 0.04)                                  # Schattenfuge unter der Abdeckleiste: dicht
+    A.board(mb, (2 * WHW, WT, 0.04), loc=(0, 0, h - 0.02), mat="PAINT_B", bevel=0.012)
     return mb.build_object(name)
 
 
 def _wall_window(name, ow, oh, sill):
     """Wand mit Fensteroeffnung: Bretter (PAINT_A) stossen an einen 6-cm-Rahmen (PAINT_B, steht 2 cm vor), aussen Fensterbank."""
     mb = MeshBuilder(); f = 0.06; top = sill + oh
-    rows(mb, -HW, HW, 0.0, sill - f)
-    rows(mb, -HW, HW, top + f, WALL_H)
+    rows(mb, -WHW, WHW, 0.0, sill - f)
+    rows(mb, -WHW, WHW, top + f, WALL_H)
     for sx in (-1, 1):
-        x0, x1 = sorted((sx * (ow / 2 + f), sx * HW))
-        mb.box((x1 - x0, PT, oh + 2 * f), loc=((x0 + x1) / 2, 0, (sill + top) / 2), mat="PAINT_A", bevel=0.012)
-        mb.box((f, PT + 0.04, oh), loc=(sx * (ow / 2 + f / 2), 0, (sill + top) / 2), mat="PAINT_B", bevel=0.012)
+        x0, x1 = sorted((sx * (ow / 2 + f), sx * WHW))
+        A.board(mb, (x1 - x0, PT, oh + 2 * f), loc=((x0 + x1) / 2, 0, (sill + top) / 2), mat="PAINT_A", bevel=0.012)
+        A.board(mb, (f, PT + 0.04, oh), loc=(sx * (ow / 2 + f / 2), 0, (sill + top) / 2), mat="PAINT_B", bevel=0.012)
     for z in (sill - f / 2, top + f / 2):
-        mb.box((ow + 2 * f, PT + 0.04, f), loc=(0, 0, z), mat="PAINT_B", bevel=0.012)
+        A.board(mb, (ow + 2 * f, PT + 0.04, f), loc=(0, 0, z), mat="PAINT_B", bevel=0.012)
     mb.box((ow + 0.2, 0.095, 0.035), loc=(0, -0.0725, sill - f - 0.0175), mat="PAINT_B", bevel=0.01)   # Fensterbank vor den Brettern
     return mb.build_object(name)
 
@@ -229,21 +236,23 @@ def wall_door_frame(name):
     """Wand mit Tuerrahmen: Zarge (PAINT_B) um die Oeffnung, schmale Bretter seitlich und ein Sturzfeld darueber (PAINT_A)."""
     mb = MeshBuilder(); ow, oh, _ = S.OPENINGS["door"]; f = 0.05
     for sx in (-1, 1):
-        mb.box((f, PT + 0.04, oh), loc=(sx * (ow / 2 + f / 2), 0, oh / 2), mat="PAINT_B", bevel=0.012)
-        x0, x1 = sorted((sx * (ow / 2 + f), sx * HW))
-        mb.box((x1 - x0, PT, WALL_H), loc=((x0 + x1) / 2, 0, WALL_H / 2), mat="PAINT_A", bevel=0.012)
-    mb.box((ow + 2 * f, PT + 0.04, f), loc=(0, 0, oh + f / 2), mat="PAINT_B", bevel=0.012)
+        A.board(mb, (f, PT + 0.04, oh), loc=(sx * (ow / 2 + f / 2), 0, oh / 2), mat="PAINT_B", bevel=0.012)
+        x0, x1 = sorted((sx * (ow / 2 + f), sx * WHW))
+        A.board(mb, (x1 - x0, PT, WALL_H), loc=((x0 + x1) / 2, 0, WALL_H / 2), mat="PAINT_A", bevel=0.012)
+    A.board(mb, (ow + 2 * f, PT + 0.04, f), loc=(0, 0, oh + f / 2), mat="PAINT_B", bevel=0.012)
     rows(mb, -(ow / 2 + f), ow / 2 + f, oh + f + 0.012, WALL_H)
+    A.tongue(mb, -(ow / 2 + f), ow / 2 + f, oh + f, oh + f + 0.012)               # Schattenfuge ueber der Zarge: dicht
     return mb.build_object(name)
 
 
 def wall_panorama(name):
     """Panoramawand: schlanker Rahmen ueber die ganze Wanddicke (PAINT_B), niedriges Brettfeld (PAINT_A), darueber eine Scheibe."""
     mb = MeshBuilder(); f = 0.05; base = 0.3
-    rows(mb, -HW, HW, 0.0, base - 0.012, target=0.3)
-    for sx in (-1, 1): mb.box((f, WT, WALL_H - base), loc=(sx * (HW - f / 2), 0, (WALL_H + base) / 2), mat="PAINT_B", bevel=0.012)
-    for z in (base + f / 2, WALL_H - f / 2): mb.box((2 * HW - 2 * f, WT, f), loc=(0, 0, z), mat="PAINT_B", bevel=0.012)
-    mb.box((2 * HW - 2 * f, 0.008, WALL_H - base - 2 * f), loc=(0, 0, (WALL_H + base) / 2), mat="PAL_Glass", bevel=0.0)
+    rows(mb, -WHW, WHW, 0.0, base - 0.012, target=0.3)
+    A.tongue(mb, -WHW, WHW, base - 0.012, base)                                   # Schattenfuge unter dem Rahmen: dicht
+    for sx in (-1, 1): A.board(mb, (f, WT, WALL_H - base), loc=(sx * (WHW - f / 2), 0, (WALL_H + base) / 2), mat="PAINT_B", bevel=0.012)
+    for z in (base + f / 2, WALL_H - f / 2): A.board(mb, (2 * WHW - 2 * f, WT, f), loc=(0, 0, z), mat="PAINT_B", bevel=0.012)
+    mb.box((2 * WHW - 2 * f, 0.008, WALL_H - base - 2 * f), loc=(0, 0, (WALL_H + base) / 2), mat="PAL_Glass", bevel=0.0)
     return mb.build_object(name)
 
 
@@ -261,9 +270,11 @@ def window_shutters(name):
     for sx in (-1, 1):
         x0, x1 = sorted((sx * 0.003, sx * ow / 2)); sw = (x1 - x0 - g * (n - 1)) / n
         for i in range(n):
-            mb.box((sw, 0.024, oh), loc=(x0 + sw / 2 + i * (sw + g), -LEAF / 2 + 0.012, sill + oh / 2), mat="PAINT_A", bevel=0.006)
+            A.board(mb, (sw, 0.024, oh), loc=(x0 + sw / 2 + i * (sw + g), -LEAF / 2 + 0.012, sill + oh / 2), mat="PAINT_A", bevel=0.006)
+            if i: A.tongue_v(mb, x0 + i * (sw + g) - g, x0 + i * (sw + g), sill, sill + oh, y=-LEAF / 2 + 0.012, t=0.008)
         for z in (sill + 0.12, sill + oh - 0.12):
             mb.box((x1 - x0 - 0.02, LEAF - 0.024, 0.06), loc=((x0 + x1) / 2, LEAF / 2 - (LEAF - 0.024) / 2, z), mat="PAINT_B", bevel=0.005)
+    A.tongue_v(mb, -0.003, 0.003, sill, sill + oh, y=-LEAF / 2 + 0.012, t=0.008)      # Stoss der beiden Fluegel: Schlagleiste, dicht
     return mb.build_object(name)
 
 
@@ -304,7 +315,7 @@ def window_cross(name, broken=False):
 def window_slide(name):
     """Schiebefenster fuer die grosse Oeffnung: zwei Fluegel hintereinander in einer Laufschiene, mittig ueberlappend."""
     mb = MeshBuilder(); ow, oh, sill = S.OPENINGS["window_large"]; tr = 0.015
-    for z in (sill + tr / 2, sill + oh - tr / 2): mb.box((ow, LEAF, tr), loc=(0, 0, z), mat="PAINT_B", bevel=0.005)
+    for z in (sill + tr / 2, sill + oh - tr / 2): A.board(mb, (ow, LEAF, tr), loc=(0, 0, z), mat="PAINT_B", bevel=0.005)
     sash(mb, -ow / 2, 0.02, sill + tr, sill + oh - tr, f=0.03, d=0.018, y=-0.01, glass_y=0.0)
     sash(mb, -0.02, ow / 2, sill + tr, sill + oh - tr, f=0.03, d=0.018, y=0.01, glass_y=0.0)
     return mb.build_object(name)
@@ -345,6 +356,7 @@ def _leaf_planks(mb, x0, x1, z0, z1, n, bb=0.006):
     g = 0.006; pw = (x1 - x0 - g * (n - 1)) / n; h = z1 - z0; bt = LEAF - 0.024
     for i in range(n):
         mb.box((pw, 0.024, h), loc=(x0 + pw / 2 + i * (pw + g), -LEAF + 0.012, (z0 + z1) / 2), mat="PAINT_A", bevel=0.008)
+        if i: A.tongue_v(mb, x0 + i * (pw + g) - g, x0 + i * (pw + g), z0, z1, y=-LEAF + 0.012, t=0.008)   # Nut und Feder: dicht
     off = min(0.28, h * 0.22)
     for z in (z0 + off, z1 - off):
         mb.box((x1 - x0 - 0.06, bt, 0.11), loc=((x0 + x1) / 2, -bt / 2, z), mat="PAINT_B", bevel=bb)

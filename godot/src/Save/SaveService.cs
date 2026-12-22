@@ -149,6 +149,7 @@ public partial class SaveService : Node
         Build.BuildService.Current?.Restore(data.Built, data.Tower.Parts);
         if (!data.Tower.Parts) GD.Print($"[Speichern] Alter Stand ohne Turmteile: Startteile neu gesetzt, {data.Tower.Repaired.Count} Reparaturen uebernommen");
         Build.TowerRepair.Current?.Restore(data.Tower.Repaired, shell: !data.Tower.Parts);
+        Build.TowerRepair.Current?.RestoreBest(data.Tower.BestStage);
         DutyService.Current?.Restore(data.Duty);
         OrderService.Current?.Restore(data.Orders);
         QuestService.Current?.Restore(data.Quests);
@@ -208,7 +209,8 @@ public partial class SaveService : Node
             Progress = new ProgressSave { Trust = _economy.Trust, Credits = _economy.Credits, BestRank = _economy.BestRank },
             Nodes = new NodesSave { Count = _nodes.Nodes.Count, Depleted = _nodes.DepletedDays(), Hits = _nodes.HitStates() },
             Fires = _fires.Snapshot(),
-            Tower = new TowerSave { Repaired = Build.TowerRepair.Current?.DoneIds.ToList() ?? new List<string>(), Parts = Build.BuildService.Current is not null },
+            Tower = new TowerSave { Repaired = Build.TowerRepair.Current?.DoneIds.ToList() ?? new List<string>(), Parts = Build.BuildService.Current is not null,
+                BestStage = Build.TowerRepair.Current?.BestStage ?? 0 },
             Storage = new StorageSave { Items = Stockpile.Current?.Snapshot() ?? new Dictionary<string, int>(), SawhorseBuilt = Build.CraftService.Current?.Built ?? false,
                 Stations = Build.CraftService.Current?.Snapshot() ?? new List<string>(),
                 Cooking = Build.CraftService.Current?.SnapshotCooking() ?? new CookSave() },

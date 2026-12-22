@@ -84,14 +84,41 @@ for d in tower["ruin_start"].get("damage", []):
     for k in ("fix_part", "alt_fix_part"):
         if k in d and d[k] not in part_ids: err(f"tower.damage.{d['id']}: {k} '{d[k]}' unbekannt")
 furn_tags = {t for f in furn["furniture"] for t in f["tags"]}
+# Turmstufen: jede Bedingung ist eine Art, die Build/TowerRules.cs auswertet (TowerRules.Types), mit genau ihren Feldern.
+STAGE_REQ_FIELDS = {
+    "core_complete": {"part"}, "damage_max": {"damage", "max"}, "item_repaired": {"item"},
+    "weather_tight_openings": set(), "glass_inserts_or_panorama": {"min"}, "furniture_tag": {"tag", "min"},
+    "comfort": {"min"}, "deck_floor": set(), "railing_closed": set(), "rank": {"min"},
+}
+if [s["stage"] for s in tower["stages"]] != list(range(len(tower["stages"]))): err("tower.stages: Stufen muessen lueckenlos ab 0 laufen")
 for s in tower["stages"]:
     for r in s["requirements"]:
         w = f"tower.stage{s['stage']}"
-        if r["type"] in ("core_complete", "parts") and r["part"] not in part_ids: err(f"{w}: Teil '{r['part']}' unbekannt")
-        if r["type"] == "damage_max" and r["damage"] not in dmg_ids: err(f"{w}: Schaden '{r['damage']}' unbekannt")
-        if r["type"] == "furniture_tag" and r["tag"] not in furn_tags: err(f"{w}: Moebel-Tag '{r['tag']}' existiert nicht")
-        if r["type"] == "equipment_installed" and r["item"] not in eq_ids: err(f"{w}: Ausruestung '{r['item']}' unbekannt")
-        if r["type"] == "any_part_of_category" and r["category"] not in cat_ids: err(f"{w}: Kategorie unbekannt")
+        typ = r.get("type")
+        if typ not in STAGE_REQ_FIELDS:
+            err(f"{w}: unbekannte Bedingung '{typ}' (bekannt: {', '.join(sorted(STAGE_REQ_FIELDS))})"); continue
+        if set(r) - {"type"} != STAGE_REQ_FIELDS[typ]: err(f"{w}: Bedingung '{typ}' braucht genau die Felder {sorted(STAGE_REQ_FIELDS[typ])}")
+        for k in ("min", "max"):
+            if k in r and not (isinstance(r[k], int) and r[k] >= (1 if k == "min" else 0)): err(f"{w}: {typ}.{k} muss int >= {1 if k == 'min' else 0} sein")
+        if typ == "core_complete" and r.get("part") not in part_ids: err(f"{w}: Teil '{r.get('part')}' unbekannt")
+        if typ == "damage_max" and r.get("damage") not in dmg_ids: err(f"{w}: Schaden '{r.get('damage')}' unbekannt")
+        if typ == "furniture_tag" and r.get("tag") not in furn_tags: err(f"{w}: Moebel-Tag '{r.get('tag')}' existiert nicht")
+        if typ == "rank" and r.get("min") not in ranks: err(f"{w}: Rang {r.get('min')} unbekannt")
+# Kabinenebene der Turmstufen (tower.cabin): passt zum Kernfeld der Statik, Treppenloch liegt darin und ist im Zielbild ohne Boden.
+cabin = tower.get("cabin")
+if not isinstance(cabin, dict): err("tower.cabin fehlt")
+else:
+    for k in cabin:
+        if k not in ("_doc", "y_m", "deck_half_cells", "limit_half_cells", "hatch_cells", "glass_material", "height_slack_m", "comfort_max_per_kind"): err(f"tower.cabin: unbekanntes Feld '{k}'")
+    if not any(abs(c["y_m"] - cabin.get("y_m", -1)) < 1e-6 and c["half_cells"] == cabin.get("deck_half_cells") for c in tuning["build"]["statics"]["core_floors"]):
+        err("tower.cabin: y_m / deck_half_cells entsprechen keinem Feld in tuning.build.statics.core_floors")
+    if not (isinstance(cabin.get("limit_half_cells"), int) and cabin["limit_half_cells"] >= cabin.get("deck_half_cells", 0)): err("tower.cabin.limit_half_cells muss int >= deck_half_cells sein")
+    if cabin.get("glass_material") not in mat_ids: err(f"tower.cabin.glass_material '{cabin.get('glass_material')}' unbekannt")
+    if not (isinstance(cabin.get("comfort_max_per_kind"), int) and cabin["comfort_max_per_kind"] >= 1): err("tower.cabin.comfort_max_per_kind muss int >= 1 sein")
+    if not (isinstance(cabin.get("height_slack_m"), (int, float)) and cabin["height_slack_m"] >= 0): err("tower.cabin.height_slack_m muss >= 0 sein")
+    hc = cabin.get("hatch_cells") or []
+    if not hc or any(not (isinstance(c, list) and len(c) == 2 and all(isinstance(v, int) and abs(v) <= cabin.get("deck_half_cells", 0) for v in c)) for c in hc):
+        err("tower.cabin.hatch_cells: mindestens eine Zelle [x, z] innerhalb des Kernfelds")
 
 for c in eq["consumables_catalog"]:
     for k in c.get("gives", {}):
@@ -276,21 +303,56 @@ for f in furn["furniture"]:
 for e in parts["parts"] + furn["furniture"]:
     if "later" in e and not isinstance(e["later"], bool): err(f"{e['id']}: later muss true/false sein")
 
-# Hoechste Turmstufe, die heute erreichbar ist: alle Reparaturstellen erledigt, nur die Bedingungen, die Build/TowerRules.Met auswertet.
-def stage_req_met(r):
+# Hoechste Turmstufe, die heute erreichbar ist (wie Build/TowerRules.MaxStage): alle Reparaturstellen erledigt, hoechster Rang,
+# und fuer die Bedingungen an gesetzten Teilen nur, was im Baumenue setzbar ist und NICHT erst ab dieser Stufe aufgeht
+# (kein Zirkel: eine Stufe darf nichts verlangen, das sie selbst oder eine spaetere erst freischaltet). Leer = erfuellbar.
+glass_mat = (cabin or {}).get("glass_material")
+def stage_req_problem(r, stage):
     done = tuning["repair"]["spots"]
-    if r["type"] == "core_complete":
+    typ = r.get("type")
+    def avail(is_part, pred):
+        src = parts["parts"] if is_part else furn["furniture"]
+        # Ohne Teile hinter Bestellung, Fund oder Tonband: Die Stufe soll ohne Einkauf und ohne Glueck erreichbar sein.
+        return [e for e in src if e["id"] in menu and not menu[e["id"]][1] and (e.get("unlock") or {}).get("tower_stage", 0) < stage
+                and not ({"catalog", "find", "tape"} & set(e.get("unlock") or {})) and pred(e)]
+    if typ == "core_complete":
         core = next((c for c in tower["ruin_start"]["core"] if c["part"] == r.get("part")), None)
-        return core is not None and sum(s_["count"] for s_ in done if s_["part"] == r["part"]) >= core["total"] - core["intact"]
-    if r["type"] == "damage_max":
+        ok = core is not None and sum(s_["count"] for s_ in done if s_["part"] == r["part"]) >= core["total"] - core["intact"]
+        return "" if ok else f"zu wenige Reparaturstellen fuer '{r.get('part')}'"
+    if typ == "damage_max":
         d = next((d for d in tower["ruin_start"].get("damage", []) if d["id"] == r.get("damage")), None)
-        return d is not None and d["count"] - sum(s_["count"] for s_ in done if s_["part"] in (d["fix_part"], d.get("alt_fix_part"))) <= r["max"]
-    if r["type"] == "item_repaired": return r.get("item") in spot_ids
-    return False
+        ok = d is not None and d["count"] - sum(s_["count"] for s_ in done if s_["part"] in (d["fix_part"], d.get("alt_fix_part"))) <= r["max"]
+        return "" if ok else f"zu wenige Reparaturstellen fuer Schaden '{r.get('damage')}'"
+    if typ == "item_repaired": return "" if r.get("item") in spot_ids else f"'{r.get('item')}' hat keine Reparaturstelle"
+    if typ == "weather_tight_openings":
+        walls = avail(True, lambda e: e.get("slot") == "wall" and "height_m" not in e)
+        ok = any("opening" not in w_ or avail(True, lambda e: e.get("slot") == "insert" and e.get("fits") == w_["opening"]) for w_ in walls)
+        return "" if ok else "keine setzbare volle Wand (samt Einsatz)"
+    if typ == "glass_inserts_or_panorama":
+        glazed = avail(True, lambda e: e.get("slot") == "wall" and "opening" not in e and glass_mat in e.get("cost", {}))
+        for w_ in avail(True, lambda e: e.get("slot") == "wall" and "opening" in e):
+            glazed += avail(True, lambda e: e.get("slot") == "insert" and e.get("fits") == w_["opening"] and glass_mat in e.get("cost", {}))
+        return "" if glazed else "kein setzbares Glasfenster und keine Glaswand"
+    if typ == "furniture_tag": return "" if avail(False, lambda e: r.get("tag") in e.get("tags", [])) else f"kein setzbares Moebel mit Tag '{r.get('tag')}'"
+    if typ == "comfort":
+        best = sum(e.get("comfort", 0) for e in avail(False, lambda e: True)) * (cabin or {}).get("comfort_max_per_kind", 1)
+        return "" if best >= r.get("min", 0) else f"Wohnlichkeit {r.get('min')} nicht erreichbar (hoechstens {best})"
+    if typ == "deck_floor": return "" if avail(True, lambda e: e.get("slot") == "floor") else "kein setzbarer Boden"
+    if typ == "railing_closed": return "" if avail(True, lambda e: e.get("slot") in ("railing", "wall")) else "kein setzbares Gelaender"
+    if typ == "rank": return "" if r.get("min") in ranks else f"Rang {r.get('min')} gibt es nicht"
+    return f"unbekannte Bedingung '{typ}'"
 max_stage = 0
 for s in sorted(tower["stages"], key=lambda s: s["stage"]):
-    if not all(stage_req_met(r) for r in s["requirements"]): break
+    problems = [p_ for p_ in (stage_req_problem(r, s["stage"]) for r in s["requirements"]) if p_]
+    for p_ in problems: err(f"tower.stage{s['stage']}: nicht erfuellbar mit Teilen, die vor dieser Stufe setzbar sind: {p_}")
+    if problems: break
     max_stage = s["stage"]
+# Ende 1 (tuning.endings: Rang + Turmstufe) darf nicht an einer Stufe haengen, die selbst einen hoeheren Rang verlangt.
+_rank_need = 0
+for s in sorted(tower["stages"], key=lambda s: s["stage"]):
+    _rank_need = max([_rank_need] + [r["min"] for r in s["requirements"] if r.get("type") == "rank" and isinstance(r.get("min"), int)])
+    if _rank_need > tuning["endings"]["relief_requires_rank"] and s["stage"] <= tuning["endings"]["relief_requires_tower_stage"]:
+        err(f"tower.stage{s['stage']}: verlangt Rang {_rank_need}, Ende 1 aber nur Rang {tuning['endings']['relief_requires_rank']}")
 
 # Bestellbar wie Items/OrderService.Catalog: Posten mit unlocks, ohne gives, alle Teile bekannt.
 cons_by_id = {c["id"]: c for c in eq["consumables_catalog"]}
@@ -356,7 +418,9 @@ for i, (e, later) in menu.items():
 # Startteile des Turms kann man abbauen und neu setzen: sie duerfen nie gesperrt sein.
 for pid in sorted({e.get("part") for e in tower_parts.get("ruin", [])}):
     if pid in menu and (menu[pid][1] or menu[pid][0].get("unlock")): err(f"tower_parts: Startteil '{pid}' ist im Baumenue gesperrt")
-# Kurve: jeder Rang oeffnet etwas Setzbares.
+# Kurve: jede erreichbare Turmstufe und jeder Rang oeffnet etwas Setzbares.
+for st_ in range(1, max_stage + 1):
+    if not any(not later and (e.get("unlock") or {}).get("tower_stage") == st_ for e, later in menu.values()): err(f"Turmstufe {st_} oeffnet kein setzbares Teil im Baumenue")
 for r in sorted(ranks - {0}):
     if not any(not later and (e.get("unlock") or {}).get("rank") == r for e, later in menu.values()): warn(f"Rang {r} oeffnet kein setzbares Teil im Baumenue")
 

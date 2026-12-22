@@ -67,26 +67,36 @@ def res_boulder(name="SM_Res_Boulder", seed=5):
 # --- Sammelstelle liegender Stamm ------------------------------------------------------------
 def res_fallen_tree(name="SM_Res_FallenTree", seed=7):
     """Abbaubarer, umgestuerzter Stamm entlang X, ca. 2.4 x 0.75 x 0.62 m. Unterschied zum Dekor-Stamm SM_Env_LogA: links der
-    hochgeklappte Wurzelteller (Erdscheibe mit sechs abgerissenen Wurzeln), in der Mitte eine tiefe, helle Axtkerbe mit
+    hochgeklappte Wurzelteller (Erdscheibe mit sechs abgerissenen Wurzeln), in der Mitte eine helle Axtkerbe als sauberes V mit
     Spaenen am Boden, rechts das sauber gesaegte Ende mit Jahresringen (Rinde, Splint, Kern), drei Aststummel mit heller
     Bruchflaeche, ein Moospolster. Rinde in Feldern heller und dunkler. Unterkante 3 cm im Boden."""
     rng = random.Random(seed); mb = MeshBuilder(); n = 8; ph = math.tau / 16; B, Bd, F = "PAL_Bark", "PAL_WoodDark", "PAL_WoodFresh"
     # Stationen: x, Radius, y-Versatz. Die Achse liegt auf Hoehe des Radius (der Stamm ruht auf dem Mantel).
-    st = [(-0.92, 0.275, 0.0), (-0.62, 0.215, 0.015), (-0.12, 0.20, -0.01), (0.10, 0.20, -0.012), (0.27, 0.198, -0.01), (0.34, 0.197, -0.008),
+    st = [(-0.92, 0.275, 0.0), (-0.62, 0.215, 0.015), (-0.12, 0.20, -0.01), (0.06, 0.20, -0.012), (0.27, 0.198, -0.01), (0.35, 0.197, -0.008),
           (0.80, 0.18, 0.012), (1.30, 0.165, 0.0)]
     KERF = 4                                                                    # Station mit dem Kerbengrund
     cen = lambda i: Vector((st[i][0], st[i][2], st[i][1]))
     rings = [_ring(cen(i), Y_, UP, n, st[i][1], ph, rng, 0.03) for i in range(len(st))]
-    cut = set()
-    for k, p in enumerate(rings[KERF]):                                         # Kerbe: obere Ecken bis knapp ueber die Stammmitte hinunter
-        if p.z > st[KERF][1] + 0.05: p.z = st[KERF][1] + 0.025; cut.add(k)
+    # Axtkerbe als sauberes V quer zum Stamm: zwei ebene Schnittflaechen treffen sich im Kerbengrund (Sehne durch den Ring KERF,
+    # rund 45 % tief). Von oben gesehen ist die Kerbe eine Linse: ihre Ecken (K0, K3) liegen auf dem Mantel, die oberen Ecken
+    # der Nachbarringe (1, 2) bilden den Rand. Flache Seite links (Hieb von schraeg oben), steile Seite rechts.
+    KR = rings[KERF]; cK = cen(KERF)
+    for k, deg in ((0, 6.0), (3, 174.0)):
+        rr = (KR[k] - cK).length; KR[k] = cK + Y_ * (math.cos(math.radians(deg)) * rr) + UP * (math.sin(math.radians(deg)) * rr)
+    for k in (1, 2): KR[k].z = KR[0].z + (KR[3].z - KR[0].z) * (KR[k].y - KR[0].y) / (KR[3].y - KR[0].y)
     for p in rings[-1]: p.x += (p.z - st[-1][1]) * 0.12                          # leicht schraeger Saegeschnitt
     verts = [p for r in rings for p in r]; faces = []
+    krng = random.Random(seed + 3)                                              # Rindenfelder um die Kerbe wuerfeln fuer sich (Rest bleibt wie zuvor)
     for j in range(len(rings) - 1):
         for k in range(n):
-            a, b = j * n + k, j * n + (k + 1) % n
-            fresh = (j in (KERF - 1, KERF)) and (k in cut or (k + 1) % n in cut)
-            faces.append(((a, b, b + n, a + n), F if fresh else Bd if rng.random() < 0.22 else B))
+            a, b = j * n + k, j * n + (k + 1) % n; c, d = b + n, a + n          # Feld a, b (Ring j), c, d (Ring j + 1)
+            bark = lambda: Bd if (krng if j in (KERF - 1, KERF) and k in (7, 0, 1, 2, 3) else rng).random() < 0.22 else B
+            if j == KERF - 1 and k == 0: faces += [((a, b, d), bark()), ((b, c, d), F)]
+            elif j == KERF - 1 and k == 2: faces += [((a, c, d), F), ((a, b, c), bark())]
+            elif j == KERF and k == 0: faces += [((a, b, c), F), ((a, c, d), bark())]
+            elif j == KERF and k == 2: faces += [((a, b, d), F), ((b, c, d), bark())]
+            elif j in (KERF - 1, KERF) and k == 1: faces.append(((a, b, c, d), F))
+            else: faces.append(((a, b, c, d), bark()))
     # gesaegtes Ende: Rindenrand, Splint, Kern
     last = (len(rings) - 1) * n; c1 = sum(rings[-1], Vector()) / n; i0 = len(verts)
     verts += [c1 + (p - c1) * 0.86 for p in rings[-1]] + [c1 + (p - c1) * 0.52 for p in rings[-1]] + [c1 + (p - c1) * 0.22 for p in rings[-1]]
@@ -120,7 +130,7 @@ def res_fallen_tree(name="SM_Res_FallenTree", seed=7):
                [(0, 2, 1), (0, 1, 3), (1, 2, 3), (2, 0, 3)], F)
     # Moos auf dem Ruecken beim Wurzelende
     kt = max(range(n), key=lambda k: rings[1][k].z + rings[1][(k + 1) % n].z)
-    moss_pad(mb, [rings[1][kt], rings[1][(kt + 1) % n], rings[2][(kt + 1) % n], rings[2][kt]], lift=0.035, sink=0.02, shrink=0.8, rng=rng)
+    moss_pad(mb, [rings[1][kt], rings[1][(kt + 1) % n], rings[2][(kt + 1) % n], rings[2][kt]], lift=0.018, sink=0.02, shrink=0.86, rng=rng)
     return _centre(_settle(mb.build_object(name), sink=0.03))
 
 # --- Schilfinsel -----------------------------------------------------------------------------

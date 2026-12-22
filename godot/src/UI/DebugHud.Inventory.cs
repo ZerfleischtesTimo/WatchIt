@@ -62,6 +62,13 @@ public partial class DebugHud
 
         // Dev/Test: --hud-inventory[=<Titel-Schluessel>] oeffnet das Fenster beim Start (fuer Bilder mit capture.sh).
         if (OS.IsDebugBuild() && CmdArgs.Has("hud-inventory")) OpenInventory(CmdArgs.Get("hud-inventory"), false);
+        // Dev/Test: --hud-menu=cook|orders oeffnet die Kochliste bzw. den Bestellkatalog beim Start (Bilder mit capture.sh)
+        if (OS.IsDebugBuild() && CmdArgs.Get("hud-menu") is var menu && menu.Length > 0)
+            Callable.From(() =>
+            {
+                if (menu == "cook") Build.CraftService.Current?.DevOpenCookMenu();
+                else if (menu == "orders") Items.OrderService.Current?.OpenMenu();
+            }).CallDeferred();
     }
 
     /// <summary>Reiter anfuegen; einer mit demselben Titel-Schluessel wird an seiner Stelle ersetzt.</summary>

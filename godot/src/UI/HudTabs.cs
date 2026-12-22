@@ -195,6 +195,8 @@ public sealed class HudQuestsTab : IHudTab
     private Label _tower = null!;
     private ProgressBar _towerBar = null!;
     private Label _orders = null!;
+    private Label _needTitle = null!;
+    private VBoxContainer _needs = null!;
     private VBoxContainer _done = null!;
 
     public Control Build()
@@ -213,6 +215,13 @@ public sealed class HudQuestsTab : IHudTab
         _tower = Line(root, HudTheme.FontSmallPx, HudTheme.InkDim);
         _towerBar = HudTheme.MakeBar(root, HudTheme.BarSize, HudTheme.Ink, out _);
         _orders = Line(root, HudTheme.FontSmallPx, HudTheme.InkDim);
+
+        // Was zur naechsten Turmstufe fehlt (TowerRepair.Missing): Haken = erfuellt, Raute = offen, Zaehler rechts.
+        _needTitle = Line(root, HudTheme.FontSmallPx, HudTheme.Accent);
+        _needTitle.AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled;
+        _needs = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        _needs.AddThemeConstantOverride("separation", HudTheme.Gap / 2);
+        root.AddChild(_needs);
 
         Heading(root, "HUD_INV_QUEST_DONE");
         var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
@@ -264,6 +273,8 @@ public sealed class HudQuestsTab : IHudTab
             _towerBar.Value = repair.DoneCount;
         }
 
+        RefreshNeeds(repair);
+
         var lines = new List<string>();
         if (OrderService.Current is { } orders)
         {
@@ -289,4 +300,39 @@ public sealed class HudQuestsTab : IHudTab
         }
         if (index <= 0) Line(_done, HudTheme.FontSmallPx, HudTheme.InkDim).Text = "HUD_INV_QUEST_NONE_DONE";
     }
+
+    private void RefreshNeeds(SmokeSpotters.Build.TowerRepair? repair)
+    {
+        foreach (var child in _needs.GetChildren())
+        {
+            _needs.RemoveChild(child);
+            child.QueueFree();
+        }
+        _needTitle.Visible = repair is not null;
+        if (repair is null) return;
+        var next = repair.NextStage;
+        if (next == 0)
+        {
+            _needTitle.Text = Hud.T("TOWER_NEED_TOP");
+            return;
+        }
+        _needTitle.Text = string.Format(Hud.T("TOWER_NEED_TITLE"), next, Hud.T(SmokeSpotters.Build.TowerRules.StageKey(GameData.Db, next)));
+        foreach (var need in repair.Needs(next).OrderBy(n => n.Met))
+        {
+            var row = HudTheme.MakeRow(_needs);
+            HudGlyph.Make(row, need.Met ? HudGlyph.Kind.Check : HudGlyph.Kind.Task, need.Met ? HudTheme.Accent : HudTheme.InkDim, HudTheme.GlyphPx * 2 / 3);
+            var label = Line(row, HudTheme.FontSmallPx, need.Met ? HudTheme.InkDim : HudTheme.Ink);
+            label.AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled;
+            label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            label.Text = NeedText(need);
+            if (need.Need <= 1) continue;
+            var count = HudTheme.MakeLabel(row, HudTheme.FontSmallPx, HudTheme.InkDim);
+            count.AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled;
+            count.Text = $"{System.Math.Min(need.Have, need.Need)}/{need.Need}";
+        }
+    }
+
+    /// <summary>Text einer Turmbedingung: Schluessel, bei <c>Arg</c> mit Platzhalter (Arg selbst uebersetzt, wenn es ein Schluessel ist).</summary>
+    public static string NeedText(SmokeSpotters.Build.TowerNeed need) =>
+        need.Arg.Length == 0 ? Hud.T(need.Key) : string.Format(Hud.T(need.Key), need.ArgIsKey ? Hud.T(need.Arg) : need.Arg);
 }

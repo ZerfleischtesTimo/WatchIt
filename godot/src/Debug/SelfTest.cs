@@ -49,6 +49,7 @@ public partial class SelfTest : Node
         Section("Bausystem", TestBuild);
         Section("Freischalten", TestUnlock);
         Section("Turm als Bauteile", TestTowerParts);
+        Section("Turmstufen", TestTowerStages);
         Section("Kochen", TestCook);
         Section("Moebel mit Funktion", TestFurnitureUse);
         Section("Spielfigur", TestAvatar);

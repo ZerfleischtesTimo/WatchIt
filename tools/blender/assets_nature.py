@@ -204,9 +204,24 @@ def _loft(rings, band_mats, skip=()):
 
 X_, Y_ = Vector((1, 0, 0)), Vector((0, 1, 0))
 
+def _moss_drape(mb, cols, top_normal, mat="PAL_Moss", lift=0.022, edge=0.007, core=0.07):
+    """Moospolster, das ueber eine Kante laeuft: cols = je Spalte (Punkt auf der Oberseite, Punkt auf der Kante, Punkt auf halber
+    Hoehe der Flanke, unterer Rand, Aussennormale der Flanke), alle auf der Oberflaeche des Traegers. Die Haut liegt am Rand nur
+    `edge` ueber der Oberflaeche und in der Mitte `lift`; nach innen schliesst ein Faecher zu einem Punkt im Traeger (unsichtbar).
+    Eine geschlossene Insel, 6 m + 2 (m + 3) Dreiecke bei m + 1 Spalten."""
+    m = len(cols) - 1; grid = []; mean = Vector(); mn = Vector()
+    for i, (A, B, D, C, Ns) in enumerate(cols):
+        l = edge if i in (0, m) else lift; rim = (top_normal + Ns).normalized()
+        grid += [A + top_normal * edge, B + rim * l, D + Ns * l, C + Ns * edge]; mean += (A + B + D + C) / 4; mn += Ns
+    centre = mean / (m + 1) - (top_normal + mn.normalized()).normalized() * core; ci = len(grid)
+    faces = [((i * 4 + r, i * 4 + r + 1, (i + 1) * 4 + r + 1, (i + 1) * 4 + r), mat) for i in range(m) for r in range(3)]
+    loop = [i * 4 for i in range(m + 1)] + [m * 4 + r for r in (1, 2, 3)] + [i * 4 + 3 for i in range(m - 1, -1, -1)] + [2, 1]
+    faces += [((loop[q], ci, loop[(q + 1) % len(loop)]), mat) for q in range(len(loop))]
+    _island(mb, grid + [centre], faces)
+
 def stump(name="SM_Env_StumpA", seed=51):
-    """Baumstrunk ca. 0.55 m: Rindenmantel mit Wurzelanlauf, fuenf Wurzeln mit Knick, die im Boden auslaufen, schraege
-    Saegeflaeche mit Rindenrand, hellem Splint und dunklerem Kern, an der hohen Kante die stehen gebliebene Bruchleiste."""
+    """Baumstrunk ca. 0.55 m: Rindenmantel mit Wurzelanlauf, fuenf kurze Wurzelruecken, die stumpf im Boden enden, schraege
+    Saegeflaeche mit Rindenrand, hellem Splint und dunklerem Kern, an der hohen Kante die stehen gebliebene Bruchleiste. Moos laeuft an zwei Stellen von der Saegeflaeche ueber die Kante (_moss_drape)."""
     rng = random.Random(seed); mb = MeshBuilder(); n = 9; ph = rng.uniform(0, math.tau)
     hd = Vector((0.25, 0.97, 0)).normalized()                                  # Richtung der hohen Kante (Bruchleiste)
     cut = lambda p: Vector((p.x, p.y, 0.46 + 0.16 * p.dot(hd)))                # schraege Saegeflaeche
@@ -217,10 +232,16 @@ def stump(name="SM_Env_StumpA", seed=51):
     verts, faces = _loft(rings, ["PAL_Bark", "PAL_Bark", "PAL_Bark", "PAL_Bark", "PAL_Rope", "PAL_WoodFresh", "PAL_Rope"])
     faces += [(list(range(n))[::-1], "PAL_Bark"), (list(range(7 * n, 8 * n)), "PAL_WoodFresh")]
     _island(mb, verts, faces)
-    for j, k in ((1, 6), (0, 2), (2, 3)):                                      # Moospolster auf der Rinde: unregelmaessige Fuenfecke, keine Kacheln
-        A, B, C, D = rings[j][k], rings[j][(k + 1) % n], rings[j + 1][(k + 1) % n], rings[j + 1][k]; f = lambda lo, hi: rng.uniform(lo, hi)
-        moss_pad(mb, [A.lerp(B, f(0.0, 0.25)), B.lerp(A, f(0.0, 0.2)).lerp(C, f(0.0, 0.2)), B.lerp(C, f(0.55, 0.8)), D.lerp(C, f(0.3, 0.7)).lerp(A, f(0.0, 0.25)),
-                      A.lerp(D, f(0.4, 0.7))], lift=0.035, sink=0.02, shrink=0.8, rng=rng)
+    # Moos: zwei duenne Polster, die von der Saegeflaeche ueber die Kante die Rinde hinunterlaufen (in die Oberflaeche eingelassen,
+    # Rand fast buendig; vorher sassen drei kantige Kissen wie aufgeklebt auf der Rinde).
+    mrng = random.Random(seed + 7); Nt = Vector((-0.16 * hd.x, -0.16 * hd.y, 1)).normalized()
+    near = lambda deg: min(range(n), key=lambda k: abs((math.atan2(top[k].y, top[k].x) - math.radians(deg) + math.pi) % math.tau - math.pi))
+    for k0, m, deep in ((near(-95), 3, (0.30, 1.0, 0.55, 0.22)), (near(120), 2, (0.25, 0.80, 0.35))):
+        cols = []
+        for i in range(m + 1):
+            k = (k0 + i) % n; B = rings[3][k]; low = rings[2][k]; d = deep[i] * mrng.uniform(0.9, 1.05)
+            cols.append((cut(top[k] * mrng.uniform(0.62, 0.88)), B, B.lerp(low, d * 0.5), B.lerp(low, d), Vector((B.x, B.y, 0)).normalized()))
+        _moss_drape(mb, cols, Nt)
     for i, da in enumerate((-0.42, -0.12, 0.2, 0.46)):                         # Bruchleiste: Splitter verschiedener Hoehe
         a = math.atan2(hd.y, hd.x) + da; d = Vector((math.cos(a), math.sin(a), 0)); s = Vector((-d.y, d.x, 0))
         c = d * 0.205; hh = (0.05, 0.115, 0.075, 0.04)[i]
@@ -229,10 +250,10 @@ def stump(name="SM_Env_StumpA", seed=51):
                [(0, 1, 3), (1, 2, 3), (2, 0, 3), (0, 2, 1)], "PAL_WoodFresh")
     P = lambda ang, r, z: Vector((math.cos(ang) * r, math.sin(ang) * r, z))
     for a, reach, w in ((1.48, 0.64, 0.30), (4.63, 0.65, 0.32), (0.17, 0.56, 0.28), (2.62, 0.48, 0.30), (3.76, 0.50, 0.27)):
-        a2 = a + rng.uniform(-0.18, 0.18); kr = reach * 0.62; zt = rng.uniform(0.27, 0.34)
-        K = P(a2, kr, rng.uniform(0.09, 0.13)); perp = Vector((-math.sin(a2), math.cos(a2), 0)); Kg = P(a2, kr, -0.02)
+        a2 = a + rng.uniform(-0.18, 0.18); kr = reach * 0.74; zt = rng.uniform(0.27, 0.34)
+        K = P(a2, kr, rng.uniform(0.12, 0.16)); perp = Vector((-math.sin(a2), math.cos(a2), 0)); Kg = P(a2, kr, -0.02)
         tip = P(a2 + rng.uniform(-0.12, 0.12), reach, -0.02)
-        v = [P(a, 0.27, zt), P(a - w, 0.33, -0.02), P(a + w, 0.33, -0.02), K, Kg - perp * 0.075, Kg + perp * 0.075, tip]
+        v = [P(a, 0.27, zt), P(a - w, 0.33, -0.02), P(a + w, 0.33, -0.02), K, Kg - perp * 0.08, Kg + perp * 0.08, tip]
         _polys(mb, v, [(0, 1, 4), (0, 4, 3), (0, 3, 5), (0, 5, 2), (3, 4, 6), (3, 6, 5), (1, 2, 5, 6, 4), (0, 2, 1)], "PAL_Bark")
     return mb.build_object(name)
 

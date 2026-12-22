@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+; Gemeinsames Fensterglas aller Modelle mit PAL_Glass (eingetragen in den .glb.import, siehe docs/workflows/neues_modell.md).
+; Klarer als im Export (palette.json alpha 0.35), weil die verglaste Kabine sonst milchig wirkt (Handtest 22.12.2026).
+[resource]
+resource_name = "PAL_Glass"
+transparency = 1
+cull_mode = 2
+albedo_color = Color(0.66, 0.79, 0.84, 0.14)
+metallic_specular = 0.35
+roughness = 0.08

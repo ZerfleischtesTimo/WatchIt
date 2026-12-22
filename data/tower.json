@@ -1,5 +1,5 @@
 {
-  "_doc": "Turmgeometrie + Startzustand der Ruine + Turmstufen (Ausbaustufen). Ebenen: L0 Boden 0 m, L1 Podest 3 m, L2 Podest 6 m, L3 Kabine 9 m, L4 Dachausguck 12 m (erst mit roof_deck). Zellen 1 m. Kabine 5x5 Innenzellen, Balkonring bis 9x9.",
+  "_doc": "Turmgeometrie + Startzustand der Ruine + Turmstufen (Ausbaustufen). stages[].requirements (Build/TowerRules.cs, jede Art ist eine reine Regel; unbekannte Arten sind ein Lint-Fehler): core_complete (part) / damage_max (damage, max) / item_repaired (item) rechnen aus den Reparaturstellen (tuning.repair.spots); weather_tight_openings = der Raum ums Treppenloch (cabin.hatch_cells) ist rundum von Waenden umschlossen, keine davon kaputt oder nur Bruestung, jede Oeffnung hat einen Einsatz, der nicht kaputt ist (vernagelt zaehlt); glass_inserts_or_panorama (min) = so viele Wandfelder der Kabinenebene sind verglast (heiler Einsatz mit Glas oder Glaswand); furniture_tag (tag, min) = so viele Moebel mit dem Tag stehen im Turm (ueber dem Turmfeld, auf Kabinenhoehe oder hoeher); comfort (min) = Summe comfort der Moebel im Turm, je Art hoechstens cabin.comfort_max_per_kind; deck_floor = jede Zelle des Kernfelds ausser dem Treppenloch hat einen Boden; railing_closed = jede Aussenkante eines Bodens der Kabinenebene hat ein heiles Gelaender oder eine Wand; rank (min) = Rang der Gruppe. Jede Stufe muss mit Teilen erfuellbar sein, die vor ihr freigeschaltet sind (Lint, Selbsttest). Die Stufe folgt dem Stand und kann wieder sinken; Freischaltungen und Auftraege bleiben (hoechste erreichte Stufe). Ebenen: L0 Boden 0 m, L1 Podest 3 m, L2 Podest 6 m, L3 Kabine 9 m, L4 Dachausguck 12 m (erst mit roof_deck). Zellen 1 m. Kabine 5x5 Innenzellen, Balkonring bis 9x9.",
   "levels": [
     {
       "level": 0,
@@ -168,6 +168,16 @@
       "abe_logbook"
     ]
   },
+  "cabin": {
+    "_doc": "Kabinenebene fuer die Turmstufen (Build/TowerRules.cs, reine Regeln ueber die gesetzten Teile). Koordinaten relativ zum Turmfuss, Zellen wie in tower_parts.json (Godot x, z). y_m = Oberkante des Kabinenbodens, deck_half_cells = halbe Kantenlaenge des Felds, das der Kern traegt (Kabine samt Umgang 7x7; muss zu tuning.build.statics.core_floors passen, Lint), limit_half_cells = so weit darf die Ebene wachsen (9x9, levels[3].expandable_to); dahinter gilt alles als draussen. hatch_cells = Treppenloch: dort kommt man an, dort liegt nie ein Boden; der Raum um diese Zellen ist «die Kabine». glass_material = Teile mit diesem Material in den Kosten zaehlen als verglast. height_slack_m = so weit unter y_m zaehlt ein Moebel noch als «im Turm». comfort_max_per_kind = so viele Exemplare je Moebelart zaehlen fuer die Wohnlichkeit.",
+    "y_m": 9.045,
+    "deck_half_cells": 3,
+    "limit_half_cells": 4,
+    "hatch_cells": [[-1, 0], [0, 0], [1, 0], [-1, 1], [0, 1], [1, 1]],
+    "glass_material": "glass",
+    "height_slack_m": 0.3,
+    "comfort_max_per_kind": 3
+  },
   "stages": [
     {
       "stage": 0,
@@ -186,30 +196,15 @@
       "label_de": "Begehbar",
       "label_en": "Walkable",
       "requirements": [
-        {
-          "type": "core_complete",
-          "part": "core_stair_flight"
-        },
-        {
-          "type": "core_complete",
-          "part": "core_leg_brace"
-        },
-        {
-          "type": "damage_max",
-          "damage": "rotten_floor",
-          "max": 3
-        },
-        {
-          "type": "item_repaired",
-          "item": "radio_station"
-        }
+        {"type": "core_complete", "part": "core_stair_flight"},
+        {"type": "core_complete", "part": "core_leg_brace"},
+        {"type": "damage_max", "damage": "rotten_floor", "max": 3},
+        {"type": "item_repaired", "item": "radio_station"}
       ],
       "effects": {
         "can_sleep_in_tower": false,
         "indoor_storage_slots": 0,
-        "unlock_quests": [
-          "q_clear_landing_zone"
-        ]
+        "unlock_quests": ["q_clear_landing_zone"]
       }
     },
     {
@@ -218,35 +213,9 @@
       "label_de": "Unterschlupf",
       "label_en": "Shelter",
       "requirements": [
-        {
-          "type": "core_complete",
-          "part": "core_platform_beam"
-        },
-        {
-          "type": "damage_max",
-          "damage": "roof_holes",
-          "max": 0
-        },
-        {
-          "type": "damage_max",
-          "damage": "damaged_walls",
-          "max": 0
-        },
-        {
-          "type": "damage_max",
-          "damage": "missing_door",
-          "max": 0
-        },
-        {
-          "type": "weather_tight_openings",
-          "level": 3,
-          "min": 16
-        },
-        {
-          "type": "furniture_tag",
-          "tag": "bed",
-          "min": 1
-        }
+        {"type": "damage_max", "damage": "roof_holes", "max": 0},
+        {"type": "weather_tight_openings"},
+        {"type": "furniture_tag", "tag": "bed", "min": 1}
       ],
       "effects": {
         "can_sleep_in_tower": true,
@@ -259,28 +228,10 @@
       "label_de": "Wachstation",
       "label_en": "Watch station",
       "requirements": [
-        {
-          "type": "core_complete",
-          "part": "core_antenna_mast"
-        },
-        {
-          "type": "item_repaired",
-          "item": "firefinder"
-        },
-        {
-          "type": "furniture_tag",
-          "tag": "map_table",
-          "min": 1
-        },
-        {
-          "type": "glass_inserts_or_panorama",
-          "level": 3,
-          "min": 10
-        },
-        {
-          "type": "rank",
-          "min": 1
-        }
+        {"type": "rank", "min": 1},
+        {"type": "glass_inserts_or_panorama", "min": 10},
+        {"type": "furniture_tag", "tag": "map_table", "min": 1},
+        {"type": "furniture_tag", "tag": "firefinder", "min": 1}
       ],
       "effects": {
         "report_accuracy": 1.0,
@@ -294,30 +245,9 @@
       "label_de": "Ausgebaut",
       "label_en": "Outfitted",
       "requirements": [
-        {
-          "type": "damage_max",
-          "damage": "missing_balcony",
-          "max": 0
-        },
-        {
-          "type": "damage_max",
-          "damage": "missing_railing",
-          "max": 0
-        },
-        {
-          "type": "parts",
-          "part": "util_pulley",
-          "min": 1
-        },
-        {
-          "type": "avg_view_block",
-          "level": 3,
-          "max": 0.3
-        },
-        {
-          "type": "comfort",
-          "min": 40
-        }
+        {"type": "deck_floor"},
+        {"type": "railing_closed"},
+        {"type": "comfort", "min": 30}
       ],
       "effects": {
         "indoor_storage_slots": 16,
@@ -330,30 +260,11 @@
       "label_de": "Hauptwache",
       "label_en": "Headquarters",
       "requirements": [
-        {
-          "type": "parts",
-          "part": "roof_deck",
-          "min": 1
-        },
-        {
-          "type": "equipment_installed",
-          "item": "solar_panel",
-          "min": 2
-        },
-        {
-          "type": "equipment_installed",
-          "item": "battery_bank",
-          "min": 1
-        },
-        {
-          "type": "equipment_installed",
-          "item": "camera",
-          "min": 4
-        },
-        {
-          "type": "comfort",
-          "min": 80
-        }
+        {"type": "rank", "min": 2},
+        {"type": "glass_inserts_or_panorama", "min": 16},
+        {"type": "furniture_tag", "tag": "stove", "min": 1},
+        {"type": "furniture_tag", "tag": "storage", "min": 3},
+        {"type": "comfort", "min": 50}
       ],
       "effects": {
         "indoor_storage_slots": 24

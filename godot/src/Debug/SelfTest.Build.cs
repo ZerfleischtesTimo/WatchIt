@@ -24,7 +24,7 @@ public partial class SelfTest
                  {
                      "build.grid_cell_m", "build.level_height_m", "build.wall_height_m", "build.storage_pull_radius_m", "build.furniture_snap_m",
                      "build.furniture_rot_snap_deg", "build.place.range_m", "build.place.distance_m", "build.place.host_slack_m", "build.place.height_snap_m",
-                     "build.place.part_rot_snap_deg", "build.place.ground_tolerance_m", "build.place.support_tolerance_m", "build.place.occupied_tolerance_m",
+                     "build.place.part_rot_snap_deg", "build.place.ground_tolerance_m", "build.place.support_tolerance_m", "build.place.occupied_tolerance_m", "build.place.furniture_overhang_m",
                      "build.place.probe_up_m", "build.place.floor_thickness_m", "build.place.wall_thickness_m", "build.place.railing_height_m",
                      "build.place.furniture_height_m", "build.place.door_width_m", "build.place.door_height_m", "build.place.stair_width_m",
                      "build.place.stair_lead_in_m", "build.place.stair_thickness_m", "build.place.dismantle_hold_s", "build.place.pickup_hold_s",

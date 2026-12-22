@@ -120,7 +120,7 @@ public partial class BuildService : Node3D
     private void OnOutsideChanged() => Changed?.Invoke();
 
     private PlayerController? PlayerOf(long peer) => _players.GetNodeOrNull<PlayerController>(peer.ToString());
-    private PlayerController? LocalPlayer => PlayerOf(Multiplayer.GetUniqueId());
+    public PlayerController? LocalPlayer => PlayerOf(Multiplayer.GetUniqueId());
 
     /// <summary>Taste einer Aktion fuer Hinweise («E», «X»).</summary>
     public static string KeyName(string action) =>
@@ -133,8 +133,11 @@ public partial class BuildService : Node3D
     /// <summary>Eine Kachel des Baumenues, wie sie der lokale Spieler jetzt sieht.</summary>
     public readonly record struct Row(BuildEntry Entry, BuildState State, BuildLock Lock, IReadOnlyDictionary<string, int> Missing, bool Owned);
 
-    /// <summary>Rang und Turmstufe fuer die Sperren. Katalogposten und Tonbaender schalten noch nichts frei (kein System dafuer).</summary>
-    public UnlockContext Context() => new(_economy?.Rank.Rank ?? 0, TowerRepair.Current?.Stage ?? 0, _ => false, _ => false);
+    /// <summary>
+    /// Rang und Turmstufe fuer die Sperren. Es zaehlt die hoechste je erreichte Stufe (<see cref="TowerRepair.BestStage"/>): Sinkt die
+    /// Stufe durch Abbauen, bleibt offen, was sie geoeffnet hat. Katalogposten und Fundstuecke fuehrt der <see cref="UnlockService"/>.
+    /// </summary>
+    public UnlockContext Context() => new(_economy?.Rank.Rank ?? 0, TowerRepair.Current?.BestStage ?? 0, _ => false, _ => false);
 
     /// <summary>Was der lokale Spieler ausgeben kann: Rucksack plus Lager, wenn er in dessen Reichweite steht.</summary>
     public int LocalHave(string id)
@@ -268,6 +271,13 @@ public partial class BuildService : Node3D
         var tolerance = t.F("build.place.support_tolerance_m");
         if (ProbeDown(pos + Vector3.Up * up, up + tolerance, ignoreUid) is null) return "BUILD_BAD_GROUND";
         var box = BuildShapes.Furniture(t, db.FurnitureById[entry.Id]).Solid[0];
+        // Auch die vier Ecken der Grundflaeche (um die Toleranz eingerueckt) muessen aufliegen, hoechstens furniture_overhang_m
+        // tiefer: sonst stuende ein Bett auf der Gelaenderkante oder ein Schrank halb in der Luft.
+        var drop = t.F("build.place.furniture_overhang_m");
+        var turn = new Basis(Vector3.Up, Mathf.DegToRad(yawDeg));
+        var (hx, hz) = (Mathf.Max(box.Size.X / 2f - tolerance, 0f), Mathf.Max(box.Size.Z / 2f - tolerance, 0f));
+        foreach (var corner in new[] { new Vector3(hx, 0, hz), new Vector3(-hx, 0, hz), new Vector3(hx, 0, -hz), new Vector3(-hx, 0, -hz) })
+            if (ProbeDown(pos + turn * corner + Vector3.Up * up, up + drop, ignoreUid) is null) return "BUILD_OVERHANG";
         // Knapp ueber dem Grund und etwas schmaler pruefen, damit Boden und Nachbarn auf Stoss nicht als Hindernis zaehlen.
         var size = new Vector3(box.Size.X - tolerance, Mathf.Max(box.Size.Y - 2f * tolerance, tolerance), box.Size.Z - tolerance);
         var basis = new Basis(Vector3.Up, Mathf.DegToRad(yawDeg));
@@ -362,6 +372,7 @@ public partial class BuildService : Node3D
         if (!InReach(peer, player, pos)) return;
         if (Problem(entry, pos, yawDeg) is { Length: > 0 } problem)
         {
+            GD.Print($"[Bau] Peer {peer} kann {id} nicht setzen bei {Fmt(pos)}: {problem}");
             _inventory.Tell(peer, problem);
             return;
         }

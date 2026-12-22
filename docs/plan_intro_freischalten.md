@@ -53,9 +53,13 @@ Vier Wege, alle in den Daten (`unlock` am Möbel oder Bauteil in `furniture.json
 |---|---|---|---|
 | Start | – | Dielenboden, Rundholzboden, Bretterwand, Blockbohlenwand, Brüstungswand, Wände mit Fenster- und Türöffnung, Brettertür, Fensterladen, Einfachfenster, Sprossenfenster, vernagelte Bretter, gerade Treppe, Holzgeländer · Feldbett, Lagerkiste, Stuhl, Tisch, Kartentisch, Feuerpeiler-Sockel, Petroleumlampe | – |
 | Turmstufe 1 «Begehbar» (Tag 2) | Treppen, Strebe, Dielen, Funkstation | Seilgeländer, Hutständer, Topfpflanze | «ab Turmstufe 1» |
-| Rang 1 Feuerwächter (10 V, Tag 2) | Dienst tun | Schindelwand, Holzbett, Ohrensessel, Holzofen (später: Satteldach) | «ab Rang Feuerwächter» |
-| Rang 2 Oberwächter (60 V, etwa Tag 14 solo, Tag 10 zu viert) | Dienst tun | Blech: Gitterrost, Blechwand, Metallgeländer, feuerfeste Truhe (später: Wellblechdach) | «ab Rang Oberwächter» |
-| Rang 3 Hauptwächter (180 V, Saisonende) | Dienst tun | Steinplatten, Glastür | «ab Rang Hauptwächter» |
+| Turmstufe 2 «Unterschlupf» | Dach flicken, Kabine dicht (Wände heil, Fenster verglast oder vernagelt), Bett im Turm | Blechwand, Metallgeländer | «ab Turmstufe 2» |
+| Turmstufe 3 «Wachstation» | Rang Feuerwächter, 10 verglaste Fenster, Kartentisch, Feuerpeiler-Sockel | Glastür (später: Wendeltreppe, Blitzableiter, Balkonzelle) | «ab Turmstufe 3» |
+| Turmstufe 4 «Ausgebaut» | Boden und Geländer des Umgangs vollständig, Wohnlichkeit 30 | Ohrensessel (später: Dachausguck, Solarhalterung, Lichterkette, Kamerapult) | «ab Turmstufe 4» |
+| Turmstufe 5 «Hauptwache» | Rang Oberwächter, 16 verglaste Fenster, Holzofen, 3 Lagermöbel, Wohnlichkeit 50 | Feuerfeste Truhe | «ab Turmstufe 5» |
+| Rang 1 Feuerwächter (10 V, Tag 2) | Dienst tun | Schindelwand, Holzbett, Holzofen (später: Satteldach) | «ab Rang Feuerwächter» |
+| Rang 2 Oberwächter (60 V, etwa Tag 14 solo, Tag 10 zu viert) | Dienst tun | Gitterrost (später: Wellblechdach) | «ab Rang Oberwächter» |
+| Rang 3 Hauptwächter (180 V, Saisonende) | Dienst tun | Steinplatten | «ab Rang Hauptwächter» |
 | Musterbuch «Hinterland» (50 CR, Rang 0) | bestellen | Fischgratparkett, Bullauge | «am Brett bestellen: Musterbuch 'Hinterland'» |
 | Hängematten-Set (45 CR, Rang 0) | bestellen | Hängematte | «am Brett bestellen: …» |
 | Musterbuch «Weitblick» (80 CR, ab Rang 1) | bestellen | Panoramawand, Schiebefenster | «am Brett bestellen: …» |
@@ -69,7 +73,11 @@ Gründe für die Verteilung:
 
 - Der Start reicht für eine ganze Hütte aus Holz und für alles, was die Aufträge und die Turmstufen verlangen (Lagerkiste, Stuhl, Bett, Kartentisch). Alle Startteile des Turms sind frei: Was man abbaut, kann man wieder setzen.
 - In den ersten zwei Tagen gehen zwei Gruppen auf (Turmstufe 1 und Rang 1), und das erste Musterbuch ist mit dem Startgeld (60 CR) bezahlbar. Danach tragen Musterbuch «Weitblick» (Panorama, der Blickfang eines Wachturms) und die Fundstücke durch die lange Strecke bis Rang 2.
-- Blech passt zu Rang 1/2, weil die Blechbündel am Brett erst ab Rang 1 zu haben sind.
+- **Bauen schaltet Bauen frei** (22.12.2026, seit alle Turmstufen erreichbar sind): Blechwand und Metallgeländer gehen mit Stufe 2 auf statt mit Rang 2, die Glastür mit Stufe 3 statt mit Rang 3, der Ohrensessel mit Stufe 4 statt mit Rang 1, die feuerfeste Truhe mit Stufe 5 statt mit Rang 2. Jeder Rang behält ein setzbares Teil (Rang 2 Gitterrost, Rang 3 Steinplatten), jede Stufe hat eines.
+- Blech braucht weiter Blechbündel vom Brett (ab Rang 1) oder die Werkbank; Stufe 2 selbst verlangt kein Blech.
+- Kein Zirkel: Keine Stufe verlangt ein Teil, das erst sie selbst oder eine spätere öffnet, und keines hinter Bestellung oder Fund (Lint: «nicht erfüllbar mit Teilen, die vor dieser Stufe setzbar sind»; Selbsttest: Beispiel-Turm je Stufe).
+- Sinkt die Turmstufe durch Abbauen, bleibt offen, was sie geöffnet hat (höchste erreichte Stufe, `TowerRepair.BestStage`).
+- **Aufträge nach der Einführung** (22.12.2026): Auf «Turm auf Stufe 1» folgen die Stufen 2–5 als Aufträge (`tower_stage_2` … `_5`, Funksatz der Zentrale, beim ersten der Hinweis auf den Reiter «Aufträge»). Sie zahlen nichts aus, weil die Summe aller Auftragsbelohnungen bei zwei Tagesdiensten bleibt (Lint); der Lohn sind die Freischaltungen der Stufe. Was fehlt, steht im Reiter «Aufträge» unter dem Turmbalken (`TowerRepair.Missing`).
 - Gutschriften kaufen jetzt auch Baupläne (Musterbücher). Das ändert den früheren Entscheid «CR kaufen keine Baupläne»: Im Spiel fehlte Gutschriften sonst ein Ziel, das man sieht.
 
 ### Was dafür geändert wurde
@@ -78,14 +86,14 @@ Gründe für die Verteilung:
 |---|---|---|
 | Katalog-Sperren (Fischgratparkett, Bullauge, Hängematte) gingen nie auf | Musterbücher und Sets stehen im Bestellkatalog und schalten mit der Lieferung frei | Der Katalog zeigte nur Posten mit `gives`; `BuildService.Context` meldete nie einen Besitz |
 | Blitzhocker hinter `tape_06` | Fundstück 4 | Tonbänder gibt es im Spiel nicht |
-| Gitterrost, Blechwand, Metallgeländer, feuerfeste Truhe ab Turmstufe 2 bzw. 3 | Rang 2 | Turmstufe 2 und höher sind heute nicht erreichbar: `TowerRules.Met` kennt `furniture_tag`, `weather_tight_openings`, `glass_inserts_or_panorama` und `rank` nicht |
-| Steinplatten, Glastür ab Turmstufe 3 | Rang 3 | gleicher Grund |
+| Gitterrost, Blechwand, Metallgeländer, feuerfeste Truhe ab Turmstufe 2 bzw. 3 | zuerst Rang 2 (Stufen waren nicht erreichbar); seit 22.12.2026 Blechwand und Metallgeländer ab Turmstufe 2, feuerfeste Truhe ab Turmstufe 5, Gitterrost bleibt Rang 2 | Turmstufen 2 bis 5 sind jetzt erreichbar (`TowerRules`, GDD Kap. 05) |
+| Steinplatten, Glastür ab Turmstufe 3 | zuerst Rang 3; seit 22.12.2026 Glastür ab Turmstufe 3, Steinplatten bleiben Rang 3 | gleicher Grund; jeder Rang soll etwas Setzbares öffnen |
 | Panoramawand ab Turmstufe 3, Schiebefenster ab Rang 2 | Musterbuch «Weitblick» | gleicher Grund; Glas soll früher als am Saisonende kommen |
 | Stalltür, Gittergeländer ab Rang 1 | Fundstücke 2 und 3 | Erkunden bekommt einen Grund |
 | Seilgeländer, Hutständer, Topfpflanze, Teppich, Holzofen frei | Turmstufe 1 / Fund 1 / Rang 1 | sonst gäbe es am Anfang nichts zu holen |
 | Rang 1 ab 35 V (Sim: Tag 5), Rang 2 ab 100 V (Tag 21) | 10 V (Tag 2) und 60 V (Tag 14) | erster Aufstieg in den ersten zwei Tagen; Rang 3 (180 V) bleibt, weil Ende 1 daran hängt |
 
-Sobald Turmstufe 2 und 3 erreichbar sind, gehören Blech (Stufe 2) und Glas (Stufe 3) wieder dorthin; der Lint lässt Turmstufen-Sperren nur bis zur höchsten erreichbaren Stufe zu und meldet, wenn sich das ändert.
+Seit 22.12.2026 sind alle fünf Turmstufen erreichbar; Blech (Stufe 2) und Glastür (Stufe 3) hängen wieder am Turm. Der Lint lässt Turmstufen-Sperren nur bis zur höchsten erreichbaren Stufe zu, verlangt je erreichbarer Stufe ein setzbares Teil und prüft jede Stufen-Bedingung auf bekannte Art und Erfüllbarkeit.
 
 ### Rückmeldung und Technik
 
@@ -97,7 +105,7 @@ Sobald Turmstufe 2 und 3 erreichbar sind, gehören Blech (Stufe 2) und Glas (Stu
 
 ### Offen beim Freischalten
 
-- **Turmstufe 2 bis 5 sind nicht erreichbar.** Das ist die grösste Lücke für das «Tower-Dings»: `TowerRules.Met` braucht Möbel-Tags, wetterfeste Öffnungen, Verglasung und Rang.
+- Turmstufe 2 bis 5 sind seit 22.12.2026 erreichbar (GDD Kap. 05 «Turmstufen»). Offen: Das HUD zeigt noch nicht, was zur nächsten Stufe fehlt (`TowerRepair.Missing()` und die Texte `TOWER_NEED_…` stehen bereit), und die höchste erreichte Stufe steht noch nicht im Spielstand.
 - **Farbmuster** (`palette_pack_1/2`) stehen nicht im Katalog, weil es kein Farbsystem gibt, das Paletten sperrt.
 - **Tonbänder** (`progression.tapes`) sind nicht im Spiel; `tape_04` (Pfannkuchen) und `tape_12` hängen daran.
 - **Fundorte:** Die Pläne liegen in beliebigen alten Kisten, nicht an festen Orten (Margits Verstecke). Feste Fundorte wären stimmungsvoller, brauchen aber eigene Objekte in der Welt.

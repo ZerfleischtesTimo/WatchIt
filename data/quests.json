@@ -1,5 +1,5 @@
 {
-  "_doc": "Auftraege, die durch den Kern-Loop fuehren (QuestService, docs/plan_kernloop.md Paket 5). Feste Reihenfolge: immer genau einer ist aktiv, das Team teilt den Fortschritt, der Host zaehlt. goal.type: gathered = an Sammelstellen gesammeltes Material (target = Material, zaehlt seit Spielbeginn), stored = Material liegt jetzt im Lager (target = Material), station_built = feste Station des Werkplatzes steht (target = Moebel aus tuning.craft.station_furniture oder tuning.craft.stations[].furniture; seit craft.stations_enabled = false nicht mehr verwendet), crafted = Rezept im Baumenue hergestellt (target = Rezept aus materials.crafting, zaehlt seit Spielbeginn), built = Moebel oder Bauteil frei gesetzt (BuildService; target = Id aus furniture.json oder buildparts.json, zaehlt seit Spielbeginn, Abbauen nimmt nichts zurueck), repaired = Reparaturstelle erledigt (target = Id aus tuning.repair.spots), reported = Braende per Funk gemeldet, checkin = Morgenmeldungen, slept = durchgeschlafene Naechte (alle seit Spielbeginn), owns_tool = jemand im Team besitzt das Werkzeug (target = Werkzeug aus equipment.tools; im Baumenue hergestellt, geliefert oder mitgebracht), tower_stage = Turmstufe mindestens count, reach = jemand aus dem Team war an einem Ort (target = Id aus places; der Host prueft alle reach_check_s Sekunden und merkt es sich als Zaehler, auch wenn der Auftrag noch nicht an der Reihe ist). count = Ziel (ohne Angabe 1). Was beim Aktivieren schon erfuellt ist, zaehlt sofort. reward geht ueber EconomyService an die Gruppe; Summe aller Auftraege hoechstens etwa zwei Tagesdienste (tuning.economy.daily_duty_*), tools/balancing/sim.py kennt diese Auftraege nicht. places: center_xz in Weltmetern, radius_m waagrecht, min_height_m = erst ab dieser Hoehe ueber dem Gelaende in der Mitte (Kabine). tutorial = gehoert zur Einfuehrung (zusammenhaengend am Anfang; die Einstellung game/skip_intro und --tutorial-done beginnen dahinter). radio = Textschluessel (locale/strings_manual.csv) fuer den Satz der Zentrale, wenn der Auftrag aktiv wird, radio_done = Satz beim Abschluss (optional), hint = Textschluessel eines Bedienhinweises, einmal beim Aktivieren, hint_actions = Eingabe-Aktionen (Core/InputSetup.cs), deren Tasten in {0}, {1} ... stehen. Reihenfolge und Mengen sind in docs/plan_intro_freischalten.md begruendet. label_de / label_en werden zu Textschluesseln QUESTS_<ID>. done_notice_s = wie lange die Zeile im HUD den erledigten Auftrag zeigt. Die laengerfristigen Funkauftraege der Zentrale stehen weiter in progression.json (quests) und sind noch nicht im Spiel.",
+  "_doc": "Auftraege, die durch den Kern-Loop fuehren (QuestService, docs/plan_kernloop.md Paket 5). Feste Reihenfolge: immer genau einer ist aktiv, das Team teilt den Fortschritt, der Host zaehlt. goal.type: gathered = an Sammelstellen gesammeltes Material (target = Material, zaehlt seit Spielbeginn), stored = Material liegt jetzt im Lager (target = Material), station_built = feste Station des Werkplatzes steht (target = Moebel aus tuning.craft.station_furniture oder tuning.craft.stations[].furniture; seit craft.stations_enabled = false nicht mehr verwendet), crafted = Rezept im Baumenue hergestellt (target = Rezept aus materials.crafting, zaehlt seit Spielbeginn), built = Moebel oder Bauteil frei gesetzt (BuildService; target = Id aus furniture.json oder buildparts.json, zaehlt seit Spielbeginn, Abbauen nimmt nichts zurueck), repaired = Reparaturstelle erledigt (target = Id aus tuning.repair.spots), reported = Braende per Funk gemeldet, checkin = Morgenmeldungen, slept = durchgeschlafene Naechte (alle seit Spielbeginn), owns_tool = jemand im Team besitzt das Werkzeug (target = Werkzeug aus equipment.tools; im Baumenue hergestellt, geliefert oder mitgebracht), tower_stage = Turmstufe mindestens count, reach = jemand aus dem Team war an einem Ort (target = Id aus places; der Host prueft alle reach_check_s Sekunden und merkt es sich als Zaehler, auch wenn der Auftrag noch nicht an der Reihe ist). count = Ziel (ohne Angabe 1). Was beim Aktivieren schon erfuellt ist, zaehlt sofort. reward geht ueber EconomyService an die Gruppe; Summe aller Auftraege hoechstens etwa zwei Tagesdienste (tuning.economy.daily_duty_*), tools/balancing/sim.py kennt diese Auftraege nicht. places: center_xz in Weltmetern, radius_m waagrecht, min_height_m = erst ab dieser Hoehe ueber dem Gelaende in der Mitte (Kabine). tutorial = gehoert zur Einfuehrung (zusammenhaengend am Anfang; die Einstellung game/skip_intro und --tutorial-done beginnen dahinter). radio = Textschluessel (locale/strings_manual.csv) fuer den Satz der Zentrale, wenn der Auftrag aktiv wird, radio_done = Satz beim Abschluss (optional), hint = Textschluessel eines Bedienhinweises, einmal beim Aktivieren, hint_actions = Eingabe-Aktionen (Core/InputSetup.cs), deren Tasten in {0}, {1} ... stehen. Reihenfolge und Mengen sind in docs/plan_intro_freischalten.md begruendet. Nach tower_stage_1 folgen die Turmstufen 2-5 ohne Belohnung (die Freischaltungen der Stufe sind der Lohn, die Summe bleibt bei zwei Tagesdiensten); was fehlt, zeigt der Reiter Auftraege. label_de / label_en werden zu Textschluesseln QUESTS_<ID>. done_notice_s = wie lange die Zeile im HUD den erledigten Auftrag zeigt. Die laengerfristigen Funkauftraege der Zentrale stehen weiter in progression.json (quests) und sind noch nicht im Spiel.",
   "done_notice_s": 4.0,
   "reach_check_s": 0.5,
   "places": [
@@ -157,6 +157,40 @@
       "label_de": "Bring den Turm auf Stufe 1",
       "label_en": "Bring the tower to stage 1",
       "radio": "RADIO_Q_TOWER_STAGE_1"
+    },
+    {
+      "id": "tower_stage_2",
+      "goal": {"type": "tower_stage", "count": 2},
+      "reward": {"trust": 0, "credits": 0},
+      "label_de": "Mach den Turm zum Unterschlupf (Stufe 2)",
+      "label_en": "Turn the tower into a shelter (stage 2)",
+      "radio": "RADIO_Q_TOWER_STAGE_2",
+      "hint": "HINT_TOWER_NEEDS",
+      "hint_actions": ["inventory"]
+    },
+    {
+      "id": "tower_stage_3",
+      "goal": {"type": "tower_stage", "count": 3},
+      "reward": {"trust": 0, "credits": 0},
+      "label_de": "Richte die Wachstation ein (Stufe 3)",
+      "label_en": "Set up the watch station (stage 3)",
+      "radio": "RADIO_Q_TOWER_STAGE_3"
+    },
+    {
+      "id": "tower_stage_4",
+      "goal": {"type": "tower_stage", "count": 4},
+      "reward": {"trust": 0, "credits": 0},
+      "label_de": "Bau den Turm aus (Stufe 4)",
+      "label_en": "Fit out the tower (stage 4)",
+      "radio": "RADIO_Q_TOWER_STAGE_4"
+    },
+    {
+      "id": "tower_stage_5",
+      "goal": {"type": "tower_stage", "count": 5},
+      "reward": {"trust": 0, "credits": 0},
+      "label_de": "Mach den Turm zur Hauptwache (Stufe 5)",
+      "label_en": "Make the tower the main lookout (stage 5)",
+      "radio": "RADIO_Q_TOWER_STAGE_5"
     }
   ]
 }

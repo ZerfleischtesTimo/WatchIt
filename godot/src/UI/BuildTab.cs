@@ -90,7 +90,13 @@ public sealed class BuildTab : IHudTab
                 _buttons[id] = button;
             }
         }
-        foreach (var (id, button) in _buttons) button.SetPressedNoSignal(id == _category);
+        foreach (var (id, button) in _buttons)
+        {
+            button.SetPressedNoSignal(id == _category);
+            // Kategorie mit frisch Freigeschaltetem: «Moebel · Neu»
+            var fresh = build.Rows(id).Any(r => r.State != BuildState.Locked && BuildCatalog.RecentUnlocks.Contains(r.Entry.Id));
+            button.Text = fresh ? $"{Hud.T(BuildCatalog.CategoryKey(id))} · {Hud.T("HUD_BUILD_NEW")}" : Hud.T(BuildCatalog.CategoryKey(id));
+        }
 
         Clear(_grid);
         // Baubares zuerst, Gesperrtes dahinter, «kommt spaeter» ganz am Ende (OrderBy ist stabil: sonst Reihenfolge der Daten).
@@ -127,7 +133,13 @@ public sealed class BuildTab : IHudTab
             MouseDefaultCursorShape = locked ? Control.CursorShape.Arrow : Control.CursorShape.PointingHand,
         };
         tile.AddThemeStyleboxOverride("panel", HudTheme.Slot(false));
-        tile.MouseEntered += () => tile.AddThemeStyleboxOverride("panel", locked ? HudTheme.Slot(false) : HudTheme.SlotHover());
+        var fresh = !locked && BuildCatalog.RecentUnlocks.Contains(entry.Id);
+        tile.MouseEntered += () =>
+        {
+            tile.AddThemeStyleboxOverride("panel", locked ? HudTheme.Slot(false) : HudTheme.SlotHover());
+            // Gesehen: «Neu» faellt beim naechsten Zeichnen weg (verzoegert, die Kachel wird dabei neu gebaut).
+            if (fresh) Callable.From(() => BuildCatalog.MarkSeen(entry.Id)).CallDeferred();
+        };
         tile.MouseExited += () => tile.AddThemeStyleboxOverride("panel", HudTheme.Slot(false));
         tile.GuiInput += e =>
         {
@@ -139,6 +151,15 @@ public sealed class BuildTab : IHudTab
             margin.AddThemeConstantOverride(side, HudTheme.Gap);
         tile.AddChild(margin);
         var column = HudTheme.MakeColumn(margin, HudTheme.Gap / 2);
+        if (fresh)
+        {
+            // Kleines Schild «Neu» oben links ueber dem Icon
+            var badge = HudTheme.MakePanel(column, HudTheme.Flat(HudTheme.Accent, HudTheme.Corner, HudTheme.Gap / 2, 0));
+            badge.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+            badge.MouseFilter = Control.MouseFilterEnum.Ignore;
+            var text = HudTheme.MakeLabel(badge, HudTheme.FontSmallPx, HudTheme.PanelBg);
+            text.Text = "HUD_BUILD_NEW";
+        }
 
         // Icon gross, bei Gesperrtem blass mit Schloss darueber
         var iconBox = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Ignore, CustomMinimumSize = new Vector2(iconPx, iconPx) };

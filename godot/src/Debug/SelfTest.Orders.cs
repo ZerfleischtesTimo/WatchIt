@@ -13,7 +13,7 @@ public partial class SelfTest
     {
         var db = GameData.Db;
         var t = GameData.Tuning;
-        foreach (var path in new[] { "orders.max_pending", "orders.menu_font_size" })
+        foreach (var path in new[] { "orders.max_pending" })
             Check(t.Has(path) && t.I(path) > 0, $"tuning '{path}' vorhanden und positiv");
         Check(t.Has("orders.preview_ranks") && t.I("orders.preview_ranks") >= 0, "tuning 'orders.preview_ranks' vorhanden");
         foreach (var path in new[] { "orders.board_yaw_deg", "orders.drop_yaw_deg", "orders.menu_radius_m", "orders.drop_hold_time_s" })

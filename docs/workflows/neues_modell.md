@@ -13,7 +13,7 @@ Modelle entstehen **prozedural** per Python in Blender, nie von Hand. Blender l�
 | `tools/blender/validate_models.py` | Validator T1–T7, S1–S2 auf den ausgelieferten `.glb` in `godot/assets/models/`; Report nach `art/style_scene/validation/report.md`; Turntables und Kontaktbogen nur mit Pillow |
 | `tools/blender/assets_stone.py` | Steine: `chip_stone` (kantiger Bruchstein aus abgeschlagenen Ebenen, `world_cuts` = gemeinsame Kluft mehrerer Blöcke), `moss_pad`, `fit_box` / `fit_size` (feste Aussenmasse nach dem Bau) |
 | `tools/blender/export_forest.py` | Exportiert und prüft die Bäume und Felsen aus `assets_style.py` / `assets_nature.py` (Budget je Modellname), ohne `export_godot_assets.py` |
-| `tools/blender/assets_deco.py`, `export_deco.py` | Sammelstellen-Modelle und Ufer-/Wald-Deko vom 22.12.2026 (`SM_Res_Boulder`, `SM_Res_FallenTree`, `SM_Env_ReedClump`, `SM_Env_ShoreStones*`, `SM_Env_MushroomRing`); `export_deco.py --dry` zeigt nur die Budgets, `--only=<Name>` exportiert ein Modell. `render_review.py` hat dazu die Ansicht `_e` (Stammfuss aus Augenhöhe) |
+| `tools/blender/assets_deco.py`, `export_deco.py` | Sammelstellen-Modelle und Ufer-/Wald-Deko vom 22.12.2026 (`SM_Res_Boulder`, `SM_Res_FallenTree`, `SM_Env_ReedClump`, `SM_Env_ShoreStones*`, `SM_Env_MushroomRing`); `export_deco.py --dry` zeigt nur die Budgets, `--only=<Name>` exportiert ein Modell. `render_review.py` hat dazu die Ansichten `_e` (Stammfuss, 1.6 m hoch aus 3.5 m) und `_f` (andere Seite). `export_nature.py --only=<Text,Text>` schreibt nur diese Modelle und prüft trotzdem alle; `export_forest.py` lässt Tannen höchstens 4 Materialien (`FIR_MATS`) |
 | `tools/blender/export_props.py` | Exportiert und prüft Props, Werkzeuge, Gegenstände, Sammelstellen (`assets_camp.py`, `assets_tools.py`), Felsen, Findling, Ufersteine, Unterwuchs-Dekor. `--dry` (nur bauen und prüfen), `--only=Teil1,Teil2` (Namensbestandteile). Budget je Modellname in `BUDGET` |
 | `tools/blender/render_review.py`, `rv.sh` | Prüfbilder einzelner Modelle aus der `.glb` (zwei Ansichten, neutrales Licht) und Kontaktbogen, siehe Schritt 6 |
 | `tools/blender/run_blender.sh` | Startet ein Blender-Skript mit `--background` auf dem unsichtbaren Desktop, zeigt das Log, reicht den Exit-Code durch |
@@ -242,3 +242,6 @@ python tools/test/compare.py art/engine/Compare_MyProp_2026-12-21.png \
 - [ ] Validator nach dem Export: `MODELLE N FAILS 0`, Report committet; D1–D8 am Bild geprüft
 - [ ] Vorher/Nachher-Bild in `art/engine/` (`compare.py`)
 - [ ] `run_tests.sh` «ALLE TESTS OK», `NEXT_TODO.md`, Commit, Push, Export
+
+## Glas (seit 22.12.2026)
+Modelle mit `PAL_Glass` bekommen im Spiel nicht das Glas aus dem Export, sondern das gemeinsame Material `godot/assets/materials/PAL_Glass.tres` (klarer: Alpha 0.14 statt 0.35 aus `palette.json`). Eingetragen ist das in der `.glb.import` des Modells unter `_subresources → materials → PAL_Glass → use_external`. Ein neues Modell mit Glas braucht denselben Eintrag (Muster: `SM_Build_window_cross.glb.import`), sonst wirkt seine Scheibe milchig. Godot legt die `.import` beim ersten `--import` an; danach den Block von Hand ergänzen und erneut importieren.

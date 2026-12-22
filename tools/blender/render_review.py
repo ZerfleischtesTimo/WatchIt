@@ -7,8 +7,8 @@ Aufruf (ohne Fenster): bash tools/blender/run_blender.sh tools/blender/render_re
 --models: Namen oder Namensanfaenge, durch Komma getrennt (Vorgabe: alle SM_Env_* und SM_Res_*).
 --group:  zusaetzlich ein Gruppenbild (Modelle nebeneinander im gleichen Massstab), mehrfach moeglich.
 Bilder: <out>/<Modell>_<tag>_a.png (Dreiviertel-Ansicht von schraeg oben) und _b.png (Augenhoehe 1.7 m, andere Seite);
-bei Baeumen (hoeher als 4 m) zusaetzlich _c.png: Spieler steht nah am Stamm und schaut in die Krone, und _e.png: Stammfuss
-aus Augenhoehe (3 m Abstand).
+bei Baeumen (hoeher als 4 m) zusaetzlich _c.png: Spieler steht nah am Stamm und schaut in die Krone, und _e.png / _f.png:
+Stammfuss aus Augenhoehe (1.6 m, 3.5 m Abstand, zwei Seiten; das ist die Sicht im Spiel).
 Am Ende eine Zeile je Modell: REVIEW <Name> tris=<n> size=(x, y, z). Blenders Python hat kein Pillow: Kachelbilder macht
 danach tools/test/compare.py im System-Python."""
 import math, sys
@@ -72,9 +72,9 @@ def shoot(mn, mx, path, view, res):
     elif view == "c":                                                          # Spieler steht nah am Baum und schaut in die Krone
         az = math.radians(200); cd.lens = 24; r = max(ext.x, ext.y) * 0.5 + 2.5
         cam.location = Vector((c.x + math.cos(az) * r, c.y + math.sin(az) * r, 1.7)); tgt = Vector((c.x, c.y, mx.z * 0.62))
-    elif view == "e":                                                          # Spieler steht 3 m vor dem Stamm: Wurzelanlauf, Rinde, Aststummel
-        az = math.radians(-70); cd.lens = 22
-        cam.location = Vector((c.x + math.cos(az) * 3.0, c.y + math.sin(az) * 3.0, 1.7)); tgt = Vector((0.0, 0.0, 1.5))
+    elif view in ("e", "f"):                                                   # Spieler steht 3.5 m vor dem Stamm (Augenhoehe 1.6 m): Wurzelanlauf,
+        az = math.radians(-70 if view == "e" else 165); cd.lens = 22           # Rinde, Aststummel; 'f' = dasselbe von der anderen Seite
+        cam.location = Vector((math.cos(az) * 3.5, math.sin(az) * 3.5, 1.6)); tgt = Vector((0.0, 0.0, 1.25))
     else:
         az = math.radians(128); eye = min(1.7, max(mx.z * 1.6, 0.25)) + (mn.z if FLOOR_MIN else 0.0)
         cam.location = Vector((c.x + math.cos(az) * dist, c.y + math.sin(az) * dist, eye)); tgt = c
@@ -91,7 +91,7 @@ for name in names:
     mats = sorted({m.name.split(".")[0] for o in objs for m in o.data.materials if m})
     lines.append(f"REVIEW {name:22s} tris={tris:4d} size=({mx.x - mn.x:.2f}, {mx.y - mn.y:.2f}, {mx.z - mn.z:.2f}) zmin={mn.z:.3f} mats={','.join(mats)}")
     stage(mn, mx)
-    for v in ("a", "b") + (("c", "e") if mx.z > 4.0 else ()): shoot(mn, mx, OUT / f"{name}_{TAG}_{v}.png", v, (RES, RES))
+    for v in ("a", "b") + (("c", "e", "f") if mx.z > 4.0 else ()): shoot(mn, mx, OUT / f"{name}_{TAG}_{v}.png", v, (RES, RES))
 for g in GROUPS:
     gname, members = g.split(":"); reset(); x = 0.0; allobjs = []
     for name in members.split("+"):
