@@ -13,6 +13,10 @@ uniform float speed = 1.0;       // Schwingungen je Sekunde (rad/s)
 uniform float gust_len_m = 60.0; // Wellenlaenge der Boeen
 uniform float gust_speed = 0.5;
 uniform float flutter = 0.15;    // Anteil schnelles Zittern
+// Naesse (global day_wet aus dem Wetter): Laub und Nadeln etwas dunkler, glatter.
+global uniform float day_wet;
+uniform float wet_dark = 0.85;
+uniform float wet_rough = 0.6;   // Anteil der Rauheit bei ganz nass
 
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
@@ -26,6 +30,6 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = albedo * COLOR.rgb;
-	ROUGHNESS = roughness;
+	ALBEDO = albedo * COLOR.rgb * mix(1.0, wet_dark, day_wet);
+	ROUGHNESS = roughness * mix(1.0, wet_rough, day_wet);
 }

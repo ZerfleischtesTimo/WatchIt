@@ -21,6 +21,23 @@ uniform float facet_fade_from_m = 140.0;
 uniform float facet_fade_to_m = 320.0;
 uniform float tone_fade_from_m = 90.0;
 uniform float tone_fade_to_m = 240.0;
+// Naesse (global day_wet aus dem Wetter, World/DayLight.Weather.cs): Helligkeit und Rauheit bei ganz nass.
+global uniform float day_wet;
+global uniform vec4 day_haze : source_color;   // Dunstfarbe (bei Regen grau): spiegelt sich in den Pfuetzen
+uniform float puddle_sky = 0.4;       // Anteil Himmel im Pfuetzen-Ton
+uniform float puddle_sky_level = 0.55; // Helligkeit des gespiegelten Himmels
+uniform float wet_dark_grass = 0.86;
+uniform float wet_dark_soil = 0.6;     // Erde und Waldboden
+uniform float wet_dark_rock = 0.7;
+uniform float wet_rough_grass = 0.75;
+uniform float wet_rough_soil = 0.5;
+uniform float wet_rough_rock = 0.32;
+uniform float wet_specular = 0.35;
+uniform float puddle_m = 9.0;          // Groesse der Pfuetzen-Flecken (Rauschen)
+uniform float puddle_cover = 0.74;     // Rauschwert, ab dem Erde zur Pfuetze wird (groesser = weniger)
+uniform float puddle_from = 0.55;      // ab dieser Naesse entstehen Pfuetzen
+uniform float puddle_dark = 0.55;
+uniform float puddle_rough = 0.04;
 
 varying vec3 wpos;
 varying flat vec3 fpos;   // Lage des fuehrenden Eckpunkts: je Dreieck konstant
@@ -62,7 +79,17 @@ void fragment() {
 	float fine = gc_hash(k + vec2(5.0, 67.0));
 	col *= 1.0 + ((tone - 0.5) * 2.0 * variation + (fine - 0.5) * 2.0 * facet_tone) * near_tone;
 
+	// Naesse: Erde und Waldboden dunkeln stark, Wiese wenig, Fels glaenzt. Pfuetzen nur auf Erde und nur in der Naehe.
+	float wsum = max(sel.r + sel.g + sel.b + sel.a, 0.001);
+	float wet_dark = (sel.r * wet_dark_grass + (sel.g + sel.b) * wet_dark_soil + sel.a * wet_dark_rock) / wsum;
+	float wet_rough = (sel.r * wet_rough_grass + (sel.g + sel.b) * wet_rough_soil + sel.a * wet_rough_rock) / wsum;
+	float puddle = sel.g / wsum * near_tone * smoothstep(puddle_from, 1.0, day_wet)
+		* smoothstep(puddle_cover, puddle_cover + 0.03, gc_vnoise(wpos.xz / puddle_m + vec2(31.0, 7.0)));
+	col *= mix(1.0, wet_dark, day_wet);
+	col = mix(col, mix(col * puddle_dark, day_haze.rgb * puddle_sky_level, puddle_sky), puddle);
+	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, puddle));
+
 	ALBEDO = col;
-	ROUGHNESS = 0.95;
-	SPECULAR = 0.1;
+	ROUGHNESS = mix(mix(0.95, wet_rough, day_wet), puddle_rough, puddle);
+	SPECULAR = mix(0.1, wet_specular, day_wet);
 }

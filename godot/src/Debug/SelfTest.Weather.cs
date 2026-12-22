@@ -59,6 +59,20 @@ public partial class SelfTest
         Check(plainTrust == t.I("economy.checkin_trust") && plainCredits == 0 && wxTrust >= plainTrust && wxCredits > 0,
             "Morgenmeldung: mit Wetterstation mehr, ohne wie bisher");
         Check(GameData.Db.FurnitureById.Values.Any(f => f.Function == Build.FurnitureRules.FunctionForecast), "Es gibt ein Moebel mit Wetterbericht");
+        // Naesse
+        Check(t.F("weather_look.types.clear.wet") == 0f && t.F("weather_look.types.rain.wet") >= 0.9f && t.F("weather_look.types.storm.wet") >= 0.9f
+              && t.F("weather_look.types.fog.wet") is > 0f and < 1f && t.F("weather_look.dry_h") > t.F("weather_look.blend_h"),
+            "Naesse: trocken bei klar, nass bei Regen und Gewitter, Nebel feucht, trocknet laenger als der Wetterwechsel");
+        Check(ProjectSettings.HasSetting("shader_globals/day_wet"), "Naesse: globaler Shader-Wert day_wet ist im Projekt eingetragen");
+        Check(FileAccess.GetFileAsString("res://assets/shaders/terrain.gdshader").Contains("global uniform float day_wet")
+              && FileAccess.GetFileAsString("res://assets/shaders/road.gdshader").Contains("global uniform float day_wet"),
+            "Naesse: Gelaende und Weg lesen day_wet");
+        var rainDay = System.Linq.Enumerable.FirstOrDefault(System.Linq.Enumerable.Range(2, 120),
+            d => t.F($"weather_look.types.{WorldWeather.On(d)}.wet") >= 0.9f && t.F($"weather_look.types.{WorldWeather.On(d + 1)}.wet") == 0f);
+        Check(rainDay > 0 && WorldWeather.Wetness(rainDay, 12f) >= 0.9f && WorldWeather.Wetness(rainDay + 1, 1f) > 0.5f
+              && WorldWeather.Wetness(rainDay + 1, t.F("weather_look.dry_h") + 1f) == 0f,
+            $"Naesse: nach Regentag {rainDay} ist der Morgen noch nass, ab dry_h trocken");
+
         // Ablegen (Items/GroundItems.cs)
         Check(t.F("ground.drop_ahead_m") > 0f && t.F("ground.merge_m") > 0f && t.FArr("ground.box_m").Length == 3 && t.FArr("ground.box_m").All(v => v > 0f)
               && t.F("ground.model_scale") > 0f && t.F("ground.reach_extra_m") >= 0f, "Ablegen: Tuning vollstaendig");

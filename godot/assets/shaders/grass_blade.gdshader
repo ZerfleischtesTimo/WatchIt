@@ -36,6 +36,11 @@ uniform float speed = 1.0;
 uniform float gust_len_m = 60.0;
 uniform float gust_speed = 0.5;
 uniform float flutter = 0.15;
+// Naesse (global day_wet aus dem Wetter): Halme etwas dunkler und mit leichtem Glanz.
+global uniform float day_wet;
+uniform float wet_dark = 0.84;
+uniform float wet_rough = 0.6;
+uniform float wet_specular = 0.25;
 
 varying vec3 v_col;
 varying vec3 v_nrm;
@@ -87,10 +92,10 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = v_col;
+	ALBEDO = v_col * mix(1.0, wet_dark, day_wet);
 	// Beide Seiten gleich beleuchten (die Rueckseite wuerde sonst mit gedrehter Normale dunkel).
 	NORMAL = normalize((VIEW_MATRIX * vec4(v_nrm, 0.0)).xyz);
 	BACKLIGHT = v_col * backlight;
-	ROUGHNESS = 1.0;
-	SPECULAR = 0.05;
+	ROUGHNESS = mix(1.0, wet_rough, day_wet);
+	SPECULAR = mix(0.05, wet_specular, day_wet);
 }

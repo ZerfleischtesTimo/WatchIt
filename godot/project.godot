@@ -57,3 +57,7 @@ day_sun_dir={
 "type": "vec3",
 "value": Vector3(-0.45, 0.25, 0.85)
 }
+day_wet={
+"type": "float",
+"value": 0.0
+}

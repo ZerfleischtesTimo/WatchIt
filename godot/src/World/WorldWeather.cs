@@ -42,6 +42,21 @@ public static class WorldWeather
         TranslationServer.Translate(Key(On(day))), TranslationServer.Translate(FireSystem.DangerKey(DangerOn(day))),
         TranslationServer.Translate(Key(On(day + 1))), TranslationServer.Translate(FireSystem.DangerKey(DangerOn(day + 1))));
 
+    /// <summary>
+    /// Naesse des Bodens 0..1: Mischung wie <see cref="Now"/> aus <c>weather_look.types.*.wet</c>, dazu trocknet die
+    /// Naesse des Vortags erst bis <c>weather_look.dry_h</c> Uhr ab (Regen am Abend laesst den Morgen nass).
+    /// </summary>
+    public static float Wetness(int day, float hour)
+    {
+        var t = GameData.Tuning;
+        float Of(string w) => t.F($"weather_look.types.{w}.wet");
+        var (from, to, mix) = Now(day, hour);
+        var now = Mathf.Lerp(Of(from), Of(to), mix);
+        if (day <= 1) return now;
+        var tail = Of(On(day - 1)) * Mathf.Clamp(1f - hour / Mathf.Max(t.F("weather_look.dry_h"), 0.01f), 0f, 1f);
+        return Mathf.Max(now, tail);
+    }
+
     /// <summary>Textschluessel eines Wetters (WEATHER_clear …).</summary>
     public static string Key(string weather) => $"WEATHER_{weather}";
 }

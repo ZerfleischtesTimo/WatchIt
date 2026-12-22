@@ -94,6 +94,7 @@ public partial class DayLight
                 _sky.SetShaderParameter(name, Greyed((Color)_sky.GetShaderParameter(name), grey, _look.Grey) * _look.Sky);
             _sky.SetShaderParameter("cloud_cover", _look.Clouds);
         }
+        RenderingServer.GlobalShaderParameterSet("day_wet", WorldWeather.Wetness(TimeService.Instance.Day, TimeService.Instance.Hour));
         if (_rain is not null)
         {
             _rain.AmountRatio = Mathf.Clamp(_look.Rain, 0f, 1f);
