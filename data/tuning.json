@@ -830,11 +830,12 @@
     ]
   },
   "pond": {
-    "_doc": "Weiher in der Mulde der Strassenkehre (Pond.cs). Pegel = Gelaendehoehe bei deepest_xz + depth_m; die Wasserflaeche (size_m) ist ein Rechteck um center_xz, das Gelaende schneidet das Ufer aus. Im Umkreis clear_radius_m um center_xz stehen keine Tannen und keine Streuung. props: Ufermodelle mit Standorten [x, z, Drehung Grad, Skala], Hoehe = Pegel.",
+    "_doc": "Weiher in der Mulde der Strassenkehre (Pond.cs). Pegel = Gelaendehoehe bei deepest_xz + depth_m; die Wasserflaeche (size_m) ist ein Rechteck um center_xz, das Gelaende schneidet das Ufer aus. Im Umkreis clear_radius_m um center_xz stehen keine Tannen und keine Streuung. props: Ufermodelle mit Standorten [x, z, Drehung Grad, Skala], Hoehe = Pegel. Wasser (pond_water.gdshader): Farbe und Deckkraft nach Tiefe (alpha_shallow bis alpha_deep, hoch genug, dass der kantige Grund nicht durchscheint), flach angeschaut spiegelt es color_sky (fresnel_power, sky_mix), sanfte Wellen wave_m/wave_strength biegen den Glanz, roughness/specular gegen grelle Sonnenflecken.",
     "center_xz": [-38.5, 47.5], "deepest_xz": [-41.0, 48.0], "depth_m": 1.1, "size_m": [22.0, 14.0], "clear_radius_m": 8.5,
     "shader": "res://assets/shaders/pond_water.gdshader",
-    "color_shallow": [0.36, 0.55, 0.5], "color_deep": [0.1, 0.25, 0.3], "color_foam": [0.8, 0.88, 0.84],
+    "color_shallow": [0.3, 0.47, 0.4], "color_deep": [0.06, 0.18, 0.2], "color_foam": [0.8, 0.88, 0.84], "color_sky": [0.5, 0.68, 0.78],
     "deep_m": 1.0, "foam_m": 0.12, "ripple_m": 2.4, "ripple_speed": 0.25, "ripple_strength": 0.07,
+    "alpha_shallow": 0.82, "alpha_deep": 0.97, "wave_m": 3.0, "wave_strength": 0.06, "fresnel_power": 5.0, "sky_mix": 0.2, "roughness": 0.3, "specular": 0.3,
     "props": [
       { "model": "SM_Env_ReedsA", "at": [[-37.0, 47.5, 65, 1.15], [-40.75, 44.25, 318, 1.1], [-41.25, 49.75, 310, 1.12], [-37.75, 46.75, 157, 0.99], [-42.5, 43.0, 202, 0.98], [-44.75, 46.5, 151, 1.11], [-32.75, 50.0, 21, 0.94], [-38.75, 50.5, 221, 1.12], [-39.5, 45.75, 237, 1.01], [-38.75, 46.25, 93, 0.92], [-32.25, 51.0, 315, 1.0], [-44.0, 43.5, 249, 0.88], [-41.5, 43.75, 284, 1.02], [-44.0, 47.75, 85, 1.14], [-42.0, 49.25, 61, 1.07], [-40.0, 50.25, 4, 1.1]] },
       { "model": "SM_Env_ReedsB", "at": [[-36.0, 47.75, 96, 1.15], [-45.0, 44.75, 42, 1.04], [-35.25, 48.25, 354, 1.13], [-43.0, 48.75, 15, 1.15], [-40.25, 45.0, 266, 0.89], [-31.25, 51.25, 325, 0.85]] },

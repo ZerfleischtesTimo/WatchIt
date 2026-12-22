@@ -259,7 +259,56 @@ public static class HudTheme
 
         theme.SetStylebox("background", "ProgressBar", Flat(SlotBg, Corner / 2));
         theme.SetStylebox("fill", "ProgressBar", Flat(Ink, Corner / 2));
+        AddFormControls(theme);
         return theme;
+    }
+
+    /// <summary>
+    /// Eingabefelder, Auswahllisten, Schalter und Regler im Ton der Tafeln (Hauptmenue, Admin-Panel):
+    /// dunkles Feld mit Rand, bernstein bei Fokus und Auswahl. Ersetzt das graue Godot-Standardaussehen.
+    /// </summary>
+    public static void AddFormControls(Theme theme)
+    {
+        StyleBoxFlat Field(Color border)
+        {
+            var box = Flat(SlotBg, Corner, Pad / 2 + Gap / 2, Gap / 2);
+            box.BorderColor = border;
+            box.SetBorderWidthAll(Border);
+            return box;
+        }
+
+        theme.SetStylebox("normal", "LineEdit", Field(PanelBorder));
+        theme.SetStylebox("focus", "LineEdit", Field(Accent));
+        theme.SetStylebox("read_only", "LineEdit", Field(new Color(PanelBorder, 0.5f)));
+        theme.SetColor("font_color", "LineEdit", Ink);
+        theme.SetColor("font_placeholder_color", "LineEdit", new Color(InkDim, 0.6f));
+        theme.SetColor("caret_color", "LineEdit", Accent);
+        theme.SetColor("selection_color", "LineEdit", new Color(Accent, 0.35f));
+
+        theme.SetStylebox("normal", "OptionButton", Field(PanelBorder));
+        theme.SetStylebox("hover", "OptionButton", Field(new Color(Ink, 0.7f)));
+        theme.SetStylebox("pressed", "OptionButton", Field(Accent));
+        theme.SetStylebox("focus", "OptionButton", new StyleBoxEmpty());
+        theme.SetColor("font_color", "OptionButton", Ink);
+        theme.SetColor("font_hover_color", "OptionButton", Ink);
+        theme.SetColor("font_pressed_color", "OptionButton", Accent);
+
+        theme.SetStylebox("panel", "PopupMenu", Panel(Gap));
+        theme.SetStylebox("hover", "PopupMenu", Flat(new Color(Accent, 0.25f), Corner / 2));
+        theme.SetColor("font_color", "PopupMenu", Ink);
+        theme.SetColor("font_hover_color", "PopupMenu", Accent);
+
+        var clear = new StyleBoxEmpty();
+        foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed", "focus" })
+            theme.SetStylebox(state, "CheckButton", clear);
+        theme.SetColor("font_color", "CheckButton", Ink);
+
+        theme.SetStylebox("slider", "HSlider", Flat(SlotBg, Corner / 2, 0, Gap / 4));
+        theme.SetStylebox("grabber_area", "HSlider", Flat(new Color(Accent, 0.75f), Corner / 2, 0, Gap / 4));
+        theme.SetStylebox("grabber_area_highlight", "HSlider", Flat(Accent, Corner / 2, 0, Gap / 4));
+        theme.SetStylebox("focus", "HSlider", new StyleBoxEmpty());
+
+        theme.SetStylebox("separator", "HSeparator", Flat(new Color(PanelBorder, 0.8f), 0, 0, Border / 2));
     }
 
     // ------------------------------------------------------------------ Bausteine

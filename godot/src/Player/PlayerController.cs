@@ -297,6 +297,7 @@ public partial class PlayerController : CharacterBody3D
         Velocity = Vector3.Zero;
         CollisionMask = 0;
         _head.Position = new Vector3(0, _eyeHeight - _eyeDrop, 0);
+        _head.Rotation = Vector3.Zero; // Blick nach vorne in den Raum, nicht auf das eigene Sitzkissen
         NetSeated = true;
         NetPosition = GlobalPosition;
         NetYaw = Rotation.Y;

@@ -40,12 +40,12 @@ public partial class Pond : Node3D
         Position = new Vector3(c[0], level, c[1]);
 
         var material = new ShaderMaterial { Shader = GD.Load<Shader>(t.S("pond.shader")) };
-        foreach (var key in new[] { "color_shallow", "color_deep", "color_foam" })
+        foreach (var key in new[] { "color_shallow", "color_deep", "color_foam", "color_sky" })
         {
             var v = t.FArr($"pond.{key}");
             material.SetShaderParameter(key, new Color(v[0], v[1], v[2]));
         }
-        foreach (var key in new[] { "deep_m", "foam_m", "ripple_m", "ripple_speed", "ripple_strength" })
+        foreach (var key in new[] { "deep_m", "foam_m", "ripple_m", "ripple_speed", "ripple_strength", "alpha_shallow", "alpha_deep", "wave_m", "wave_strength", "fresnel_power", "sky_mix", "roughness", "specular" })
             material.SetShaderParameter(key, t.F($"pond.{key}"));
         AddChild(new MeshInstance3D
         {

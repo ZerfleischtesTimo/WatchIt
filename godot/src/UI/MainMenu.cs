@@ -26,6 +26,7 @@ public partial class MainMenu : Node3D
     private const int PlayPanelHalfHeight = 400;
     private const int LobbyListHeight = 200;
     private const int LobbyEntryFontSize = 26;
+    private const int LobbyHeaderFontSize = 28;
 
     private Camera3D _cam = null!;
     private Transform3D _home;
@@ -51,6 +52,7 @@ public partial class MainMenu : Node3D
         _creditsStart = _credits.Position;
 
         GetNode<Label>("UI/Root/Version").Text = $"v{BuildInfo.Build}";
+        ApplyPanelStyle();
         BuildSettingsRows(GetNode<VBoxContainer>("UI/Root/SettingsPanel/List"));
         _playPanel = BuildPlayPanel();
         _notice = BuildNotice();
@@ -141,6 +143,30 @@ public partial class MainMenu : Node3D
         _tween.TweenCallback(Callable.From(onDone));
     }
 
+    // ---------- Stil ----------
+
+    /// <summary>
+    /// Tafeln und Eingabefelder im selben Stil wie das HUD im Spiel (warmes Dunkelbraun, Rand, Bernstein bei Auswahl)
+    /// statt grauer Glasflaeche und Godot-Standardfeldern. Schriftgroessen bleiben die des Menue-Themas.
+    /// </summary>
+    private void ApplyPanelStyle()
+    {
+        if (HudTheme.FontPx <= 0) HudTheme.Load(GameData.Tuning);
+        var root = GetNode<Control>("UI/Root");
+        var theme = (Theme)root.Theme.Duplicate();
+        HudTheme.AddFormControls(theme);
+        root.Theme = theme;
+        ((PanelContainer)_settingsPanel).AddThemeStyleboxOverride("panel", HudTheme.Panel(HudTheme.MenuPad));
+    }
+
+    private static Label SectionHeader(string text)
+    {
+        var header = new Label { Text = text, AutoTranslateMode = AutoTranslateModeEnum.Disabled };
+        header.AddThemeFontSizeOverride("font_size", LobbyHeaderFontSize);
+        header.AddThemeColorOverride("font_color", HudTheme.Accent);
+        return header;
+    }
+
     // ---------- Spielen ----------
 
     private Control BuildPlayPanel()
@@ -184,10 +210,8 @@ public partial class MainMenu : Node3D
         list.AddChild(MenuButton("MENU_SOLO", () => { Save.SaveService.LoadRequested = false; NetSession.Instance.StartSolo(); }));
 
         // --- Lobbys ---
-        var header = new Label { AutoTranslateMode = AutoTranslateModeEnum.Disabled };
-        header.AddThemeFontSizeOverride("font_size", 28);
-        header.Text = $"{Tr("LOBBY_TITLE")} · {lobbies.Backend.Label}";
-        list.AddChild(header);
+        list.AddChild(new HSeparator());
+        list.AddChild(SectionHeader($"{Tr("LOBBY_TITLE")} · {lobbies.Backend.Label}"));
 
         var scroll = new ScrollContainer
         {
@@ -196,8 +220,14 @@ public partial class MainMenu : Node3D
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
         };
         _lobbyList = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        _lobbyList.AddThemeConstantOverride("separation", HudTheme.Gap / 2);
         scroll.AddChild(_lobbyList);
-        list.AddChild(scroll);
+        // Liste als eingelassenes Feld, damit der leere Bereich nicht wie ein Loch in der Tafel wirkt
+        var well = new PanelContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        var wellBox = HudTheme.Flat(HudTheme.SlotBg, HudTheme.Corner, HudTheme.Gap, HudTheme.Gap);
+        well.AddThemeStyleboxOverride("panel", wellBox);
+        well.AddChild(scroll);
+        list.AddChild(well);
 
         var lobbyName = new LineEdit
         {
@@ -247,7 +277,7 @@ public partial class MainMenu : Node3D
         if (lobbies.Count == 0)
         {
             var empty = new Label { Text = "LOBBY_NONE", AutowrapMode = TextServer.AutowrapMode.WordSmart };
-            empty.AddThemeColorOverride("font_color", new Color(0.95f, 0.91f, 0.83f, 0.55f));
+            empty.AddThemeColorOverride("font_color", HudTheme.InkDim);
             _lobbyList.AddChild(empty);
             return;
         }
@@ -262,6 +292,10 @@ public partial class MainMenu : Node3D
                 ClipText = true,
             };
             entry.AddThemeFontSizeOverride("font_size", LobbyEntryFontSize);
+            entry.AddThemeStyleboxOverride("normal", HudTheme.Slot(false));
+            entry.AddThemeStyleboxOverride("hover", HudTheme.SlotHover());
+            entry.AddThemeStyleboxOverride("pressed", HudTheme.Slot(true));
+            entry.AddThemeStyleboxOverride("disabled", HudTheme.Slot(false));
             entry.Pressed += () => LobbyService.Instance.Join(lobby);
             _lobbyList.AddChild(entry);
         }
