@@ -635,7 +635,7 @@
     "start_cot_model": "SM_Prop_FieldCot"
   },
   "scatter": {
-    "_doc": "Kleinbewuchs und Fern-Tannen (Scatter.cs), reine Darstellung. ground: meadow (Gras), forest (Nadelstreu), edge (Uebergang), any (Kern ausser Weg/Fels), far (ausserhalb der Kernkarte). inner_m/outer_m = Abstand vom Turm; inward_bias 0.5 = gleichmaessig, groesser = dichter innen. collide [Radius, Hoehe] macht den Stamm fest (nahe am Spieler, wie die Tannen) und haelt node_clear_m Abstand zu Sammelstellen; tint [r, g, b] faerbt die Schicht. visibility_m 0 = immer sichtbar; sonst blendet das Feld (chunk_m) dahinter aus. Fehlt ein Modell, entfaellt die Schicht. far_inset_m: Fern-Tannen beginnen so weit innerhalb der Kernkante, damit kein kahler Streifen bleibt.",
+    "_doc": "Kleinbewuchs und Fern-Tannen (Scatter.cs), reine Darstellung. ground: meadow (Gras), forest (Nadelstreu), edge (Uebergang), any (Kern ausser Weg/Fels), far (ausserhalb der Kernkarte). inner_m/outer_m = Abstand vom Turm; inward_bias 0.5 = gleichmaessig, groesser = dichter innen. foot_m (optional): Radius der Grundflaeche, das Stueck sitzt auf der tiefsten Stelle darunter (nichts schwebt am Hang). collide [Radius, Hoehe] macht den Stamm fest (nahe am Spieler, wie die Tannen) und haelt node_clear_m Abstand zu Sammelstellen; tint [r, g, b] faerbt die Schicht. visibility_m 0 = immer sichtbar; sonst blendet das Feld (chunk_m) dahinter aus. Fehlt ein Modell, entfaellt die Schicht. far_inset_m: Fern-Tannen beginnen so weit innerhalb der Kernkante, damit kein kahler Streifen bleibt.",
     "seed": 9137,
     "splat": "res://assets/map/splat_core.png",
     "core_half_m": 320.0,
@@ -718,7 +718,7 @@
         "cast_shadow": false
       },
       {
-        "id": "stump", "collide": [0.34, 0.6],
+        "id": "stump", "foot_m": 0.2, "collide": [0.34, 0.6],
         "models": [
           "SM_Env_StumpA"
         ],
@@ -735,7 +735,7 @@
         "cast_shadow": true
       },
       {
-        "id": "log",
+        "id": "log", "foot_m": 0.6,
         "models": [
           "SM_Env_LogA"
         ],
@@ -752,7 +752,7 @@
         "cast_shadow": true
       },
       {
-        "id": "birch", "collide": [0.16, 4.0],
+        "id": "birch", "foot_m": 0.18, "collide": [0.16, 4.0],
         "models": [
           "SM_Env_BirchA"
         ],
@@ -769,7 +769,7 @@
         "cast_shadow": true
       },
       {
-        "id": "snag", "collide": [0.24, 4.0],
+        "id": "snag", "foot_m": 0.25, "collide": [0.24, 4.0],
         "models": [
           "SM_Env_SnagA"
         ],
@@ -798,11 +798,11 @@
         "min_scale": 0.6, "max_scale": 1.25, "trunk_clear_m": 0.0, "inward_bias": 1.0, "visibility_m": 90, "chunk_m": 64, "cast_shadow": false
       },
       {
-        "id": "pine", "collide": [0.3, 4.0], "models": ["SM_Env_PineA"], "count": 240, "ground": "forest", "inner_m": 30, "outer_m": 300,
+        "id": "pine", "foot_m": 0.3, "collide": [0.3, 4.0], "models": ["SM_Env_PineA"], "count": 240, "ground": "forest", "inner_m": 30, "outer_m": 300,
         "min_scale": 0.85, "max_scale": 1.3, "trunk_clear_m": 1.7, "inward_bias": 0.6, "visibility_m": 0, "chunk_m": 320, "cast_shadow": true
       },
       {
-        "id": "oak", "collide": [0.3, 4.0], "models": ["SM_Env_OakA"], "count": 18, "ground": "any", "inner_m": 28, "outer_m": 140,
+        "id": "oak", "foot_m": 0.35, "collide": [0.3, 4.0], "models": ["SM_Env_OakA"], "count": 18, "ground": "any", "inner_m": 28, "outer_m": 140,
         "min_scale": 0.85, "max_scale": 1.2, "trunk_clear_m": 2.2, "inward_bias": 0.5, "visibility_m": 0, "chunk_m": 320, "cast_shadow": true
       },
       {"id": "fir_young", "models": ["SM_Env_FirYoungA", "SM_Env_FirYoungB"], "count": 2600, "ground": "forest", "inner_m": 16, "outer_m": 300, "min_scale": 0.8, "max_scale": 1.35, "trunk_clear_m": 1.0, "inward_bias": 0.6, "visibility_m": 180, "chunk_m": 96, "cast_shadow": true},
@@ -810,7 +810,7 @@
       {"id": "wildflowers", "models": ["SM_Env_FlowersA", "SM_Env_FlowersB"], "count": 1400, "ground": "edge", "inner_m": 8, "outer_m": 300, "min_scale": 0.8, "max_scale": 1.3, "trunk_clear_m": 0.0, "inward_bias": 0.5, "visibility_m": 70, "chunk_m": 64, "cast_shadow": false},
       {"id": "forest_flowers", "models": ["SM_Env_FlowersB"], "count": 900, "ground": "forest", "inner_m": 12, "outer_m": 260, "min_scale": 0.8, "max_scale": 1.2, "trunk_clear_m": 0.0, "inward_bias": 0.6, "visibility_m": 70, "chunk_m": 64, "cast_shadow": false},
       {"id": "branch_pile", "models": ["SM_Env_BranchPile"], "count": 700, "ground": "forest", "inner_m": 14, "outer_m": 280, "min_scale": 0.8, "max_scale": 1.3, "trunk_clear_m": 0.5, "inward_bias": 0.6, "visibility_m": 90, "chunk_m": 64, "cast_shadow": false},
-      {"id": "moss_rock", "collide": [0.5, 0.5], "models": ["SM_Env_MossRock"], "count": 320, "ground": "forest", "inner_m": 16, "outer_m": 300, "min_scale": 0.6, "max_scale": 1.5, "trunk_clear_m": 1.0, "inward_bias": 0.5, "visibility_m": 200, "chunk_m": 96, "cast_shadow": true},
+      {"id": "moss_rock", "foot_m": 0.4, "collide": [0.5, 0.5], "models": ["SM_Env_MossRock"], "count": 320, "ground": "forest", "inner_m": 16, "outer_m": 300, "min_scale": 0.6, "max_scale": 1.5, "trunk_clear_m": 1.0, "inward_bias": 0.5, "visibility_m": 200, "chunk_m": 96, "cast_shadow": true},
       {"id": "berry_bush", "models": ["SM_Env_BerryBush"], "count": 900, "ground": "forest", "inner_m": 14, "outer_m": 260, "min_scale": 0.8, "max_scale": 1.4, "trunk_clear_m": 0.6, "inward_bias": 0.6, "visibility_m": 100, "chunk_m": 64, "cast_shadow": false},
       {"id": "mushroom_ring", "models": ["SM_Env_MushroomRing"], "count": 140, "ground": "forest", "inner_m": 14, "outer_m": 280, "min_scale": 0.9, "max_scale": 1.5, "trunk_clear_m": 0.8, "inward_bias": 0.6, "visibility_m": 60, "chunk_m": 64, "cast_shadow": false},
       {"id": "poppies", "models": ["SM_Env_FlowersC"], "count": 500, "ground": "edge", "inner_m": 8, "outer_m": 300, "min_scale": 0.8, "max_scale": 1.3, "trunk_clear_m": 0.0, "inward_bias": 0.5, "visibility_m": 70, "chunk_m": 64, "cast_shadow": false},

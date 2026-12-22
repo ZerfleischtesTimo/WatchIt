@@ -48,6 +48,8 @@ Volltext, Ursachen und Entscheide: `docs/feedback/2026-12-21_playtest.md`. Plän
 | Möbel im Netz | Test `net-furniture`: Client baut das Bett, Host hebt die Turmstufe, beide `tower=2`; Client setzt sich, Host sieht es (`[Sitzen] Mitspieler …`) |
 | Natur dritter Durchgang | Strunk mit kräftigen Wurzelanläufen, Busch aus weichen Blattballen, Farn B mit offener Mitte, Eiche mit Astgabel und Kronenlücken (`art/review/2026-12-22e/`). Offen: Beerenbusch (Budget 90 Dreiecke zu knapp für weiche Ballen), Strunk/Eiche am steilen Hang evtl. schwebend |
 | Erster Eindruck (Handtest Spielstart mit Intro) | Funk, «Geh zum Turm», «Sammle 8 Holz» laufen. Gefunden: Asthaufen 5 m vom Start waren im hohen Gras unsichtbar → Gras spart jetzt `grass.node_clear_m` = 1.5 m um jede Sammelstelle aus. Noch eher unauffällig (braun auf Gelbgrün); Idee: leichtes Glitzern an Sammelstellen in den ersten Tagen (User fragen) |
+| Nichts schwebt am Hang | Streuschichten mit Stamm oder Grundfläche (Stumpf, Stamm, Moosstein, Birke, Föhre, Eiche, Dürrständer) haben `foot_m` und sitzen auf der tiefsten Stelle darunter (`Scatter.LowestUnder`). Werte klein gehalten, sonst sinkt der Stumpf bergseitig ein |
+| Schattenrauschen | `soft_shadow_filter_quality` auf 4 (Ultra): das Körnchenmuster auf Felsen und Stämmen ist weg, kostet etwa 0.6 ms. `--perf-off` kennt jetzt auch `blur`, `sq-high`, `sq-hard` |
 
 Von Hand spielen ohne Fenster: `tools/test/play.sh <eingabe.txt> <bildordner>` spielt echte Tasten- und Mauseingaben ab (`godot/tools/dev_play.gd`) und legt Bilder ab. Live-Tests mit sichtbarem Fenster sind erlaubt, solange der User nicht am PC ist (Aussage vom 21.12.2026 nachts); sonst gilt weiter: kein Fenster, kein Ton.
 

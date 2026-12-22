@@ -284,6 +284,7 @@ public partial class SelfTest : Node
             Check(t.F($"{p}.inner_m") < t.F($"{p}.outer_m") && t.F($"{p}.min_scale") <= t.F($"{p}.max_scale") && t.F($"{p}.chunk_m") > 0f && t.F($"{p}.inward_bias") > 0f, $"Streuschicht {id}: Bereich und Massstab plausibel");
             Check(new[] { "meadow", "forest", "edge", "any", "far" }.Contains(t.S($"{p}.ground")), $"Streuschicht {id}: Bodenart bekannt");
             Check(t.F($"{p}.trunk_clear_m") >= 0f && t.F($"{p}.visibility_m") >= 0f && (t.B($"{p}.cast_shadow") || true), $"Streuschicht {id}: Abstaende gelesen");
+            if (t.Has($"{p}.foot_m")) Check(t.F($"{p}.foot_m") is > 0f and < 2f, $"Streuschicht {id}: Grundflaeche plausibel");
             for (var m = 0; m < t.Count($"{p}.models"); m++)
                 Check(ResourceLoader.Exists($"res://assets/models/{t.S($"{p}.models.{m}")}.glb"), $"Streuschicht {id}: Modell {t.S($"{p}.models.{m}")} vorhanden");
         }

@@ -20,6 +20,19 @@ public partial class Scatter : Node3D
 
     /// <summary>Passt der Boden (Splat-Farbe) zur verlangten Art?</summary>
     /// <summary>Liegt der Punkt in einem freigehaltenen Kreis (x, z, Radius)?</summary>
+    /// <summary>Tiefste Gelaendehoehe unter einer runden Grundflaeche (Mitte und acht Punkte am Rand).</summary>
+    public static float LowestUnder(TerrainSampler terrain, float x, float z, float radius)
+    {
+        var y = terrain.HeightAt(x, z);
+        if (radius <= 0f) return y;
+        for (var i = 0; i < 8; i++)
+        {
+            var a = i * Mathf.Tau / 8f;
+            y = Mathf.Min(y, terrain.HeightAt(x + Mathf.Cos(a) * radius, z + Mathf.Sin(a) * radius));
+        }
+        return y;
+    }
+
     public static bool InClearing(float[][] clearings, float x, float z) =>
         clearings.Any(c => (x - c[0]) * (x - c[0]) + (z - c[1]) * (z - c[1]) < c[2] * c[2]);
 
@@ -62,6 +75,9 @@ public partial class Scatter : Node3D
             var (inner, outer) = (t.F($"{p}.inner_m"), t.F($"{p}.outer_m"));
             var (smin, smax) = (t.F($"{p}.min_scale"), t.F($"{p}.max_scale"));
             var trunkClear = t.F($"{p}.trunk_clear_m");
+            // Optional "foot_m": Radius der Grundflaeche bei Skala 1. Das Stueck sitzt dann auf der tiefsten Stelle darunter,
+            // sonst haengt am Hang die Talseite in der Luft (Stumpf, Stamm, Moosstein, Baumfuesse).
+            var foot = t.Has($"{p}.foot_m") ? t.F($"{p}.foot_m") : 0f;
             // Optional fest: "collide": [Radius, Hoehe] in Metern bei Skala 1 (Stamm-Zylinder ueber ForestCollision).
             var collide = t.Has($"{p}.collide") ? t.FArr($"{p}.collide") : null;
             var nodeClear = collide is null ? 0f : t.F("scatter.node_clear_m");
@@ -92,7 +108,7 @@ public partial class Scatter : Node3D
                     var pz = Mathf.Clamp(Mathf.RoundToInt((z + half) / (2f * half) * (splat.GetHeight() - 1)), 0, splat.GetHeight() - 1);
                     if (!GroundFits(ground, splat.GetPixel(px, pz), roadMax, rockMax)) continue;
                 }
-                var pos = new Vector3(x, terrain.HeightAt(x, z) - sink * scale, z);
+                var pos = new Vector3(x, LowestUnder(terrain, x, z, foot * scale) - sink * scale, z);
                 if (trunkClear > 0f && forest is not null && forest.TrunkNear(pos, trunkClear, scattered: true)) continue;
                 if (nodeClear > 0f && nodes is not null && nodes.NodeNear(pos, nodeClear)) continue;
                 if (collide is not null) forest?.AddTrunk(pos, collide[0] * scale, collide[1] * scale);

@@ -5,7 +5,7 @@ using SmokeSpotters.Core;
 namespace SmokeSpotters.Debug;
 
 /// <summary>
-/// Dev (<c>--perf-off=shadows,ssao,glow,fog,vfog,grass,multimesh,mm:&lt;Pfadteil&gt;,water,mms:&lt;Pfadteil&gt; (ohne Schatten),list,pcss,blend,splits,sundist,sunshadow</c>): schaltet einzelne Teile der Darstellung ab,
+/// Dev (<c>--perf-off=shadows,ssao,glow,fog,vfog,grass,multimesh,mm:&lt;Pfadteil&gt;,water,mms:&lt;Pfadteil&gt; (ohne Schatten),list,pcss,blend,splits,sundist,sunshadow,blur,sq-high,sq-hard</c>): schaltet einzelne Teile der Darstellung ab,
 /// damit sich mit <c>capture.sh</c> (Zeile <c>CAPTURE PERF</c>) messen laesst, was die GPU-Zeit kostet.
 /// Wird jede Sekunde neu angewendet, weil Tageslicht und Welt Umgebung und Lichter zur Laufzeit setzen.
 /// Nur fuer Messungen, nie im Spiel.
@@ -32,6 +32,8 @@ public partial class PerfToggles : Node
         var all = All(root).ToList();
         bool Off(string key) => _off.Contains(key);
 
+        if (Off("sq-high")) RenderingServer.DirectionalSoftShadowFilterSetQuality(RenderingServer.ShadowQuality.SoftHigh);
+        if (Off("sq-hard")) RenderingServer.DirectionalSoftShadowFilterSetQuality(RenderingServer.ShadowQuality.Hard);
         foreach (var n in all)
         {
             if (Off("shadows") && n is Light3D light) light.ShadowEnabled = false;
@@ -43,6 +45,7 @@ public partial class PerfToggles : Node
                 if (Off("splits")) sun.DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel2Splits;
                 if (Off("sundist")) sun.DirectionalShadowMaxDistance = 100f;
                 if (Off("sunshadow")) sun.ShadowEnabled = false;
+                if (Off("blur")) sun.ShadowBlur = 0.6f;
             }
             if (n is MultiMeshInstance3D mm && (Off("multimesh") || _off.Any(o => o.StartsWith("mm:") && mm.GetPath().ToString().Contains(o[3..]))))
                 mm.Visible = false;
