@@ -69,6 +69,8 @@ tools/test/capture.sh res://scenes/game/Game.tscn out.png --solo --bot --bot-wal
 | Turm einer Stufe | `--stage-demo=5 --tp=-1.0,41.2,1.5,180` (Kabine) |
 | Spielerfigur sitzend | `--avatar-preview --avatar-seated` |
 | Gebauter Raum, Wandecken | `--wall-demo --tp=3.4,33.6,1.4,225` (ohne Eckleisten: `--perf-off=corners`) |
+| Wetter | `--weather=clear|haze|rain|fog|storm` (gilt für alle Tage), z. B. `--weather=storm --stage-demo=3 --tp=-1,44.5,0,200` |
+| Karte am Kartentisch | `--stage-demo=3 --hud-inventory=HUD_TAB_MAP` (mit `--bot-report --fire-at=120,900` für eine Peilung) |
 | Admin-Panel | `--admin` |
 | Debug-Zeile | `--debug-hud` |
 

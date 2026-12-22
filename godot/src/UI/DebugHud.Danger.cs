@@ -5,7 +5,7 @@ using SmokeSpotters.Fires;
 namespace SmokeSpotters.UI;
 
 /// <summary>
-/// Teil des HUD: kleine Tafel oben links mit Tag, Uhrzeit und der Gefahrenstufe des Tages. Die Stufe steht nicht
+/// Teil des HUD: kleine Tafel oben links mit Tag, Uhrzeit, Wetter und der Gefahrenstufe des Tages. Die Stufe steht nicht
 /// als Wort da, sondern als Flamme mit Strichen (so viele gefuellt wie die Stufe, Farbe <c>hud.danger_colors</c>).
 /// Darunter die kleine Debug-Zeile, wenn sie eingeschaltet ist (<c>--debug-hud</c>, <c>hud.debug_line</c>, Admin-Panel).
 /// </summary>
@@ -14,6 +14,7 @@ public partial class DebugHud
     private PanelContainer _clockPanel = null!;
     private Label _day = null!;
     private Label _time = null!;
+    private Label _weather = null!;
     private HudGlyph _flame = null!;
     private ColorRect[] _pips = System.Array.Empty<ColorRect>();
     private Label _debug = null!;
@@ -31,6 +32,7 @@ public partial class DebugHud
         _day = Text(row, HudTheme.FontPx);
         _time = HudTheme.MakeLabel(row, HudTheme.FontPx, HudTheme.Accent);
         _time.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
+        _weather = HudTheme.MakeLabel(row, HudTheme.FontSmallPx, HudTheme.InkDim);
 
         row.AddChild(new Control { CustomMinimumSize = new Vector2(HudTheme.Gap / 2f, 0f), MouseFilter = Control.MouseFilterEnum.Ignore });
         _flame = HudGlyph.Make(row, HudGlyph.Kind.Flame, HudTheme.InkDim, HudTheme.GlyphPx);
@@ -70,5 +72,6 @@ public partial class DebugHud
         if (!time.Running) return;
         _day.Text = string.Format(Tr("HUD_DAY"), time.Day);
         _time.Text = time.ClockText;
+        _weather.Text = Tr(World.WorldWeather.Key(World.WorldWeather.On(time.Day)));
     }
 }

@@ -55,6 +55,7 @@ public partial class SelfTest : Node
         Section("Spielfigur", TestAvatar);
         Section("Voegel", TestBirds);
         Section("Gras und Laub", TestGrass);
+        Section("Wetter", TestWeather);
         Section("HUD", TestHud);
         Section("Admin-Panel", TestAdmin);
         Section("Einstellungen", TestSettings);

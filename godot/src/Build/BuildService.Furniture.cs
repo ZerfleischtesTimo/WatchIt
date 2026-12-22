@@ -23,18 +23,21 @@ public enum FurnitureUse
     Sit,
     /// <summary><c>function: map</c>: E oeffnet die Karte im Inventar (Reiter <see cref="UI.MapTab"/>), mit Peilungen.</summary>
     Map,
+    /// <summary><c>function: forecast</c>: E zeigt Wetter und Gefahrenstufe fuer heute und morgen (<see cref="World.WorldWeather"/>).</summary>
+    Forecast,
 }
 
 /// <summary>Reine Regeln fuer Moebel mit Funktion (im Selbsttest geprueft).</summary>
 public static class FurnitureRules
 {
-    public const string FunctionSleep = "sleep", FunctionCook = "cook", FunctionMap = "map";
+    public const string FunctionSleep = "sleep", FunctionCook = "cook", FunctionMap = "map", FunctionForecast = "forecast";
 
     public static FurnitureUse UseOf(Tuning t, FurnitureDef def) =>
         (def.StorageSlots ?? 0) > 0 ? FurnitureUse.Storage
         : def.Function == FunctionSleep ? FurnitureUse.Sleep
         : def.Function == FunctionCook ? FurnitureUse.Cook
         : def.Function == FunctionMap ? FurnitureUse.Map
+        : def.Function == FunctionForecast ? FurnitureUse.Forecast
         : !def.RequiresPower && def.Tags.Contains(t.S("build.function.light.tag")) ? FurnitureUse.Light
         : def.Tags.Contains(t.S("build.function.sit.tag")) ? FurnitureUse.Sit
         : FurnitureUse.None;
@@ -43,7 +46,7 @@ public static class FurnitureRules
         db.FurnitureById.TryGetValue(id, out var def) ? UseOf(t, def) : FurnitureUse.None;
 
     /// <summary>Die Interaktionstaste benutzt das Moebel (statt es aufzuheben).</summary>
-    public static bool Interactive(FurnitureUse use) => use is FurnitureUse.Storage or FurnitureUse.Sleep or FurnitureUse.Cook or FurnitureUse.Sit or FurnitureUse.Map;
+    public static bool Interactive(FurnitureUse use) => use is FurnitureUse.Storage or FurnitureUse.Sleep or FurnitureUse.Cook or FurnitureUse.Sit or FurnitureUse.Map or FurnitureUse.Forecast;
 
     /// <summary>Lagerplaetze, die ein gesetztes Teil mitbringt (0 = keine, auch fuer Bauteile und Unbekanntes).</summary>
     public static int StorageSlots(GameDb db, string id) => db.FurnitureById.TryGetValue(id, out var def) ? def.StorageSlots ?? 0 : 0;

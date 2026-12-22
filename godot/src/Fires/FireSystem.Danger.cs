@@ -50,7 +50,8 @@ public partial class FireSystem
     {
         Danger = level;
         DangerChanged?.Invoke();
-        if (announce) _inventory.ShowLocal(string.Format(Tr("HUD_ANN_DANGER"), Tr(DangerKey(level))));
+        if (announce) _inventory.ShowLocal(string.Format(Tr("HUD_ANN_DANGER"), Tr(DangerKey(level)),
+            Tr(World.WorldWeather.Key(World.WorldWeather.On(TimeService.Instance.Day)))));
     }
 
     /// <summary>Textschluessel der Stufe (DANGER_1 … DANGER_5).</summary>

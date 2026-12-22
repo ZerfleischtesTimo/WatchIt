@@ -1,0 +1,53 @@
+using System.Linq;
+using SmokeSpotters.Core;
+using SmokeSpotters.World;
+
+namespace SmokeSpotters.Debug;
+
+/// <summary>Selbsttest fuer das sichtbare Tageswetter (<see cref="WorldWeather"/>, <c>DayLight.Weather.cs</c>): Daten vollstaendig, Wetter folgt dem Tag.</summary>
+public partial class SelfTest
+{
+    private void TestWeather()
+    {
+        var t = GameData.Tuning;
+        var types = GameData.Db.World.Weather.GetProperty("types").EnumerateArray().Select(e => e.GetString() ?? "").ToList();
+        Check(types.Count > 0, "world.json: Wettertypen vorhanden");
+        foreach (var w in types)
+        {
+            var look = World.DayLight.Look.Of(t, w);
+            Check(look.Sun is > 0f and <= 1.5f && look.Ambient is > 0f and <= 1.5f && look.Grey is >= 0f and <= 1f && look.Sky is > 0f and <= 1.5f
+                  && look.FogEndM > 0f && look.FogAdd is >= 0f and < 1f && look.VolFog >= 0f && look.Clouds is >= 0f and <= 1f
+                  && look.Rain is >= 0f and <= 1f && look.Flash >= 0f, $"Wetter '{w}': Aussehen vollstaendig");
+            Check(HasText(WorldWeather.Key(w)), $"Wetter '{w}': Text vorhanden");
+        }
+        Check(t.F("weather_look.sat_drop") is >= 0f and <= 1f && t.F("weather_look.blend_h") is >= 0f and < 24f && t.FArr("weather_look.grey").Length == 3, "Wetter: Uebergang und Grau");
+        foreach (var path in new[] { "amount", "radius_m", "height_m", "speed_mps", "spread_deg" })
+            Check(t.F($"weather_look.rain.{path}") > 0f, $"tuning 'weather_look.rain.{path}' positiv");
+        Check(t.FArr("weather_look.rain.wind_mps").Length == 2 && t.FArr("weather_look.rain.drop_m").Length == 2 && t.FArr("weather_look.rain.color").Length == 4,
+            "Regen: Wind, Tropfen, Farbe");
+        var iv = t.FArr("weather_look.flash.interval_s");
+        Check(iv.Length == 2 && iv[0] > 0f && iv[1] >= iv[0] && t.F("weather_look.flash.length_s") > 0f && t.F("weather_look.flash.brightness") > 1f
+              && t.F("weather_look.flash.double_chance") is >= 0f and <= 1f && t.F("weather_look.flash.repeat_gap_s") > 0f, "Blitze: Tuning vollstaendig");
+
+        // Wetter folgt dem Tag: immer ein bekannter Typ, Tag 1 ist das Startwetter, ueber eine Saison kommt mehr als ein Wetter vor
+        var season = Enumerable.Range(1, 60).Select(WorldWeather.On).ToList();
+        Check(season.All(types.Contains), "Wetter: jeder Tag hat einen bekannten Typ");
+        Check(season[0] == types[0], "Wetter: Tag 1 ist das Startwetter");
+        Check(season.Distinct().Count() > 1, "Wetter: es wechselt ueber die Saison");
+        Check(Enumerable.Range(1, 60).All(d => WorldWeather.On(d) == WorldWeather.On(d)), "Wetter: gleicher Tag, gleiches Wetter");
+        // Uebergang nach Mitternacht: um 0 Uhr ganz der Vortag, ab blend_h ganz der neue Tag
+        var day = Enumerable.Range(2, 59).FirstOrDefault(d => WorldWeather.On(d) != WorldWeather.On(d - 1));
+        Check(day > 0, "Wetter: es gibt einen Wechsel zum Pruefen");
+        if (day > 0)
+        {
+            var start = WorldWeather.Now(day, 0f);
+            var end = WorldWeather.Now(day, t.F("weather_look.blend_h") + 0.01f);
+            Check(start.From == WorldWeather.On(day - 1) && start.T < 0.01f && end.From == end.To && end.T >= 1f, "Wetter: Uebergang vom Vortag");
+        }
+        Check(WorldWeather.ForecastText(3).Length > 0 && !WorldWeather.ForecastText(3).Contains("FORECAST_"), "Wetterbericht hat Text");
+        Check(Enumerable.Range(1, 60).All(d => WorldWeather.DangerOn(d) is >= Fires.FireRules.DangerMin && WorldWeather.DangerOn(d) <= Fires.FireRules.DangerMax(t)),
+            "Wetterbericht: Gefahrenstufe im gueltigen Bereich");
+    }
+
+    private static bool HasText(string key) => Godot.TranslationServer.Translate(key) != key;
+}

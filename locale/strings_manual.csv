@@ -92,7 +92,7 @@ HUD_ANN_PATROL_SOON,Patrol turns back in {0} minutes.,Patrouille dreht in {0} Mi
 HUD_ANN_FOREST_YOURS,Patrol is gone. The forest is yours.,Patrouille ist weg. Der Wald gehört euch.
 HUD_ANN_SLEEP,You can sleep now.,Ihr könnt jetzt schlafen.
 HUD_ANN_SMOKE,Smoke is rising somewhere.,Irgendwo steigt Rauch auf.
-HUD_ANN_DANGER,Dispatch: fire danger today {0},Zentrale: Brandgefahr heute {0}
+HUD_ANN_DANGER,"Dispatch: {1} today, fire danger {0}","Zentrale: heute {1}, Brandgefahr {0}"
 HUD_DANGER,Danger: {0},Gefahr: {0}
 DANGER_1,low,gering
 DANGER_2,moderate,mässig
@@ -350,3 +350,10 @@ MAP_DIR_N,N,N
 MAP_DIR_E,E,O
 MAP_DIR_S,S,S
 MAP_DIR_W,W,W
+WEATHER_clear,clear,klar
+WEATHER_haze,hazy,dunstig
+WEATHER_rain,rain,Regen
+WEATHER_fog,fog,Nebel
+WEATHER_storm,thunderstorm,Gewitter
+FORECAST_READ,Read the forecast,Wetterbericht lesen
+"FORECAST_TEXT","Today {0}, fire danger {1}. Tomorrow {2}, fire danger {3}.","Heute {0}, Brandgefahr {1}. Morgen {2}, Brandgefahr {3}."

@@ -40,7 +40,7 @@ public partial class SelfTest
             ["crate_storage"] = FurnitureUse.Storage, ["fireproof_chest"] = FurnitureUse.Storage, ["shelf_wall"] = FurnitureUse.Storage,
             ["bed_cot"] = FurnitureUse.Sleep, ["bed_wood"] = FurnitureUse.Sleep, ["hammock"] = FurnitureUse.Sleep,
             ["stove_wood"] = FurnitureUse.Cook, ["lamp_oil"] = FurnitureUse.Light,
-            ["lamp_string"] = FurnitureUse.None, ["chair_wood"] = FurnitureUse.Sit, ["map_table"] = FurnitureUse.Map, ["armchair"] = FurnitureUse.Sit, ["table_small"] = FurnitureUse.None,
+            ["lamp_string"] = FurnitureUse.None, ["chair_wood"] = FurnitureUse.Sit, ["map_table"] = FurnitureUse.Map, ["weather_station"] = FurnitureUse.Forecast, ["armchair"] = FurnitureUse.Sit, ["table_small"] = FurnitureUse.None,
         };
         foreach (var (id, use) in expect)
             Check(db.FurnitureById.ContainsKey(id) && FurnitureRules.UseOf(db, t, id) == use, $"Moebel '{id}': Funktion {use}");

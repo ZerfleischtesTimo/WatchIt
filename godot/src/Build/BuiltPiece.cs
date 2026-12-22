@@ -68,6 +68,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
         FurnitureUse.Cook => CraftService.Current?.CookPrompt() is { Length: > 0 } cooking ? cooking : $"{Tr(_nameKey)}: {Tr("COOK_PROMPT")}",
         FurnitureUse.Sit => $"{Tr(_nameKey)}: {Tr("SEAT_SIT")}",
         FurnitureUse.Map => $"{Tr(_nameKey)}: {Tr("MAP_OPEN")}",
+        FurnitureUse.Forecast => $"{Tr(_nameKey)}: {Tr("FORECAST_READ")}",
         _ => Tr(_nameKey),
     };
 
@@ -85,6 +86,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
             case FurnitureUse.Cook: break;
             case FurnitureUse.Sit: _owner.LocalPlayer?.SitOn(this); break;
             case FurnitureUse.Map: UI.Hud.OpenTab(UI.MapTab.Title); break;
+            case FurnitureUse.Forecast: Items.InventoryService.Current?.ShowLocal(World.WorldWeather.ForecastText(TimeService.Instance.Day)); break;
             default: _owner.BeginMove(Data.Uid); break;
         }
     }

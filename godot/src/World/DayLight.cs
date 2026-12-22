@@ -6,7 +6,7 @@ namespace SmokeSpotters.World;
 
 /// <summary>
 /// Stellt Sonne, Himmel und Dunst der Welt nach der Uhrzeit von <see cref="TimeService"/> ein.
-/// Die Stuetzstellen stehen in <c>data/daylight.json</c>. Arbeitet auf einer Kopie des Environments,
+/// Die Stuetzstellen stehen in <c>data/daylight.json</c>; das Tageswetter legt sich darueber (<c>DayLight.Weather.cs</c>). Arbeitet auf einer Kopie des Environments,
 /// damit <c>evening.tres</c> (Menue, Screenshots) unveraendert bleibt.
 /// </summary>
 public partial class DayLight : Node
@@ -52,6 +52,7 @@ public partial class DayLight : Node
         }
         BuildLamp(world.GetParent(), d.Lamp);
         BuildFireflies(world.GetParent(), d.Fireflies);
+        SetupWeather(world.GetParent());
         // Der Himmel aendert sich laufend: Radiance in kleinen Schritten nachfuehren statt in einem Ruck.
         if (_env.Sky is not null) _env.Sky.ProcessMode = Sky.ProcessModeEnum.Incremental;
     }
@@ -59,6 +60,7 @@ public partial class DayLight : Node
     public override void _Process(double delta)
     {
         if (!TimeService.Instance.Running) return;
+        ProcessWeather(delta);
         _timer -= delta;
         if (_timer > 0) return;
         _timer = GameData.Db.Daylight.UpdateIntervalS;
@@ -89,7 +91,8 @@ public partial class DayLight : Node
             var hours = (TimeService.Instance.Day - 1) * 24f + hour;
             _sky.SetShaderParameter("cloud_offset", new Vector2(d.Clouds.DriftPerHour[0], d.Clouds.DriftPerHour[1]) * hours);
         }
-        _backdrop?.SetColors(Mix(a.RidgeColor, b.RidgeColor, t), Mix(a.SkyHorizon, b.SkyHorizon, t));
+        _ridge = Mix(a.RidgeColor, b.RidgeColor, t);
+        _ridgeSky = Mix(a.SkyHorizon, b.SkyHorizon, t);
 
         var lamp = LampFactor(d.Lamp, hour);
         _lamp.Visible = lamp > 0f;
@@ -123,6 +126,7 @@ public partial class DayLight : Node
         RenderingServer.GlobalShaderParameterSet("day_tint", night.Lerp(Colors.White, day));
         RenderingServer.GlobalShaderParameterSet("day_haze", _env.FogLightColor);
         RenderingServer.GlobalShaderParameterSet("day_sun_dir", toLight);
+        ApplyWeather();
     }
 
     /// <summary>0 = aus, 1 = brennt voll. Blendet abends ein und morgens aus.</summary>

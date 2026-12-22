@@ -560,7 +560,8 @@
       "paint_m2": 0.3,
       "label_de": "Wetterstation",
       "label_en": "Weather station",
-      "from_equipment": "weather_station"
+      "from_equipment": "weather_station",
+      "function": "forecast"
     },
     {
       "id": "monitor_desk",
