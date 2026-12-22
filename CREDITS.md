@@ -24,5 +24,6 @@ Die Community-C#-Bindings für GodotSteam werden nicht verwendet: `src/Steam/Ste
 
 ## Eigene Inhalte
 Alle 3D-Modelle in `art/` sind prozedural mit den Skripten in `tools/blender/` erzeugt.
+Alle Texturen in `godot/assets/textures/surf/` sind mit `tools/textures/` rein rechnerisch gezeichnet (keine Fotos, keine fremden Dateien).
 
 Alle Klänge in `godot/assets/audio/` sind mit `tools/audio/gen_audio.py` rein rechnerisch erzeugt (keine Aufnahmen, keine fremden Dateien).

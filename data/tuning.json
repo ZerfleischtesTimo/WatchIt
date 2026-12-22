@@ -904,6 +904,109 @@
     "flowers": { "share": 0.04, "per_tuft": 3, "height_m": 0.3, "head_m": 0.06, "petals": 6,
       "petal_a": [0.96, 0.95, 0.9], "petal_b": [0.97, 0.82, 0.3], "center": [0.93, 0.68, 0.18] }
   },
+  "ambience": {
+    "_doc": "Leben ueber dem Boden (World/Ambience.cs), reine Darstellung, gleicher Zufall bei allen (seed). mist = Nebelschwaden: count Stueck im Ring inner_m..outer_m um den Turm, low_bias = so viele Versuche je Schwade, die tiefste Stelle gewinnt (Nebel liegt in Mulden); width_m / height_m = Groesse von/bis, lift = Mitte der Schwade ueber dem Boden als Anteil ihrer Hoehe, soft_m = weicher Rand vor Flaechen, near_m / far_m = Ausblenden nahe und fern, wander_m Weg mit drift_mps in Windrichtung. butterflies = Schmetterlinge um feste Stellen: radius_m Flugkreis von/bis, height_m Flughoehe, span_m Spannweite, colors Fluegelfarben. hours = Stuetzstellen [Stunde, Menge 0..1], dazwischen linear, zyklisch; bei Regen keine Schmetterlinge.",
+    "enabled": true,
+    "seed": 4711,
+    "update_s": 0.5,
+    "mist": {
+      "shader": "res://assets/shaders/mist_sheet.gdshader",
+      "noise": "res://assets/env/noise_tile.tres",
+      "count": 95,
+      "inner_m": 9.0,
+      "outer_m": 105.0,
+      "low_bias": 1,
+      "width_m": [
+        14.0,
+        30.0
+      ],
+      "height_m": [
+        3.5,
+        8.0
+      ],
+      "lift": 0.32,
+      "opacity": 0.7,
+      "drift_mps": 0.35,
+      "wander_m": 14.0,
+      "soft_m": 2.5,
+      "near_m": 9.0,
+      "far_m": 110.0,
+      "hours": [
+        [
+          0,
+          0.35
+        ],
+        [
+          4.5,
+          0.7
+        ],
+        [
+          6.5,
+          1.0
+        ],
+        [
+          8.5,
+          0.35
+        ],
+        [
+          10,
+          0.0
+        ],
+        [
+          17.5,
+          0.0
+        ],
+        [
+          20,
+          0.45
+        ],
+        [
+          22,
+          0.35
+        ]
+      ]
+    },
+    "butterflies": {
+      "shader": "res://assets/shaders/butterfly.gdshader",
+      "count": 90,
+      "inner_m": 6.0,
+      "outer_m": 34.0,
+      "low_bias": 1,
+      "span_m": 0.15,
+      "radius_m": [
+        0.6,
+        2.4
+      ],
+      "height_m": 1.1,
+      "flap_speed": 16.0,
+      "fly_speed": 0.55,
+      "colors": [
+        "#E8A23A",
+        "#F2EAD0",
+        "#6E93C9",
+        "#D9603B",
+        "#F0D060"
+      ],
+      "hours": [
+        [
+          7.5,
+          0
+        ],
+        [
+          9,
+          1
+        ],
+        [
+          18,
+          1
+        ],
+        [
+          19.5,
+          0
+        ]
+      ]
+    }
+  },
   "leaves": {
     "_doc": "Fallendes Laub und Schwebeteilchen um die Kamera (LeafFall.cs, leaf_fall.gdshader, dust_mote.gdshader), reine Stimmung. Laub: amount Blaetter in einer Box box_m (x, y, z), deren Mitte height_m ueber der Kamera liegt; sie sinken mit fall_mps und treiben mit wind_mps in Richtung wind.dir_deg (speed_spread = Streuung der Geschwindigkeit, spread_deg = Streuung der Richtung). size_m = Breite, Laenge; scale_min/max je Blatt. spin (rad/s) = Trudeln, swing_m = seitliches Pendeln. palette = Farben aus palette.json (world). meadow_ratio = Anteil der Menge auf offener Wiese (im Wald 1), alle ratio_interval_s neu bestimmt. dust: feine helle Punkte nahe der Kamera, heller beim Blick gegen die Sonne (sun_boost, sun_power), nachts aus.",
     "enabled": true,

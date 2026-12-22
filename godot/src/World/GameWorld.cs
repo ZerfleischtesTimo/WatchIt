@@ -34,9 +34,10 @@ public partial class GameWorld : Node3D
 
         AddChild(new Birds { Name = "Birds" });   // Voegel: reine Deko, nur lokal
 
-        // Reine Darstellung, haengt sich selbst an die Kamera: dichtes Gras, fallendes Laub und Schwebeteilchen.
+        // Reine Darstellung, haengt sich selbst an die Kamera: dichtes Gras, fallendes Laub, Schwebeteilchen, Nebel, Schmetterlinge.
         AddChild(new GrassField { Name = "GrassField" });
         AddChild(new LeafFall { Name = "LeafFall" });
+        AddChild(new Ambience { Name = "Ambience" });
 
         var session = NetSession.Instance;
         if (session.IsHost)
