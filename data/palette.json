@@ -166,7 +166,7 @@
       "surface": "plain"
     },
     "Moss": {
-      "hex": "#6F8F3A",
+      "hex": "#5E7F35",
       "roughness": 1.0,
       "surface": "moss"
     },
@@ -324,6 +324,16 @@
       "roughness": 0.45,
       "surface": "plain"
     },
+    "Bloom": {
+      "hex": "#8C7F6E",
+      "roughness": 0.95,
+      "surface": "bloom"
+    },
+    "ReedDry": {
+      "hex": "#C2AE74",
+      "roughness": 0.95,
+      "surface": "grass"
+    },
     "TreeCard": {
       "hex": "#42633D",
       "roughness": 0.95,
@@ -418,6 +428,16 @@
       "hex": "#8A4F30",
       "roughness": 0.75,
       "surface": "wood"
+    },
+    "EnamelRed": {
+      "hex": "#A63F2D",
+      "roughness": 0.4,
+      "surface": "plain"
+    },
+    "Terracotta": {
+      "hex": "#B0694A",
+      "roughness": 0.92,
+      "surface": "plain"
     }
   },
   "paint_sets": {

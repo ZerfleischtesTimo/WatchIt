@@ -9,3 +9,4 @@ godot/.godot/
 godot/override.cfg
 godot/locale/*.translation
 godot/data/
+.claude/worktrees/

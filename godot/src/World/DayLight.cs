@@ -78,14 +78,18 @@ public partial class DayLight : Node
         _env.AmbientLightEnergy = Mathf.Lerp(a.AmbientEnergy, b.AmbientEnergy, t);
         // Schatten und Innenraeume nicht rein himmelblau: ein Teil des Umgebungslichts traegt die Farbe von Sonne bzw. Mond.
         _env.AmbientLightSkyContribution = d.AmbientSkyContribution;
-        _env.AmbientLightColor = Mix(a.SunColor, b.SunColor, t);
+        var top = Mix(a.SkyTop, b.SkyTop, t);
+        _env.AmbientLightColor = Mix(a.SunColor, b.SunColor, t).Lerp(top / Mathf.Max(Mathf.Max(top.R, Mathf.Max(top.G, top.B)), 0.001f), d.AmbientCool);
         _env.FogLightColor = Mix(a.FogColor, b.FogColor, t);
+        _mist = Mathf.Lerp(a.Mist, b.Mist, t);
         _env.FogDensity = Mathf.Lerp(a.FogDensity, b.FogDensity, t);
         if (_sky is not null)
         {
             _sky.SetShaderParameter("top_color", Mix(a.SkyTop, b.SkyTop, t));
             _sky.SetShaderParameter("horizon_color", Mix(a.SkyHorizon, b.SkyHorizon, t));
             _sky.SetShaderParameter("cloud_color", Mix(a.CloudColor, b.CloudColor, t));
+            _sky.SetShaderParameter("glow_color", Mix(a.GlowColor, b.GlowColor, t));
+            _sky.SetShaderParameter("glow", Mathf.Lerp(a.Glow, b.Glow, t));
             _sky.SetShaderParameter("stars", Mathf.Lerp(a.Stars, b.Stars, t));
             // Wolken ziehen mit der Spielzeit (auch im Zeitraffer), nicht mit der Echtzeit.
             var hours = (TimeService.Instance.Day - 1) * 24f + hour;

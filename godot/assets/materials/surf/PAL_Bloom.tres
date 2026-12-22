@@ -1,0 +1,20 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/surf/bloom_albedo.png" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/surf/bloom_normal.png" id="2"]
+
+[resource]
+resource_name = "PAL_Bloom"
+transparency = 2
+alpha_scissor_threshold = 0.4
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_color = Color(1.1155, 1.1151, 1.1139, 1)
+albedo_texture = ExtResource("1")
+roughness = 1.000
+normal_enabled = true
+normal_scale = 1.0
+normal_texture = ExtResource("2")
+backlight_enabled = true
+backlight = Color(0.335, 0.302, 0.259, 1)
+metadata/gain = Color(4.8933, 6.0417, 8.2025, 1)

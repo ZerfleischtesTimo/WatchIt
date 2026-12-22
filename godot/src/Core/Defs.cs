@@ -468,6 +468,9 @@ public sealed record DaylightKey
     public required float[] SkyHorizon { get; init; }
     public required float[] FogColor { get; init; }
     public required float FogDensity { get; init; }
+    public required float[] GlowColor { get; init; }
+    public required float Glow { get; init; }
+    public required float Mist { get; init; }
     public required float[] CloudColor { get; init; }
     public required float[] RidgeColor { get; init; }
     public required float Stars { get; init; }
@@ -485,6 +488,7 @@ public sealed record DaylightFile
     public required float UpdateIntervalS { get; init; }
     /// <summary>Anteil des Himmels am Umgebungslicht (0..1); der Rest hat die Farbe von Sonne bzw. Mond.</summary>
     public required float AmbientSkyContribution { get; init; }
+    public required float AmbientCool { get; init; }
     public required List<DaylightKey> Keys { get; init; }
     public required CloudsDef Clouds { get; init; }
     public required BackdropDef Backdrop { get; init; }

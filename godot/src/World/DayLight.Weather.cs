@@ -26,7 +26,7 @@ public partial class DayLight
             Mathf.Lerp(a.Clouds, b.Clouds, t), Mathf.Lerp(a.Rain, b.Rain, t), Mathf.Lerp(a.Flash, b.Flash, t), Mathf.Lerp(a.Wind, b.Wind, t));
     }
 
-    private float _baseFogEnd, _baseFogBegin, _baseVolFog, _baseSaturation;
+    private float _baseFogEnd, _baseFogBegin, _baseVolFog, _baseSaturation, _mist = 1f;
     private Color _ridge, _ridgeSky;
     private GpuParticles3D? _rain;
     private Look _look;
@@ -86,11 +86,11 @@ public partial class DayLight
         // Der Dunst beginnt im selben Verhaeltnis naeher, wie er endet (Nebel: schon wenige Meter vor der Kamera).
         _env.FogDepthBegin = _baseFogBegin * _env.FogDepthEnd / Mathf.Max(_baseFogEnd, 1f);
         _backdrop?.SetColors(Greyed(_ridge, grey, _look.Grey) * _look.Sky, Greyed(_ridgeSky, grey, _look.Grey) * _look.Sky);
-        _env.VolumetricFogDensity = _baseVolFog * _look.VolFog;
+        _env.VolumetricFogDensity = _baseVolFog * _look.VolFog * _mist;
         _env.AdjustmentSaturation = _baseSaturation * (1f - _look.Grey * t.F("weather_look.sat_drop"));
         if (_sky is not null)
         {
-            foreach (var name in new[] { "top_color", "horizon_color", "cloud_color" })
+            foreach (var name in new[] { "top_color", "horizon_color", "cloud_color", "glow_color" })
                 _sky.SetShaderParameter(name, Greyed((Color)_sky.GetShaderParameter(name), grey, _look.Grey) * _look.Sky);
             _sky.SetShaderParameter("cloud_cover", _look.Clouds);
         }

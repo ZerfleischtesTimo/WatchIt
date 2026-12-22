@@ -168,7 +168,7 @@ public partial class SelfTest : Node
         var day = GameData.Db.Daylight;
         Check(day.Keys.Count >= 4, "Tageslicht hat Stuetzstellen");
         Check(day.Keys.All(k => k.SunColor.Length == 3 && k.SkyTop.Length == 3 && k.SkyHorizon.Length == 3 && k.FogColor.Length == 3), "Tageslicht-Farben sind RGB");
-        Check(day.Keys.All(k => k.CloudColor.Length == 3 && k.RidgeColor.Length == 3 && k.Stars is >= 0f and <= 1f), "Wolken, Bergketten und Sterne je Stuetzstelle gueltig");
+        Check(day.Keys.All(k => k.CloudColor.Length == 3 && k.GlowColor.Length == 3 && k.Glow is >= 0f and <= 1f && k.Mist > 0f && k.RidgeColor.Length == 3 && k.Stars is >= 0f and <= 1f), "Wolken, Bergketten und Sterne je Stuetzstelle gueltig");
         Check(day.Backdrop.Layers.Count >= 2 && day.Backdrop.Segments >= 16, "Hintergrund hat mindestens zwei Bergketten");
         Check(day.Keys.Any(k => Mathf.IsEqualApprox(k.Hour, day.Backdrop.DefaultHour)), "Hintergrund-Grundfarbe zeigt auf eine Stuetzstelle");
         Check(DayLight.LampFactor(day.Lamp, 23f) == 1f && DayLight.LampFactor(day.Lamp, 12f) == 0f && DayLight.LampFactor(day.Lamp, 3f) == 1f, "Lampe brennt nachts und ist mittags aus");

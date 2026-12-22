@@ -122,7 +122,7 @@ def res_fallen_tree(name="SM_Res_FallenTree"):
 def res_boulder(name="SM_Res_Boulder"):
     """Sammelstelle: grosser Findling mit frischem Bruch, daneben abgeschlagene Brocken. Kreidemarke vom Vorgaenger."""
     rng = random.Random(5); mb = MeshBuilder(); boulder(mb, rng, (.02, .04, .34), (1.22, 1.05, 1.12), 4, 12, .25, yaw=.5)
-    for x, y, d in ((-.42, -.46, .26), (.20, -.52, .20), (.48, -.42, .28), (.02, -.44, .13), (-.18, -.54, .11), (.34, -.55, .10)): boulder(mb, rng, (x, y, d * .22), (d, d * .8, d * .7), 2 if d > .18 else 1, 6, 0, mats=("PAL_Ash", "PAL_Rock"), rough=.08)
+    for x, y, d in ((-.42, -.46, .26), (.20, -.52, .20), (.48, -.42, .28), (.02, -.44, .13), (-.18, -.54, .11), (.34, -.55, .10)): boulder(mb, rng, (x, y, d * .22 - .19), (d, d * .8, d * .7), 2 if d > .18 else 1, 6, 0, mats=("PAL_Ash", "PAL_Rock"), rough=.08)
     return fit(mb.build_object(name), (-.65, .65, -.60, .60, -.04, .90))
 
 def snag(name="SM_Env_SnagA"):

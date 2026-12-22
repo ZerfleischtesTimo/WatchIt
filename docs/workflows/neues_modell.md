@@ -2,6 +2,22 @@
 
 Modelle entstehen **prozedural** per Python in Blender, nie von Hand. Blender läuft dabei immer im Hintergrund und unsichtbar.
 
+## Oberflächen und Natur (seit 22.12.2026)
+
+Stilregeln: `docs/art/stil_reich.md` (geht älteren Angaben zu Farbflächen und Budgets vor).
+
+| Schritt | Befehl |
+|---|---|
+| Wiederholbare Oberflächen (Holz, Stein, Blech, Stoff) | `python tools/textures/gen_surfaces.py [--only=…]` |
+| Zweige, Blätter, Gras, Blumen als Atlas | `python tools/textures/gen_foliage.py [--only=fir]` |
+| Bodenbilder Wiese, Wald, Erde | `python tools/textures/gen_ground.py` |
+| Fernbilder der Tannen (nach jeder Änderung am Tannen-Atlas oder an `fir()`) | `bash tools/blender/run_blender.sh tools/blender/render_treecards.py --out=<ordner>`, dann `python tools/textures/gen_treecards.py <ordner>` |
+| Godot-Materialien `PAL_*.tres` und Importeinstellungen | `python tools/textures/gen_materials.py` (nach jeder Paletten-, Textur- oder neuen Modelldatei) |
+| Natur exportieren | `bash tools/blender/run_blender.sh tools/blender/export_trees.py [--only=…]` (`assets_trees.py`, `assets_forest.py`) |
+| Alle Familien | `bash tools/blender/export_all.sh` |
+
+Welche Oberfläche eine Palettenfarbe trägt, steht in `data/palette.json` (`surface`). Danach Godot headless `--import`, bei neuen Texturen zweimal. Dreiecks-Obergrenzen, die von der Gruppe abweichen, stehen in `tools/blender/budgets.py`.
+
 ## Dateien der Pipeline
 
 | Datei | Rolle |

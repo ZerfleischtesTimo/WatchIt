@@ -9,6 +9,7 @@ uniform float roughness = 1.0;
 uniform sampler2D albedo_tex : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float cutout = 0.0;      // Schwelle fuer ausgeschnittene Zweige (0 = volle Flaeche)
+uniform float near_fade_m = 1.6;
 uniform vec3 backlight : source_color = vec3(0.0);
 uniform float sway_m = 0.2;      // Auslenkung an der Spitze in Metern
 uniform float height_m = 10.0;   // Hoehe des Modells
@@ -40,6 +41,8 @@ void fragment() {
 	//CARDS // Ferne Mip-Stufen mitteln die Zweige weg: Alpha mit der Stufe anheben (gedeckelt), sonst werden die Baeume duenn.
 	//CARDS vec2 px = fwidth(UV) * vec2(textureSize(albedo_tex, 0));
 	//CARDS if (cutout > 0.0 && tex.a * (1.0 + 0.32 * clamp(log2(max(px.x, px.y)), 0.0, 2.5)) < cutout) discard;
+	//CARDS // Zweige direkt vor der Kamera loesen sich auf, sonst steht man blind im Baum.
+	//CARDS if (length(VERTEX) < near_fade_m * (0.35 + 0.65 * fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715)))))) discard;
 	//CARDS BACKLIGHT = backlight * COLOR.rgb;
 	//CARDS NORMAL = FRONT_FACING ? NORMAL : -NORMAL;   // Karten: Normale zeigt vom Stamm weg, auf beiden Seiten gleich
 	NORMAL_MAP = texture(normal_tex, UV).xyz;

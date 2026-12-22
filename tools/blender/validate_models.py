@@ -103,6 +103,11 @@ PIVOT_MODE["SM_Env_MossRock"] = ("sunk", "Pivot ist die Bodenlinie; der Findling
 PIVOT_MODE.update({n: ("sunk", "Pivot ist die Bodenlinie; die Kiesel reichen 0.12 m darunter (Ufer, Hang)") for n in ("SM_Env_ShoreStonesA", "SM_Env_ShoreStonesB")})
 PIVOT_MODE.update({n: ("sunk", "Pivot ist die Bodenlinie; Stammfuss und Wurzeln reichen 0.18 m darunter (am Hang schwebt die Talseite sonst)")
                    for n in ("SM_Env_FirA", "SM_Env_FirB", "SM_Env_FirC")})
+from moved import MOVED
+for _n in MOVED:                                                                # Natur aus export_trees.py: im Boden verankert (Zweig-Karten, Stammfuss, Felsen)
+    if _n not in PIVOT_MODE: PIVOT_MODE[_n] = ("rooted", "Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen")
+PIVOT_MODE["SM_Env_MossRock"] = ("rooted", "Pivot ist die Bodenlinie; der Findling steckt bis 0.3 m im Boden (Hanglage)")
+ROOTED_MAX = 0.45
 # Baugruppen: mehrere Bauteile an ihrem Platz in einer .glb. Der Dateiname folgt nicht SM_<Kat>_<Name>, die Teile sind
 # verschoben und gedreht. T2 entfaellt darum; alle anderen Regeln gelten je Bauteil in dessen eigenen Koordinaten.
 # Ein Bauteil erkennt man am Namen seines Meshes (SM_Bld_...), der Knoten traegt den Namen des Einbauplatzes (Deck_-1_-1).
@@ -246,6 +251,7 @@ def pivot_ok(name, mn, mx):
     if mode == "top": return abs(mx.z) < GROUND_TOL and centred, f"Oberkante z={mx.z:+.3f}, Mitte ({cx:+.2f}, {cy:+.2f})"
     info = f"Unterkante z={mn.z:+.3f}, Mitte ({cx:+.2f}, {cy:+.2f})"
     if mode == "water": return -WATER_DEPTH_MAX < mn.z < GROUND_TOL and centred, info
+    if mode == "rooted": return -ROOTED_MAX < mn.z < GROUND_TOL and abs(cx) < max(.15, dims.x * .15) and abs(cy) < max(.15, dims.y * .15), info
     if mode == "sunk": return -SUNK_MAX < mn.z < GROUND_TOL and centred, info
     if "Deck" in name: return abs(mx.z) < 0.02 and abs(cx) < 0.05 and abs(cy) < 0.05, f"Oberkante z={mx.z:+.3f}, Mitte ({cx:+.2f}, {cy:+.2f})"
     if "Stair" in name: return abs(mn.z) < 0.15 and abs(mn.x) < 0.2, f"Unterkante z={mn.z:+.3f}, min x={mn.x:+.2f}"

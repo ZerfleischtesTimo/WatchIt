@@ -25,31 +25,36 @@ def needle(c, x, y, a, L, w, col, z):
     dx, dy = math.cos(a), math.sin(a); nx, ny = -dy * w / 2, dx * w / 2
     c.poly([(x - nx, y - ny), (x + dx * L * .55 - nx, y + dy * L * .55 - ny), (x + dx * L, y + dy * L), (x + dx * L * .55 + nx, y + dy * L * .55 + ny), (x + nx, y + ny)], col, z)
 
-def twig(c, rng, x, y, a, L, nl, dens, light, bend=0.0, w=5):
+def twig(c, rng, x, y, a, L, nl, dens, light, bend=0.0, w=5, nw=6.4):
     """Trieb mit Nadeln beidseits; Nadeln unten zuerst (dunkel), oben zuletzt (hell), zur Spitze heller."""
     pts = []; n = max(6, int(L / dens)); px, py, aa = x, y, a
     for i in range(n + 1): pts.append((px, py, aa)); px += math.cos(aa) * L / n; py += math.sin(aa) * L / n; aa += bend / n
-    for lay, (f, sp) in enumerate(((0.52, 1.05), (0.74, 0.80), (0.95, 0.50))):
+    for lay, (f, sp) in enumerate(((0.44, 1.12), (0.72, 0.86), (1.0, 0.56))):
         for i, (qx, qy, qa) in enumerate(pts):
             t = i / n; ln = nl * (1 - 0.45 * t ** 3) * rng.uniform(.8, 1.12) * (1 - .10 * lay)
             for sd in (-1, 1):
                 g = f * (0.80 + 0.32 * t) * rng.uniform(.84, 1.14) * light
-                needle(c, qx, qy, qa + sd * (sp + rng.uniform(-.14, .14)) * (1 - .35 * t), ln, 6.4, shade(g, 0.10 * t + rng.uniform(-.05, .05)), 70 + lay * 55 + 20 * t)
+                needle(c, qx, qy, qa + sd * (sp + rng.uniform(-.14, .14)) * (1 - .35 * t), ln, nw, shade(g, 0.10 * t + rng.uniform(-.05, .05)), 70 + lay * 55 + 20 * t)
         if lay == 0:
             for p, q in zip(pts[:-1], pts[1:]): c.line(p[:2], q[:2], w, BARK, 120)
     return pts
 
 def fir_bough(rng, kind):
-    """Haengender Tannenast: Mittelast, Seitentriebe nach aussen kuerzer, leicht nach vorn; kind veraendert Dichte und Luecken."""
-    c = Cell(); mid = C / 2; L = C * .985; k = 13 + kind; sag = rng.uniform(-.08, .08); order = []
-    for i in range(k):
-        t = (i + .35) / k; wid = C * .43 * (0.62 + 0.55 * math.sin(math.pi * min(1, t * 1.15 + .12))) * (1 - t ** 2.6 * .8)
-        for sd in (-1, 1):
-            if kind == 2 and rng.random() < .16: continue
-            order.append((t, sd, wid * rng.uniform(.80, 1.06)))
-    for t, sd, wid in order:
-        x = L * t * .90 + rng.uniform(-6, 6); y = mid + math.sin(t * 3) * C * sag * .4; twig(c, rng, x, y, sd * rng.uniform(.92, 1.12), wid * .98, C * .052, 9, .70 + .18 * t, -sd * .38, 6)
-    twig(c, rng, 0, mid, 0, L * .965, C * .046, 9, .80, sag * .2, 11); return c
+    """Tannenast: wenige Haupttriebe in ungleichen Abstaenden, jeder mit eigenen kurzen Nebentrieben. Keine Fiedern in gleichem Takt (das wirkt wie Farn)."""
+    c = Cell(); mid = C / 2; L = C * .97; sag = rng.uniform(-.05, .05); nl = C * .041; back, front = [], []
+    ax = lambda t: (L * t, mid + math.sin(t * 2.6) * C * sag)
+    for sd in (-1, 1):
+        t = rng.uniform(.03, .08)
+        while t < .90:
+            env = C * .455 * (.50 + .62 * math.sin(math.pi * min(1, t * 1.05 + .16))) * (1 - t ** 2.4 * .72); wid = env * rng.uniform(.66, 1.04); a = sd * (rng.uniform(.74, 1.12) - .22 * t); x, y = ax(t); bd = -sd * rng.uniform(.10, .55); f = rng.uniform(.66, .92) + .10 * t
+            for k in range(max(2, int(wid / (C * .052)))):                      # Nebentriebe, zur Spitze kuerzer
+                u = (k + rng.uniform(.5, 1.0)) / (wid / (C * .052) + .4); aa = a + bd * u; l2 = wid * (.44 - .26 * u) * rng.uniform(.65, 1.15); s2 = 1 if k % 2 else -1
+                if u < .95: back.append((x + math.cos(a + bd * u * .5) * wid * u, y + math.sin(a + bd * u * .5) * wid * u, aa + s2 * rng.uniform(.55, .85), l2, f * rng.uniform(.74, 1.02)))
+            front.append((x, y, a, wid, f, bd)); t += rng.uniform(.060, .125) * (1.18 if kind == 2 else 1)
+    rng.shuffle(back); rng.shuffle(front)
+    for x, y, a, l, f in back: twig(c, rng, x, y, a, l, nl * .92, 7, f, rng.uniform(-.2, .2), 3, 4.2)
+    for x, y, a, l, f, bd in front: twig(c, rng, x, y, a, l, nl, 7, f, bd, 4, 4.2)
+    twig(c, rng, 0, mid, 0, L * .98, nl, 7, .74, sag * .2, 9, 4.2); return c
 
 def pine_tuft(rng, kind):
     """Foehrenbueschel: lange Nadeln strahlen von den Triebenden aus."""

@@ -145,7 +145,21 @@ def cell_uv(cell, u, v):
     """Atlas 2 x 2 (Feld 0 oben links): u, v 0..1 im Feld."""
     return ((cell % 2 + u) * .5, (1 - cell // 2 + v) * .5)
 
+def _fix_vertex_colors():
+    """Blender 5.2: bei export_vertex_color="NAME" bekommt nur das erste Material COLOR_0, alle weiteren waeren reinweiss (io_scene_gltf2,
+    primitive_extract.py, Zweig «Using the same Vertex Color»). Schluessel vor dem Schreiben berichtigen; mehrfach aufrufen schadet nicht."""
+    from io_scene_gltf2.blender.exp import primitive_extract
+    cls = primitive_extract.PrimitiveCreator; key = "_PrimitiveCreator__manage_color_attributes"
+    if hasattr(cls, "_vc_fixed"): return
+    old = getattr(cls, key)
+    def fixed(self):
+        for k, v in self.material_idxs_using_vc.items():
+            if v is not None and not str(v).startswith("COLOR_"): self.material_idxs_using_vc[k] = "COLOR_0"
+        return old(self)
+    setattr(cls, key, fixed); cls._vc_fixed = True
+
 def export_glb(path):
     """Auswahl als .glb schreiben (Vertexfarben mit, keine Bilder: die Materialien setzt Godot beim Import, SurfaceImport.gd)."""
+    _fix_vertex_colors()
     bpy.ops.export_scene.gltf(filepath=str(path), use_selection=True, export_format="GLB", export_yup=True, export_apply=True,
                               export_vertex_color="NAME", export_vertex_color_name="Col", export_image_format="NONE", export_all_vertex_colors=False)
