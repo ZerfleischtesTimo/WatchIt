@@ -31,6 +31,8 @@ public partial class SelfTest
         var inside = GameData.Db.Daylight.Interior;
         Check(inside.Position.Length == 3 && inside.SizeM.Length == 3 && inside.SizeM[1] > 2.4f && inside.Color.Length == 3 && inside.Gain > 0f && inside.RefreshHours > 0f
               && inside.WarmShare is >= 0f and <= 1f && inside.Reflection is >= 0f and <= 1f, "Licht im Kabineninneren vollstaendig");
+        var near = t.FArr("weather_look.rain.near_fade_m");
+        Check(near.Length == 2 && near[0] > 0f && near[1] > near[0], "Regen: Ausblenden vor der Kamera");
         var iv = t.FArr("weather_look.flash.interval_s");
         Check(iv.Length == 2 && iv[0] > 0f && iv[1] >= iv[0] && t.F("weather_look.flash.length_s") > 0f && t.F("weather_look.flash.brightness") > 1f
               && t.F("weather_look.flash.double_chance") is >= 0f and <= 1f && t.F("weather_look.flash.repeat_gap_s") > 0f, "Blitze: Tuning vollstaendig");

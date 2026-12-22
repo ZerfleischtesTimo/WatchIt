@@ -39,7 +39,7 @@ def dress():
     for m in bpy.data.materials:
         base = m.name.split(".")[0]
         if m.get("dressed") or not base.startswith(("PAL_", "PAINT_")): continue
-        surf = surfacekit.surface_of(base); m["dressed"] = 1; m.use_nodes = True; nt = m.node_tree; b = nt.nodes.get("Principled BSDF")
+        surf = {"boulder": "rock"}.get(surfacekit.surface_of(base), surfacekit.surface_of(base)); m["dressed"] = 1; m.use_nodes = True; nt = m.node_tree; b = nt.nodes.get("Principled BSDF")
         if not surf or b is None: continue
         for l in list(b.inputs["Base Color"].links): nt.links.remove(l)
         entry = surfacekit.PALETTE.get(base[4:]); col = sk_lin(entry["hex"]) if entry else list(b.inputs["Base Color"].default_value)[:3]

@@ -24,6 +24,12 @@
     "pickup_paint_job": "SM_Veh_Pickup"
   },
   "view": {
+    "fence_gate": { "with": [{ "model": "SM_Build_fence_gate_Leaf", "at": [-0.42, 0, -0.03] }] },
+    "door_trap": { "with": [{ "model": "SM_Build_door_trap_Leaf", "at": [0, 0, -0.46], "rot": [-48, 0, 0] }], "az": -58, "el": 26 },
+    "flagpole": { "with": [{ "model": "SM_Prop_Flag", "at": [0, 4.85, 0] }] },
+    "raised_bed": { "with": [{ "model": "SM_Prop_GardenStage3", "at": [0, 0.42, 0] }] },
+    "path_stones": { "el": 48 },
+    "path_gravel": { "el": 48 },
     "wall_metal": { "paint": { "PAINT_A": "#8E9BA3" } },
     "wall_logs": { "paint": { "PAINT_A": "#7A5236" } },
     "wall_shingles": { "paint": { "PAINT_A": "#8A4A32" } },

@@ -19,7 +19,7 @@ PALETTE = json.loads((ROOT / "data/palette.json").read_text(encoding="utf-8"))["
 BASE = 0.78                         # neutrale Vertexfarbe: laesst Luft fuer hellere Kanten und Spitzen (bis 1 / BASE)
 FOLIAGE = ("fir", "pine", "leaf", "oak", "birch", "fern", "grass", "bloom", "trees")   # trees = ganze Baeume fuer die Ferne (render_treecards.py)
 GRAIN = ("wood", "wood_old", "paint"); ROUND = ("bark", "bark_birch", "rope")
-TINT = {"wood": .13, "wood_old": .15, "paint": .05, "rock": .08, "bark": .08, "shingle": .10, "metal": .05, "cloth": .04}
+TINT = {"wood": .13, "wood_old": .15, "paint": .05, "rock": .08, "boulder": .08, "bark": .08, "shingle": .10, "metal": .05, "cloth": .04}
 FIGURE_PARTS = ("Hips", "Torso", "Head", "Hat", "ArmL", "ArmR", "LegL", "LegR", "Backpack")      # assets_character.py: Anmal-Slots sind Stoff
 GROUNDED = ("SM_Env_", "SM_Res_", "SM_Prop_", "SM_Veh_", "SM_Furn_")
 AO_RAYS = 28; AO_STRENGTH = 0.85

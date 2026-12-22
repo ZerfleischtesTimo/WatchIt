@@ -156,6 +156,7 @@ public partial class DayLight
         var wind = t.FArr($"{p}.wind_mps");
         var drop = t.FArr($"{p}.drop_m");
         var color = t.FArr($"{p}.color");
+        var fade = t.FArr($"{p}.near_fade_m");
         var fall = new Vector3(wind[0], -speed, wind[1]);
         var process = new ParticleProcessMaterial
         {
@@ -168,6 +169,9 @@ public partial class DayLight
             ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
             AlbedoColor = new Color(color[0], color[1], color[2], color[3]), CullMode = BaseMaterial3D.CullModeEnum.Disabled,
             DisableReceiveShadows = true,
+            // Tropfen dicht vor der Kamera ausblenden: sonst stehen sie als weisse Balken im Bild. Raender weich statt hart.
+            DistanceFadeMode = BaseMaterial3D.DistanceFadeModeEnum.PixelAlpha, DistanceFadeMinDistance = fade[0], DistanceFadeMaxDistance = fade[1],
+            AlbedoTexture = SoftDot(new Vector2I(8, 32)),
         };
         var rain = new GpuParticles3D
         {
@@ -188,6 +192,13 @@ public partial class DayLight
         });
         return rain;
     }
+
+    /// <summary>Weicher Fleck (Deckkraft faellt zum Rand auf 0) fuer Tropfen und Gluehwuermchen.</summary>
+    private static GradientTexture2D SoftDot(Vector2I size) => new()
+    {
+        Width = size.X, Height = size.Y, Fill = GradientTexture2D.FillEnum.Radial, FillFrom = new Vector2(0.5f, 0.5f), FillTo = new Vector2(1f, 0.5f),
+        Gradient = new Gradient { Offsets = new[] { 0f, 0.35f, 1f }, Colors = new[] { Colors.White, new Color(1, 1, 1, 0.65f), new Color(1, 1, 1, 0) } },
+    };
 
     private static Color Rgb(float[] c) => new(c[0], c[1], c[2]);
 }

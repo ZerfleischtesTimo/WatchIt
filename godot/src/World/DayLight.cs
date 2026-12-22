@@ -107,6 +107,7 @@ public partial class DayLight : Node
         _lamp.LightEnergy = d.Lamp.Energy * lamp;
         _lampGlass.EmissionEnergyMultiplier = 0.2f + 3f * lamp;
         _fireflies.Emitting = lamp > 0.5f;
+        _fireflies.Visible = lamp > 0f;
 
         // Richtung: tagsueber Sonnenbahn von Ost (90 Grad) ueber Sued nach West (270 Grad), nachts fester Mond.
         float elevation, azimuth;
@@ -209,7 +210,7 @@ public partial class DayLight : Node
         var color = new Color(f.Color[0], f.Color[1], f.Color[2]);
         var mat = new StandardMaterial3D
         {
-            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, AlbedoColor = color * f.Glow, VertexColorUseAsAlbedo = true,
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, AlbedoColor = color * f.Glow, VertexColorUseAsAlbedo = true, AlbedoTexture = SoftDot(new Vector2I(32, 32)),
             BillboardMode = BaseMaterial3D.BillboardModeEnum.Particles, Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
         };
         var fade = new Gradient { Offsets = new[] { 0f, 0.25f, 0.75f, 1f }, Colors = new[] { new Color(1, 1, 1, 0), Colors.White, Colors.White, new Color(1, 1, 1, 0) } };

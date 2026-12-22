@@ -11,7 +11,7 @@ import json, math, shutil, sys, tempfile
 from pathlib import Path
 import bpy
 import numpy as np
-from mathutils import Vector, Euler, Quaternion
+from mathutils import Matrix, Vector, Euler, Quaternion
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -204,6 +204,11 @@ def render_one(i, res, group):
     stylekit.clear_scene(); add_lights()
     kind, source, o = res
     objs = load_model(source) if kind == "model" else [icon_proxies.build(source)]
+    for part in o.get("with", []):                                             # bewegte Teile (Torfluegel, Klappe, Tuch): eigenes Modell, Lage in Spiel-Achsen
+        x, y, z = part["at"]; m = Matrix.Translation((x, -z, y)) @ Euler([math.radians(v) for v in part.get("rot", (0, 0, 0))], "XYZ").to_matrix().to_4x4()
+        for ob in load_model(part["model"]):
+            if ob.parent is None: ob.matrix_world = m @ ob.matrix_world
+            objs.append(ob)
     if "rot" in o:
         e = Euler([math.radians(v) for v in o["rot"]], "XYZ").to_matrix().to_4x4()
         for ob in objs:

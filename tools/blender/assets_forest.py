@@ -8,9 +8,9 @@ from assets_stone import fit_box
 from assets_trees import tube, limb, trunk, polar, bend, tuft_card, UP, SINK
 import surfacekit as surf
 
-def boulder(mb, rng, c, size, sub=3, planes=9, moss=0.0, mats=("PAL_Rock", "PAL_RockDark"), yaw=None, tilt=.12, rough=.16):
+def boulder(mb, rng, c, size, sub=3, planes=9, moss=0.0, yaw=None, tilt=.12, rough=.16):
     """Findling: Kugel mit Rauschen verformt, von `planes` Bruchebenen flach abgeschlagen; Kanten ueber 32 Grad scharf, der Rest glatt.
-    moss 0..1 = Anteil Moos auf den oberen Flaechen. Unterseite steckt im Boden."""
+    moss 0..1 waehlt das Fels-Material (kahl, bemoost, dick bemoost); Fels und Moos zeichnet assets/shaders/boulder.gdshader ohne Naehte. Unterseite steckt im Boden."""
     tb = bmesh.new(); bmesh.ops.create_icosphere(tb, subdivisions=sub, radius=1.0); off = Vector([rng.uniform(-50, 50) for _ in range(3)])
     cut = []
     for i in range(planes): z = rng.uniform(-.15, .95); a = rng.uniform(0, math.tau); h = math.sqrt(max(0, 1 - z * z)); cut.append((Vector((math.cos(a) * h, math.sin(a) * h, z)), rng.uniform(.62, .88)))
@@ -22,13 +22,9 @@ def boulder(mb, rng, c, size, sub=3, planes=9, moss=0.0, mats=("PAL_Rock", "PAL_
         v.co += d * .035 * noise.noise(d * 5.0 + off)
     R = Matrix.Rotation(rng.uniform(0, math.tau) if yaw is None else yaw, 3, "Z") @ Matrix.Rotation(rng.uniform(-tilt, tilt), 3, "X") @ Matrix.Rotation(rng.uniform(-tilt, tilt), 3, "Y")
     sx, sy, sz = [s / 2 for s in size]; c = Vector(c); tb.normal_update()
-    lim = 1.0
     for v in tb.verts: q = R @ Vector((v.co.x * sx, v.co.y * sy, v.co.z * sz)); v.co = c + q
-    tb.normal_update(); mi = [mb._mat_index(m) for m in mats]; mo = mb._mat_index("PAL_Moss") if moss else 0
-    for f in tb.faces:
-        f.smooth = True; m = f.calc_center_median(); k = noise.noise(m * 2.2 + off) * .5 + .5; f.material_index = mi[1] if k < .32 else mi[0]
-        if moss and f.normal.z > .62 and noise.noise(m * 1.7 - off) * .5 + .5 < .22 + moss * .62: f.material_index = mo
-    sharp = [e for e in tb.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(32)]; bmesh.ops.split_edges(tb, edges=sharp) if False else None
+    mi = mb._mat_index("PAL_BoulderMossy" if moss > .6 else "PAL_Boulder" if moss else "PAL_BoulderBare")
+    for f in tb.faces: f.smooth = True; f.material_index = mi
     for e in tb.edges: e.smooth = not (len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(32))
     tb.to_mesh(mb._tmp_me); tb.free(); mb.bm.from_mesh(mb._tmp_me)
 
@@ -57,7 +53,7 @@ def moss_rock(name="SM_Env_MossRock"):
 def stones(name, seed, spots, moss=.3):
     """Flache Bachkiesel und kleine Findlinge, halb versenkt. spots = [(x, y, Durchmesser, Hoehe)]"""
     rng = random.Random(seed); mb = MeshBuilder()
-    for i, (x, y, d, h) in enumerate(spots): boulder(mb, rng, (x, y, 0), (d, d * rng.uniform(.68, .9), h * 2), 2 if d > .24 else 1, 4 if d > .24 else 2, moss if i % 3 == 0 else 0, rough=.10, mats=(("PAL_Rock", "PAL_RockDark"), ("PAL_Ash", "PAL_Rock"), ("PAL_RockDark", "PAL_Rock"))[i % 3])
+    for i, (x, y, d, h) in enumerate(spots): boulder(mb, rng, (x, y, 0), (d, d * rng.uniform(.68, .9), h * 2), 2 if d > .24 else 1, 4 if d > .24 else 2, moss if i % 3 == 0 else 0, rough=.10)
     return mb, rng
 
 def pond_stones(name="SM_Env_PondStones"):
@@ -122,7 +118,7 @@ def res_fallen_tree(name="SM_Res_FallenTree"):
 def res_boulder(name="SM_Res_Boulder"):
     """Sammelstelle: grosser Findling mit frischem Bruch, daneben abgeschlagene Brocken. Kreidemarke vom Vorgaenger."""
     rng = random.Random(5); mb = MeshBuilder(); boulder(mb, rng, (.02, .04, .34), (1.22, 1.05, 1.12), 4, 12, .25, yaw=.5)
-    for x, y, d in ((-.42, -.46, .26), (.20, -.52, .20), (.48, -.42, .28), (.02, -.44, .13), (-.18, -.54, .11), (.34, -.55, .10)): boulder(mb, rng, (x, y, d * .22 - .19), (d, d * .8, d * .7), 2 if d > .18 else 1, 6, 0, mats=("PAL_Ash", "PAL_Rock"), rough=.08)
+    for x, y, d in ((-.42, -.46, .26), (.20, -.52, .20), (.48, -.42, .28), (.02, -.44, .13), (-.18, -.54, .11), (.34, -.55, .10)): boulder(mb, rng, (x, y, d * .22 - .19), (d, d * .8, d * .7), 2 if d > .18 else 1, 6, 0, rough=.08)
     return fit(mb.build_object(name), (-.65, .65, -.60, .60, -.04, .90))
 
 def snag(name="SM_Env_SnagA"):

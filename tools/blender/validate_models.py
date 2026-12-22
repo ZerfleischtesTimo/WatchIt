@@ -46,7 +46,7 @@ BUDGET = [("Bld_TowerFrame", 24000), ("Bld_Roof", 6000), ("Veh_", 12000), ("Bld_
 # assets_camp.py ("ca. 8 m", "Steinring ca. 1.1 m" ...) mit rund einem Viertel Spielraum. Wo dort kein Mass steht
 # (Farn-Breite, Stumpf mit Wurzeln, Asthaufen, Schrott, Kiste, Strauch, Steine, Pilzstelle, Bretterstapel, Funkgeraet mit
 # Antenne, Feldbett, Lampe, Grasbueschel), ist das Mass des Modells vom 21.12.2026 die Mitte: Das faengt Ausreisser beim Umbau.
-SIZE = [("Furn_lamp_post", (2.5, 3.2)), ("Furn_lamp_mast", (2.8, 3.5)), ("Res_Boulder", (1.0, 1.7)), ("Res_FallenTree", (1.9, 3.0)), ("Env_ReedClump", (1.2, 2.7)), ("Env_ShoreStones", (0.7, 1.7)),
+SIZE = [("Furn_flagpole", (4.8, 5.6)), ("Furn_sun_sail", (2.9, 3.5)), ("Furn_signpost", (2.2, 2.7)), ("Furn_birdhouse", (2.2, 2.7)), ("Furn_lamp_post", (2.5, 3.2)), ("Furn_lamp_mast", (2.8, 3.5)), ("Res_Boulder", (1.0, 1.7)), ("Res_FallenTree", (1.9, 3.0)), ("Env_ReedClump", (1.2, 2.7)), ("Env_ShoreStones", (0.7, 1.7)),
         ("Env_MushroomRing", (0.6, 1.3)),
         ("Char_Ranger", (1.6, 1.9)), ("Env_FirYoungA", (1.2, 2.0)), ("Env_FirYoungB", (2.2, 3.4)), ("Env_Flowers", (0.4, 0.8)), ("Env_BranchPile", (1.4, 2.3)),
         ("Env_MossRock", (1.1, 1.8)), ("Env_BerryBush", (0.7, 1.15)),
@@ -78,6 +78,7 @@ GROUND_TOL = 0.07   # Unterkante darf bis 7 cm ueber oder unter dem Pivot liegen
 # Pivot-Art, wenn sie nicht "Boden-Mitte" ist und sich nicht aus dem Namen ergibt (Deck, Stair, Window, Railing).
 PIVOT_MODE = {
     "SM_Prop_OilLantern": ("top", "Pivot ist der Aufhaengepunkt oben (haengt am Haken in der Kabine)"),
+    "SM_Prop_Flag": ("mast", "Pivot ist die Mastkante oben, das Tuch haengt nach +X (der Wind im Shader rechnet ab dem Mast)"),
     "SM_Prop_StringBulb": ("top", "Pivot ist das Kabel der Lichterkette (Birne haengt darunter)"),
 }
 # Handwerkzeuge (tools/blender/assets_tools.py): Pivot ist der Griffpunkt, damit das Spiel sie ohne Versatz in die Hand
@@ -246,6 +247,7 @@ def pivot_ok(name, mn, mx):
         inside = all(mn[i] - 1e-3 <= 0.0 <= mx[i] + 1e-3 for i in range(3))
         return inside and abs(cx) < 0.03 and mx.z >= -mn.z, f"z {mn.z:+.3f}..{mx.z:+.3f}, y {mn.y:+.3f}..{mx.y:+.3f}, Mitte x={cx:+.3f}"
     if mode == "top": return abs(mx.z) < GROUND_TOL and centred, f"Oberkante z={mx.z:+.3f}, Mitte ({cx:+.2f}, {cy:+.2f})"
+    if mode == "mast": return abs(mn.x) < .03 and abs(mx.z) < .03 and abs(cy) < .03, f"Mastkante x={mn.x:+.3f}, Oberkante z={mx.z:+.3f}"
     info = f"Unterkante z={mn.z:+.3f}, Mitte ({cx:+.2f}, {cy:+.2f})"
     if mode == "water": return -WATER_DEPTH_MAX < mn.z < GROUND_TOL and centred, info
     if mode == "rooted": return -ROOTED_MAX < mn.z < GROUND_TOL and abs(cx) < max(.15, dims.x * .15) and abs(cy) < max(.15, dims.y * .15), info

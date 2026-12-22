@@ -28,4 +28,8 @@ BUDGET = {
     "SM_Prop_StorageCrateFull": 6400, "SM_Prop_Workbench": 11500, "SM_Prop_DropCrate": 6000, "SM_Prop_NoticeBoard": 7300, "SM_Prop_WashLine": 9600,
     "SM_Prop_CookTripod": 5100, "SM_Prop_GrillGrate": 3900, "SM_Prop_SupplyCrate": 3800, "SM_Prop_OilLantern": 3000, "SM_Prop_Campfire": 3000,
     "SM_Prop_LogSeat": 3000, "SM_Res_LooseStones": 3000,
+    # Garten und Platz (assets_garden.py): wenige je Lager; Wuchsstufen und Fahne kommen im Spiel zu Hochbeet bzw. Mast dazu
+    "SM_Furn_raised_bed": 5000, "SM_Furn_wood_stack": 5000, "SM_Furn_signpost": 5000, "SM_Furn_flagpole": 5000, "SM_Furn_sun_sail": 5000,
+    "SM_Furn_birdhouse": 5000, "SM_Furn_mailbox": 5000, "SM_Furn_planter": 5000, "SM_Furn_grill_stone": 5000,
+    "SM_Prop_GardenStage1": 1800, "SM_Prop_GardenStage2": 1800, "SM_Prop_GardenStage3": 1800, "SM_Prop_Flag": 3000,
 }

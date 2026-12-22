@@ -59,8 +59,22 @@ STATES = ("Broken", "Boarded", "Leaf")   # Namenszusatz: SM_Build_<Id>_<Zustand>
 # Aussenteile (yard) haben eigene Quader (`boxes`); ihre Modelle liefert export_yard.py. So weit darf ein Modell darueber ragen: Id -> (lo, hi, Grund)
 YARD_OVER = 0.05
 YARD_DEVIATION = {
-    "fence_wood": ((0.0, .05, .05), (0.0, .05, .05), "Riegel enden genau auf der Zellkante (Felder stossen aneinander)"),
-    "path_gravel": ((.04, .04, .05), (.04, .04, .05), "einzelne Kiesel greifen bis 4 cm in die Nachbarzelle (dort ist der Platz frei): keine Naht"),
+    "fence_wood": ((0.0, .13, .05), (0.0, .13, .05), "Riegel enden genau auf der Zellkante (Felder stossen aneinander); Gras und Steine am Pfostenfuss"),
+    "fence_gate": ((.05, .13, .05), (.05, .13, .13), "Schelle, Gras und Steine an den Pfosten; Mittelbrett des Fluegels hoeher als der Rahmen"),
+    "path_stones": ((.05, .05, .05), (.05, .05, .13), "Grasbueschel zwischen den Steinen"),
+    "lamp_post": ((.09, .09, .05), (.09, .09, .05), "Laternendach, Seilrolle, Gras am Fundament"),
+    "lamp_mast": ((.09, .09, .05), (.09, .09, .05), "Regendach des Schaltkastens, Gras am Fundament"),
+    "bench_wood": ((.05, .09, .05), (.05, .09, .05), "Armlehnen, Gras an den Fuessen"),
+    "picnic_table": ((.05, .05, .05), (.05, .05, .39), "Blumenkrug auf dem Tisch"),
+    "path_gravel": ((.05, .05, .05), (.05, .05, .05), "einzelne Kiesel greifen bis 5 cm in die Nachbarzelle (dort ist der Platz frei): keine Naht"),
+    # assets_garden.py: Deko ohne Kollision ausserhalb der Quader
+    "raised_bed": ((.13, .13, .05), (.13, .13, .26), "Gras, Blumen und Steine am Fuss; Giesskanne steht auf dem Eckbrett"),
+    "wood_stack": ((.10, .12, .05), (.14, .12, .05), "Gras, Blumen und Steine am Fuss; Axt haengt an der rechten Seite"),
+    "signpost": ((.05, .22, .05), (.05, .22, .05), "Gras, Blumen und Steine am Fuss"), "flagpole": ((.20, .20, .05), (.20, .20, .05), "Gras, Blumen und Steine am Fuss"),
+    "sun_sail": ((.18, .20, .05), (.18, .18, .05), "Fusssteine, Gras und Seilrollen an den Pfosten"),
+    "birdhouse": ((.13, .13, .05), (.13, .13, .05), "Gras, Blumen und Steine am Fuss"), "mailbox": ((.20, .23, .05), (.18, .10, .05), "Gras, Blumen und Steine am Fuss; die Klappe steht nach vorn offen"),
+    "planter": ((.14, .13, .05), (.15, .13, .10), "Gras, Blumen und Steine am Fuss; Zweige haengen ueber den Rand, Windraedchen"),
+    "grill_stone": ((.14, .15, .05), (.15, .15, .10), "Gras, Blumen und Steine am Fuss; Tuch, Zange und oberste Mauersteine"),
 }
 
 

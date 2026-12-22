@@ -51,6 +51,21 @@
       "roughness": 0.95,
       "surface": "rock"
     },
+    "Boulder": {
+      "hex": "#727069",
+      "roughness": 0.95,
+      "surface": "boulder"
+    },
+    "BoulderMossy": {
+      "hex": "#727069",
+      "roughness": 0.95,
+      "surface": "boulder"
+    },
+    "BoulderBare": {
+      "hex": "#727069",
+      "roughness": 0.95,
+      "surface": "boulder"
+    },
     "Grass": {
       "hex": "#7FA35A",
       "roughness": 1.0,

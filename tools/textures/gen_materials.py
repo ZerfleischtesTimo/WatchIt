@@ -37,6 +37,20 @@ def material(name, hexcol, rough, surf, mean, foliage):
     L.append("metadata/gain = Color(%.4f, %.4f, %.4f, 1)" % tuple(gain))
     (OUT / f"{name}.tres").write_text("\n".join(L) + "\n", encoding="utf-8", newline="\n")
 
+MOSS = {"BoulderBare": 0.0, "Boulder": .42, "BoulderMossy": .95}      # Anteil Moos je Fels-Material (assets/shaders/boulder.gdshader)
+
+def boulder(name, pal, surf):
+    """Findlinge: Shader-Material mit dreiachsiger Projektion von Fels und Moos."""
+    col = lambda key, tex: "Color(%.4f, %.4f, %.4f, 1)" % tuple(srgb(lin(int(pal[key]["hex"][i:i + 2], 16) / 255) / max(m * BASE, .05)) for i, m in zip((1, 3, 5), surf[tex]["mean"]))
+    path = lambda f: f"res://assets/textures/surf/{f}.png"
+    L = ['[gd_resource type="ShaderMaterial" format=3]', "", '[ext_resource type="Shader" path="res://assets/shaders/boulder.gdshader" id="1"]',
+         f'[ext_resource type="Texture2D" path="{path("rock_albedo")}" id="2"]', f'[ext_resource type="Texture2D" path="{path("rock_normal")}" id="3"]',
+         f'[ext_resource type="Texture2D" path="{path("moss_albedo")}" id="4"]', "", "[resource]", f'resource_name = "PAL_{name}"', 'shader = ExtResource("1")',
+         'shader_parameter/rock_albedo = ExtResource("2")', 'shader_parameter/rock_normal = ExtResource("3")', 'shader_parameter/moss_albedo = ExtResource("4")',
+         f'shader_parameter/rock_color = {col("Rock", "rock")}', f'shader_parameter/dark_color = {col("RockDark", "rock")}', f'shader_parameter/moss_color = {col("Moss", "moss")}',
+         f"shader_parameter/moss = {MOSS[name]}"]
+    (OUT / f"PAL_{name}.tres").write_text("\n".join(L) + "\n", encoding="utf-8", newline="\n")
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     surf = json.loads((TEX / "surfaces.json").read_text()); fol = json.loads((TEX / "foliage.json").read_text()); pal = json.loads((ROOT / "data/palette.json").read_text(encoding="utf-8"))["world"]
@@ -50,6 +64,7 @@ if __name__ == "__main__":
     for name, e in pal.items():
         s = e.get("surface")
         if not s: continue
+        if s == "boulder": boulder(name, pal, surf); count += 1; continue
         if s not in surf and s not in fol: sys.exit(f"FEHLER palette.json: {name} hat unbekannte Oberflaeche '{s}'")
         material("PAL_" + name, e["hex"], e["roughness"], s, (surf.get(s) or fol[s])["mean"], s in fol); count += 1
     material("PAINT", "#C9915A", .75, "paint", surf["paint"]["mean"], False)
