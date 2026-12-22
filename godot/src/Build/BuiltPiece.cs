@@ -67,6 +67,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
         FurnitureUse.Sleep => SleepService.Current?.LocalSleeping == true ? Tr("BED_WAKE") : string.Format(Tr("BED_SLEEP"), Tr(_nameKey)),
         FurnitureUse.Cook => CraftService.Current?.CookPrompt() is { Length: > 0 } cooking ? cooking : $"{Tr(_nameKey)}: {Tr("COOK_PROMPT")}",
         FurnitureUse.Sit => $"{Tr(_nameKey)}: {Tr("SEAT_SIT")}",
+        FurnitureUse.Map => $"{Tr(_nameKey)}: {Tr("MAP_OPEN")}",
         _ => Tr(_nameKey),
     };
 
@@ -83,6 +84,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
                 break;
             case FurnitureUse.Cook: break;
             case FurnitureUse.Sit: _owner.LocalPlayer?.SitOn(this); break;
+            case FurnitureUse.Map: UI.Hud.OpenTab(UI.MapTab.Title); break;
             default: _owner.BeginMove(Data.Uid); break;
         }
     }

@@ -609,3 +609,15 @@ TOWER_NEED_DECK,Floor of cabin and walkway complete,Boden von Kabine und Umgang 
 TOWER_NEED_RAILING,Railing all round,Geländer rundum
 TOWER_NEED_RANK,Rank: {0},Rang: {0}
 HUD_TOWER_STAGE_DOWN,Tower is back at stage {0}: {1},Turm ist wieder auf Stufe {0}: {1}
+HUD_TAB_MAP,Map,Karte
+MAP_OPEN,Look at the map,Karte ansehen
+MAP_LEGEND,Legend,Legende
+MAP_LEGEND_TEXT,Square: tower. Orange dot: camp. Arrows: rangers. Rings: fire zones at {0}.,Quadrat: Turm. Oranger Punkt: Lager. Pfeile: Ranger. Ringe: Brandzonen bei {0}.
+MAP_BEARINGS,Bearings,Peilungen
+MAP_BEARINGS_NONE,No marked smoke.,Kein Rauch markiert.
+MAP_HINT_TABLE,"Mark smoke with the binoculars, the bearing shows up here.","Markiere Rauch mit dem Fernglas, die Peilung erscheint hier."
+MAP_HINT_NO_TABLE,Build a map table to plot bearings.,"Bau einen Kartentisch, dann trägst du hier Peilungen ein."
+MAP_DIR_N,N,N
+MAP_DIR_E,E,O
+MAP_DIR_S,S,S
+MAP_DIR_W,W,W

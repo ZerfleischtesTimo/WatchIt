@@ -20,6 +20,13 @@ public partial class SelfTest
         Check(t.F("build.corner_post.width_m") is > 0f and < 0.2f && t.F("build.corner_post.top_inset_m") is >= 0f and < 0.05f
               && t.F("build.corner_post.tower_skip.corner_m") > 0f && t.F("build.corner_post.tower_skip.tol_m") > 0f
               && t.F("build.corner_post.tower_skip.y_min_m") < t.F("build.corner_post.tower_skip.y_max_m"), "Eckleisten: Tuning vollstaendig");
+        Check(ResourceLoader.Exists(t.S("map.image")) && t.F("map.size_m") > 0f && t.I("map.side_width_px") > 0 && t.F("map.redraw_s") > 0f
+              && t.F("map.line_px") > 0f
+              && new[] { "map.ink", "map.bearing_color", "map.camp_color", "map.mate_color" }.All(c => t.FArr(c).Length is 3 or 4),
+            "Karte: Tuning vollstaendig, Bild vorhanden");
+        Check(GameData.Db.FurnitureById.Values.Any(f => f.Tags.Contains(t.S("map.table_tag")) && f.Function == FurnitureRules.FunctionMap),
+            "Kartentisch: Tag und Funktion passen");
+        Check(GameData.Db.World.Rings.Any(r => r.ToM < t.F("map.size_m") / 2f), "Karte zeigt mindestens eine Ringgrenze");
         const float w = 0.045f, hgt = 2.4f;
         (Vector3, float, int) Wall(int x2, int z2) => (g.World(x2, z2, 0), hgt, x2 * 100 + z2);
         // L-Ecke: Wand auf Kante (1,0) laeuft entlang Z (Eckpunkte (1,-1),(1,1)), Wand auf Kante (0,1) entlang X (Eckpunkte (-1,1),(1,1))

@@ -91,6 +91,7 @@ public partial class BuildService : Node3D
         // Lager und Turm stehen in der Szene vor diesem Knoten nicht sicher bereit: erst nach dem Start anhaengen.
         Callable.From(Subscribe).CallDeferred();
         UI.Hud.RegisterTab(new UI.BuildTab());
+        UI.Hud.RegisterTab(new UI.MapTab());
         // Neues Spiel: die Huelle des Turms als Startteile. Ein Spielstand ersetzt sie spaeter (Restore).
         if (NetSession.Instance.IsHost) Restore(null, towerParts: false);
         StartSet = true;

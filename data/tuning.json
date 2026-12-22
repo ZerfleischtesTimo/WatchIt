@@ -1324,5 +1324,18 @@
     "black_s": 2.8, "title_fade_s": 0.9, "fade_s": 1.8, "radio_delay_s": 1.5, "title_font_px": 30, "layer": 40, "black_color": [0.03, 0.02, 0.02],
     "caption_width_px": 720, "caption_bottom_px": 200, "caption_min_s": 2.6, "caption_s_per_char": 0.062, "caption_gap_s": 0.5,
     "caption_fade_s": 0.25, "caption_queue_max": 8
+  },
+  "map": {
+    "_doc": "Karte am Kartentisch (UI/MapTab.cs, Reiter HUD_TAB_MAP im Inventar). image = Papierkarte, erzeugt mit tools/map/gen_map_image.py --size-m <size_m> (Mitte = Turm, oben = Norden = -Z). size_m = Seitenlaenge in Metern. Ringe = Grenzen der Brand-Ringe aus world.json. table_tag: steht ein Moebel mit diesem Tag, zeigt die Karte die Peilungen der markierten Rauchsaeulen (Linie vom Turm, Grad), und E am Tisch oeffnet die Karte; ohne Tisch nur Turm, Lager und Spieler. side_width_px = Spalte mit Legende. redraw_s = so oft wird neu gezeichnet. line_px = Strichbreite in Bildpunkten. Farben RGB(A) 0..1: ink = Ringe, Turm, Himmelsrichtungen; bearing_color = Peilung; camp_color = Lager; mate_color = Mitspieler (der eigene Spieler nimmt hud.accent).",
+    "image": "res://assets/map/map_paper.png",
+    "size_m": 3200.0,
+    "table_tag": "map_table",
+    "side_width_px": 300,
+    "redraw_s": 0.25,
+    "line_px": 2.0,
+    "ink": [0.29, 0.24, 0.18],
+    "bearing_color": [0.72, 0.2, 0.13],
+    "camp_color": [0.85, 0.45, 0.12],
+    "mate_color": [0.18, 0.42, 0.55]
   }
 }
