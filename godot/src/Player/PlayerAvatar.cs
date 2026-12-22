@@ -169,8 +169,8 @@ public partial class PlayerAvatar : Node3D
         _colorIndex = ColorIndex(index, t.Count("player.avatar_colors"));
         var shirt = t.FArr($"player.avatar_colors.{_colorIndex}.shirt");
         var accent = t.FArr($"player.avatar_colors.{_colorIndex}.accent");
-        if (_shirt is not null) _shirt.AlbedoColor = new Color(shirt[0], shirt[1], shirt[2]);
-        if (_accent is not null) _accent.AlbedoColor = new Color(accent[0], accent[1], accent[2]);
+        if (_shirt is not null) World.Surfaces.SetColor(_shirt, new Color(shirt[0], shirt[1], shirt[2]));
+        if (_accent is not null) World.Surfaces.SetColor(_accent, new Color(accent[0], accent[1], accent[2]));
     }
 
     /// <summary>Platz eines Spielers in der Reihenfolge der Peer-Ids (0 = kleinste Id, in der Regel der Host).</summary>

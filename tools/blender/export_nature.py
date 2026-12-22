@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bpy
 from mathutils import Vector
 import stylekit as sk
+from moved import MOVED
 import assets_nature as AN
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -20,7 +21,7 @@ ONLY = [t for t in next((a.split("=", 1)[1] for a in ARGS if a.startswith("--onl
 def export_one(ob, path):
     for o in bpy.context.scene.objects: o.select_set(False)
     ob.select_set(True); bpy.context.view_layer.objects.active = ob
-    bpy.ops.export_scene.gltf(filepath=str(path), use_selection=True, export_format="GLB", export_yup=True, export_apply=True)
+    sk.surf.export_glb(path)
 
 def stats(ob):
     me = ob.data; me.calc_loop_triangles()
@@ -58,6 +59,7 @@ assets = AN.make_all()
 ok = True
 print("NATURE-EXPORT ----------------------------------------------------------------")
 for name, ob in assets.items():
+    if name in MOVED: continue
     tris, mn, mx, mats, nonman = stats(ob)
     wrote = not ONLY or any(t in name for t in ONLY)
     if wrote: export_one(ob, OUT / f"{name}.glb")

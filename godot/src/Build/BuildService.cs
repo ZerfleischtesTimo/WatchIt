@@ -708,7 +708,7 @@ public partial class BuildService : Node3D
     {
         var (best, count) = ((Material?)null, -1);
         Walk(node);
-        return best;
+        return best is null ? null : World.Surfaces.ForPlainBody(best);
 
         void Walk(Node? n)
         {

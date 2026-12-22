@@ -2,6 +2,13 @@
 
 [ext_resource type="Shader" path="res://assets/shaders/terrain.gdshader" id="1_vf0ga"]
 [ext_resource type="Texture2D" path="res://assets/map/splat_core.png" id="3_am1ur"]
+[ext_resource type="Texture2D" path="res://assets/textures/surf/meadow_albedo.png" id="g0"]
+[ext_resource type="Texture2D" path="res://assets/textures/surf/meadow_normal.png" id="g1"]
+[ext_resource type="Texture2D" path="res://assets/textures/surf/forest_albedo.png" id="g2"]
+[ext_resource type="Texture2D" path="res://assets/textures/surf/forest_normal.png" id="g3"]
+[ext_resource type="Texture2D" path="res://assets/textures/surf/earth_albedo.png" id="g4"]
+[ext_resource type="Texture2D" path="res://assets/textures/surf/earth_normal.png" id="g5"]
+[ext_resource type="Texture2D" path="res://assets/textures/surf/rock_albedo.png" id="g6"]
 
 [resource]
 render_priority = 0
@@ -9,7 +16,7 @@ shader = ExtResource("1_vf0ga")
 shader_parameter/splat = ExtResource("3_am1ur")
 shader_parameter/c_grass = Color(0.45, 0.62, 0.29, 1)
 shader_parameter/c_grass_dry = Color(0.66, 0.65, 0.34, 1)
-shader_parameter/c_dirt = Color(0.52, 0.39, 0.27, 1)
+shader_parameter/c_dirt = Color(0.50, 0.41, 0.32, 1)
 shader_parameter/c_needles = Color(0.46, 0.39, 0.25, 1)
 shader_parameter/c_moss = Color(0.37, 0.52, 0.26, 1)
 shader_parameter/c_forest_floor = Color(0.35, 0.45, 0.25, 1)
@@ -18,3 +25,10 @@ shader_parameter/floor_bare = 0.3
 shader_parameter/floor_moss = 1.0
 shader_parameter/c_rock = Color(0.55, 0.54, 0.5, 1)
 shader_parameter/floor_needles = 0.4
+shader_parameter/meadow_tex = ExtResource("g0")
+shader_parameter/meadow_nrm = ExtResource("g1")
+shader_parameter/forest_tex = ExtResource("g2")
+shader_parameter/forest_nrm = ExtResource("g3")
+shader_parameter/soil_tex = ExtResource("g4")
+shader_parameter/soil_nrm = ExtResource("g5")
+shader_parameter/rock_tex = ExtResource("g6")

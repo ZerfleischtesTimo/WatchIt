@@ -28,7 +28,7 @@ public static class Wind
 
         _back ??= GD.Load<Shader>(t.S("wind.shader"));
         // Blaetter und Halme sind oft beidseitig sichtbar: gleiche Shader-Quelle, nur ohne Rueckseiten-Culling.
-        _both ??= new Shader { Code = _back.Code.Replace("cull_back", "cull_disabled") };
+        _both ??= new Shader { Code = _back.Code.Replace("cull_back", "cull_disabled").Replace("//CARDS ", "") };
         var dir = Vector2.FromAngle(Mathf.DegToRad(t.F("wind.dir_deg")));
         var copy = (Mesh)mesh.Duplicate();
         var height = Mathf.Max(copy.GetAabb().End.Y, 0.1f);
@@ -38,6 +38,12 @@ public static class Wind
             var mat = new ShaderMaterial { Shader = source.CullMode == BaseMaterial3D.CullModeEnum.Disabled ? _both : _back };
             mat.SetShaderParameter("albedo", source.AlbedoColor);
             mat.SetShaderParameter("roughness", source.Roughness);
+            if (source.AlbedoTexture is { } albedo) mat.SetShaderParameter("albedo_tex", albedo);
+            if (source.NormalTexture is { } normal) mat.SetShaderParameter("normal_tex", normal);
+            // Zweig-Karten (gen_foliage.py) haben Alpha: ausschneiden, und das Laub laesst Licht durch.
+            var cards = source.Transparency == BaseMaterial3D.TransparencyEnum.AlphaScissor;
+            mat.SetShaderParameter("cutout", cards ? source.AlphaScissorThreshold : 0f);
+            mat.SetShaderParameter("backlight", cards ? source.Backlight : Colors.Black);
             mat.SetShaderParameter("sway_m", sway);
             mat.SetShaderParameter("height_m", height);
             mat.SetShaderParameter("wind_dir", dir);

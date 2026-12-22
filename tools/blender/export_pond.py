@@ -8,6 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bpy
 import stylekit as sk
+from moved import MOVED
 import assets_pond as AP
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -17,7 +18,7 @@ DRY = "--dry" in sys.argv
 def export_one(ob, path):
     for o in bpy.context.scene.objects: o.select_set(False)
     ob.select_set(True); bpy.context.view_layer.objects.active = ob
-    bpy.ops.export_scene.gltf(filepath=str(path), use_selection=True, export_format="GLB", export_yup=True, export_apply=True)
+    sk.surf.export_glb(path)
 
 def stats(ob):
     me = ob.data; me.calc_loop_triangles()
@@ -33,6 +34,7 @@ assets = AP.make_all()
 ok = True
 print("POND-EXPORT ------------------------------------------------------------------")
 for name, ob in assets.items():
+    if name in MOVED: continue
     tris, mn, mx, mats, nonman = stats(ob)
     if not DRY: export_one(ob, OUT / f"{name}.glb")
     budget = AP.BUDGET[name]

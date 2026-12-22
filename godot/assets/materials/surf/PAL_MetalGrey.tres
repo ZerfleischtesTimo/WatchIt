@@ -1,0 +1,23 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/surf/metal_albedo.png" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/surf/metal_normal.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/textures/surf/metal_orm.png" id="3"]
+
+[resource]
+resource_name = "PAL_MetalGrey"
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.6051, 0.6334, 0.6570, 1)
+albedo_texture = ExtResource("1")
+metallic = 0.35
+roughness = 0.550
+roughness_texture = ExtResource("3")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_scale = 0.6
+normal_texture = ExtResource("2")
+ao_enabled = true
+ao_light_affect = 0.25
+ao_texture = ExtResource("3")
+ao_texture_channel = 0
+metadata/gain = Color(1.5824, 1.5555, 1.5312, 1)

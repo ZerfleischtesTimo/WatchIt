@@ -56,7 +56,7 @@ if not DRY:
     root.select_set(True)
     for o in nodes.values(): o.select_set(True)
     bpy.context.view_layer.objects.active = root
-    bpy.ops.export_scene.gltf(filepath=str(OUT / f"{AC.NAME}.glb"), use_selection=True, export_format="GLB", export_yup=True, export_apply=True)
+    sk.surf.export_glb(OUT / f"{AC.NAME}.glb")
 print("CHAR-EXPORT", "ALLES OK" if ok else "FEHLER", "(nichts geschrieben, --dry)" if DRY else f"-> {OUT}")
 
 # --- Pruefbilder -------------------------------------------------------------------------------

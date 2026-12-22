@@ -26,7 +26,7 @@ def make_assets(export=True):
            A.deck_cell(), A.wall_window_large(), A.wall_window_large("SM_Bld_WallWindowLargeDamaged", damaged=True),
            A.window_cross(), A.window_cross("SM_Bld_WindowCrossBroken", broken=True), A.window_boards(),
            A.roof_pyramid(), A.roof_pyramid("SM_Bld_RoofPyramidHoles", holes=[(0, 2, 0), (0, 3, 0), (0, 4, 2), (1, 1, 1), (3, 3, 1), (3, 2, 2)]),
-           A.railing_wood(), A.antenna_mast(), A.utility_pole(), A.pickup(), A.bush()]
+           A.railing_wood(), A.antenna_mast(), A.antenna_mast("SM_Bld_AntennaMastFallen", fallen=True), A.utility_pole(), A.pickup(), A.bush()]
     if export:
         for ob in obs: sk.export_asset(ob, OUT / "glb")
     for ob in obs: ob.hide_render = True; ob.location.x += 5000
@@ -153,7 +153,7 @@ def tower(a, state, z0=None, with_pole=True):
                 ins = "SM_Bld_WindowCross"
             inst(a[ins], f"Win{k}", (x, y, Z + 0.95), rot_z=rz, mats=P if ins != "SM_Bld_WindowBoardsLarge" else {"PAINT_A": deck}); k += 1
     inst(a["SM_Bld_RoofPyramidHoles" if ruin else "SM_Bld_RoofPyramid"], "Roof", (0, 0, Z0 + 9.0 + 2.445 + 0.14),
-         mats={"PAINT_A": sk.material("PAINT_A.roof_old" if ruin else "PAINT_A.roof", "#5E5650" if ruin else "#4A4A4E"), "PAINT_B": B_})
+         mats={"PAINT_A": sk.material("PAINT_A.roof_old" if ruin else "PAINT_A.roof", "#6A6058" if ruin else "#63544A"), "PAINT_B": B_})
     k = 0
     for side, (nx, ny, rz) in enumerate([(0, -1, 0), (1, 0, 90), (0, 1, 180), (-1, 0, 270)]):
         for i in range(7):
@@ -165,7 +165,7 @@ def tower(a, state, z0=None, with_pole=True):
                 k += 1; continue
             inst(a["SM_Bld_RailingWood"], f"Rail{k}", (x, y, Z), rot_z=rz, mats=P); k += 1
     if ruin:
-        inst(a["SM_Bld_AntennaMast"], "AntennaFallen", (2.7, -3.0, Z + 0.05), rot=(0, math.radians(84), math.radians(10)))
+        inst(a["SM_Bld_AntennaMastFallen"], "AntennaFallen", (2.7, -3.0, Z + 0.05), rot=(0, math.radians(84), math.radians(10)))
     else:
         inst(a["SM_Bld_AntennaMast"], "Antenna", (-2.6, 2.6, Z0 + 9.0 + 2.445 + 0.14 + 0.2))
     if not with_pole: return

@@ -12,6 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bpy, bmesh
 import stylekit as sk
+from moved import MOVED
 import assets_style as AS
 import assets_camp as AC
 import assets_tools as AT
@@ -55,7 +56,7 @@ def budget_for(name):
 def export_one(ob, path):
     for o in bpy.context.scene.objects: o.select_set(False)
     ob.select_set(True); bpy.context.view_layer.objects.active = ob
-    bpy.ops.export_scene.gltf(filepath=str(path), use_selection=True, export_format="GLB", export_yup=True, export_apply=True)
+    sk.surf.export_glb(path)
 
 def stats(ob):
     bm = bmesh.new(); bm.from_mesh(ob.data)
@@ -81,6 +82,7 @@ sk.clear_scene()
 ok = True; done = []
 print("PROPS-EXPORT -----------------------------------------------------------------")
 for name, make in BUILD.items():
+    if name in MOVED: continue
     if ONLY and not any(t in name for t in ONLY): continue
     ob = make(); assert ob.name == name, (ob.name, name)
     tris, mn, mx, mats, open_edges, inverted = stats(ob); budget = budget_for(name)

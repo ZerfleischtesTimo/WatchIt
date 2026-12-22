@@ -73,7 +73,8 @@ public partial class VegetationTint : Node
 
     /// <summary>
     /// Teilt einen gefaerbten MultiMesh in Kacheln von <c>tint.chunks.size_m</c> Metern (eigene Knoten neben <c>Vegetation</c>, damit die
-    /// Kollision sie nicht doppelt liest). Bis <c>lod_begin_m</c> das volle Modell, dahinter das Fernmodell ohne Schatten.
+    /// Kollision sie nicht doppelt liest). Bis <c>mid_begin_m</c> das volle Modell, dann das einfache (<c>mid</c>), ab <c>lod_begin_m</c> das Fernmodell (<c>lod</c>), beide ohne Schatten.
+    /// Abstand = Mitte der Kachel, der naechste Baum steht bis zu einer halben Diagonale naeher.
     /// Der urspruengliche Knoten bleibt mit seinen Daten bestehen und wird nur unsichtbar.
     /// </summary>
     private static void Chunk(MultiMeshInstance3D node, MultiMesh tinted, Node vegetation, Tuning t, string lodModel,
@@ -83,7 +84,10 @@ public partial class VegetationTint : Node
         var lodBegin = t.F("tint.chunks.lod_begin_m");
         var margin = t.F("tint.chunks.lod_margin_m");
         var far = Scatter.LoadMesh(lodModel).Mesh;
-        var farMesh = far is null ? null : WithInstanceColor(far);
+        var farMesh = far is null ? null : WithInstanceColor(Wind.For(lodModel, far));
+        var midPath = $"tint.chunks.mid.{node.Name}";
+        var midMesh = farMesh is not null && t.Has(midPath) && Scatter.LoadMesh(t.S(midPath)).Mesh is { } mid ? WithInstanceColor(Wind.For(t.S(midPath), mid)) : null;
+        var nearEnd = farMesh is null ? node.VisibilityRangeEnd : midMesh is null ? lodBegin : t.F("tint.chunks.mid_begin_m");
         // Das Fernmodell hat eine eigene Hoehe: Instanzen so skalieren, dass die Baeume gleich hoch bleiben.
         var ratio = far is null ? 1f : tinted.Mesh.GetAabb().End.Y / Mathf.Max(far.GetAabb().End.Y, 0.1f);
         var stride = tinted.Buffer.Length / Mathf.Max(tinted.InstanceCount, 1);
@@ -110,9 +114,11 @@ public partial class VegetationTint : Node
                 System.Array.Copy(buffer, list[n] * stride, distant, n * stride, stride);
                 foreach (var k in new[] { 0, 1, 2, 4, 5, 6, 8, 9, 10 }) distant[n * stride + k] *= ratio;
             }
-            var nearPiece = Piece($"N_{key.Item1}_{key.Item2}", tinted.Mesh, near, list.Count, tinted.UseCustomData, node.CastShadow, 0f, farMesh is null ? node.VisibilityRangeEnd : lodBegin, margin);
+            var nearPiece = Piece($"N_{key.Item1}_{key.Item2}", tinted.Mesh, near, list.Count, tinted.UseCustomData, node.CastShadow, 0f, nearEnd, margin);
             holder.AddChild(nearPiece);
             nearOut.Add((nearPiece, holder.GlobalTransform * new Vector3((key.Item1 + 0.5f) * size, 0f, (key.Item2 + 0.5f) * size), node.CastShadow));
+            if (midMesh is not null)
+                holder.AddChild(Piece($"M_{key.Item1}_{key.Item2}", midMesh, near, list.Count, tinted.UseCustomData, GeometryInstance3D.ShadowCastingSetting.Off, nearEnd, lodBegin, margin));
             if (farMesh is not null)
                 holder.AddChild(Piece($"F_{key.Item1}_{key.Item2}", farMesh, distant, list.Count, tinted.UseCustomData, GeometryInstance3D.ShadowCastingSetting.Off, lodBegin, node.VisibilityRangeEnd, margin));
         }

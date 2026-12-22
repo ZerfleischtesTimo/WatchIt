@@ -2,8 +2,14 @@
 
 [ext_resource type="Shader" path="res://assets/shaders/road.gdshader" id="1_mi28m"]
 [ext_resource type="Texture2D" path="res://assets/env/noise_tile.tres" id="2_goxyd"]
+[ext_resource type="Texture2D" path="res://assets/textures/surf/earth_albedo.png" id="g0"]
+[ext_resource type="Texture2D" path="res://assets/textures/surf/earth_normal.png" id="g1"]
+[ext_resource type="Texture2D" path="res://assets/textures/surf/meadow_albedo.png" id="g2"]
 
 [resource]
 render_priority = 0
 shader = ExtResource("1_mi28m")
 shader_parameter/noise_tex = ExtResource("2_goxyd")
+shader_parameter/soil_tex = ExtResource("g0")
+shader_parameter/soil_nrm = ExtResource("g1")
+shader_parameter/meadow_tex = ExtResource("g2")

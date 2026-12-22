@@ -6,6 +6,10 @@ render_mode world_vertex_coords, cull_back;
 // Palettenmaterial, multipliziert mit der Instanzfarbe (VegetationTint).
 uniform vec3 albedo : source_color = vec3(1.0);
 uniform float roughness = 1.0;
+uniform sampler2D albedo_tex : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float cutout = 0.0;      // Schwelle fuer ausgeschnittene Zweige (0 = volle Flaeche)
+uniform vec3 backlight : source_color = vec3(0.0);
 uniform float sway_m = 0.2;      // Auslenkung an der Spitze in Metern
 uniform float height_m = 10.0;   // Hoehe des Modells
 uniform vec2 wind_dir = vec2(1.0, 0.0);
@@ -31,6 +35,13 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = albedo * COLOR.rgb * mix(1.0, wet_dark, day_wet);
+	vec4 tex = texture(albedo_tex, UV);
+	ALBEDO = albedo * tex.rgb * COLOR.rgb * mix(1.0, wet_dark, day_wet);
+	//CARDS // Ferne Mip-Stufen mitteln die Zweige weg: Alpha mit der Stufe anheben (gedeckelt), sonst werden die Baeume duenn.
+	//CARDS vec2 px = fwidth(UV) * vec2(textureSize(albedo_tex, 0));
+	//CARDS if (cutout > 0.0 && tex.a * (1.0 + 0.32 * clamp(log2(max(px.x, px.y)), 0.0, 2.5)) < cutout) discard;
+	//CARDS BACKLIGHT = backlight * COLOR.rgb;
+	//CARDS NORMAL = FRONT_FACING ? NORMAL : -NORMAL;   // Karten: Normale zeigt vom Stamm weg, auf beiden Seiten gleich
+	NORMAL_MAP = texture(normal_tex, UV).xyz;
 	ROUGHNESS = roughness * mix(1.0, wet_rough, day_wet);
 }

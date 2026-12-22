@@ -20,7 +20,7 @@ ONLY = [t for t in next((a.split("=", 1)[1] for a in ARGS if a.startswith("--onl
 def export_one(ob, path):
     for o in bpy.context.scene.objects: o.select_set(False)
     ob.select_set(True); bpy.context.view_layer.objects.active = ob
-    bpy.ops.export_scene.gltf(filepath=str(path), use_selection=True, export_format="GLB", export_yup=True, export_apply=True)
+    sk.surf.export_glb(path)
 
 def stats(ob):
     bm = bmesh.new(); bm.from_mesh(ob.data)

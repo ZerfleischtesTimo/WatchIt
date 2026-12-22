@@ -6,6 +6,7 @@ import json, math, random
 from pathlib import Path
 import bpy, bmesh
 from mathutils import Vector, Matrix
+import surfacekit as surf
 
 ROOT = Path(__file__).resolve().parents[2]
 PALETTE = json.loads((ROOT / "data" / "palette.json").read_text(encoding="utf-8"))
@@ -42,7 +43,7 @@ class MeshBuilder:
     """Sammelt Inseln: jedes Primitive entsteht in einem eigenen temporaeren bmesh (sauber manifold) und wird
     dann ans Haupt-bmesh angehaengt. Material pro Insel."""
     def __init__(self):
-        self.bm = bmesh.new(); self.mats = []
+        self.bm = bmesh.new(); self.mats = []; self.cards = []
         self._tmp_me = bpy.data.meshes.new("_stylekit_tmp")
     def _mat_index(self, mat):
         if mat not in self.mats: self.mats.append(mat)
@@ -108,12 +109,39 @@ class MeshBuilder:
         rot = Matrix((x, y, z)).transposed()
         self.box((L, w, h), loc=(p0 + p1) / 2, mat=mat, bevel=bevel, rot=rot)
 
+    def card(self, pts, uvs, mat, color=(1, 1, 1), normal=None):
+        """Blattwerk-Karte (Drei- oder Viereck, beidseitig sichtbar): Eckpunkte, UV je Ecke (surf.cell_uv), Material mit Zweig-Textur.
+        color = ein Faktor oder einer je Ecke (innen dunkel, Spitzen hell, bis 1.28); normal = eine Richtung oder eine je Ecke:
+        vom Stamm bzw. Kissenmittelpunkt nach aussen, dann ist die Krone weich beleuchtet statt gescheckt."""
+        pts = [Vector(p) for p in pts]; k = len(pts)
+        c = [color] * k if isinstance(color[0], (int, float)) else list(color)
+        if normal is None: normal = (pts[1] - pts[0]).cross(pts[2] - pts[0]).normalized()
+        n = [Vector(normal).normalized()] * k if isinstance(normal[0], (int, float)) else [Vector(v).normalized() for v in normal]
+        self.cards.append({"p": pts, "uv": list(uvs), "c": c, "n": n, "m": self._mat_index(mat)})
+
+    def strip(self, pts, side, width, cell, mat, color=(.6, 1.1), normal=None, fold=0.0, cols=((1, 1, 1),)):
+        """Zweig als gebogener Streifen entlang der Punkte `pts` (Ansatz zuerst): `side` = Querrichtung, width = Breite in Metern,
+        cell = Atlasfeld 0..3, color = Helligkeit am Ansatz und an der Spitze. fold > 0 knickt beide Haelften um fold * Breite nach
+        unten (Dachform, 4 Dreiecke je Abschnitt statt 2). normal wie bei card, sonst quer zum Streifen."""
+        pts = [Vector(p) for p in pts]; side = Vector(side).normalized(); n = len(pts) - 1; tint = cols[0]
+        L = [0.0]
+        for a, b in zip(pts[:-1], pts[1:]): L.append(L[-1] + (b - a).length)
+        def at(i, v):
+            d = (pts[min(i + 1, n)] - pts[max(i - 1, 0)]).normalized(); up = side.cross(d).normalized(); up = up if up.z >= 0 else -up
+            f = color[0] + (color[1] - color[0]) * L[i] / L[-1]
+            return pts[i] + side * (width * (v - .5)) - up * (fold * width * abs(v - .5) * 2), surf.cell_uv(cell, .015 + .97 * L[i] / L[-1], v), tuple(f * t for t in tint), (normal or up)
+        for i in range(n):
+            for v0, v1 in (((0.0, .5), (.5, 1.0)) if fold else ((0.0, 1.0),)):
+                q = [at(i, v0), at(i + 1, v0), at(i + 1, v1), at(i, v1)]
+                self.card([x[0] for x in q], [x[1] for x in q], mat, [x[2] for x in q], [x[3] for x in q])
+
     def build_object(self, name, collection=None):
         me = bpy.data.meshes.new(name)
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
         self.bm.to_mesh(me); self.bm.free()
         bpy.data.meshes.remove(self._tmp_me)
         for m in self.mats: me.materials.append(material(m))
+        surf.finish(me, name, self.mats, self.cards)
         ob = bpy.data.objects.new(name, me)
         (collection or bpy.context.scene.collection).objects.link(ob)
         return ob
@@ -129,6 +157,5 @@ def export_asset(ob, out_dir):
     out_dir = Path(out_dir); out_dir.mkdir(parents=True, exist_ok=True)
     for o in bpy.context.scene.objects: o.select_set(False)
     ob.select_set(True); bpy.context.view_layer.objects.active = ob
-    bpy.ops.export_scene.gltf(filepath=str(out_dir / f"{ob.name}.glb"), use_selection=True, export_format="GLB",
-                              export_yup=True, export_apply=True)
+    surf.export_glb(out_dir / f"{ob.name}.glb")
     bpy.data.libraries.write(str(out_dir / f"{ob.name}.blend"), {ob}, fake_user=True)

@@ -11,10 +11,12 @@ bei Baeumen (hoeher als 4 m) zusaetzlich _c.png: Spieler steht nah am Stamm und 
 Stammfuss aus Augenhoehe (1.6 m, 3.5 m Abstand, zwei Seiten; das ist die Sicht im Spiel).
 Am Ende eine Zeile je Modell: REVIEW <Name> tris=<n> size=(x, y, z). Blenders Python hat kein Pillow: Kachelbilder macht
 danach tools/test/compare.py im System-Python."""
-import math, sys
+import json, math, sys
 from pathlib import Path
 import bpy
 from mathutils import Vector
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import surfacekit
 
 ROOT = Path(__file__).resolve().parents[2]
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
@@ -31,9 +33,32 @@ def reset():
         for d in list(coll):
             if d.users == 0: coll.remove(d)
 
+def dress():
+    """Oberflaechen wie im Spiel an die importierten Materialien haengen (die .glb tragen nur Namen, UVs und Vertexfarben)."""
+    tex = ROOT / "godot/assets/textures/surf"; means = {**json.loads((tex / "surfaces.json").read_text()), **json.loads((tex / "foliage.json").read_text())}
+    for m in bpy.data.materials:
+        base = m.name.split(".")[0]
+        if m.get("dressed") or not base.startswith(("PAL_", "PAINT_")): continue
+        surf = surfacekit.surface_of(base); m["dressed"] = 1; m.use_nodes = True; nt = m.node_tree; b = nt.nodes.get("Principled BSDF")
+        if not surf or b is None: continue
+        for l in list(b.inputs["Base Color"].links): nt.links.remove(l)
+        entry = surfacekit.PALETTE.get(base[4:]); col = sk_lin(entry["hex"]) if entry else list(b.inputs["Base Color"].default_value)[:3]
+        if m.name.startswith("PAINT_") and tuple(round(c, 2) for c in col) == (1, 1, 1): col = sk_lin("#C9915A")
+        img = nt.nodes.new("ShaderNodeTexImage"); img.image = bpy.data.images.load(str(tex / f"{surf}_albedo.png"), check_existing=True)
+        mul = nt.nodes.new("ShaderNodeVectorMath"); mul.operation = "MULTIPLY"; mul.inputs[1].default_value = [c / max(k * surfacekit.BASE, .05) for c, k in zip(col, means[surf]["mean"])]
+        vc = nt.nodes.new("ShaderNodeVertexColor"); vc.layer_name = "Color"; mu2 = nt.nodes.new("ShaderNodeVectorMath"); mu2.operation = "MULTIPLY"
+        at = nt.nodes.new("ShaderNodeAttribute"); at.attribute_name = next((a.name for me in bpy.data.meshes for a in me.color_attributes), "Color"); nt.nodes.remove(vc)
+        nt.links.new(img.outputs["Color"], mul.inputs[0]); nt.links.new(mul.outputs[0], mu2.inputs[0]); nt.links.new(at.outputs["Color"], mu2.inputs[1]); nt.links.new(mu2.outputs[0], b.inputs["Base Color"])
+        nm = nt.nodes.new("ShaderNodeTexImage"); nm.image = bpy.data.images.load(str(tex / f"{surf}_normal.png"), check_existing=True); nm.image.colorspace_settings.name = "Non-Color"
+        nn = nt.nodes.new("ShaderNodeNormalMap"); nt.links.new(nm.outputs["Color"], nn.inputs["Color"]); nt.links.new(nn.outputs["Normal"], b.inputs["Normal"])
+        if surf in surfacekit.FOLIAGE:
+            gt = nt.nodes.new("ShaderNodeMath"); gt.operation = "GREATER_THAN"; gt.inputs[1].default_value = .4; nt.links.new(img.outputs["Alpha"], gt.inputs[0]); nt.links.new(gt.outputs[0], b.inputs["Alpha"])
+
+def sk_lin(h): return [(lambda x: x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4)(int(h[i:i + 2], 16) / 255) for i in (1, 3, 5)]
+
 def load(name):
     before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=str(SRC / f"{name}.glb"))
+    bpy.ops.import_scene.gltf(filepath=str(SRC / f"{name}.glb")); dress()
     return [o for o in bpy.data.objects if o not in before and o.type == "MESH"]
 
 def bounds(objs):
@@ -49,9 +74,9 @@ def stage(mn, mx):
     b = m.node_tree.nodes.get("Principled BSDF"); b.inputs["Base Color"].default_value = (0.36, 0.36, 0.35, 1); b.inputs["Roughness"].default_value = 1.0
     m.diffuse_color = (0.36, 0.36, 0.35, 1); g.data.materials.append(m)
     sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN")); sc.collection.objects.link(sun)
-    sun.data.energy = 3.2; sun.data.angle = math.radians(3); sun.rotation_euler = (math.radians(52), 0, math.radians(35))
+    sun.data.energy = 2.3; sun.data.angle = math.radians(3); sun.rotation_euler = (math.radians(52), 0, math.radians(35))
     w = sc.world or bpy.data.worlds.new("W"); sc.world = w; w.use_nodes = True
-    bg = w.node_tree.nodes.get("Background"); bg.inputs[0].default_value = (0.62, 0.70, 0.80, 1); bg.inputs[1].default_value = 0.9
+    bg = w.node_tree.nodes.get("Background"); bg.inputs[0].default_value = (0.62, 0.70, 0.80, 1); bg.inputs[1].default_value = 0.55
     for eng in ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT", "BLENDER_WORKBENCH"):
         try: sc.render.engine = eng; break
         except TypeError: continue

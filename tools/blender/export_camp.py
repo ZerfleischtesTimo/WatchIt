@@ -53,8 +53,7 @@ def report(ob):
 def export(ob):
     for o in bpy.context.scene.objects: o.select_set(False)
     ob.select_set(True); bpy.context.view_layer.objects.active = ob
-    bpy.ops.export_scene.gltf(filepath=str(OUT / f"{ob.name}.glb"), use_selection=True, export_format="GLB",
-                              export_yup=True, export_apply=True)
+    sk.surf.export_glb(OUT / f"{ob.name}.glb")
 
 def preview(ob):
     sc = bpy.context.scene

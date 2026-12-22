@@ -1,0 +1,22 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/surf/moss_albedo.png" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/surf/moss_normal.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/textures/surf/moss_orm.png" id="3"]
+
+[resource]
+resource_name = "PAL_Moss"
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.6840, 0.8459, 0.4306, 1)
+albedo_texture = ExtResource("1")
+roughness = 1.000
+roughness_texture = ExtResource("3")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_scale = 1.0
+normal_texture = ExtResource("2")
+ao_enabled = true
+ao_light_affect = 0.25
+ao_texture = ExtResource("3")
+ao_texture_channel = 0
+metadata/gain = Color(2.6771, 2.4923, 3.6714, 1)

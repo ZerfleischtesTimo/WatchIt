@@ -286,7 +286,7 @@ public static class BuildVisual
                 var slot = material.ResourceName;
                 if (!slot.EndsWith(PaintA) && !slot.EndsWith(PaintB)) continue;
                 var copy = (BaseMaterial3D)material.Duplicate();
-                copy.AlbedoColor = slot.EndsWith(PaintA) ? a : b;
+                World.Surfaces.SetColor(copy, slot.EndsWith(PaintA) ? a : b);
                 instance.SetSurfaceOverrideMaterial(i, copy);
             }
         foreach (var child in node.GetChildren()) Paint(child, a, b);

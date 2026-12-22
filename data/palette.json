@@ -1,93 +1,115 @@
 {
-  "_doc": "Eine Materialfarbe pro Eintrag (Blender-Material PAL_<Name>, Godot StandardMaterial3D). Keine Texturen fuer Grundfarben. roughness 0..1. paint_sets = vom Spieler waehlbare Anstrichfarben (Name-Key + Hex). ui = Ranger-Logbuch-UI.",
+  "_doc": "Eine Materialfarbe pro Eintrag (Blender-Material PAL_<Name>, Godot StandardMaterial3D). surface = Oberflaechen-Textur aus tools/textures (ohne: glatt). roughness 0..1. paint_sets = vom Spieler waehlbare Anstrichfarben (Name-Key + Hex). ui = Ranger-Logbuch-UI.",
   "world": {
     "PinNeedle": {
       "hex": "#2F5D3A",
-      "roughness": 0.9
+      "roughness": 0.9,
+      "surface": "plain"
     },
     "PinNeedleLite": {
       "hex": "#4C7F45",
-      "roughness": 0.9
+      "roughness": 0.9,
+      "surface": "plain"
     },
     "PinNeedleDark": {
       "hex": "#1F3F2B",
-      "roughness": 0.9
+      "roughness": 0.9,
+      "surface": "plain"
     },
     "Bark": {
       "hex": "#5A3B28",
-      "roughness": 0.95
+      "roughness": 0.95,
+      "surface": "bark"
     },
     "WoodFresh": {
       "hex": "#C9915A",
-      "roughness": 0.8
+      "roughness": 0.8,
+      "surface": "wood"
     },
     "WoodWeathered": {
       "hex": "#8E7A66",
-      "roughness": 0.9
+      "roughness": 0.9,
+      "surface": "wood_old"
     },
     "WoodDark": {
       "hex": "#5E4632",
-      "roughness": 0.9
+      "roughness": 0.9,
+      "surface": "wood_old"
     },
     "WoodCharred": {
       "hex": "#2B2420",
-      "roughness": 0.95
+      "roughness": 0.95,
+      "surface": "bark"
     },
     "Rock": {
       "hex": "#727069",
-      "roughness": 0.95
+      "roughness": 0.95,
+      "surface": "rock"
     },
     "RockDark": {
       "hex": "#57564F",
-      "roughness": 0.95
+      "roughness": 0.95,
+      "surface": "rock"
     },
     "Grass": {
       "hex": "#7FA35A",
-      "roughness": 1.0
+      "roughness": 1.0,
+      "surface": "plain"
     },
     "GrassDry": {
       "hex": "#B8A866",
-      "roughness": 1.0
+      "roughness": 1.0,
+      "surface": "plain"
     },
     "Dirt": {
       "hex": "#8C6A4A",
-      "roughness": 1.0
+      "roughness": 1.0,
+      "surface": "soil"
     },
     "MetalRust": {
       "hex": "#9A5A36",
-      "roughness": 0.75
+      "roughness": 0.75,
+      "surface": "rust"
     },
     "MetalGrey": {
       "hex": "#7D848A",
-      "roughness": 0.5
+      "roughness": 0.5,
+      "surface": "metal"
     },
     "MetalDark": {
       "hex": "#3E4348",
-      "roughness": 0.45
+      "roughness": 0.45,
+      "surface": "metal"
     },
     "CrateOlive": {
       "hex": "#6E7346",
-      "roughness": 0.7
+      "roughness": 0.7,
+      "surface": "paint"
     },
     "CrateStencil": {
       "hex": "#E8DFC4",
-      "roughness": 0.7
+      "roughness": 0.7,
+      "surface": "plain"
     },
     "RadioBody": {
       "hex": "#4A5A4C",
-      "roughness": 0.6
+      "roughness": 0.6,
+      "surface": "metal"
     },
     "RadioFace": {
       "hex": "#D9CFAE",
-      "roughness": 0.5
+      "roughness": 0.5,
+      "surface": "plain"
     },
     "SignalRed": {
       "hex": "#C8402E",
-      "roughness": 0.5
+      "roughness": 0.5,
+      "surface": "plain"
     },
     "Rope": {
       "hex": "#B9A27A",
-      "roughness": 0.95
+      "roughness": 0.95,
+      "surface": "rope"
     },
     "Glass": {
       "hex": "#A9C9D6",
@@ -110,59 +132,292 @@
     },
     "BirchBark": {
       "hex": "#E9E6DC",
-      "roughness": 0.9
+      "roughness": 0.9,
+      "surface": "bark_birch"
     },
     "LeafBirch": {
       "hex": "#8DB255",
-      "roughness": 0.9
+      "roughness": 0.9,
+      "surface": "plain"
     },
     "Fern": {
       "hex": "#5E8F4A",
-      "roughness": 0.95
+      "roughness": 0.95,
+      "surface": "plain"
     },
     "FlowerWhite": {
       "hex": "#F4F1EA",
-      "roughness": 0.9
+      "roughness": 0.9,
+      "surface": "plain"
     },
     "FlowerYellow": {
       "hex": "#E8C25A",
-      "roughness": 0.9
+      "roughness": 0.9,
+      "surface": "plain"
     },
     "FlowerViolet": {
       "hex": "#8A6BB0",
-      "roughness": 0.9
+      "roughness": 0.9,
+      "surface": "plain"
     },
     "MushroomCap": {
       "hex": "#B5533A",
-      "roughness": 0.85
+      "roughness": 0.85,
+      "surface": "plain"
     },
     "Moss": {
       "hex": "#6F8F3A",
-      "roughness": 1.0
+      "roughness": 1.0,
+      "surface": "moss"
     },
     "Ash": {
       "hex": "#8A857C",
-      "roughness": 1.0
+      "roughness": 1.0,
+      "surface": "rock"
     },
     "Brass": {
       "hex": "#B08A3E",
-      "roughness": 0.4
+      "roughness": 0.4,
+      "surface": "metal"
     },
     "Canvas": {
       "hex": "#A89E78",
-      "roughness": 0.95
+      "roughness": 0.95,
+      "surface": "cloth"
     },
     "Leaf": {
       "hex": "#5E8C3F",
-      "roughness": 0.9
+      "roughness": 0.9,
+      "surface": "plain"
     },
     "BerryBlue": {
       "hex": "#3B4A7A",
-      "roughness": 0.6
+      "roughness": 0.6,
+      "surface": "plain"
     },
     "Skin": {
       "hex": "#DDA882",
-      "roughness": 0.85
+      "roughness": 0.85,
+      "surface": "plain"
+    },
+    "WoodEnd": {
+      "hex": "#D0A06A",
+      "roughness": 0.9,
+      "surface": "ends"
+    },
+    "Shingle": {
+      "hex": "#7A6250",
+      "roughness": 0.92,
+      "surface": "shingle"
+    },
+    "ShingleGreen": {
+      "hex": "#5C6B52",
+      "roughness": 0.92,
+      "surface": "shingle"
+    },
+    "CanvasGreen": {
+      "hex": "#5F6B4A",
+      "roughness": 0.95,
+      "surface": "cloth"
+    },
+    "WoolRed": {
+      "hex": "#A8432F",
+      "roughness": 0.98,
+      "surface": "cloth"
+    },
+    "WoolBlue": {
+      "hex": "#47637E",
+      "roughness": 0.98,
+      "surface": "cloth"
+    },
+    "WoolCream": {
+      "hex": "#E3D6B8",
+      "roughness": 0.98,
+      "surface": "cloth"
+    },
+    "Leather": {
+      "hex": "#7A4B2C",
+      "roughness": 0.7,
+      "surface": "plain"
+    },
+    "Paper": {
+      "hex": "#E9DFC2",
+      "roughness": 0.95,
+      "surface": "plain"
+    },
+    "Brick": {
+      "hex": "#94553C",
+      "roughness": 0.95,
+      "surface": "rock"
+    },
+    "LampWarm": {
+      "hex": "#FFC879",
+      "roughness": 0.4,
+      "emission": 3.0
+    },
+    "Steel": {
+      "hex": "#AEB5B9",
+      "roughness": 0.35,
+      "surface": "metal"
+    },
+    "Chrome": {
+      "hex": "#CDD2D4",
+      "roughness": 0.22,
+      "surface": "metal"
+    },
+    "Rubber": {
+      "hex": "#2A2B2B",
+      "roughness": 0.9,
+      "surface": "plain"
+    },
+    "LeatherDark": {
+      "hex": "#4A3122",
+      "roughness": 0.7,
+      "surface": "plain"
+    },
+    "Cork": {
+      "hex": "#C39A6B",
+      "roughness": 0.95,
+      "surface": "plain"
+    },
+    "Felt": {
+      "hex": "#86684A",
+      "roughness": 0.98,
+      "surface": "cloth"
+    },
+    "Trousers": {
+      "hex": "#6B6550",
+      "roughness": 0.95,
+      "surface": "cloth"
+    },
+    "HairBrown": {
+      "hex": "#5A3823",
+      "roughness": 0.9,
+      "surface": "plain"
+    },
+    "Cheek": {
+      "hex": "#CF8B6C",
+      "roughness": 0.85,
+      "surface": "plain"
+    },
+    "LensBlue": {
+      "hex": "#2E4A66",
+      "roughness": 0.08
+    },
+    "FishSilver": {
+      "hex": "#93A59C",
+      "roughness": 0.35,
+      "surface": "plain"
+    },
+    "Crust": {
+      "hex": "#B9743A",
+      "roughness": 0.8,
+      "surface": "plain"
+    },
+    "Batter": {
+      "hex": "#DDAA62",
+      "roughness": 0.85,
+      "surface": "plain"
+    },
+    "BerryDark": {
+      "hex": "#2C3560",
+      "roughness": 0.45,
+      "surface": "plain"
+    },
+    "TreeCard": {
+      "hex": "#42633D",
+      "roughness": 0.95,
+      "surface": "trees"
+    },
+    "FirBough": {
+      "hex": "#47733F",
+      "roughness": 0.95,
+      "surface": "fir"
+    },
+    "FirBoughBlue": {
+      "hex": "#446E5C",
+      "roughness": 0.95,
+      "surface": "fir"
+    },
+    "PineTuft": {
+      "hex": "#6B8F50",
+      "roughness": 0.95,
+      "surface": "pine"
+    },
+    "LeafBush": {
+      "hex": "#5F8C42",
+      "roughness": 0.95,
+      "surface": "leaf"
+    },
+    "LeafOak": {
+      "hex": "#7F9A3E",
+      "roughness": 0.95,
+      "surface": "oak"
+    },
+    "LeafBirchCard": {
+      "hex": "#9BBB52",
+      "roughness": 0.95,
+      "surface": "birch"
+    },
+    "LeafAutumn": {
+      "hex": "#C98A34",
+      "roughness": 0.95,
+      "surface": "birch"
+    },
+    "FernFrond": {
+      "hex": "#6C9A48",
+      "roughness": 0.95,
+      "surface": "fern"
+    },
+    "GrassBlades": {
+      "hex": "#9CB45C",
+      "roughness": 0.95,
+      "surface": "grass"
+    },
+    "WoolGreen": {
+      "hex": "#5E7350",
+      "roughness": 0.98,
+      "surface": "cloth"
+    },
+    "WoolOchre": {
+      "hex": "#C08A3A",
+      "roughness": 0.98,
+      "surface": "cloth"
+    },
+    "Enamel": {
+      "hex": "#EDE6D2",
+      "roughness": 0.35,
+      "surface": "plain"
+    },
+    "EnamelBlue": {
+      "hex": "#3F6078",
+      "roughness": 0.35,
+      "surface": "plain"
+    },
+    "EnamelGreen": {
+      "hex": "#4F6B52",
+      "roughness": 0.35,
+      "surface": "plain"
+    },
+    "Coffee": {
+      "hex": "#3A2417",
+      "roughness": 0.35,
+      "surface": "plain"
+    },
+    "Wax": {
+      "hex": "#F0DDB2",
+      "roughness": 0.6,
+      "surface": "plain"
+    },
+    "Copper": {
+      "hex": "#B46A3C",
+      "roughness": 0.4,
+      "surface": "metal"
+    },
+    "WoodRed": {
+      "hex": "#8A4F30",
+      "roughness": 0.75,
+      "surface": "wood"
     }
   },
   "paint_sets": {

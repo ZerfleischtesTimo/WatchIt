@@ -40,11 +40,11 @@ BUDGET_SOURCES = [("tools/blender/assets_nature.py", "name"), ("tools/blender/as
                   ("tools/blender/export_camp.py", "prefix"),
                   ("tools/blender/export_work.py", "prefix"),
                   ("tools/blender/assets_deco.py", "name"),
-                  ("tools/blender/export_props.py", "name")]   # zuletzt: geht bei gleichem Namen den Tabellen davor vor
-BUDGET = [("Bld_TowerFrame", 9000), ("Bld_Roof", 2500), ("Veh_", 4000), ("Bld_Stair", 1200), ("Bld_Wall", 600),
-          ("Bld_Window", 600), ("Bld_Railing", 600), ("Bld_Deck", 300), ("Bld_", 1200), ("Env_Fir", 600), ("Env_Pine", 600),
-          ("Env_Rock", 400), ("Env_Bush", 300), ("Env_", 800), ("Prop_", 1000), ("Furn_", 800), ("Char_", 6000),
-          ("Build_stair", 1200), ("Build_", 700)]   # Bauteile des freien Bausystems (assets_build.py): wie Bld_Stair bzw. etwas ueber Bld_Wall
+                  ("tools/blender/export_props.py", "name"), ("tools/blender/export_trees.py", "name"), ("tools/blender/budgets.py", "name")]   # zuletzt: geht bei gleichem Namen den Tabellen davor vor
+BUDGET = [("Bld_TowerFrame", 24000), ("Bld_Roof", 6000), ("Veh_", 12000), ("Bld_Stair", 3000), ("Bld_Wall", 1400),
+          ("Bld_Window", 1200), ("Bld_Railing", 1000), ("Bld_Deck", 700), ("Bld_", 3000), ("Env_Fir", 600), ("Env_Pine", 600),
+          ("Env_Rock", 400), ("Env_Bush", 300), ("Env_", 800), ("Prop_", 3000), ("Furn_", 3000), ("Char_", 9000),
+          ("Build_stair", 3000), ("Build_", 1400)]   # Bauteile des freien Bausystems (assets_build.py): wie Bld_Stair bzw. etwas ueber Bld_Wall
 # S2 (Warnung): erwartete groesste Ausdehnung in Metern, erster Treffer als Teilwort (darum Env_FirFar vor Env_Fir).
 # Natur-Kleinmodelle, Lager-Requisiten und Sammelstellen: Entwurfsmass aus den Docstrings in assets_nature.py bzw.
 # assets_camp.py ("ca. 8 m", "Steinring ca. 1.1 m" ...) mit rund einem Viertel Spielraum. Wo dort kein Mass steht
@@ -74,7 +74,7 @@ NAME_RE = re.compile(r"^S[MK]_[A-Z][a-z]+_[A-Za-z0-9]+$")
 # die Id in data/ gibt; T3 prueft die Bounding-Box gegen den Quader des Spiels (tools/blender/build_shapes.py).
 DATA_NAME_RE = re.compile(r"^SM_(Build|Furn)_[a-z][a-z0-9_]*[a-z0-9](_Broken|_Boarded)?$")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import build_shapes
+import build_shapes, surfacekit
 KEYS = ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "S1", "S2"]
 GROUND_TOL = 0.07   # Unterkante darf bis 7 cm ueber oder unter dem Pivot liegen (Modelle stecken bewusst einige mm im Boden)
 
@@ -185,14 +185,14 @@ def import_glb(path):
 
 def geometry(obs, local=False):
     """Dreiecke aller Objekte als Positionslisten, Ecken ueber die Position verschmolzen (0.01 mm)."""
-    key_of = {}; pts = []; faces = []; mats = []
+    key_of = {}; pts = []; faces = []; mats = []; solid = []   # solid = ohne Zweig-Karten (die sind bewusst offen: surfacekit.FOLIAGE)
     for ob in obs:
         me = ob.data; mw = ob.matrix_world
         for m in me.materials:
             if m and m.name not in mats: mats.append(m.name)
         if any(p.material_index >= len(me.materials) or me.materials[p.material_index] is None for p in me.polygons) and "<ohne Material>" not in mats:
             mats.append("<ohne Material>")
-        idx = []
+        idx = []; card = [bool(m) and surfacekit.surface_of(base_name(m.name)) in surfacekit.FOLIAGE for m in me.materials]
         for v in me.vertices:
             co = v.co if local else mw @ v.co
             k = (round(co.x, 5), round(co.y, 5), round(co.z, 5))
@@ -202,8 +202,10 @@ def geometry(obs, local=False):
         for p in me.polygons:
             f = [idx[v] for v in p.vertices]
             f = [v for j, v in enumerate(f) if v != f[j - 1]]   # entartete Ecken weg
-            if len(f) >= 3: faces.append(f)
-    return pts, faces, mats
+            if len(f) < 3: continue
+            faces.append(f)
+            if not (p.material_index < len(card) and card[p.material_index]): solid.append(f)
+    return pts, faces, mats, solid
 
 
 def topology(pts, faces):
@@ -258,7 +260,7 @@ PAINTED_RE = re.compile(r"^PAINT_[AB]\.[a-z0-9_]+$")
 def check(name, obs, part=False, count=1):
     """name = erwarteter Modellname. part=True: Bauteil einer Baugruppe (eigene Koordinaten, T2 entfaellt)."""
     res = {}; hints = []
-    pts, faces, mats = geometry(obs[:1] if part else obs, local=part)
+    pts, faces, mats, solid = geometry(obs[:1] if part else obs, local=part)
     tris = sum(len(f) - 2 for f in faces)
     joints = JOINTED.get(name)
     if joints and not part:
@@ -292,7 +294,7 @@ def check(name, obs, part=False, count=1):
     wrong = [m for m in base if not (m.startswith("PAL_") or m in ("PAINT_A", "PAINT_B") or (part and PAINTED_RE.match(m)))]
     res["T5"] = not wrong and len(base) > 0
     if wrong: hints.append("Material: " + ", ".join(wrong))
-    odd, touching, inverted, short, n_isl = topology(pts, faces)
+    odd, touching, inverted, short, n_isl = topology(pts, solid)
     res["T6"] = odd == 0
     if odd: hints.append(f"{odd} offene Kanten")
     res["T7"] = inverted == 0

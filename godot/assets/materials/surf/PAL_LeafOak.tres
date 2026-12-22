@@ -1,0 +1,20 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/surf/oak_albedo.png" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/surf/oak_normal.png" id="2"]
+
+[resource]
+resource_name = "PAL_LeafOak"
+transparency = 2
+alpha_scissor_threshold = 0.4
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.7340, 0.8920, 0.3825, 1)
+albedo_texture = ExtResource("1")
+roughness = 1.000
+normal_enabled = true
+normal_scale = 1.0
+normal_texture = ExtResource("2")
+backlight_enabled = true
+backlight = Color(0.302, 0.370, 0.138, 1)
+metadata/gain = Color(2.3459, 2.3879, 2.5104, 1)

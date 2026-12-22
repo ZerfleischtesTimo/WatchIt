@@ -28,7 +28,7 @@ def export(objs, path):
     for o in bpy.context.scene.objects: o.select_set(False)
     for o in objs: o.hide_render = False; o.select_set(True)
     bpy.context.view_layer.objects.active = objs[0]
-    bpy.ops.export_scene.gltf(filepath=str(path), use_selection=True, export_format="GLB", export_yup=True, export_apply=True)
+    sk.surf.export_glb(path)
 
 
 def single(ob):

@@ -661,14 +661,17 @@
       {
         "id": "fir_far",
         "models": [
-          "SM_Env_FirFar"
+          "SM_Env_FirFarA",
+          "SM_Env_FirFarB",
+          "SM_Env_FirFarA",
+          "SM_Env_FirFarC"
         ],
         "count": 46000,
         "ground": "far",
         "inner_m": 280.0,
         "outer_m": 1150,
-        "min_scale": 1.0,
-        "max_scale": 1.7,
+        "min_scale": 0.85,
+        "max_scale": 1.3,
         "trunk_clear_m": 0.0,
         "inward_bias": 1.25,
         "visibility_m": 0,
@@ -863,7 +866,7 @@
     "enabled": true, "shader": "res://assets/shaders/vegetation_wind.gdshader",
     "dir_deg": 25.0, "speed": 1.1, "gust_len_m": 70.0, "gust_speed": 0.45, "flutter": 0.18,
     "models": {
-      "SM_Env_FirA": 0.3, "SM_Env_FirB": 0.3, "SM_Env_FirC": 0.26, "SM_Env_PineA": 0.3, "SM_Env_OakA": 0.14, "SM_Env_BirchA": 0.3,
+      "SM_Env_FirA": 0.3, "SM_Env_FirB": 0.3, "SM_Env_FirC": 0.26, "SM_Env_FirMidA": 0.3, "SM_Env_FirMidB": 0.3, "SM_Env_FirMidC": 0.26, "SM_Env_FirFarA": 0.05, "SM_Env_FirFarB": 0.05, "SM_Env_FirFarC": 0.05, "SM_Env_PineA": 0.3, "SM_Env_OakA": 0.14, "SM_Env_BirchA": 0.3,
       "SM_Env_BushA": 0.05, "SM_Env_GrassTuft": 0.07, "SM_Env_FernA": 0.06, "SM_Env_FernB": 0.06,
       "SM_Env_FirYoungA": 0.06, "SM_Env_FirYoungB": 0.1, "SM_Env_FlowersA": 0.05, "SM_Env_FlowersB": 0.05, "SM_Env_BerryBush": 0.03,
       "SM_Env_ReedsA": 0.16, "SM_Env_ReedsB": 0.1
@@ -874,10 +877,12 @@
     "bulk_layer": 2
   },
   "tint": {
-    "_doc": "Farbvariation des Waldes je Instanz (VegetationTint.cs). nodes = MultiMesh-Knoten unter World/Vegetation. Grosse Flecken von patch_m Metern mischen zwischen cool und warm (Faktoren auf die Materialfarbe), per_tree hellt jeden Baum zusaetzlich um bis zu diesen Anteil auf oder ab. models = Knoten → Modell: Der Knoten zeigt das aktuelle Mesh aus der .glb statt der gebackenen Kopie. chunks.shadow_m: nur Nah-Kacheln, deren naechste Stelle so nah an der Kamera liegt, werfen Schatten (alle shadow_check_s Sekunden nachgefuehrt); weiter weg kosteten die Schattenkarten aller Tannen ~6 ms GPU.",
+    "_doc": "Farbvariation des Waldes je Instanz (VegetationTint.cs). nodes = MultiMesh-Knoten unter World/Vegetation. Grosse Flecken von patch_m Metern mischen zwischen cool und warm (Faktoren auf die Materialfarbe), per_tree hellt jeden Baum zusaetzlich um bis zu diesen Anteil auf oder ab. models = Knoten → Modell: Der Knoten zeigt das aktuelle Mesh aus der .glb statt der gebackenen Kopie. chunks: bis mid_begin_m das volle Modell, bis lod_begin_m das einfache (mid), dahinter Karten (lod); gemessen ab Kachelmitte, der naechste Baum steht bis zu einer halben Diagonale naeher. shadow_m: nur Nah-Kacheln, deren naechste Stelle so nah an der Kamera liegt, werfen Schatten (alle shadow_check_s Sekunden nachgefuehrt); weiter weg kosteten die Schattenkarten aller Tannen ~6 ms GPU.",
     "nodes": ["Forest_FirA", "Forest_FirB", "Forest_FirC", "Bushes", "GrassTufts", "Rocks_RockA", "Rocks_RockB"],
     "models": { "Forest_FirA": "SM_Env_FirA", "Forest_FirB": "SM_Env_FirB", "Forest_FirC": "SM_Env_FirC", "Bushes": "SM_Env_BushA", "GrassTufts": "SM_Env_GrassTuft", "Rocks_RockA": "SM_Env_RockA", "Rocks_RockB": "SM_Env_RockB" },
-    "chunks": { "size_m": 64.0, "lod_begin_m": 160.0, "lod_margin_m": 12.0, "shadow_m": 40.0, "shadow_check_s": 0.5, "lod": { "Forest_FirA": "SM_Env_FirFar", "Forest_FirB": "SM_Env_FirFar", "Forest_FirC": "SM_Env_FirFar" } },
+    "chunks": { "size_m": 64.0, "lod_begin_m": 160.0, "lod_margin_m": 12.0, "shadow_m": 40.0, "shadow_check_s": 0.5, "mid_begin_m": 100.0,
+      "mid": { "Forest_FirA": "SM_Env_FirMidA", "Forest_FirB": "SM_Env_FirMidB", "Forest_FirC": "SM_Env_FirMidC" },
+      "lod": { "Forest_FirA": "SM_Env_FirFarA", "Forest_FirB": "SM_Env_FirFarB", "Forest_FirC": "SM_Env_FirFarC" } },
     "seed": 9,
     "patch_m": 70.0,
     "cool": [0.72, 0.86, 0.92],
@@ -893,7 +898,7 @@
     "density_per_m2": 7.0, "thin_start_m": 16.0, "far_share": 0.14, "thin_curve": 0.6, "fade_m": 10.0, "rank_band": 0.06, "far_widen": 1.6,
     "min_cover": 0.3, "forest_share": 0.5, "forest_scale": 0.8, "forest_min_scale": 0.45,
     "min_scale": 0.7, "max_scale": 1.35, "height_jitter": 0.25, "sink_m": 0.03, "pond_margin_m": 0.1, "node_clear_m": 1.5,
-    "blade": { "count": 6, "height_m": 0.34, "width_m": 0.07, "tuft_radius_m": 0.13, "lean_m": 0.16, "seed": 4711 },
+    "blade": { "count": 11, "height_m": 0.36, "width_m": 0.03, "tuft_radius_m": 0.19, "lean_m": 0.15, "seed": 4711 },
     "sway_m": 0.09,
     "tip_color": [0.62, 0.76, 0.36], "tip_color_forest": [0.36, 0.5, 0.26], "tip_mix": 0.75, "tone_var": 0.12, "backlight": 0.25, "normal_bend": 0.35,
     "flowers": { "share": 0.04, "per_tuft": 3, "height_m": 0.3, "head_m": 0.06, "petals": 6,

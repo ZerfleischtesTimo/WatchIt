@@ -1,0 +1,22 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/surf/plain_albedo.png" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/surf/plain_normal.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/textures/surf/plain_orm.png" id="3"]
+
+[resource]
+resource_name = "PAL_Enamel"
+vertex_color_use_as_albedo = true
+albedo_color = Color(1.0906, 1.0613, 0.9749, 1)
+albedo_texture = ExtResource("1")
+roughness = 0.385
+roughness_texture = ExtResource("3")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_scale = 0.5
+normal_texture = ExtResource("2")
+ao_enabled = true
+ao_light_affect = 0.25
+ao_texture = ExtResource("3")
+ao_texture_channel = 0
+metadata/gain = Color(1.4389, 1.4473, 1.4644, 1)

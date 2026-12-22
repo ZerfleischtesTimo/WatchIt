@@ -31,7 +31,7 @@ BUILD = {"SM_Env_FirA": lambda: AS.fir("SM_Env_FirA", "A"), "SM_Env_FirB": lambd
 def export_one(ob, path):
     for o in bpy.context.scene.objects: o.select_set(False)
     ob.select_set(True); bpy.context.view_layer.objects.active = ob
-    bpy.ops.export_scene.gltf(filepath=str(path), use_selection=True, export_format="GLB", export_yup=True, export_apply=True)
+    sk.surf.export_glb(path)
 
 def stats(ob):
     me = ob.data; me.calc_loop_triangles()

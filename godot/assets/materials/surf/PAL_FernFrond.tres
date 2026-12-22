@@ -1,0 +1,20 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/surf/fern_albedo.png" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/surf/fern_normal.png" id="2"]
+
+[resource]
+resource_name = "PAL_FernFrond"
+transparency = 2
+alpha_scissor_threshold = 0.4
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.5506, 0.7892, 0.3941, 1)
+albedo_texture = ExtResource("1")
+roughness = 1.000
+normal_enabled = true
+normal_scale = 1.0
+normal_texture = ExtResource("2")
+backlight_enabled = true
+backlight = Color(0.254, 0.370, 0.163, 1)
+metadata/gain = Color(1.7596, 1.8123, 1.9868, 1)

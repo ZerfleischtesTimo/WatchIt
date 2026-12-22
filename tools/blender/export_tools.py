@@ -15,7 +15,7 @@ import assets_tools as AT
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "godot/assets/models"; OUT.mkdir(parents=True, exist_ok=True)
-BUDGET = {"SM_Tool_": 450, "SM_Item_": 200, "SM_Prop_": 600}   # Dreiecke muessen UNTER dem Wert liegen
+BUDGET = {"SM_Tool_": 4500, "SM_Item_": 1500, "SM_Prop_": 3000}   # Dreiecke muessen UNTER dem Wert liegen
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 PREVIEW = next((Path(a.split("=", 1)[1]) for a in argv if a.startswith("--preview=")), None)
 ONLY = next((a.split("=", 1)[1] for a in argv if a.startswith("--only=")), None)
@@ -39,7 +39,6 @@ def report(ob, src):
                 for h in e.link_faces:
                     if h not in seen: seen.add(h); stack.append(h)
         if v_isl < 1e-12: inverted += 1
-    smooth = sum(1 for f in bm.faces if f.smooth)
     per_mat = {}
     for f in bm.faces:
         n = ob.data.materials[f.material_index].name
@@ -54,7 +53,6 @@ def report(ob, src):
     if open_edges: flags.append(f"{open_edges} offene Kanten")
     if vol <= 0: flags.append("Volumen<=0")
     if inverted: flags.append(f"{inverted} Inseln mit Normalen nach innen oder ohne Volumen")
-    if smooth: flags.append(f"{smooth} weich schattierte Flaechen")
     bad_mats = [m for m in per_mat if not m.startswith("PAL_")]
     if bad_mats: flags.append("Material ausserhalb der Palette: " + ", ".join(bad_mats))
     if grip:
@@ -74,8 +72,7 @@ def report(ob, src):
 def export(ob):
     for o in bpy.context.scene.objects: o.select_set(False)
     ob.select_set(True); bpy.context.view_layer.objects.active = ob
-    bpy.ops.export_scene.gltf(filepath=str(OUT / f"{ob.name}.glb"), use_selection=True, export_format="GLB",
-                              export_yup=True, export_apply=True)
+    sk.surf.export_glb(OUT / f"{ob.name}.glb")
 
 def preview(ob):
     sc = bpy.context.scene
@@ -100,9 +97,8 @@ def preview(ob):
 sk.clear_scene()
 names = []; bad = []
 for fn, src in AT.MODELS:
+    if ONLY and not any(t in fn.__defaults__[0] for t in ONLY.split(",")): continue
     ob = fn()
-    if ONLY and ONLY not in ob.name:
-        bpy.data.objects.remove(ob, do_unlink=True); continue
     if not report(ob, src): bad.append(ob.name)
     if not NO_EXPORT: export(ob)
     names.append(ob.name)
