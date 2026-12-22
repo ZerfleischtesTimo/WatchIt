@@ -15,8 +15,8 @@ public partial class Radio : StaticBody3D, IInteractable
     private bool Checkin =>
         DutyService.Current is { CheckinAvailable: true } && !System.Linq.Enumerable.Any(_owner.Fires, f => f.Marked && !f.Reported);
 
-    public string PromptText => Tr(Checkin ? "RADIO_CHECKIN" : "HUD_REPORT_FIRE");
-    public float HoldTimeS => GameData.Tuning.F(Checkin ? "report.checkin_time_s" : "report.report_time_s_without_firefinder");
+    public string PromptText => Tr(Checkin ? "RADIO_CHECKIN" : FireSystem.HasFirefinder ? "HUD_REPORT_FIRE_FINDER" : "HUD_REPORT_FIRE");
+    public float HoldTimeS => Checkin ? GameData.Tuning.F("report.checkin_time_s") : FireRules.ReportHoldS(GameData.Tuning, FireSystem.HasFirefinder);
     public bool Available => true;
 
     public void Interact()

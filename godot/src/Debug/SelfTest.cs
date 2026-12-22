@@ -365,7 +365,7 @@ public partial class SelfTest : Node
               t.FArr("report.field_radio_color").Length == 3, "Feldfunkgeraet hat Lage, Groesse und Farbe");
         Check(ModelLib.Exists(t.S("report.field_radio_model")), "Feldfunkgeraet hat ein Modell");
         Check(t.FArr("fire.risk_mult").Length == 5 && t.FArr("report.stage_factor").Length == db.Fires.Stages.Count, "Gefahrenstufen und Meldewerte vollstaendig");
-        foreach (var key in new[] { "HUD_STATUS", "HUD_MARKED", "HUD_MARK_NONE", "HUD_REPORT_NONE", "HUD_REPORT_DONE", "HUD_WILDFIRE", "HUD_PATROL", "HUD_FIRE_OUT", "HUD_REPORT_FIRE" })
+        foreach (var key in new[] { "HUD_STATUS", "HUD_MARKED", "HUD_MARK_NONE", "HUD_REPORT_NONE", "HUD_REPORT_DONE", "HUD_WILDFIRE", "HUD_PATROL", "HUD_FIRE_OUT", "HUD_REPORT_FIRE", "HUD_REPORT_FIRE_FINDER" })
             Check(Tr(key) != key, $"Text {key} vorhanden");
         foreach (var s in db.World.Sectors) Check(Tr($"WORLD_{s.Id}") != $"WORLD_{s.Id}", $"Sektor {s.Id} hat einen Namen");
         foreach (var r in db.Progression.Ranks)
@@ -397,6 +397,10 @@ public partial class SelfTest : Node
         Check(FireRules.Reward(t, 0, "near", 2).Trust < v && FireRules.Reward(t, 0, "near", 2).Credits == cr, "Coop: weniger Vertrauen, gleiche Gutschriften");
         Check(FireRules.Reward(t, 3, "near", 1).Credits < cr && FireRules.Reward(t, 0, "far", 1).Credits < cr, "Spaete und ferne Meldungen sind weniger wert");
         Check(FireRules.Reward(t, 3, "far", 4).Trust >= 1, "Jede Meldung gibt mindestens 1 Vertrauen");
+        Check(FireRules.Reward(t, 0, "near", 1, true).Credits > cr && FireRules.Reward(t, 0, "far", 1, true).Credits > FireRules.Reward(t, 0, "far", 1).Credits,
+            "Feuerpeiler: genaue Peilung bringt mehr, auch fuer ferne Braende");
+        Check(FireRules.ReportHoldS(t, true) < FireRules.ReportHoldS(t, false), "Feuerpeiler: Meldung geht schneller");
+        Check(GameData.Db.FurnitureById.Values.Any(f => f.Tags.Contains(t.S("report.firefinder_tag"))), "Es gibt ein Moebel mit dem Feuerpeiler-Tag");
 
         Check(EconomyService.RankFor(db, 0).Rank == 0 && EconomyService.RankFor(db, db.Progression.Ranks[1].TrustMin).Rank == 1, "Rang folgt dem Vertrauen");
         Check(EconomyService.RankFor(db, 0, bestRank: 2).Rank == 2, "Rang sinkt nie");

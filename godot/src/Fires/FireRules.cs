@@ -66,12 +66,20 @@ public static partial class FireRules
         return new Vector3(Mathf.Sin(r), 0f, -Mathf.Cos(r));
     }
 
+    /// <summary>Haltezeit am Funkgeraet fuer eine Brandmeldung: mit Feuerpeiler kuerzer.</summary>
+    public static float ReportHoldS(Tuning t, bool firefinder) =>
+        t.F(firefinder ? "report.report_time_s_with_firefinder" : "report.report_time_s_without_firefinder");
+
     public static float AngleDiffDeg(float a, float b) => Mathf.Abs(Mathf.PosMod(a - b + 180f, 360f) - 180f);
 
-    /// <summary>Belohnung einer Meldung ohne Feuerpeiler: Gutschriften und Vertrauen.</summary>
-    public static (int Credits, int Trust) Reward(Tuning t, int stage, string ring, int players)
+    /// <summary>
+    /// Belohnung einer Meldung: Gutschriften und Vertrauen. Mit Feuerpeiler (<paramref name="firefinder"/>: einer steht gesetzt)
+    /// ist die Peilung genau (<c>report.accuracy_with_firefinder</c>, auch fuer ferne Braende), ohne zaehlt sie nur anteilig.
+    /// </summary>
+    public static (int Credits, int Trust) Reward(Tuning t, int stage, string ring, int players, bool firefinder = false)
     {
-        var accuracy = ring == "far" ? t.F("report.far_accuracy_without_firefinder") : t.F("report.accuracy_without_firefinder");
+        var accuracy = firefinder ? t.F("report.accuracy_with_firefinder")
+            : ring == "far" ? t.F("report.far_accuracy_without_firefinder") : t.F("report.accuracy_without_firefinder");
         var factor = t.FArr("report.stage_factor")[stage] * accuracy;
         var coop = 1f + t.F("coop.fire_rate_bonus_per_extra_player") * Math.Max(0, players - 1);
         return (Mathf.RoundToInt(t.F("report.reward_base_credits") * factor),

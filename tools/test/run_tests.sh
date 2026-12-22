@@ -157,6 +157,11 @@ if step report "Rauch markieren und melden (Solo, headless)"; then
     --tp=3,32.3,6,0 --quit-after=14 --settings=user://nettest_host.cfg >"$LOG/report.log" 2>&1 || true
   if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/report.log"; then echo "Fehler im Log: $LOG/report.log"; exit 1; fi
   grep -o -E "fires=1:s0mr\S* danger=[0-9] eco=2/84/candidate" "$LOG/report.log" || { echo "Meldung nicht gutgeschrieben, Log: $LOG/report.log"; exit 1; }
+  # Mit Feuerpeiler (Beispiel-Turm Stufe 3 hat einen): genaue Peilung, volle Gutschrift (40 statt 24 CR)
+  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-report --bot-hold-scale=0.2 --hour=15 --fire-at=120,900 \
+    --stage-demo=3 --tp=3,32.3,6,0 --quit-after=14 --settings=user://nettest_host.cfg >"$LOG/report2.log" 2>&1 || true
+  if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/report2.log"; then echo "Fehler im Log: $LOG/report2.log"; exit 1; fi
+  grep -o -E "\[Brand\] 1 gemeldet von Peer 1: Stufe 0, \+40 CR, \+3 V, mit Feuerpeiler" "$LOG/report2.log" || { echo "Feuerpeiler wirkt nicht, Log: $LOG/report2.log"; exit 1; }
 fi
 
 if step save "Speichern und Laden (Solo, headless)"; then

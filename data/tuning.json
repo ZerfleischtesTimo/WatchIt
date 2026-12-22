@@ -128,7 +128,7 @@
     "_doc_hill": "Turm steht auf Kuppe (+32 m): bereits in tower_view_factor eingerechnet (Sichtlinie ueber die Baumkronen ab Turmstufe 1)."
   },
   "report": {
-    "_doc": "Belohnung = reward_base_credits * stage_factor[stage] * accuracy. Vertrauen = trust_base * stage_factor[stage] * accuracy (gerundet, min 1). field_radio_* = Feldfunkgeraet am Boden beim Turm (Platzhalter), bis die Funkstation in der Kabine erreichbar ist.",
+    "_doc": "Belohnung = reward_base_credits * stage_factor[stage] * accuracy. Vertrauen = trust_base * stage_factor[stage] * accuracy (gerundet, min 1). field_radio_* = Feldfunkgeraet am Boden beim Turm (Platzhalter), bis die Funkstation in der Kabine erreichbar ist. Feuerpeiler: steht ein Moebel mit Tag firefinder_tag, gilt *_with_firefinder (Meldung kuerzer halten, Peilung genau, auch fern).",
     "reward_base_credits": 40,
     "trust_base": 3.0,
     "stage_factor": [
@@ -139,6 +139,7 @@
     ],
     "accuracy_without_firefinder": 0.6,
     "accuracy_with_firefinder": 1.0,
+    "firefinder_tag": "firefinder",
     "report_time_s_without_firefinder": 25,
     "report_time_s_with_firefinder": 10,
     "checkin_time_s": 3,

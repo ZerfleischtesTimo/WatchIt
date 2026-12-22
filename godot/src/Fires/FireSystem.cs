@@ -341,6 +341,9 @@ public partial class FireSystem : Node3D
         if (NetSession.Instance.IsHost) Report(Multiplayer.GetRemoteSenderId());
     }
 
+    /// <summary>Steht irgendwo ein Feuerpeiler (Moebel mit Tag <c>report.firefinder_tag</c>)? Die gesetzten Teile kennt jeder Peer.</summary>
+    public static bool HasFirefinder => Build.BuildService.Current?.HasFurnitureTag(GameData.Tuning.S("report.firefinder_tag")) == true;
+
     private void Report(long peer)
     {
         var t = GameData.Tuning;
@@ -356,13 +359,14 @@ public partial class FireSystem : Node3D
             _inventory.Tell(peer, "HUD_REPORT_NONE");
             return;
         }
-        var (credits, trust) = FireRules.Reward(t, fire.Stage, RingOf(fire), NetSession.Instance.Players.Count);
+        var finder = HasFirefinder;
+        var (credits, trust) = FireRules.Reward(t, fire.Stage, RingOf(fire), NetSession.Instance.Players.Count, finder);
         fire.Reported = true;
         fire.OutInMin = t.F("fire.extinguish_after_report_s");
         _firstReportDone = true;
         _economy.Add(trust, credits);
         DutyService.Current?.NoteReport();
-        GD.Print($"[Brand] {fire.Id} gemeldet von Peer {peer}: Stufe {fire.Stage}, +{credits} CR, +{trust} V");
+        GD.Print($"[Brand] {fire.Id} gemeldet von Peer {peer}: Stufe {fire.Stage}, +{credits} CR, +{trust} V{(finder ? ", mit Feuerpeiler" : "")}");
         Publish(fire);
         Reported?.Invoke();
         if (peer == Multiplayer.GetUniqueId()) Rewarded(credits, trust);

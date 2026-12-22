@@ -8,6 +8,7 @@ MENU_SAVES,Logbooks,Logbücher
 MENU_JOIN_FRIENDS,Join friends,Freunden beitreten
 MENU_PUBLIC_LOBBIES,Public lobbies,Öffentliche Lobbys
 HUD_REPORT_FIRE,Report fire,Brand melden
+HUD_REPORT_FIRE_FINDER,Report fire (fire finder: exact bearing),Brand melden (Feuerpeiler: genaue Peilung)
 HUD_BEARING,Bearing,Peilung
 HUD_TRUST,Trust,Vertrauen
 HUD_CREDITS,Credits,Gutschriften

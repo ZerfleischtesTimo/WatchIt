@@ -53,6 +53,10 @@ public static class FurnitureRules
 /// </summary>
 public partial class BuildService
 {
+    /// <summary>Steht ein heiles Moebel mit dem Tag <paramref name="tag"/> (z. B. Feuerpeiler)? Jeder Peer kennt alle gesetzten Teile.</summary>
+    public bool HasFurnitureTag(string tag) =>
+        _pieces.Values.Any(p => p.State == PartState.Ok && GameData.Db.FurnitureById.TryGetValue(p.Id, out var def) && def.Tags.Contains(tag));
+
     /// <summary>Der Knoten eines gesetzten Teils (null = abgebaut).</summary>
     public BuiltPiece? NodeOf(int uid) => _nodes.GetValueOrDefault(uid);
 
