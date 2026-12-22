@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Balancing-Simulation Smoke Spotters.
 Liest dieselben data/*.json wie das Spiel. Monte-Carlo ueber Saisons mit verschiedenen Spielerstrategien.
-Aufruf: python3 tools/balancing/sim.py [--runs 300] [--seed 1] [--out docs/balancing/sim_report.md]
+Aufruf: python3 tools/balancing/sim.py [--runs 300] [--seed 1] [--out docs/balancing/sim_report.md] [--stages old|now]
+  --stages=old (Standard): Referenz-Bauweg STAGE_BUNDLES, daran haengt die Zielpruefung.
+  --stages=now: heutige Stufen-Bedingungen (STAGE_BUNDLES_NOW), Report ohne --out nach docs/balancing/sim_report_now.md.
+  Der Report enthaelt immer den Abschnitt «Heutige Stufen-Bedingungen» (beide Bauwege im Vergleich, doppelte Laufzeit).
 Exit-Code: 0 wenn alle Ziele der Zielpruefung erreicht sind, 1 wenn mindestens eines verfehlt ist (Report wird trotzdem geschrieben).
 Modell (vereinfacht, siehe docs/gdd/04_economy.md):
   * Zeitschritt DT = 5 gmin. Wach: 1 gmin = 1 s Echtzeit, Schlaf: tuning.time.sleep_time_scale.
@@ -70,6 +73,250 @@ STAGE_BUNDLES = {
 # Bedingungen der Stufen; die Zielpruefung haengt an diesen Kosten.
 STAGE_RANK_REQ = {s["stage"]: max(r["min"] for r in s["requirements"] if r["type"] == "rank")
                   for s in TW["stages"] if any(r["type"] == "rank" for r in s["requirements"])}
+
+# --- Heutiger Bauweg: der guenstigste plausible Weg, der genau tower.json stages[].requirements erfuellt -------------
+# Regeln wie Build/TowerRules.cs, Ausgangslage = Ruine aus tower_parts.json + Reparaturstellen aus tuning.repair.spots.
+# Annahmen (plausibler Spielerweg, alles aus den Daten gerechnet):
+#   * Reparaturstellen kosten wie im Spiel (TowerRules.Cost: Anteil repair_cost_share je Stelle, aufgerundet).
+#   * Kaputte Startteile (Wand, Einsatz, Gelaender) werden geflickt (Reparaturanteil), Fehlendes wird mit dem guenstigsten
+#     setzbaren, freigeschalteten Teil des Slots ergaenzt. Mehr Glas: guenstigster Glas-Einsatz in eine nicht verglaste
+#     Oeffnung, die Rueckgabe des alten Einsatzes (build.deconstruct_refund, kaputt/vernagelt nur der Rest) wird abgezogen.
+#   * Moebel nur aus dem Baumenue, vor der Stufe freigeschaltet (Turmstufe darunter, Rang der Stufe), ohne Katalog,
+#     Fundstueck oder Tonband (wie TowerRules.DemoPieces). Komfort: guenstigste Kombination, je Art hoechstens
+#     cabin.comfort_max_per_kind, unique hoechstens einmal.
+#   * «Guenstig» = SE + CR / CR_PER_SE; Kurs aus dem Katalog (parts_box: Gutschriften je SE an Kleinteilen).
+#   * Was eine fruehere Stufe schon gebaut hat, zaehlt spaeter nicht noch einmal.
+TP = load("tower_parts.json"); CAB = TW["cabin"]
+CR_PER_SE = CAT["parts_box"]["price"] / (CAT["parts_box"]["gives"]["small_parts"] * SE_W["small_parts"])
+_PLACE = T["build"]["place"]
+_EDGE_SLOTS = ("wall", "railing", "insert")
+_SIDES = ((0, -1), (-1, 0), (0, 1), (1, 0))
+
+def _value(cost): se, cr = cost_of(cost); return se + cr / CR_PER_SE
+
+def _ceil_share(cost, share):
+    out = {}
+    for k, v in cost.items():
+        a = math.ceil(v * share - 1e-4)
+        if a > 0: out[k] = a
+    return out
+
+def _refund(cost, state):
+    """BuildCatalog.Refund: Kosten mal deconstruct_refund (abgerundet); kaputt/vernagelt nur der Rest nach Reparaturkosten."""
+    if state != "ok":
+        r = _ceil_share(cost, REP); cost = {k: max(0, v - r.get(k, 0)) for k, v in cost.items()}
+    return {k: n for k, v in cost.items() if (n := math.floor(v * T["build"]["deconstruct_refund"] + 1e-4)) > 0}
+
+def _sub(a, b):
+    out = dict(a)
+    for k, v in b.items(): out[k] = out.get(k, 0) - v
+    return out
+
+def _rank_for(stage): return max([r["min"] for s in TW["stages"] if s["stage"] <= stage for r in s["requirements"] if r["type"] == "rank"] or [0])
+
+def _unlocked(u, stage, rank):
+    """Vor der Stufe frei: Turmstufe darunter, Rang reicht, kein Katalog/Fund/Tonband (Einkauf und Glueck zaehlen nicht)."""
+    u = u or {}
+    return not any(k in u for k in ("catalog", "find", "tape")) and u.get("tower_stage", 0) < stage and u.get("rank", 0) <= rank
+
+def _parts(slot, stage, rank):
+    """Setzbare Bauteile eines Slots (BuildCatalog.Entries: kein Kern, Slot setzbar, nicht later), guenstigste zuerst."""
+    ok = [p for p in P.values() if p["slot"] == slot and not p.get("core") and not p.get("later") and slot in _PLACE["slots"]
+          and (slot != "stair" or p["id"] in _PLACE["stair_parts"]) and _unlocked(p.get("unlock"), stage, rank)]
+    return sorted(ok, key=lambda p: (_value(p["cost"]), p["id"]))
+
+def _furniture(stage, rank):
+    return sorted((f for f in FU.values() if not (f.get("found") or f.get("from_equipment") or f.get("repair_from")
+                   or f["id"] in _PLACE["hidden"] or f.get("later") or f.get("wall_mounted") or f.get("requires_power"))
+                   and _unlocked(f.get("unlock"), stage, rank)), key=lambda f: (_value(f["cost"]), f["id"]))
+
+def _comfort(furn):
+    mx = max(1, CAB["comfort_max_per_kind"])
+    return sum(FU[i].get("comfort", 0) * min(furn.count(i), mx) for i in set(furn))
+
+class NowPlan:
+    """Stand des Turms auf dem heutigen Bauweg (Kabinenebene als Raster wie TowerRules.Level) und Kosten je Stufe."""
+    def __init__(self):
+        self.done = set(); self.floors = set(); self.edges = {}; self.inserts = {}; self.node = {}; self.furn = []
+        tol = _PLACE["height_snap_m"] / 2
+        for e in TP["ruin"]:
+            if e["state"] == "missing" or abs(e["pos"][1] - CAB["y_m"]) > tol: continue
+            slot = P[e["part"]]["slot"]; x, z = e["pos"][0], e["pos"][2]
+            if slot == "floor": key = (round(x), round(z)); self.floors.add(key)
+            elif slot in _EDGE_SLOTS:
+                key = (round(2 * x), round(2 * z)); (self.inserts if slot == "insert" else self.edges)[key] = [e["part"], e["state"]]
+            else: continue
+            self.node[e["node"]] = (slot, key)
+        for e in TP["ruin"]:  # fehlende Boeden: Zelle fuer Reparaturstellen mit mode build
+            if e["state"] == "missing" and P[e["part"]]["slot"] == "floor": self.node[e["node"]] = ("floor", (round(e["pos"][0]), round(e["pos"][2])))
+        self.hatch = {tuple(c) for c in CAB["hatch_cells"]}
+        self.items = []; self.stock = {}
+
+    def add(self, label, cost, n=1, refund=None):
+        """Kosten buchen; Rueckgabe aus dem Abbau kommt ins Lager und wird zuerst verbraucht (auch in spaeteren Stufen)."""
+        if n <= 0: return
+        for k, v in (refund or {}).items(): self.stock[k] = self.stock.get(k, 0) + v * n
+        paid = {}
+        for k, v in cost.items():
+            use = min(self.stock.get(k, 0), v * n); self.stock[k] = self.stock.get(k, 0) - use
+            if v * n - use > 0: paid[k] = v * n - use
+        self.items.append((label, paid, n))
+
+    # Reparaturstellen ---------------------------------------------------------------------------------------------
+    def spot(self, sid):
+        sp = next(s for s in T["repair"]["spots"] if s["id"] == sid)
+        if sid in self.done: return
+        for r in sp.get("requires", []): self.spot(r)
+        base = FU[sp["part"]]["cost"] if sp["mode"] == "place" else P[sp["part"]]["cost"]
+        # TowerRules.Cost: je Material Stueck x Anzahl, beim Flicken mal Anteil, aufgerundet
+        self.add(f"Stelle {sid}", _ceil_share({k: v * sp.get("count", 1) for k, v in base.items()}, REP if sp["mode"] == "repair" else 1.0))
+        self.done.add(sid)
+        if sp["nodes"] and sp["nodes"][0] in self.node:
+            slot, key = self.node[sp["nodes"][0]]
+            if slot == "floor": self.floors.add(key)
+            elif key in self.edges and slot != "insert": self.edges[key][1] = "ok"
+
+    def spots_count(self, parts): return sum(s.get("count", 1) for s in T["repair"]["spots"] if s["id"] in self.done and s["part"] in parts)
+
+    # Raster -----------------------------------------------------------------------------------------------------
+    def outside(self, c): return abs(c[0]) > CAB["limit_half_cells"] or abs(c[1]) > CAB["limit_half_cells"]
+
+    def room_walls(self):
+        seen = set(self.hatch); queue = list(self.hatch); walls = set()
+        while queue:
+            x, z = queue.pop()
+            for dx, dz in _SIDES:
+                e = (2 * x + dx, 2 * z + dz)
+                if e in self.edges and P[self.edges[e][0]]["slot"] == "wall": walls.add(e); continue
+                n = (x + dx, z + dz)
+                if self.outside(n): raise ValueError("Kabine offen: heutiger Bauweg modelliert keine neuen Waende ums Treppenloch")
+                if n not in seen: seen.add(n); queue.append(n)
+        return walls
+
+    def glazed(self, e):
+        if e not in self.edges: return False
+        part, state = self.edges[e]; p = P[part]
+        if p["slot"] != "wall" or state == "broken": return False
+        if "opening" not in p: return CAB["glass_material"] in p["cost"]
+        ins = self.inserts.get(e)
+        return ins is not None and ins[1] == "ok" and CAB["glass_material"] in P[ins[0]]["cost"]
+
+    def repair_edge(self, store, e, label):
+        part, state = store[e]
+        if state != "broken": return
+        node = next((n for n, v in self.node.items() if v[1] == e and (v[0] == "insert") == (store is self.inserts)), None)
+        sid = next((s["id"] for s in T["repair"]["spots"] if node and s["nodes"] and s["nodes"][0] == node), None)
+        if sid: self.spot(sid); store[e][1] = "ok"; return
+        self.add(f"{label} {part} flicken", _ceil_share(P[part]["cost"], REP)); store[e][1] = "ok"
+
+    def fix_insert(self, e, opening, stage, rank):
+        """Kaputter Einsatz: flicken oder abbauen (Rueckgabe) und den guenstigsten passenden Einsatz setzen, was weniger kostet."""
+        part, state = self.inserts[e]
+        if state != "broken": return
+        best = (_value(_ceil_share(P[part]["cost"], REP)), None, None)
+        for q in _parts("insert", stage, rank):
+            if q.get("fits") != opening: continue
+            back = _refund(P[part]["cost"], state)
+            if (v := _value(_sub(q["cost"], back))) < best[0]: best = (v, q, back)
+        if best[1] is None: self.repair_edge(self.inserts, e, "Einsatz"); return
+        self.inserts[e] = [best[1]["id"], "ok"]; self.add(f"{best[1]['id']} statt {part} ({state})", best[1]["cost"], refund=best[2])
+
+    # Bedingungen ------------------------------------------------------------------------------------------------
+    def need(self, r, stage, rank):
+        t = r["type"]
+        if t == "core_complete":
+            for s in T["repair"]["spots"]:
+                if s["part"] == r["part"]: self.spot(s["id"])
+        elif t == "damage_max":
+            d = DMG[r["damage"]]; parts = {d["fix_part"], d.get("alt_fix_part")}
+            for s in T["repair"]["spots"]:
+                if self.spots_count(parts) >= d["count"] - r["max"]: break
+                if s["part"] in parts: self.spot(s["id"])
+        elif t == "item_repaired": self.spot(r["item"])
+        elif t == "weather_tight_openings":
+            for e in sorted(self.room_walls()):
+                p = P[self.edges[e][0]]
+                if (p.get("height_m") or T["build"]["wall_height_m"]) < T["build"]["wall_height_m"]:
+                    raise ValueError(f"niedrige Wand {p['id']} am Raum: heutiger Bauweg modelliert keinen Wandtausch")
+                self.repair_edge(self.edges, e, "Wand")
+                if "opening" in p:
+                    if e in self.inserts: self.fix_insert(e, p["opening"], stage, rank)
+                    else:
+                        best = next(q for q in _parts("insert", stage, rank) if q.get("fits") == p["opening"])
+                        self.inserts[e] = [best["id"], "ok"]; self.add(best["id"], best["cost"])
+        elif t == "glass_inserts_or_panorama":
+            glass = [q for q in _parts("insert", stage, rank) if CAB["glass_material"] in q["cost"]]
+            while sum(self.glazed(e) for e in self.edges) < r["min"]:
+                opts = []
+                for e, (part, state) in self.edges.items():
+                    p = P[part]
+                    if self.glazed(e) or p["slot"] != "wall" or state == "broken" or "opening" not in p: continue
+                    old = self.inserts.get(e)
+                    for q in glass:
+                        if q.get("fits") != p["opening"]: continue
+                        back = _refund(P[old[0]]["cost"], old[1]) if old else {}
+                        opts.append((_value(_sub(q["cost"], back)), e, q["id"], back, old))
+                if not opts: raise ValueError(f"Stufe {stage}: zu wenig Oeffnungen fuer {r['min']} Glasfelder")
+                _, e, qid, back, old = min(opts)
+                self.inserts[e] = [qid, "ok"]; self.add(f"{qid}" + (f" statt {old[0]} ({old[1]})" if old else ""), P[qid]["cost"], refund=back)
+        elif t == "furniture_tag":
+            cand = [f for f in _furniture(stage, rank) if r["tag"] in f.get("tags", []) and not (f.get("unique") and f["id"] in self.furn)]
+            while sum(r["tag"] in FU[i].get("tags", []) for i in self.furn) < r["min"]:
+                f = cand[0]; self.furn.append(f["id"]); self.add(f["id"], f["cost"])
+                if f.get("unique"): cand = cand[1:]
+        elif t == "comfort":
+            self.comfort(r["min"], stage, rank)
+        elif t == "deck_floor":
+            best = _parts("floor", stage, rank)[0]; h = CAB["deck_half_cells"]
+            for x in range(-h, h + 1):
+                for z in range(-h, h + 1):
+                    if (x, z) not in self.hatch and (x, z) not in self.floors: self.floors.add((x, z)); self.add(best["id"], best["cost"])
+        elif t == "railing_closed":
+            best = _parts("railing", stage, rank)[0]
+            for x, z in sorted(self.floors):
+                for dx, dz in _SIDES:
+                    n = (x + dx, z + dz)
+                    if n in self.floors or n in self.hatch: continue
+                    e = (2 * x + dx, 2 * z + dz)
+                    if e in self.edges: self.repair_edge(self.edges, e, "Gelaender")
+                    else: self.edges[e] = [best["id"], "ok"]; self.add(best["id"], best["cost"])
+        elif t == "rank": pass
+        else: raise ValueError(f"unbekannte Bedingung {t} (in sim.py nachtragen)")
+
+    def comfort(self, need, stage, rank):
+        import itertools
+        have = _comfort(self.furn)
+        if have >= need: return
+        mx = max(1, CAB["comfort_max_per_kind"])
+        cand = [f for f in _furniture(stage, rank) if f.get("comfort", 0) > 0]
+        caps = [max(0, (1 if f.get("unique") else mx) - self.furn.count(f["id"])) for f in cand]
+        best = None
+        for combo in itertools.product(*(range(c + 1) for c in caps)):
+            gain = sum(n * f["comfort"] for n, f in zip(combo, cand))
+            if have + gain < need: continue
+            key = (round(sum(n * _value(f["cost"]) for n, f in zip(combo, cand)), 6), sum(combo), combo)
+            if best is None or key < best: best = key
+        if best is None: raise ValueError(f"Stufe {stage}: Komfort {need} mit den freien Moebeln nicht erreichbar")
+        for n, f in zip(best[2], cand):
+            self.furn += [f["id"]] * n; self.add(f["id"], f["cost"], n)
+
+    def stage(self, s):
+        self.items = []; rank = _rank_for(s["stage"])
+        for r in sorted(s["requirements"], key=lambda r: r["type"] == "comfort"):  # Komfort zuletzt: zaehlt die Tag-Moebel mit
+            self.need(r, s["stage"], rank)
+        se = cr = 0.0; summary = {}
+        for label, cost, n in self.items:
+            a, b = cost_of(cost); se += a; cr += b; summary[label] = summary.get(label, 0) + n
+        return (se, cr), summary
+
+def plan_now():
+    plan = NowPlan(); bundles = {}; contents = {}
+    for s in sorted(TW["stages"], key=lambda s: s["stage"]):
+        if s["stage"] < 1: continue
+        bundles[s["stage"]], contents[s["stage"]] = plan.stage(s)
+    return bundles, contents
+
+STAGE_BUNDLES_NOW, STAGE_CONTENTS_NOW = plan_now()
 # Kaufpriorität (Werkzeuge), Bedingung = Rang
 PICKUP = None  # wird unten aus equipment.vehicle berechnet
 SHOP = [("axe", 0), ("binoculars_8x", 1), ("backpack_large", 1), ("handheld_radio", 1), ("saw_bow", 1), ("pack_frame", 2), ("alarm_clock", 1)]
@@ -121,12 +368,13 @@ BASE_GATHER_SE_PER_MIN = 11.0   # SE pro Echtzeit-Minute, Start (Haende, 40er Ru
 DECO_SHARE = 0.25               # Anteil gesammelter SE, der in freie Gestaltung fliesst (Farbe, Varianten)
 FORAGE_SAT_PER_MIN = 24.0       # Saettigung pro Minute Sammeln von Beeren/Pilzen
 
-def run(strat, rng, days):
+def run(strat, rng, days, bundles=STAGE_BUNDLES, extras=True):
+    """bundles = Kosten je Turmstufe; extras = Seilzug (ab Stufe 4) und Kameras (ab Stufe 5) des alten Referenz-Bauwegs wirken."""
     s = STRATS[strat]; n = s["n"]
     tr = T["report"]; td = T["detection"]; tf = T["fire"]; pen = T["penalties"]
     stages = F["stages"]; dur = [x["duration_s"] for x in stages]
     trust = 0.0; rank = 0; credits = float(T["economy"]["credits_start"]); tower_stage = 0
-    se_stock = 0.0; se_need = STAGE_BUNDLES[1][0]; cr_need = STAGE_BUNDLES[1][1]
+    se_stock = 0.0; se_need = bundles[1][0]; cr_need = bundles[1][1]
     owned = {"hands", "binoculars_old", "hammer", "paint_brush", "flashlight"}
     rations = 4 * n; sat = [T["survival"]["satiety_start"]] * n
     weather = "clear"; fires = []; stats = dict(wildfires=0, reported=0, patrol=0, faints=0, false=0, burned_extra=0)
@@ -148,12 +396,12 @@ def run(strat, rng, days):
         if "backpack_large" in owned: cap = 70
         if "pack_frame" in owned: cap = 100
         cap_mult = (cap / 40) ** 0.55
-        pulley = tower_stage >= 4
+        pulley = extras and tower_stage >= 4
         if "pickup" in owned: gear_mult *= PICKUP_GATHER_MULT; credits -= FUEL_CR_PER_DAY
         rate_pp = BASE_GATHER_SE_PER_MIN * gear_mult * cap_mult * (1.1 if pulley else 1.0) * (1 - 0.06 * (n - 1))
         if zone_pen_days > 0: rate_pp *= 0.9; zone_pen_days -= 1
         optic = max(EQP[t]["optic_mult"] for t in owned if t in EQP and "optic_mult" in EQP[t])
-        cams = 4 if tower_stage >= 5 else 0
+        cams = 4 if extras and tower_stage >= 5 else 0
         bonus_h = T["patrol"]["bonus_hours_per_rank"][rank] + (0.5 if tower_stage >= 4 else 0)
         gmin = 360; asleep = False; woke = False
         while gmin < 360 + 1440:
@@ -257,7 +505,7 @@ def run(strat, rng, days):
                 tower_stage += 1; stage_day[tower_stage] = day
                 trust += quests_trust.get(tower_stage, 0); credits += 30
                 if tower_stage >= 3: firefinder = True
-                if tower_stage < 5: se_need, cr_need = STAGE_BUNDLES[tower_stage + 1]
+                if tower_stage < 5: se_need, cr_need = bundles[tower_stage + 1]
         for item, rmin in SHOP:
             if item not in owned and rank >= rmin and credits - EQP[item]["price"] >= cr_need * 0.5 + 20:
                 credits -= EQP[item]["price"]; owned.add(item)
@@ -276,14 +524,58 @@ def summarize(results, key, sub=None):
     if not got: return "-", 0.0
     return f"{st.median(got):.1f}", len(got) / len(vals)
 
+STAGE_SETS = {"old": (STAGE_BUNDLES, True), "now": (STAGE_BUNDLES_NOW, False)}
+
+def stage_compare(a, out):
+    """Abschnitt «Heutige Stufen-Bedingungen»: Kosten alt/heute und Tag (Median) der Stufen 1-5 mit beiden Bauwegen."""
+    other = "now" if a.stages == "old" else "old"
+    days = {a.stages: out}
+    days[other] = {}
+    for name in STRATS:
+        rng = random.Random(a.seed)
+        days[other][name] = [run(name, rng, a.days, *STAGE_SETS[other]) for _ in range(a.runs)]
+    old, now = STAGE_BUNDLES, STAGE_BUNDLES_NOW
+    L = ["## Heutige Stufen-Bedingungen", "",
+         "Alter Weg = `STAGE_BUNDLES` (Referenz-Bauweg mit Seilzug, Balkon, Panorama, Strom und Kameras; daran haengt die Zielpruefung). "
+         "Heutiger Weg = `STAGE_BUNDLES_NOW`: guenstigster plausibler Weg, der genau `tower.json` `stages[].requirements` erfuellt, "
+         "ab der Ruine aus `tower_parts.json` und den Reparaturstellen (`tuning.repair.spots`); Annahmen bei `NowPlan` in `sim.py`. "
+         f"Vergleichskurs fuer «guenstig»: 1 SE = {CR_PER_SE:.2f} CR (Katalog `parts_box`).", "",
+         "| Stufe | alt SE | alt CR | heute SE | heute CR | Inhalt heute |", "|---|---|---|---|---|---|"]
+    for k in sorted(now):
+        what = ", ".join(f"{n}x {lab}" if n > 1 else lab for lab, n in STAGE_CONTENTS_NOW[k].items())
+        L.append(f"| {k} | {old[k][0]:.0f} | {old[k][1]:.0f} | {now[k][0]:.0f} | {now[k][1]:.0f} | {what} |")
+    L.append(f"| Summe | {sum(v[0] for v in old.values()):.0f} | {sum(v[1] for v in old.values()):.0f} | "
+             f"{sum(v[0] for v in now.values()):.0f} | {sum(v[1] for v in now.values()):.0f} | |")
+    L += ["", "Tag, an dem die Stufe fertig ist (Median, Anteil der Runs), alt / heute (`--stages=now`). "
+          "Mit dem heutigen Weg wirken Seilzug (Sammeln ab Stufe 4) und Kameras (ab Stufe 5) nicht, weil sie nicht dazugehoeren.", "",
+          "| Strategie | " + " | ".join(f"Stufe {k}" for k in range(1, 6)) + " |", "|---|" + "---|" * 5]
+    for name in STRATS:
+        cells = []
+        for k in range(1, 6):
+            (mo, po), (mn, pn) = summarize(days["old"][name], "stage_day", k), summarize(days["now"][name], "stage_day", k)
+            cells.append(f"{mo} ({po:.0%}) / {mn} ({pn:.0%})")
+        L.append(f"| {name} | " + " | ".join(cells) + " |")
+        print("Stufen alt/heute", name, cells)
+    L += ["", "Hinweise: Der heutige Weg baut kaputte Fenster aus (Rueckgabe nach `build.deconstruct_refund`, kaputt nur der Rest "
+          "nach Reparaturkosten, hier je 1 Glas) und vernagelt sie; dieses Glas wird in den spaeteren Stufen verbaut. "
+          "Die Pickup-Reparatur hat in der Sim ab Stufe 2 Vorrang vor dem naechsten Ausbau, darum kommt Stufe 3 spaeter, als ihre Kosten vermuten lassen."]
+    return L + [""]
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--runs", type=int, default=300); ap.add_argument("--seed", type=int, default=1)
-    ap.add_argument("--days", type=int, default=T["time"]["season_days"]); ap.add_argument("--out", default=str(ROOT / "docs/balancing/sim_report.md"))
+    ap.add_argument("--days", type=int, default=T["time"]["season_days"]); ap.add_argument("--out", default=None)
+    ap.add_argument("--stages", choices=sorted(STAGE_SETS), default="old",
+                    help="old = Referenz-Bauweg (Standard, Zielpruefung), now = heutige Stufen-Bedingungen")
     a = ap.parse_args()
+    if a.out is None: a.out = str(ROOT / ("docs/balancing/sim_report.md" if a.stages == "old" else "docs/balancing/sim_report_now.md"))
+    bundles, extras = STAGE_SETS[a.stages]
     lines = ["# Balancing-Report (automatisch erzeugt)", "",
-             f"Quelle: `tools/balancing/sim.py`, {a.runs} Runs pro Strategie, {a.days} Spieltage, Seed {a.seed}.", "",
-             "## Kosten pro Turmstufe (Referenz-Bauweg)", "", "| Stufe | Sammel-Einheiten (SE) | Gutschriften (CR) |", "|---|---|---|"]
-    for k, (se, cr) in STAGE_BUNDLES.items(): lines.append(f"| {k} | {se:.0f} | {cr:.0f} |")
+             f"Quelle: `tools/balancing/sim.py`, {a.runs} Runs pro Strategie, {a.days} Spieltage, Seed {a.seed}.", ""]
+    if a.stages != "old":
+        lines += [f"Bauweg: `--stages={a.stages}` (heutige Stufen-Bedingungen). Die Zielpruefung ist auf den Referenz-Bauweg abgestimmt.", ""]
+    lines += ["## Kosten pro Turmstufe (" + ("Referenz-Bauweg" if a.stages == "old" else "heutiger Bauweg") + ")", "",
+              "| Stufe | Sammel-Einheiten (SE) | Gutschriften (CR) |", "|---|---|---|"]
+    for k, (se, cr) in bundles.items(): lines.append(f"| {k} | {se:.0f} | {cr:.0f} |")
     lines += ["", f"Pickup-Reparatur (Referenz): {PICKUP['se']:.0f} SE + {PICKUP['cr']:.0f} CR, Sammel-Multiplikator x{PICKUP_GATHER_MULT:.2f}, Benzin {FUEL_CR_PER_DAY:.1f} CR/Tag.", ""]
     lines += ["", "## Ergebnisse (Median, Anteil der Runs, die das Ziel erreichen)", "",
               "| Strategie | Stufe 1 | Stufe 2 | Stufe 3 | Stufe 4 | Stufe 5 | Rang 1 | Rang 2 | Rang 3 | Ende 1 Tag | Ende 1 Echtzeit h | Pickup Tag | Waldbraende/Saison | gemeldet | Patrouille | Ohnmachten |",
@@ -291,7 +583,7 @@ def main():
     out = {}
     for name in STRATS:
         rng = random.Random(a.seed)
-        res = [run(name, rng, a.days) for _ in range(a.runs)]; out[name] = res
+        res = [run(name, rng, a.days, bundles, extras) for _ in range(a.runs)]; out[name] = res
         cells = []
         for k in range(1, 6):
             m, p = summarize(res, "stage_day", k); cells.append(f"{m} ({p:.0%})")
@@ -322,6 +614,7 @@ def main():
     lines += ["", "## Zielpruefung", "", "| Ziel | Ergebnis |", "|---|---|"]
     for txt, ok in checks: lines.append(f"| {txt} | {'OK' if ok else 'VERFEHLT'} |"); print(('OK   ' if ok else 'FAIL ') + txt)
     lines += ["", "Lesehilfe: 'Stufe k' = Spieltag, an dem Turmstufe k fertig ist. Ende 1 = Abloesung (Rang 3 + Stufe 4).", ""]
+    lines += stage_compare(a, out)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True); Path(a.out).write_text("\n".join(lines), encoding="utf-8")
     print("->", a.out)
     missed = [txt for txt, ok in checks if not ok]

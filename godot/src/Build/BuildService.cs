@@ -94,6 +94,7 @@ public partial class BuildService : Node3D
         // Neues Spiel: die Huelle des Turms als Startteile. Ein Spielstand ersetzt sie spaeter (Restore).
         if (NetSession.Instance.IsHost) Restore(null, towerParts: false);
         StartSet = true;
+        if (NetSession.Instance.IsHost && OS.IsDebugBuild() && CmdArgs.Has("wall-demo")) Callable.From(WallDemo).CallDeferred();
         TowerRepair.Current?.Hook();
     }
 
@@ -613,15 +614,109 @@ public partial class BuildService : Node3D
         AddChild(node);
         _pieces[piece.Uid] = piece;
         _nodes[piece.Uid] = node;
+        QueueCorners();
     }
 
     private void Remove(int uid)
     {
         _pieces.Remove(uid);
+        QueueCorners();
         if (!_nodes.Remove(uid, out var node)) return;
         // Sofort aushaengen: ein Nachfolger am selben Ort (versetzt) soll den alten Koerper nicht mehr treffen.
         RemoveChild(node);
         node.QueueFree();
+    }
+
+    // ------------------------------------------------------------------ Eckleisten (WallCorners)
+
+    private Node3D? _corners;
+    private bool _cornersQueued;
+
+    private void QueueCorners()
+    {
+        if (_cornersQueued) return;
+        _cornersQueued = true;
+        Callable.From(RebuildCorners).CallDeferred();
+    }
+
+    /// <summary>Eckleisten neu setzen (nach jeder Aenderung, gesammelt einmal je Bild). Rein lokal, jeder Peer rechnet selbst.</summary>
+    private void RebuildCorners()
+    {
+        _cornersQueued = false;
+        if (!IsInsideTree()) return;
+        var t = GameData.Tuning;
+        if (_corners is null) AddChild(_corners = new Node3D { Name = "WallCorners" });
+        foreach (var child in _corners.GetChildren()) child.QueueFree();
+
+        var walls = new List<(Vector3 Pos, float Height, int Uid)>();
+        foreach (var piece in _pieces.Values)
+            if (GameData.Db.PartById.TryGetValue(piece.Id, out var part) && part.Slot == BuildCatalog.SlotWall)
+                walls.Add((piece.Pos, BuildRules.WallHeight(t, part), piece.Uid));
+        var c = "build.corner_post.tower_skip";
+        var inv = _tower.AffineInverse();
+        bool InCabin(Vector3 p)
+        {
+            var local = inv * p;
+            var corner = t.F($"{c}.corner_m");
+            return Mathf.Abs(Mathf.Abs(local.X) - corner) < t.F($"{c}.tol_m") + t.F("build.corner_post.width_m")
+                && Mathf.Abs(Mathf.Abs(local.Z) - corner) < t.F($"{c}.tol_m") + t.F("build.corner_post.width_m")
+                && local.Y > t.F($"{c}.y_min_m") && local.Y < t.F($"{c}.y_max_m");
+        }
+        var posts = WallCorners.Posts(Grid, walls, t.F("build.corner_post.width_m"), InCabin, t.F("build.corner_post.top_inset_m"));
+        if (CmdArgs.Has("list-corners")) GD.Print($"[Bau] Eckleisten: {posts.Count} bei {walls.Count} Waenden");
+        foreach (var post in posts)
+            _corners.AddChild(new MeshInstance3D
+            {
+                Mesh = new BoxMesh { Size = post.Size }, Position = post.Center, MaterialOverride = MainMaterial(_nodes.GetValueOrDefault(post.Uid)),
+            });
+    }
+
+    /// <summary>
+    /// Dev (<c>--wall-demo=x,z</c>, Zellen, Vorgabe 6,4): ein Raum aus 2 x 2 Zellen mit Boden und gemischten Waenden, Fenster und Tuer,
+    /// direkt gesetzt (ohne Regeln und Kosten). Fuer Bilder der Eckleisten und der Wandstoesse.
+    /// </summary>
+    private void WallDemo()
+    {
+        var at = CmdArgs.Get("wall-demo").Split(',');
+        var (a, b) = at.Length == 2 && int.TryParse(at[0], out var ax) && int.TryParse(at[1], out var bz) ? (ax, bz) : (6, 4);
+        var cell = Grid.Cell;
+        var ground = float.MinValue;
+        for (var dx = 0; dx <= 2; dx++)
+        for (var dz = 0; dz <= 2; dz++)
+        {
+            var p = Grid.World(2 * a - 1 + 2 * dx, 2 * b - 1 + 2 * dz, 0);
+            ground = Mathf.Max(ground, _terrain?.HeightAt(p.X, p.Z) ?? p.Y);
+        }
+        var h = Grid.HeightIndexAbove(ground, cell * 0.1f);
+        var list = Snapshot();
+        void Put(string id, int x2, int z2, float yaw) =>
+            list.Add(new Save.BuiltSave { Id = id, Pos = new[] { Grid.World(x2, z2, h).X, Grid.World(x2, z2, h).Y, Grid.World(x2, z2, h).Z }, YawDeg = yaw, State = PartState.Ok, Node = "" });
+        for (var i = 0; i < 2; i++)
+        for (var k = 0; k < 2; k++) Put("floor_planks", 2 * (a + i), 2 * (b + k), 0f);
+        var (x0, x1, z0, z1) = (2 * a - 1, 2 * a + 3, 2 * b - 1, 2 * b + 3);
+        Put("wall_planks", 2 * a, z0, 0f); Put("wall_window_small", 2 * a + 2, z0, 0f); Put("window_single", 2 * a + 2, z0, 0f);
+        Put("wall_logs", 2 * a, z1, 0f); Put("wall_door_frame", 2 * a + 2, z1, 0f); Put("door_plank", 2 * a + 2, z1, 0f);
+        Put("wall_planks", x0, 2 * b, 90f); Put("wall_metal", x0, 2 * b + 2, 90f);
+        Put("wall_shingles", x1, 2 * b, 90f); Put("wall_window_large", x1, 2 * b + 2, 90f);
+        Restore(list);
+        GD.Print($"[Bau] Wand-Demo bei Zelle {a},{b}, Hoehenstufe {h}");
+    }
+
+    /// <summary>Hauptmaterial einer Wand (die Flaeche mit den meisten Ecken: Bretter, Stamm, Blech), damit die Leiste dazu passt.</summary>
+    private static Material? MainMaterial(Node? node)
+    {
+        var (best, count) = ((Material?)null, -1);
+        Walk(node);
+        return best;
+
+        void Walk(Node? n)
+        {
+            if (n is null) return;
+            if (n is MeshInstance3D { Mesh: ArrayMesh mesh })
+                for (var i = 0; i < mesh.GetSurfaceCount(); i++)
+                    if (mesh.SurfaceGetMaterial(i) is { } m && mesh.SurfaceGetArrayLen(i) > count) (best, count) = (m, mesh.SurfaceGetArrayLen(i));
+            foreach (var child in n.GetChildren()) Walk(child);
+        }
     }
 
     private void OnPlayerJoined(long peer)

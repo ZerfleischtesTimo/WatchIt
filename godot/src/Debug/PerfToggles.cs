@@ -5,7 +5,7 @@ using SmokeSpotters.Core;
 namespace SmokeSpotters.Debug;
 
 /// <summary>
-/// Dev (<c>--perf-off=shadows,ssao,glow,fog,vfog,grass,multimesh,mm:&lt;Pfadteil&gt;,water,mms:&lt;Pfadteil&gt; (ohne Schatten),list,pcss,blend,splits,sundist,sunshadow,blur,sq-high,sq-hard</c>): schaltet einzelne Teile der Darstellung ab,
+/// Dev (<c>--perf-off=shadows,ssao,glow,fog,vfog,grass,multimesh,mm:&lt;Pfadteil&gt;,water,mms:&lt;Pfadteil&gt; (ohne Schatten),list,pcss,blend,splits,sundist,sunshadow,blur,sq-high,sq-hard,corners</c>): schaltet einzelne Teile der Darstellung ab,
 /// damit sich mit <c>capture.sh</c> (Zeile <c>CAPTURE PERF</c>) messen laesst, was die GPU-Zeit kostet.
 /// Wird jede Sekunde neu angewendet, weil Tageslicht und Welt Umgebung und Lichter zur Laufzeit setzen.
 /// Nur fuer Messungen, nie im Spiel.
@@ -38,6 +38,7 @@ public partial class PerfToggles : Node
         {
             if (Off("shadows") && n is Light3D light) light.ShadowEnabled = false;
             if (Off("grass") && n is World.GrassField grass) grass.Visible = false;
+            if (Off("corners") && n is Node3D corners && corners.Name == "WallCorners") corners.Visible = false;
             if (n is DirectionalLight3D sun)
             {
                 if (Off("pcss")) sun.LightAngularDistance = 0f;

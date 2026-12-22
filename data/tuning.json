@@ -220,6 +220,12 @@
   },
   "build": {
     "grid_cell_m": 1.0,
+    "corner_post": {
+      "_doc": "Eckleisten an gebauten Wandecken (Build/WallCorners.cs): fuellen die Kerbe aussen, wo zwei Waende rechtwinklig enden. width_m Kantenlaenge (halbe Wanddicke: buendig mit beiden Wandflaechen, nichts steht vor), top_inset_m: so viel tiefer als die Wandkrone (deren Fase), sonst sieht man oben einen Zacken. Material = Hauptmaterial einer der beiden Waende. tower_skip: an den Ecken der Turmkabine (lokal +-corner_m, Hoehe y_min..y_max) sitzen die Leisten schon im Turmmodell.",
+      "width_m": 0.025,
+      "top_inset_m": 0.008,
+      "tower_skip": {"corner_m": 2.5, "tol_m": 0.05, "y_min_m": 8.5, "y_max_m": 12.0}
+    },
     "level_height_m": 3.0,
     "wall_height_m": 2.4,
     "max_cells_per_level": 81,

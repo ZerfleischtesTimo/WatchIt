@@ -14,6 +14,25 @@ namespace SmokeSpotters.Debug;
 /// </summary>
 public partial class SelfTest
 {
+    /// <summary>Eckleisten: nur an rechtwinkligen Ecken, im Viertel ausserhalb beider Waende, nie an geraden Zuegen und T-Stoessen.</summary>
+    private void TestWallCorners(Tuning t, BuildGrid g)
+    {
+        Check(t.F("build.corner_post.width_m") is > 0f and < 0.2f && t.F("build.corner_post.top_inset_m") is >= 0f and < 0.05f
+              && t.F("build.corner_post.tower_skip.corner_m") > 0f && t.F("build.corner_post.tower_skip.tol_m") > 0f
+              && t.F("build.corner_post.tower_skip.y_min_m") < t.F("build.corner_post.tower_skip.y_max_m"), "Eckleisten: Tuning vollstaendig");
+        const float w = 0.045f, hgt = 2.4f;
+        (Vector3, float, int) Wall(int x2, int z2) => (g.World(x2, z2, 0), hgt, x2 * 100 + z2);
+        // L-Ecke: Wand auf Kante (1,0) laeuft entlang Z (Eckpunkte (1,-1),(1,1)), Wand auf Kante (0,1) entlang X (Eckpunkte (-1,1),(1,1))
+        var l = WallCorners.Posts(g, new[] { Wall(1, 0), Wall(0, 1) }, w);
+        var corner = g.World(1, 1, 0);
+        Check(l.Count == 1 && l[0].Center.X > corner.X && l[0].Center.Z > corner.Z && Mathf.IsEqualApprox(l[0].Size.Y, hgt)
+              && Mathf.IsEqualApprox(l[0].Size.X, w), "Eckleisten: L-Ecke bekommt eine Leiste aussen");
+        Check(WallCorners.Posts(g, new[] { Wall(1, 0), Wall(1, 2) }, w).Count == 0, "Eckleisten: gerader Wandzug ohne Leiste");
+        Check(WallCorners.Posts(g, new[] { Wall(0, 1), Wall(2, 1), Wall(1, 2) }, w).Count == 0, "Eckleisten: T-Stoss ohne Leiste");
+        Check(WallCorners.Posts(g, new[] { Wall(1, 0), Wall(0, 1), Wall(-1, 0), Wall(0, -1) }, w).Count == 4, "Eckleisten: geschlossener Raum 1x1 hat vier");
+        Check(WallCorners.Posts(g, new[] { Wall(1, 0), Wall(0, 1) }, w, _ => true).Count == 0, "Eckleisten: Turmkabine wird ausgelassen");
+    }
+
     private void TestBuild()
     {
         var db = GameData.Db;
@@ -144,6 +163,7 @@ public partial class SelfTest
 
         // Regeln fuers Setzen: gedachte Welt mit ebenem Grund auf Hoehe 0 oder ganz ohne Grund
         var grid = new BuildGrid(Vector3.Zero, cell, step);
+        TestWallCorners(t, grid);
         BuildRules.Probe air = (_, _) => null;
         BuildRules.Probe ground = (from, length) => from.Y >= 0f && from.Y - length <= 0f ? 0f : null;
         var parts = db.PartById;
