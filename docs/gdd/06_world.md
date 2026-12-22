@@ -48,9 +48,9 @@ Vögel machen die Kuppe lebendig und haben **keinen Einfluss aufs Spiel**: Sie s
 **Wegenetz** (`world.terrain.roads`, Breite 4.6 m inkl. Bankett, Catmull-Rom-Spline, **max. 11 % Steigung**, in den Hang eingeschnitten): Fahrspuren dunkel, grasiger Mittelstreifen, weicher Rand ins Gelände. Umgesetzt ist bisher die Serpentine (544 m, 6 Kehren) bis in den Talgrund. Weitere Äste: Von der Kuppe führen Äste zu Wiese/Landeplatz-Abwurf, Bach, Holzfällerlager, Lasterwrack → Steinbruch, Zeltplatz. Zum Alten Hain führt nur ein **Fusspfad**, das Mysterium bleibt zu Fuss.
 
 **Abes Pickup** steht unter einer Plane am Kuppenfuss (POI `pickup_wreck`). Er ist eine Reparatur-Quest ab Rang 1 (`equipment.vehicle`):
-1. Reifen flicken (8 Kleinteile, 2 Stoff)
+1. Reifen flicken (4 Altmetall, 2 Stoff)
 2. Batterie (2 Elektronik, 4 Altmetall)
-3. Motor-Teile (10 Altmetall, 10 Kleinteile, 2 Blech + Katalog „Motor-Ersatzteile“ 90 CR)
+3. Motor-Teile (18 Altmetall + Katalog „Motor-Ersatzteile“ 90 CR)
 4. Tanken (10 l Benzin)
 
 | Wert | Zahl (`tuning.vehicle`) |
@@ -80,7 +80,7 @@ Spielbare Grenze: r = 1500 m (weiche Grenze: Dickicht, Felsen, Funkspruch „Zu 
 | N | Alter Wald | 1.0 | Alter Hain (1050 m), versteckter See (1400 m, erst nach Kassette 12) |
 | NO | Kiefern | 1.2 | Abes Werkschuppen (260 m): Axt, Kassette 2 |
 | O | See | 0.7 | Bach mit Angelstellen (380 m), Nebel am Morgen (Fehl-Rauch) |
-| SO | Holzfäller | 1.3 | Lager (900 m): Bretter, Kisten; Holzlaster-Staub (Fehl-Rauch) |
+| SO | Holzfäller | 1.3 | Lager (900 m): Holzstapel, Kisten; Holzlaster-Staub (Fehl-Rauch) |
 | S | Wiese | 1.1 | Landeplatz (70 m), Grosse Wiese (420 m) |
 | SW | Zeltplatz | 1.4 | Zeltplatz (1250 m): Lagerfeuer-Brände abends, Auftrag „Zeltplatz kontrollieren“ |
 | W | Felsen | 0.8 | Lasterwrack (700 m, Schrott), Steinbruch (1100 m, Steine) |
@@ -120,8 +120,8 @@ Die **Ranger-Station** ist eine kleine Blockhütte am Fuss des Berges (eigene Sz
 | Set | Zweck |
 |---|---|
 | Turm-Ruine (modular aus Kernteilen + Schutt) | Startzustand |
-| Abes Werkschuppen | Tutorial-Fundort (Axt, Kassette 2, Werkbank-Blaupause) |
-| Holzfällerlager | Bretter, Kisten, Kassette 3/7 |
+| Abes Werkschuppen | Tutorial-Fundort (Axt, Kassette 2, Bauplan) |
+| Holzfällerlager | Holzstapel, Kisten, Kassette 3/7 |
 | Lasterwrack | Schrott |
 | Zeltplatz | Brandquelle, Auftrag |
 | Alter Hain | Riesenbäume, leuchtende Pilze, Pfannkuchen-Stein (Ablageort) |

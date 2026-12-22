@@ -32,7 +32,7 @@
 ```
           ┌──────────────── Morgenmeldung (08:00 Funk) ────────────────┐
           ▼                                                            │
-  [SAMMELN 06–14]  Patrouille wacht  →  Holz/Stein/Schrott/Kleinteile, │
+  [SAMMELN 06–14]  Patrouille wacht  →  Holz/Stein/Schrott/Beeren,     │
    Nahrung, Kassetten, Lieferkisten holen                             │
           │                                                            │
           ▼                                                            │

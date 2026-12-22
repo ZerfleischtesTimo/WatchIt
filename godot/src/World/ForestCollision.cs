@@ -28,6 +28,8 @@ public partial class ForestCollision : Node3D
     // Gestreute Einzelbaeume und Struenke (Scatter.cs, Feld "collide"). Eigenes Raster, damit die Lage der
     // Sammelstellen (TrunkNear ohne scattered) nicht von der Streuung abhaengt.
     private readonly Dictionary<(int, int), List<Trunk>> _scattered = new();
+    // Felsen als Ellipsen in der Draufsicht (Lage samt Drehung und Groesse, halbe Ausdehnung des Modells), fuer die Streuung.
+    private readonly List<(Transform3D Inverse, Vector2 Half, Vector2 Middle)> _rocks = new();
     private readonly List<CollisionShape3D> _pool = new();
     private StaticBody3D _trees = null!;
     private Node _players = null!;
@@ -86,9 +88,12 @@ public partial class ForestCollision : Node3D
             else if (name.StartsWith(RockPrefix) && node.Multimesh.Mesh is not null)
             {
                 var hull = node.Multimesh.Mesh.CreateConvexShape();
+                var box = node.Multimesh.Mesh.GetAabb();
+                var (half, middle) = (new Vector2(box.Size.X, box.Size.Z) / 2f, new Vector2(box.GetCenter().X, box.GetCenter().Z));
                 foreach (var xf in Instances(node))
                 {
                     rocks.AddChild(new CollisionShape3D { Shape = hull, Transform = xf });
+                    _rocks.Add((xf.AffineInverse(), half, middle));
                     rockCount++;
                 }
             }
@@ -138,6 +143,20 @@ public partial class ForestCollision : Node3D
     /// Streuung (<paramref name="scattered"/>: auch schon gestreute Einzelbaeume).</summary>
     public bool TrunkNear(Vector3 p, float radius, bool scattered = false) =>
         Near(_grid, p, radius) || (scattered && Near(_scattered, p, radius));
+
+    /// <summary>Liegt der Punkt (waagrecht) in einem grossen Felsen? <paramref name="share"/> = Anteil der Felsgroesse, der frei
+    /// bleibt (unter 1 duerfen Pflanzen an den Rand), <paramref name="pad"/> = Zugabe in Metern fuer die eigene Grundflaeche.</summary>
+    public bool RockNear(Vector3 p, float share, float pad)
+    {
+        foreach (var (inverse, half, middle) in _rocks)
+        {
+            var q = inverse * p;
+            var grow = pad * inverse.Basis.X.Length();
+            var d = (new Vector2(q.X, q.Z) - middle) / (half * share + new Vector2(grow, grow));
+            if (d.LengthSquared() < 1f) return true;
+        }
+        return false;
+    }
 
     private bool Near(Dictionary<(int, int), List<Trunk>> grid, Vector3 p, float radius)
     {

@@ -10,14 +10,14 @@
 - **Batteriebank** (140 CR, 1200 Wh).
 - **Verbraucher:** Kamera 15 W, Rauchsensor 5 W, Lichterkette 5 W, Kamerapult 10 W.
 - **Bilanz-Beispiel:** 2 Solar ≈ 600 Wh/Tag bei klarem Wetter. 4 Kameras 24 h = 1440 Wh. Das reicht nicht. Spieler müssen also abwägen (Kameras nur 14–06 Uhr per Zeitschaltung am Pult, mehr Solar, Nachtbetrieb einschränken). Strom ist das neue Puzzle.
-- Kabel: Jedes Gerät braucht eine Kabelverbindung zur Batterie. Die wird automatisch gezogen, Kabellänge max. 1500 m (Kameras im Ring Mittel), kostet 1 Kleinteil pro 50 m. Der Kabelweg folgt einem gezeichneten Pfad, den man im Kartentisch-Modus setzt.
+- Kabel: Jedes Gerät braucht eine Kabelverbindung zur Batterie. Die wird automatisch gezogen, Kabellänge max. 1500 m (Kameras im Ring Mittel), kostet 1 Altmetall pro 100 m. Der Kabelweg folgt einem gezeichneten Pfad, den man im Kartentisch-Modus setzt.
 
 ### 2. Waldkameras (Rang 2, 300 CR)
 - Platzierung an einem **Kameramast-Punkt** (vorgegebene Hügelpunkte, 2 pro Sektor). Man muss also hinlaufen, das ist eine Expedition.
 - Deckt `sector_near_mid` des jeweiligen Sektors ab und zählt als Beobachter mit `attention 0.6`. Entdeckt sie Rauch, gibt es Alarm am Kamerapult und auf dem Handfunk sowie eine Markierung mit Peilung ± 5°.
 - Nachts blind, ausser mit **IR-Modul** (Rang 3, 150 CR).
 - Am **Kamerapult** live durchschalten (Render-to-Texture, 1 Kamera gleichzeitig aktiv mit 10 fps). Der Nachbar kann auf Kamerabildern erscheinen, das ist ein Foto-Weg zum Geheimende.
-- Wartung: Nach Gewitter fällt eine Kamera mit 20 % Chance aus. Dann muss man hinlaufen und reparieren (2 Kleinteile). Das hält das Erkunden lebendig.
+- Wartung: Nach Gewitter fällt eine Kamera mit 20 % Chance aus. Dann muss man hinlaufen und reparieren (1 Altmetall). Das hält das Erkunden lebendig.
 
 ### 3. Rauchsensor-Mast (Rang 3, 220 CR)
 - Deckt einen Sektor im **Ring Fern** ab: Er meldet automatisch ab Brandstufe 1 mit Sektor, aber ohne Peilung. Den Peiler braucht man also weiterhin.

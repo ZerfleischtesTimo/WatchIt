@@ -69,7 +69,7 @@ Belohnung: +1 Vertrauen (`economy.checkin_trust`). Wer verpasst, verliert nichts
 
 **Stand (`OrderService`, `NoticeBoard`, `DropCrate`, Werte `tuning.json → orders`):** Bestellt wird am Anschlagbrett beim Turm (E öffnet die Liste, Zifferntasten oder Mausrad wählen). Der Host prüft Reichweite, Rang, Gutschriften und die Warteliste (höchstens 6 offene Bestellungen der Gruppe, `orders.max_pending`) und zieht den Preis sofort ab. Beim **nächsten Tageswechsel (06:00)** liegt alles in einer Abwurfkiste an fester Stelle beim Turm (`orders.drop_position_xz`). Öffnen: E halten, 2 s. Material geht in den Rucksack des Öffnenden, der Rest ins Lager; Werkzeuge gehen an den Besteller, wenn er da ist, sonst an den, der öffnet. Katalog, Warteliste und Kiste: Kap. 04. Warteliste und ungeöffnete Kiste stehen im Spielstand und gehen an Nachzügler.
 
-Nicht umgesetzt: Intervall von 2 Tagen und Uhrzeit 10:00 (`time.delivery_interval_days`, `time.delivery_hour` liest nur die Sim), Basisinhalt (Rationen, Farbe, Kleinteile), Extra-Abwurf, Helikopter, Abwurf auf Wiese oder Landeplatz, Kisten als tragbare Objekte, Aufhebeln mit dem Hammer.
+Nicht umgesetzt: Intervall von 2 Tagen und Uhrzeit 10:00 (`time.delivery_interval_days`, `time.delivery_hour` liest nur die Sim), Basisinhalt (Rationen, Farbe), Extra-Abwurf, Helikopter, Abwurf auf Wiese oder Landeplatz, Kisten als tragbare Objekte, Aufhebeln mit dem Hammer.
 
 > **Offen (User):** (1) Lieferung jeden Morgen beim Tageswechsel (Code) oder alle 2 Tage um 10:00 (GDD, Sim)? (2) Die Basislieferung mit 3 Rationen pro Spieler fehlt im Spiel, die Sim rechnet fest mit ihr (dazu 4 Rationen pro Spieler als Startvorrat). Ohne sie ist Nahrung im Spiel deutlich knapper als geplant. (3) Abwurfkiste direkt am Turm (Code) oder 420 m entfernt auf der Wiese, bis der Landeplatz geräumt ist (GDD)?
 
@@ -78,7 +78,7 @@ Zielbild:
 | Parameter | Wert |
 |---|---|
 | Intervall | alle 2 Tage (Tag 1, 3, 5, …) um 10:00 |
-| Inhalt Basis | 3 Rationen pro Spieler (+1 ab Rang 2, +2 ab Rang 3), 4 Farbe, 4 Kleinteile |
+| Inhalt Basis | 3 Rationen pro Spieler (+1 ab Rang 2, +2 ab Rang 3), 4 Farbe |
 | Bestellungen | alles, was bis zur Morgenmeldung des Liefertags im Funkkatalog bestellt wurde |
 | Extra-Abwurf | per Funk jederzeit tagsüber für 40 CR, kommt nach 30 gmin |
 | Abwurfort | Bis der Landeplatz geräumt ist (Auftrag `q_clear_landing_zone`), werfen sie auf die Grosse Wiese, 420 m südlich. Danach am Landeplatz, 70 m vom Turm. |

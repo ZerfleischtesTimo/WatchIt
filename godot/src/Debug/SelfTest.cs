@@ -127,7 +127,7 @@ public partial class SelfTest : Node
         string[] floats =
         {
             "world_collision.tree_radius_m", "world_collision.tree_refresh_move_m", "world_collision.tree_cell_m",
-            "scatter.node_clear_m", "tint.chunks.size_m", "tint.chunks.lod_begin_m", "tint.chunks.mid_begin_m", "tint.chunks.lod_margin_m", "tint.chunks.shadow_m", "tint.chunks.shadow_check_s", "wind.dir_deg", "wind.speed", "wind.gust_len_m", "wind.gust_speed", "wind.flutter", "pond.depth_m", "pond.clear_radius_m", "pond.deep_m", "pond.foam_m", "pond.ripple_m", "pond.ripple_speed", "pond.ripple_strength", "pond.alpha_shallow", "pond.alpha_deep", "pond.wave_m", "pond.wave_strength", "pond.fresnel_power", "pond.sky_mix", "pond.roughness", "pond.specular", "world_collision.tree_trunk_radius_m", "world_collision.tree_trunk_height_m", "world_collision.tree_max_shapes",
+            "scatter.node_clear_m", "scatter.rock_clear_share", "tint.chunks.size_m", "tint.chunks.lod_begin_m", "tint.chunks.mid_begin_m", "tint.chunks.lod_margin_m", "tint.chunks.shadow_m", "tint.chunks.shadow_check_s", "wind.dir_deg", "wind.speed", "wind.gust_len_m", "wind.gust_speed", "wind.flutter", "pond.depth_m", "pond.clear_radius_m", "pond.deep_m", "pond.foam_m", "pond.ripple_m", "pond.ripple_speed", "pond.ripple_strength", "pond.alpha_shallow", "pond.alpha_deep", "pond.wave_m", "pond.wave_strength", "pond.fresnel_power", "pond.sky_mix", "pond.roughness", "pond.specular", "world_collision.tree_trunk_radius_m", "world_collision.tree_trunk_height_m", "world_collision.tree_max_shapes",
             "interact.range_m", "interact.host_range_slack_m", "interact.notice_s", "interact.node_area_radius_m",
             "interact.node_tower_clear_m", "interact.node_min_spacing_m", "interact.node_trunk_clear_m", "carry.base_capacity",
             "player.walk_speed_mps", "player.sprint_speed_mps", "player.jump_height_m", "player.eye_height_m",
@@ -277,7 +277,7 @@ public partial class SelfTest : Node
         Check(clearings.All(c => c.Length == 3 && c[2] > 0f), "Freigehaltene Kreise haben x, z, Radius");
         var campXz = t.FArr("camp.fire_position_xz");
         Check(Scatter.InClearing(clearings, campXz[0], campXz[1]) && !Scatter.InClearing(clearings, 200f, 200f), "Lagerfeuer liegt in einem freigehaltenen Kreis");
-        Check(t.F("scatter.road_max") < 1f && t.F("scatter.rock_max") < 1f && t.F("scatter.tower_clear_m") > 0f && t.F("scatter.sink_m") >= 0f && t.F("scatter.visibility_margin_m") > 0f, "Streuung: Grenzwerte plausibel");
+        Check(t.F("scatter.road_max") < 1f && t.F("scatter.rock_max") < 1f && t.F("scatter.tower_clear_m") > 0f && t.F("scatter.sink_m") >= 0f && t.F("scatter.rock_clear_share") is > 0.5f and <= 1.2f && t.F("scatter.visibility_margin_m") > 0f, "Streuung: Grenzwerte plausibel");
         for (var i = 0; i < t.Count("scatter.layers"); i++)
         {
             var p = $"scatter.layers.{i}";

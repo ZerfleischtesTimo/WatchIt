@@ -62,6 +62,7 @@ public partial class Scatter : Node3D
         var towerClear = t.F("scatter.tower_clear_m");
         var sink = t.F("scatter.sink_m");
         var farInset = t.F("scatter.far_inset_m");
+        var rockShare = t.F("scatter.rock_clear_share");
         // Freigehaltene Kreise (Lagerplatz, Feldbett, Funkgeraet): x, z, Radius.
         var clearings = Enumerable.Range(0, t.Count("scatter.clearings")).Select(i => t.FArr($"scatter.clearings.{i}")).ToArray();
 
@@ -109,6 +110,7 @@ public partial class Scatter : Node3D
                     if (!GroundFits(ground, splat.GetPixel(px, pz), roadMax, rockMax)) continue;
                 }
                 var pos = new Vector3(x, LowestUnder(terrain, x, z, foot * scale) - sink * scale, z);
+                if (!far && forest?.RockNear(pos, rockShare, foot * scale) == true) continue;
                 if (trunkClear > 0f && forest is not null && forest.TrunkNear(pos, trunkClear, scattered: true)) continue;
                 if (nodeClear > 0f && nodes is not null && nodes.NodeNear(pos, nodeClear)) continue;
                 if (collide is not null) forest?.AddTrunk(pos, collide[0] * scale, collide[1] * scale);

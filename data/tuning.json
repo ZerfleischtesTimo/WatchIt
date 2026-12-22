@@ -647,14 +647,14 @@
     "start_cot_model": "SM_Prop_FieldCot"
   },
   "scatter": {
-    "_doc": "Kleinbewuchs und Fern-Tannen (Scatter.cs), reine Darstellung. ground: meadow (Gras), forest (Nadelstreu), edge (Uebergang), any (Kern ausser Weg/Fels), far (ausserhalb der Kernkarte). inner_m/outer_m = Abstand vom Turm; inward_bias 0.5 = gleichmaessig, groesser = dichter innen. foot_m (optional): Radius der Grundflaeche, das Stueck sitzt auf der tiefsten Stelle darunter (nichts schwebt am Hang). collide [Radius, Hoehe] macht den Stamm fest (nahe am Spieler, wie die Tannen) und haelt node_clear_m Abstand zu Sammelstellen; tint [r, g, b] faerbt die Schicht. visibility_m 0 = immer sichtbar; sonst blendet das Feld (chunk_m) dahinter aus. Fehlt ein Modell, entfaellt die Schicht. far_inset_m: Fern-Tannen beginnen so weit innerhalb der Kernkante, damit kein kahler Streifen bleibt.",
+    "_doc": "Kleinbewuchs und Fern-Tannen (Scatter.cs), reine Darstellung. ground: meadow (Gras), forest (Nadelstreu), edge (Uebergang), any (Kern ausser Weg/Fels), far (ausserhalb der Kernkarte). inner_m/outer_m = Abstand vom Turm; inward_bias 0.5 = gleichmaessig, groesser = dichter innen. foot_m (optional): Radius der Grundflaeche, das Stueck sitzt auf der tiefsten Stelle darunter (nichts schwebt am Hang). collide [Radius, Hoehe] macht den Stamm fest (nahe am Spieler, wie die Tannen) und haelt node_clear_m Abstand zu Sammelstellen; tint [r, g, b] faerbt die Schicht. visibility_m 0 = immer sichtbar; sonst blendet das Feld (chunk_m) dahinter aus. Fehlt ein Modell, entfaellt die Schicht. rock_clear_share: so viel der Grundflaeche grosser Felsen bleibt frei von Bewuchs (dazu foot_m). far_inset_m: Fern-Tannen beginnen so weit innerhalb der Kernkante, damit kein kahler Streifen bleibt.",
     "seed": 9137,
     "splat": "res://assets/map/splat_core.png",
     "core_half_m": 320.0,
     "road_max": 0.2,
     "rock_max": 0.4,
     "tower_clear_m": 7.0,
-    "sink_m": 0.04,
+    "rock_clear_share": 0.85, "sink_m": 0.04,
     "attempts_per_item": 60,
     "visibility_margin_m": 12.0,
     "layers": [
