@@ -59,6 +59,9 @@ public partial class SelfTest
         Check(plainTrust == t.I("economy.checkin_trust") && plainCredits == 0 && wxTrust >= plainTrust && wxCredits > 0,
             "Morgenmeldung: mit Wetterstation mehr, ohne wie bisher");
         Check(GameData.Db.FurnitureById.Values.Any(f => f.Function == Build.FurnitureRules.FunctionForecast), "Es gibt ein Moebel mit Wetterbericht");
+        // Netz: stumme Peers
+        Check(t.F("coop.hello_timeout_s") > t.F("net.connect_timeout_s") && t.F("coop.hello_timeout_s") < 60f && !Net.NetSession.HelloExpired(10.0, 15.0, 8f) && Net.NetSession.HelloExpired(10.0, 18.0, 8f),
+            "Netz: Peer ohne Hello wird nach coop.hello_timeout_s getrennt");
         // Wanduhr
         Check(!Build.FurnitureRules.Interactive(Build.FurnitureUse.Clock) && t.F("audio.sources.clock.volume_db") < 0f
               && t.F("audio.sources.clock.unit_size_m") > 0f && t.F("audio.sources.clock.max_distance_m") > 0f,

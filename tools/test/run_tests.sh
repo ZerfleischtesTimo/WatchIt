@@ -591,11 +591,17 @@ if step lobby "Lobbytest (LAN-Lobby oeffnen, finden, beitreten, headless)"; then
     "$GODOT" "${COMMON[@]}" --host --quit-after=30 --settings=user://nettest_host.cfg >"$LOG/host2.log" 2>&1 &
     HOST_PID=$!
     sleep 4
+    # Ein Peer, der sich nie anmeldet (--no-hello), muss vom Host nach coop.hello_timeout_s getrennt werden.
+    "$GODOT" "${COMMON[@]}" --join=127.0.0.1 --no-hello --quit-after=22 --settings=user://nettest_client.cfg >"$LOG/nohello.log" 2>&1 &
+    NOHELLO_PID=$!
     "$GODOT" "${COMMON[@]}" --join=127.0.0.1 --quit-after=6 --settings=user://nettest_client.cfg >"$LOG/client2.log" 2>&1 || true
     # Nur exakt gleicher Build darf beitreten (GDD Kap. 09).
     "$GODOT" "${COMMON[@]}" --join=127.0.0.1 --quit-after=6 --build-hash=fremd --settings=user://nettest_client.cfg >"$LOG/reject.log" 2>&1 || true
     wait $HOST_PID || true
+    wait $NOHELLO_PID || true
     "$PYTHON" "$ROOT/tools/test/check_netstate.py" "$LOG/host2.log" "$LOG/client2.log" || { echo "Logs: $LOG"; exit 1; }
+    grep -E "\[Net\] Peer [0-9]+ ohne angenommenes Hello nach [0-9]+ s getrennt" "$LOG/host2.log" || { echo "Stummer Peer nicht getrennt, Log: $LOG/host2.log"; exit 1; }
+    grep -q "NETSTATE ended reason=Der Host hat die Sitzung beendet" "$LOG/nohello.log" || { echo "Stummer Peer hat die Trennung nicht bemerkt, Log: $LOG/nohello.log"; exit 1; }
     grep -q "NETSTATE ended reason=Anderer Build" "$LOG/reject.log" || { echo "Fremder Build wurde nicht abgelehnt, Log: $LOG/reject.log"; exit 1; }
     echo "Ablehnung fremder Build OK"
   fi

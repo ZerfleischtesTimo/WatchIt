@@ -43,6 +43,8 @@ public partial class NetSession : Node
     public event Action<string>? SessionEnded;
 
     private readonly Dictionary<long, string> _players = new();
+    /// <summary>Host: verbundene Peers ohne angenommenes Hello, mit Zeitpunkt der Verbindung (s seit Start).</summary>
+    private readonly Dictionary<long, double> _pending = new();
     private bool _busy;
 
     public override void _EnterTree() => Instance = this;
@@ -50,6 +52,10 @@ public partial class NetSession : Node
     public override void _Ready()
     {
         Multiplayer.PeerDisconnected += OnPeerDisconnected;
+        Multiplayer.PeerConnected += id =>
+        {
+            if (IsHost) _pending[id] = Time.GetTicksMsec() / 1000.0;
+        };
         Multiplayer.ConnectedToServer += OnConnectedToServer;
         Multiplayer.ConnectionFailed += () => End("Verbindung fehlgeschlagen");
         Multiplayer.ServerDisconnected += () => End("Der Host hat die Sitzung beendet");
@@ -114,7 +120,7 @@ public partial class NetSession : Node
         var timeout = GetTree().CreateTimer(GameData.Tuning.F("net.connect_timeout_s"));
         timeout.Timeout += () =>
         {
-            if (Role == NetRole.Client && !Welcomed) End("Zeitueberschreitung beim Verbinden");
+            if (Role == NetRole.Client && !Welcomed && !(OS.IsDebugBuild() && CmdArgs.Has("no-hello"))) End("Zeitueberschreitung beim Verbinden");
         };
     }
 
@@ -126,8 +132,30 @@ public partial class NetSession : Node
 
     // ---------- Handshake ----------
 
-    private void OnConnectedToServer() =>
+    private void OnConnectedToServer()
+    {
+        // Test: --no-hello verbindet, meldet sich aber nie an (der Host muss den Peer nach coop.hello_timeout_s trennen).
+        if (OS.IsDebugBuild() && CmdArgs.Has("no-hello")) return;
         RpcId(HostId, MethodName.Hello, BuildInfo.Build, LocalName);
+    }
+
+    /// <summary>Host: Peers, die nach <c>coop.hello_timeout_s</c> nicht angenommen sind, trennen (stumm oder abgelehnt).</summary>
+    public override void _Process(double delta)
+    {
+        if (_pending.Count == 0 || !IsHost || Multiplayer.MultiplayerPeer is not { } peer) return;
+        var now = Time.GetTicksMsec() / 1000.0;
+        var timeout = GameData.Tuning.F("coop.hello_timeout_s");
+        foreach (var (id, since) in new List<KeyValuePair<long, double>>(_pending))
+        {
+            if (!HelloExpired(since, now, timeout)) continue;
+            _pending.Remove(id);
+            GD.Print($"[Net] Peer {id} ohne angenommenes Hello nach {timeout:0} s getrennt");
+            peer.DisconnectPeer((int)id);
+        }
+    }
+
+    /// <summary>Ist die Frist fuer das Hello abgelaufen? (Selbsttest)</summary>
+    public static bool HelloExpired(double since, double now, float timeout) => now - since >= timeout;
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     private void Hello(string build, string name)
@@ -147,6 +175,7 @@ public partial class NetSession : Node
             return;
         }
 
+        _pending.Remove(id);
         _players[id] = SanitizeName(name);
         GD.Print($"[Net] Peer {id} ({_players[id]}) angenommen, {_players.Count} Spieler");
         RpcId(id, MethodName.Welcome);
@@ -165,6 +194,7 @@ public partial class NetSession : Node
 
     private void OnPeerDisconnected(long id)
     {
+        _pending.Remove(id);
         if (!IsHost || !_players.ContainsKey(id)) return;
         PlayerLeaving?.Invoke(id);
         _players.Remove(id);
@@ -187,6 +217,7 @@ public partial class NetSession : Node
         Welcomed = false;
         _busy = false;
         _players.Clear();
+        _pending.Clear();
         LastEndReason = reason;
         Input.MouseMode = Input.MouseModeEnum.Visible;
         SessionEnded?.Invoke(reason);
