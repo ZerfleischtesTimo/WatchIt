@@ -37,7 +37,7 @@ BUDGET = {
     "SM_Tool_BinocularsOld": 450, "SM_Tool_Binoculars8x": 450, "SM_Tool_SpottingScope": 450, "SM_Tool_HandheldRadio": 450,
     "SM_Tool_CameraPhoto": 450, "SM_Tool_PaintBrush": 450, "SM_Tool_PaintRoller": 450, "SM_Tool_StencilSet": 450,
     "SM_Env_RockA": 340, "SM_Env_RockB": 340, "SM_Env_MossRock": 200, "SM_Env_BranchPile": 90, "SM_Env_BerryBush": 90,
-    "SM_Env_FlowersA": 70, "SM_Env_FlowersB": 70, "SM_Env_PondStones": 300,
+    "SM_Env_FlowersA": 200, "SM_Env_FlowersB": 200, "SM_Env_FlowersC": 170, "SM_Env_PondStones": 300,
 }
 ITEM_BUDGET = 200       # alle SM_Item_* (Trag-Gegenstaende)
 
@@ -46,7 +46,8 @@ for fn in AC.ALL + AT.ALL: BUILD[fn.__defaults__[0]] = fn
 BUILD.update({"SM_Env_RockA": lambda: AS.rock("SM_Env_RockA"), "SM_Env_RockB": lambda: AS.rock("SM_Env_RockB", seed=8, size=2.4),
               "SM_Env_PondStones": AP.pond_stones, "SM_Env_MossRock": AU.moss_rock, "SM_Env_BranchPile": AU.branch_pile, "SM_Env_BerryBush": AU.berry_bush,
               "SM_Env_FlowersA": lambda: AU.flowers("SM_Env_FlowersA", seed=5, kind="A"),
-              "SM_Env_FlowersB": lambda: AU.flowers("SM_Env_FlowersB", seed=8, kind="B")})
+              "SM_Env_FlowersB": lambda: AU.flowers("SM_Env_FlowersB", seed=8, kind="B"),
+              "SM_Env_FlowersC": lambda: AU.flowers("SM_Env_FlowersC", seed=12, kind="C")})
 
 def budget_for(name):
     return BUDGET.get(name, ITEM_BUDGET if name.startswith("SM_Item_") else 600)

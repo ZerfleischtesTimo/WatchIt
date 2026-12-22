@@ -55,7 +55,7 @@ Um 13:30 meldet sich die Zentrale per Funk: „Patrouille dreht in 30 Minuten ab
 
 **Stand (`DutyService.RequestCheckin`):** Am Feldfunkgerät beim Turm von 08:00 bis 10:00 (`time.radio_checkin_hour`, `time.radio_checkin_window_h`), E halten 3 s (`report.checkin_time_s`). Einmal pro Tag für die ganze Gruppe, +1 Vertrauen (`economy.checkin_trust`). Ist ein Rauch markiert, hat das Melden des Brands am Funkgerät Vorrang. Der Host prüft Distanz, Fenster und «heute schon gemacht». Die Antwort der Zentrale (Wetter, Aufträge, Lieferung) gibt es noch nicht; die Gefahrenstufe steht stattdessen in der Uhrzeile, der aktive Auftrag in der Zeile darunter. Auftrag `checkin` in `data/quests.json` führt einmal hin.
 
-> **Offen (User):** Die Balancing-Sim schreibt die Morgenmeldung jeden Tag automatisch gut (40 V pro Saison, Rang 1 liegt bei 35 V). Im Spiel muss man im Fenster 08–10 Uhr am Funkgerät stehen. Entweder rechnet die Sim mit einer Quote verpasster Meldungen, oder das Fenster im Spiel wird grosszügiger. Siehe `docs/balancing/sim_vs_spiel.md`.
+> **Offen (User):** Die Balancing-Sim schreibt die Morgenmeldung jeden Tag automatisch gut (40 V pro Saison, Rang 1 liegt seit dem 22.12. bei 10 V). Im Spiel muss man im Fenster 08–10 Uhr am Funkgerät stehen. Entweder rechnet die Sim mit einer Quote verpasster Meldungen, oder das Fenster im Spiel wird grosszügiger. Siehe `docs/balancing/sim_vs_spiel.md`.
 
 Zielbild:
 

@@ -9,7 +9,7 @@ import math, random
 from mathutils import Matrix, Vector
 from stylekit import MeshBuilder
 from assets_style import _island
-from assets_nature import _stick
+from assets_nature import _stick, _bloom
 from assets_camp import lathe, rod, gbox, lump, _mat4
 from assets_stone import chip_stone, moss_pad, fit_box
 
@@ -99,21 +99,20 @@ def _lily(mb, c, r, n, notch, mat, z_top, rng, under="PAL_PinNeedle"):
     _island(mb, verts, faces)
 
 def lily_pads(name="SM_Env_LilyPads", seed=5):
-    """Seerosen: 5 kantige Blaetter mit Kerbe (Durchmesser 0.26 bis 0.5 m), eine helle Bluete und eine Knospe, 80 Dreiecke.
+    """Seerosen: 5 kantige Blaetter mit Kerbe (Durchmesser 0.26 bis 0.5 m), eine weisse Bluete aus zwei Blattkraenzen mit gelber Mitte
+    und eine Knospe, ca. 120 Dreiecke.
     Pivot = Wasserspiegel Mitte; Blaetter liegen 1.5 bis 2 cm ueber z = 0, damit nichts mit dem Wasser flimmert."""
     rng = random.Random(seed); mb = MeshBuilder()
     pads = (((0.0, 0.0), 0.25, 6, "PAL_Leaf"), ((0.47, 0.13), 0.19, 6, "PAL_Moss"), ((-0.44, 0.20), 0.21, 5, "PAL_Leaf"),
             ((0.12, -0.43), 0.16, 5, "PAL_Moss"), ((-0.31, -0.33), 0.13, 5, "PAL_Leaf"))
     for i, (c, r, n, mat) in enumerate(pads):
         _lily(mb, c, r, n, rng.uniform(0, math.tau), mat, 0.016 + 0.002 * (i % 3), rng)
-    fx, fy = 0.02, 0.43                                                   # Bluete: zwei verdrehte Dreikant-Kelche = Stern
-    def cup(x, y, r, z0, z1, yaw, mat, top=None):
-        ring = [Vector((x + r * math.cos(yaw + k * math.tau / 3), y + r * math.sin(yaw + k * math.tau / 3), z1)) for k in range(3)]
-        _island(mb, [Vector((x, y, z0))] + ring, [((0, 1 + (k + 1) % 3, 1 + k), mat) for k in range(3)] + [((1, 2, 3), top or mat)])
-    cup(fx, fy, 0.125, 0.003, 0.055, 0.4, "PAL_FlowerWhite")
-    cup(fx, fy, 0.115, 0.012, 0.085, 0.4 + math.pi / 3, "PAL_FlowerWhite")
-    cup(fx, fy, 0.05, 0.135, 0.078, 0.4, "PAL_FlowerYellow")                 # gelbe Mitte, Spitze nach oben
-    cup(0.36, -0.20, 0.034, 0.10, 0.004, 1.3, "PAL_FlowerWhite")             # kleine geschlossene Knospe zwischen den Blaettern
+    fx, fy = 0.02, 0.43                                                   # Bluete: zwei Kraenze spitzer Blaetter und gelbe Mitte
+    _bloom(mb, (fx, fy, 0.03), 0.135, 6, "PAL_FlowerWhite", None, cup=0.30, notch=0.40, depth=0.2, yaw=0.3, rng=rng)
+    _bloom(mb, (fx, fy, 0.05), 0.090, 5, "PAL_FlowerWhite", "PAL_FlowerYellow", cup=0.85, notch=0.42, depth=0.3, yaw=0.9, eye=0.34, eye_h=0.7, rng=rng)
+    bx, by = 0.36, -0.20                                                  # Knospe zwischen den Blaettern: geschlossener Kelch auf kurzem Stiel
+    _stick(mb, (bx, by, 0.004), (bx + 0.008, by, 0.05), 0.012, 0.03, "PAL_Leaf", segs=4)
+    _stick(mb, (bx + 0.008, by, 0.05), (bx + 0.014, by, 0.135), 0.03, 0.0, "PAL_FlowerWhite", segs=4, roll=0.4)
     return mb.build_object(name)
 
 # --- Ufersteine ------------------------------------------------------------------------------
@@ -186,4 +185,4 @@ def make_all():
     return {o.name: o for o in obs}
 
 # Tri-Budgets (Obergrenzen); der Validator liest diese Tabelle als Text (validate_models.py, BUDGET_SOURCES)
-BUDGET = {"SM_Env_ReedsA": 90, "SM_Env_ReedsB": 90, "SM_Env_LilyPads": 80, "SM_Env_PondStones": 300, "SM_Res_FishingSpot": 400}
+BUDGET = {"SM_Env_ReedsA": 90, "SM_Env_ReedsB": 90, "SM_Env_LilyPads": 140, "SM_Env_PondStones": 300, "SM_Res_FishingSpot": 400}

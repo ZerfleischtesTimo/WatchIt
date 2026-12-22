@@ -50,7 +50,8 @@ public partial class Interactor : Node
                 : Input.MouseMode == Input.MouseModeEnum.Captured && Input.IsActionJustPressed(InputSetup.Mark)))
             fires.RequestMark();
 
-        var target = Find();
+        // Mit einem Bauplan in der Hand zaehlt nur das Setzen: kein Hinweis, kein E auf Dinge dahinter.
+        var target = Build.BuildService.Current is { Placing: true } ? null : Find();
         if (!ReferenceEquals(target, Target))
         {
             Target = target;
@@ -112,7 +113,14 @@ public partial class Interactor : Node
         // Wer in einem Interaktions-Quader steht (Reparaturstelle am Treppenantritt, Asthaufen), trifft ihn trotzdem.
         query.HitFromInside = true;
         var hit = _player.GetWorld3D().DirectSpaceState.IntersectRay(query);
-        if (hit.Count > 0 && hit["collider"].AsGodotObject() is IInteractable { Available: true } found) return found;
+        if (hit.Count > 0)
+        {
+            var collider = hit["collider"].AsGodotObject();
+            // Blick in eine Fensteroeffnung meint das Fenster, nicht die Wand darum (BuildService.InsertAt).
+            if (collider is Build.BuiltPiece piece && Build.BuildService.Current is { } build)
+                collider = build.InsertAt(piece, hit["position"].AsVector3());
+            if (collider is IInteractable { Available: true } found) return found;
+        }
         return Assist(cam, from, hit.Count > 0 ? from.DistanceTo(hit["position"].AsVector3()) : float.MaxValue);
     }
 

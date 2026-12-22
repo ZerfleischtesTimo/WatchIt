@@ -9,6 +9,9 @@ namespace SmokeSpotters.Build;
 /// <summary>
 /// Bauplanphase des lokalen Spielers: Vorschau vor dem Spieler (gruen = geht, rot = geht nicht), Mausrad oder die Taste
 /// <c>rotate</c> dreht, Linksklick setzt, Rechtsklick oder Pause bricht ab. Dazu Abbauen (Taste <c>dismantle</c> halten) und der Test-Bot.
+/// <para><b>Moebel</b> baut <c>dismantle</c> halten nicht sofort ab, sondern hebt sie auf (<see cref="BeginMove"/>): So traegt man Ofen, Bett
+/// oder Lagerkiste ohne Kosten und ohne Platz im Rucksack in den Turm. Getragen: Linksklick stellt hin, Rechtsklick stellt zurueck,
+/// <c>dismantle</c> zerlegt das Moebel an seinem alten Ort (Material zurueck; der Host prueft Reichweite und Platz wie immer).</para>
 /// <para>Wohin die Vorschau zeigt:</para>
 /// <list type="bullet">
 /// <item>Moebel: Treffer des Blickstrahls auf einer Flaeche, die nach oben zeigt; xz auf <c>build.furniture_snap_m</c> gerundet.</item>
@@ -75,7 +78,7 @@ public partial class BuildService
         EndPlacement(restore: true);
         if (_nodes.TryGetValue(uid, out var node)) node.SetCarried(true);
         StartGhost(entry, uid);
-        _inventory.ShowLocal(string.Format(Tr("HUD_BUILD_CARRY"), Tr(entry.NameKey)));
+        _inventory.ShowLocal(string.Format(Tr("HUD_BUILD_CARRY"), Tr(entry.NameKey), KeyName(InputSetup.Dismantle)));
     }
 
     private void StartGhost(BuildEntry entry, int movedUid)
@@ -128,6 +131,8 @@ public partial class BuildService
             }
         }
         else if (e.IsActionPressed(InputSetup.Rotate)) _yawSteps++;
+        // Getragenes Moebel zerlegen: Es bleibt getragen, bis der Host antwortet (ApplyRemove beendet die Bauplanphase; lehnt er ab, sagt er warum).
+        else if (_movedUid != 0 && e.IsActionPressed(InputSetup.Dismantle)) RequestDismantle(_movedUid);
         else if (e.IsActionPressed(InputSetup.Pause)) CancelPlace();
         else return;
         GetViewport().SetInputAsHandled();
@@ -214,7 +219,15 @@ public partial class BuildService
         if (entry.Kind == BuildKind.Furniture)
         {
             var yaw = BuildCatalog.SnapYaw(playerYaw, t.F("build.furniture_rot_snap_deg")) + _yawSteps * t.F("build.furniture_rot_snap_deg");
-            if (!hasHit || normal.Y < UpNormal) return (point, yaw, false);
+            if (!hasHit || normal.Y < UpNormal)
+            {
+                // An eine Wand oder ins Leere geschaut: auf den Boden davor stellen, um die halbe Tiefe des Moebels zurueckgesetzt.
+                var size = BuildShapes.Furniture(t, GameData.Db.FurnitureById[entry.Id]).Solid[0].Size;
+                var local = new Basis(Vector3.Up, Mathf.DegToRad(yaw)).Inverse() * flat;
+                var back = hasHit ? point - flat * (Mathf.Abs(local.X) * size.X / 2f + Mathf.Abs(local.Z) * size.Z / 2f + Nudge) : point;
+                if (ProbeDown(back, t.F("build.place.range_m"), _movedUid) is not { } floor) return (point, yaw, false);
+                point = back with { Y = floor };
+            }
             var snap = t.F("build.furniture_snap_m");
             var at = new Vector3(Mathf.Round(point.X / snap) * snap, point.Y, Mathf.Round(point.Z / snap) * snap);
             // Nach dem Runden noch einmal auf den Grund setzen (Gefaelle, Kante einer Plattform).
@@ -257,8 +270,9 @@ public partial class BuildService
             }
             else
             {
-                h = feet;
                 cellPoint = hasHit ? point - flat * Nudge : point;
+                var (fcx, fcz) = Grid.CellOf(cellPoint);
+                h = FreeLevel(entry, feet, level => Grid.World(2 * fcx, 2 * fcz, level), Mathf.PosMod(quarter, 4) * 90f);
             }
             var (cx, cz) = Grid.CellOf(cellPoint);
             // Belegt? Dann in Blickrichtung weiterruecken, bis eine freie Zelle kommt: so verlaengert man eine Plattform.
@@ -268,14 +282,15 @@ public partial class BuildService
         }
 
         // Kantenteile: Wand, Gelaender, Einsatz, Treppe
-        if (top) h = hitPart?.Slot == BuildCatalog.SlotFloor ? Grid.Key(piece!.Data.Pos).H : Grid.HeightIndex(point.Y);
-        else h = hitPart is not null ? Grid.Key(piece!.Data.Pos).H : feet;
         cellPoint = hasHit && !top ? point - flat * Nudge : point;
         var cell = Grid.CellOf(cellPoint);
         // Treppe: Antritt an der nahen Kante; alles andere an der Kante in Blickrichtung.
         var side = part.Slot == BuildCatalog.SlotStair ? -1 : 1;
-        var pos = Grid.World(2 * cell.X + side * fx, 2 * cell.Z + side * fz, h);
         var yawDeg = Mathf.PosMod(quarter, 4) * 90f;
+        if (top) h = hitPart?.Slot == BuildCatalog.SlotFloor ? Grid.Key(piece!.Data.Pos).H : Grid.HeightIndex(point.Y);
+        else if (hitPart is not null) h = Grid.Key(piece!.Data.Pos).H;
+        else h = FreeLevel(entry, feet, level => Grid.World(2 * cell.X + side * fx, 2 * cell.Z + side * fz, level), yawDeg);
+        var pos = Grid.World(2 * cell.X + side * fx, 2 * cell.Z + side * fz, h);
         if (part.Slot == BuildCatalog.SlotInsert)
         {
             // Direkt auf einen passenden Rahmen geschaut: dessen Kante, egal wie man steht.
@@ -283,6 +298,20 @@ public partial class BuildService
             if (BuildRules.FrameFor(db, Grid, part, pos, _pieces.Values) is { } frame) yawDeg = frame.YawDeg;
         }
         return (pos, yawDeg, true);
+    }
+
+    /// <summary>
+    /// Ins Leere geschaut: Die Hoehenstufe der Fuesse passt nicht immer (wer auf einer Treppe steht, steht zwischen zwei Stufen).
+    /// Darum gilt die erste Stufe, auf der das Teil gesetzt werden darf: Fuesse, eine darueber, eine darunter.
+    /// </summary>
+    private int FreeLevel(BuildEntry entry, int feet, System.Func<int, Vector3> at, float yawDeg)
+    {
+        foreach (var level in new[] { feet, feet + 1, feet - 1 })
+        {
+            var (pos, yaw) = Normalize(entry, at(level), yawDeg);
+            if (Problem(entry, pos, yaw, _movedUid).Length == 0) return level;
+        }
+        return feet;
     }
 
     /// <summary>Liegt der Punkt auf dem Gelaende (und nicht auf dem Turm, einem Fels oder einem Bauteil)?</summary>
@@ -311,7 +340,29 @@ public partial class BuildService
 
     // ------------------------------------------------------------------ Abbauen
 
-    /// <summary>Taste <c>dismantle</c> halten und ein selbst gebautes Teil anschauen: nach <c>build.place.dismantle_hold_s</c> geht die Anfrage an den Host.</summary>
+    /// <summary>
+    /// Der Kasten einer Fensterwand ist voll (man soll nicht durchs Fenster steigen) und liegt darum vor dem Einsatz. Wer in die
+    /// Oeffnung schaut, meint aber das Fenster: Liegt der Treffer in der Oeffnung und sitzt dort ein Einsatz, gilt der Einsatz.
+    /// </summary>
+    public BuiltPiece InsertAt(BuiltPiece hit, Vector3 point)
+    {
+        var db = GameData.Db;
+        if (!db.PartById.TryGetValue(hit.Data.Id, out var wall) || wall.Slot != BuildCatalog.SlotWall) return hit;
+        if (BuildShapes.Opening(GameData.Tuning, wall.Opening) is not var (width, height, sill)) return hit;
+        var local = hit.GlobalTransform.AffineInverse() * point;
+        if (Mathf.Abs(local.X) > width / 2f || local.Y < sill || local.Y > sill + height) return hit;
+        var key = Grid.Key(hit.Data.Pos);
+        foreach (var piece in _pieces.Values)
+            if (db.PartById.TryGetValue(piece.Id, out var part) && part.Slot == BuildCatalog.SlotInsert && part.Fits == wall.Opening &&
+                Grid.Key(piece.Pos) == key && _nodes.TryGetValue(piece.Uid, out var node))
+                return node;
+        return hit;
+    }
+
+    /// <summary>
+    /// Taste <c>dismantle</c> halten und ein gesetztes Teil anschauen: nach <c>build.place.dismantle_hold_s</c> geht bei Bauteilen die
+    /// Anfrage an den Host; Moebel werden aufgehoben (getragen zerlegt dieselbe Taste sie, siehe <see cref="_Input"/>).
+    /// </summary>
     private void UpdateDismantle(PlayerController me, float dt)
     {
         var holding = !Placing && !CmdArgs.Has("bot") && Input.MouseMode == Input.MouseModeEnum.Captured && Input.IsActionPressed(InputSetup.Dismantle);
@@ -323,6 +374,7 @@ public partial class BuildService
             var query = PhysicsRayQueryParameters3D.Create(from, from - cam.GlobalBasis.Z * GameData.Tuning.F("build.place.range_m"), WorldLayer | Interactor.InteractLayer);
             var hit = GetWorld3D().DirectSpaceState.IntersectRay(query);
             target = hit.Count > 0 ? hit["collider"].AsGodotObject() as BuiltPiece : null;
+            if (target is not null) target = InsertAt(target, hit["position"].AsVector3());
         }
         if (!holding) _dismantleFired = false;
         if (target is null || !ReferenceEquals(target, _dismantleTarget))
@@ -339,7 +391,8 @@ public partial class BuildService
         if (_dismantleHeld < need) return;
         _dismantleFired = true; // erst loslassen, dann das naechste Teil
         DismantleProgress = 0f;
-        RequestDismantle(target.Data.Uid);
+        if (target.IsFurniture) BeginMove(target.Data.Uid);
+        else RequestDismantle(target.Data.Uid);
     }
 
     // ------------------------------------------------------------------ Test-Bot
@@ -354,7 +407,8 @@ public partial class BuildService
     /// <c>--bot-build=a,b,c</c> setzt die Teile der Reihe nach <c>build.place.bot_distance_m</c> vor sich (Boden in die Zelle dort,
     /// Kantenteile an deren ferne Kante, Treppe an die nahe); <c>--bot-dismantle</c> baut danach das zuletzt gesetzte Teil ab;
     /// <c>--bot-dismantle-node=Wall3,Win3</c> baut Startteile des Turms ueber ihren Knotennamen ab (der Reihe nach, je Durchgang
-    /// alle noch stehenden; der Bot muss in Reichweite stehen); <c>--bot-repair-node=Win1</c> repariert kaputte Startteile ebenso.
+    /// alle noch stehenden; der Bot muss in Reichweite stehen); <c>--bot-repair-node=Win1</c> repariert kaputte Startteile ebenso;
+    /// <c>--bot-use=&lt;moebel&gt;</c> und <c>--bot-cook=&lt;rezept&gt;</c> benutzen gesetzte Moebel (<see cref="BotUseTick"/>).
     /// </summary>
     private void BotTick(float dt)
     {
@@ -399,7 +453,10 @@ public partial class BuildService
             return;
         }
         // Nur selbst Gesetztes: Startteile des Turms (mit Knotennamen) baut --bot-dismantle-node ab.
-        if (CmdArgs.Has("bot-dismantle") && _botDismantleTries < 3 && _pieces.Values.Where(p => p.Tag.Length == 0).Select(p => p.Uid).DefaultIfEmpty(0).Max() is > 0 and var last)
+        // Mit --bot-use / --bot-cook erst einen Takt nach dem ersten Benutzen (so laesst sich «Kiste abbauen, Lager zu voll» pruefen).
+        var used = (!CmdArgs.Has("bot-use") && !CmdArgs.Has("bot-cook")) || _botUseTries + _botCookTries > 0;
+        BotUseTick();
+        if (used && CmdArgs.Has("bot-dismantle") && _botDismantleTries < 3 && _pieces.Values.Where(p => p.Tag.Length == 0).Select(p => p.Uid).DefaultIfEmpty(0).Max() is > 0 and var last)
         {
             _botDismantleTries++;
             RequestDismantle(last);

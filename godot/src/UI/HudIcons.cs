@@ -134,6 +134,7 @@ public sealed class HudSlot
             label.Text = number;
             label.HorizontalAlignment = HorizontalAlignment.Left;
             label.VerticalAlignment = VerticalAlignment.Top;
+            label.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
             label.AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled;
         }
         _count = HudTheme.MakeLabel(corners, HudTheme.CountFontPx);
@@ -141,6 +142,7 @@ public sealed class HudSlot
         _count.AddThemeConstantOverride("outline_size", HudTheme.CountOutline);
         _count.HorizontalAlignment = HorizontalAlignment.Right;
         _count.VerticalAlignment = VerticalAlignment.Bottom;
+        _count.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd;
         _count.AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled;
     }
 

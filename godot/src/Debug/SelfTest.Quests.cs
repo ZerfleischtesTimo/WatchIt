@@ -114,10 +114,9 @@ public partial class SelfTest
             "Ort mit Mindesthoehe zaehlt erst ab dieser Hoehe ueber dem Gelaende");
         if (places.FirstOrDefault(p => p.Id == "tower") is { } towerPlace && places.FirstOrDefault(p => p.Id == "cabin") is { } cabinPlace)
         {
-            // Der Landeplatz liegt klar ausserhalb, sonst waere «Geh zum Turm» beim Start schon erledigt.
-            var landing = db.World.Pois.FirstOrDefault(p => p.Id == "landing_zone")?.DistanceM ?? 0f;
-            Check(towerPlace.RadiusM > t.F("interact.node_tower_clear_m") && towerPlace.RadiusM < landing,
-                $"Ort 'tower' liegt zwischen Turmfuss und Landeplatz (Radius {towerPlace.RadiusM}, Landeplatz {landing} m)");
+            // Man startet am Rand des freien Platzes um den Turm: Der Ort ist enger, sonst waere «Geh zum Turm» beim Start erledigt.
+            Check(towerPlace.RadiusM > 0f && towerPlace.RadiusM < t.F("interact.node_tower_clear_m"),
+                $"Ort 'tower' ist der Turmfuss, enger als der freie Platz darum (Radius {towerPlace.RadiusM})");
             Check(cabinPlace.MinHeightM is { } h && h > 2f * t.F("build.level_height_m") && cabinPlace.RadiusM < towerPlace.RadiusM,
                 "Ort 'cabin' liegt ueber dem zweiten Podest und innerhalb des Turm-Orts");
         }

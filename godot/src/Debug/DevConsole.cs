@@ -188,6 +188,8 @@ public partial class DevConsole : CanvasLayer
             return "";
         });
 
+        Register("unlock", "unlock [id|all]", "Baumenue: Sperren zeigen oder freigeben (Moebel, Bauteil, Katalogposten, Fundstueck; nur Host)",
+            Build.UnlockService.ConsoleCommand);
         Register("build", "build", "Zeigt Build und Datenquelle",
             _ => $"Build {BuildInfo.Build} · Daten aus {GameData.DataSource} · Godot {Engine.GetVersionInfo()["string"]}");
 

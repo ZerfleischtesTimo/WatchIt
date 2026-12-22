@@ -48,7 +48,8 @@ public partial class SelfTest
         Check(OrderService.Find(catalog, "hammer") is null && OrderService.Find(catalog, ToolService.Hands) is null,
             "Werkzeuge ohne Preis stehen nicht im Katalog");
         Check(OrderService.Find(catalog, "spotting_scope") is null, "Fest Aufgestelltes steht nicht im Katalog");
-        Check(OrderService.Find(catalog, "pattern_book_1") is null, "Freischaltungen ohne Inhalt stehen (noch) nicht im Katalog");
+        Check(OrderService.Find(catalog, "pattern_book_1") is { IsTool: false, Once: true, Unlocks.Count: > 0, Gives.Count: 0 }, "Musterbuch steht im Katalog und schaltet Teile frei");
+        Check(OrderService.Find(catalog, "palette_pack_1") is null, "Farbmuster stehen (noch) nicht im Katalog");
         Check(catalog.Select(e => e.Id).Distinct().Count() == catalog.Count, "Kennungen im Katalog sind eindeutig");
         foreach (var entry in catalog)
         {

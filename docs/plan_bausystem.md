@@ -49,9 +49,9 @@ Daten: `tuning.json → build.place` und `build.menu`, `craft.stations_enabled`;
 - Möbel: frei per Blickstrahl, braucht eine Fläche von oben und Platz (Shape-Abfrage), Drehung 15°.
 - Material wird beim Setzen sofort abgezogen (Rucksack, dann Lager). Fehlt etwas, ist die Vorschau rot und die Meldung nennt es vorher.
 
-**Abbauen.** `X` 0.6 s halten. 100 % zurück. Passt das Material weder in den Rucksack noch ins Lager in Reichweite, wird nichts abgebaut. Wand mit Einsatz: zuerst den Einsatz.
+**Abbauen.** Bauteile: `X` 0.6 s halten. 100 % zurück. Passt das Material weder in den Rucksack noch ins Lager in Reichweite, wird nichts abgebaut. Wand mit Einsatz: zuerst den Einsatz. Möbel: `X` halten hebt auf, getragen zerlegt `X` (siehe «Möbel mit Funktion»). Ein Lagermöbel geht nur weg, wenn der Bestand danach noch Platz hat.
 
-**Aufheben.** Nur Möbel, `E` halten. Vorschau ohne Kosten, Abbruch = alter Ort.
+**Aufheben.** Nur Möbel: `X` halten (jedes Möbel) oder `E` halten (Möbel ohne Bedienung). Vorschau ohne Kosten, Abbruch = alter Ort.
 
 ## Netz, Spielstand, Tests
 
@@ -105,14 +105,56 @@ In der Engine zu prüfen:
 - Bild: Farbe der Startteile (`start_paint`) gegen den Kern, Fugen zwischen Kern und Hülle, Vorschau mit Modell.
 - Blickstrahl: Reparatur-Quader der Stelle und kaputtes Teil führen zur selben Reparatur; Abbauen (`X`) am Startteil.
 
-### Möbel mit Funktion (nur Plan, nicht umgesetzt)
+### Möbel mit Funktion (umgesetzt im Code 22.12.2026, in der Engine noch zu prüfen)
 
-Die Dienste dahinter liegen ausserhalb des Bausystems (`Items/Stockpile.cs`, `World/SleepService.cs`, `Build/CraftService.Cooking.cs`) und rechnen heute mit je einem festen Ort:
+Vorgabe des Users: «Kochen über Kessel/Herd ist ok, muss aber abbaubar sein und in den Turm hochgetragen werden können.» Richtung: Tower-Spiel, wenig Reibung.
 
-- **`crate_storage` = Lagerplätze.** `Stockpile` zählt `storage.crates` × `storage_slots`. Neu: Plätze = feste Kiste + gesetzte `crate_storage` (`BuildService.Pieces`, Ereignis `Changed`). Reichweite (`Deposit`, `TakeCombined`, HUD) gegen die **nächste** Kiste statt gegen `storage.position_xz`. Abbauen einer Kiste nur, wenn der Bestand danach noch Platz hat (sonst Meldung). `BuiltPiece` der Kiste bekommt die Interaktion «Einlagern» wie `StorageCrate`.
-- **`bed_cot` / `bed_wood` = Schlafplatz.** `SleepService.RequestToggle()` prüft heute keine Nähe; `BuiltPiece` eines Betts ruft es mit kurzem `E` auf (Aufheben bleibt auf `E` halten, dafür braucht `IInteractable` eine zweite Aktion oder das Bett eine eigene Taste). Schlafplätze zählen: höchstens so viele Schläfer wie Betten.
-- **`stove_wood` = Kochstelle.** `CraftService.Cooking` hat eine Kochstelle am Lagerfeuer (`cook.station`). Neu: Liste der Kochstellen = Lagerfeuer + gesetzte Öfen; Rezepte mit `station: stove` nur am Ofen. Zustand (kocht, fertig) je Kochstelle mit der Uid des Teils in Netz und Spielstand.
-- Reihenfolge: Lager (kleinster Eingriff, grösster Nutzen) → Bett → Ofen. Je ein Testschritt mit Bot.
+Was ein gesetztes Möbel kann, folgt allein aus `furniture.json` (`FurnitureRules.UseOf`, `Build/BuildService.Furniture.cs`). Es gibt dafür **keinen eigenen Zustand** in Netz oder Spielstand: Die Funktion ergibt sich auf jedem Peer aus den gesetzten Teilen. Die festen Start-Objekte (Lagerkiste, Feldbett, Lagerfeuer, Feldfunkgerät) bleiben.
+
+| Möbel | Erkennung | Funktion |
+|---|---|---|
+| `crate_storage`, `fireproof_chest` (`shelf_wall`, sobald Wandmöbel setzbar sind) | `storage_slots` > 0 | Jedes gesetzte Stück erhöht die Plätze des **gemeinsamen** Lagers um `storage_slots` und ist ein Punkt zum Einlagern (`E`, wie an der Start-Lagerkiste) und für die Reichweite (`build.storage_pull_radius_m`, HUD `storage.hud_radius_m`). Entnommen wird wie bisher beim Bauen und Herstellen in Reichweite. |
+| `bed_cot`, `bed_wood`, `hammock` | `function: sleep` | Schlafplatz: `E` = hinlegen bzw. aufstehen wie am Start-Feldbett. Der Host prüft, dass das Bett steht und in Reichweite ist. Betten werden nicht gezählt (mehrere Spieler dürfen dasselbe nehmen). |
+| `stove_wood` | `function: cook` | Zugang zur Kochstelle: `E` öffnet die Kochliste (Titel «Holzofen») bzw. nimmt Fertiges, wie am Lagerfeuer. Funktioniert überall, auch oben im Turm. |
+| `lamp_oil` | Tag `light`, ohne `requires_power` | Warmes Punktlicht (`tuning.build.function.light`), blendet nach der Uhrzeit ein und aus wie die Kabinenlampe (`daylight.json → lamp.fade_*`, `DayLight.LampFactor`). Rein lokal, nichts im Netz. |
+| `chair_wood`, `armchair` | – | **Nicht umgesetzt** (Hinsetzen braucht Haltung und Kamera in `PlayerController`, das ist nicht «wenig Code»). Bleiben Deko. |
+
+**Entscheide.**
+- **Ein Kochvorgang für die Gruppe.** Der Ofen ist ein weiterer Zugang zur selben Kochstelle wie das Lagerfeuer: gleiche Rezepte, gleiche Kochzeit, **ein** Zustand (`CraftService.CookState`). Was fertig wartet, lässt sich an jedem Zugang nehmen. Vorteil: kein Zustand je Ofen, der Spielstand bleibt wie er ist, und beim Abbauen oder Tragen des Ofens geht nichts verloren. Nachteil: Es kocht immer nur ein Gericht zugleich (Kochzeit `cook.time_s` = 3 s, das Ergebnis geht direkt in den Rucksack des Kochs). Zustand je Ofen wäre der nächste Schritt und bräuchte ein Feld im Spielstand (`Save/SaveData.cs`).
+- **Kiste abbauen nur mit Platz.** Der Host verweigert das Abbauen eines Lagermöbels, wenn der Bestand danach nicht mehr in die übrigen Plätze passt (`Stockpile.FitsWithout`), Meldung `HUD_BUILD_STORAGE_NEEDED`. Die Rückgabe des Materials rechnet schon mit den Plätzen ohne die Kiste.
+- **Bedienung.** `E` an einem Möbel mit Funktion (Lager, Bett, Ofen) = benutzen, sofort, ohne Halten. `E` halten hebt nur noch Möbel **ohne** Bedienung auf. `X` halten hebt **jedes** Möbel auf (tragen ohne Kosten und ohne Platz im Rucksack: so kommt der Ofen in den Turm); getragen: Linksklick stellt hin, Rechtsklick stellt zurück, `X` zerlegt (Material zurück; der Host prüft die Reichweite am **alten** Standort). Bauteile baut `X` halten wie bisher direkt ab.
+- **Spielstand laden.** `SaveService` setzt den Lagerbestand, bevor die gesetzten Kisten stehen. Darum begrenzt `Stockpile.Restore` nicht mehr auf die Plätze (Unbekanntes fällt weiter weg).
+
+**Code.** `BuildService.Furniture.cs` (`FurnitureUse`, `FurnitureRules`, `NodeOf`, `PiecesWith`, `CanUse` = Reichweite beim Host: `interact.range_m` + `interact.host_range_slack_m` + halbe Diagonale des Möbels; Test-Bot), `BuiltPiece.cs` (Hinweis, Interaktion, Lampe), `Items/Stockpile.cs` (Plätze = feste Kisten + gesetzte Lagermöbel, bei `BuildService.Changed` neu gerechnet; `RequestDeposit(uid)`), `World/SleepService.cs` (`RequestToggle(uid)`), `Build/CraftService*.cs` (`OpenCookMenu(uid)`, `RequestCraft(rezept, uid)`, `InteractCooking(uid)`), Selbsttest `SelfTest.Furniture.cs` (Abschnitt «Moebel mit Funktion»).
+
+**Netz.** Geänderte Anfragen (Client → Host), jeweils mit der Kennung des gesetzten Möbels (0 = festes Start-Objekt): `Stockpile.DepositRequest(uid)`, `SleepService.SleepRequest(sleep, uid)`, `CraftService.CraftRequest(rezept, uid)`, `CraftService.TakeCookedRequest(uid)`. Nachzügler brauchen nichts Neues (`BuildService.ApplyAll` bringt die Teile, daraus folgen Plätze und Funktionen). NETSTATE unverändert.
+
+**Log (Host).**
+- `[Lager] Plaetze 8 -> 12 (1 gesetzte Lagermoebel)` (jeder Peer, sobald sich die Plätze ändern)
+- `[Lager] Peer N steht am gesetzten Lagermoebel crate_storage (Teil U), u/s Plaetze` und direkt danach wie bisher `[Lager] Peer N lagert ein: …`
+- `[Bau] Peer N baut crate_storage nicht ab: Lager braucht die Plaetze (u/s belegt, k fielen weg)`
+- `[Schlaf] Peer N liegt im gesetzten Bett bed_cot (Teil U)` und direkt danach wie bisher `[Schlaf] Peer N schlaeft, a/b`
+- `[Kochen] Peer N steht am Ofen stove_wood (Teil U)` und direkt danach wie bisher `[Kochen] Peer N kocht <rezept>: …`, später `[Kochen] Peer N fertig: <rezept>`; Nehmen am Ofen: `[Kochen] Peer N nimmt <nahrung>=k von der Kochstelle (Ofen, Teil U)`
+
+**Startargumente (Test-Bot).** `--bot-use=<möbel-id>` benutzt das zuletzt gesetzte Möbel dieser Id wie `E` (Lagermöbel: einlagern, solange Material im Rucksack liegt; Bett: hinlegen, bis er schläft; höchstens 3 Versuche im 2-s-Takt, erst nach `--bot-build`). `--bot-cook=<rezept>` kocht am zuletzt gesetzten Ofen (höchstens 3 Versuche, bis die Kochstelle belegt war). Mit `--bot-dismantle` zusammen baut der Bot erst einen Takt nach dem ersten Benutzen ab. Nicht mit `--bot-store`, `--bot-sleep`, `--bot-craft` mischen: Die schicken den Bot zu den festen Start-Objekten.
+
+**In der Engine zu prüfen (nichts davon lief):**
+- Selbsttest-Abschnitt «Moebel mit Funktion» (vorher `gen_strings.py` und Godot `--import`, sonst fehlen `BUILD_PROMPT_USE`, `HUD_BUILD_STORAGE_NEEDED`).
+- Kiste: `--solo --bot --bot-build=crate_storage --bot-use=crate_storage --give=plank:4,wood:10` → `[Bau] Peer 1 setzt crate_storage`, `[Lager] Plaetze 8 -> 12`, `[Lager] Peer 1 steht am gesetzten Lagermoebel crate_storage`, `[Lager] Peer 1 lagert ein: wood=10`, NETSTATE `store=wood=10`.
+- Kiste abbauen bei vollem Lager: wie oben plus `--bot-dismantle` und ein `--stock`, das alle 8 festen Plätze füllt → `[Bau] Peer 1 baut crate_storage nicht ab: Lager braucht die Plaetze`, `built=` bleibt.
+- Bett: `--solo --bot --bot-build=bed_cot --bot-use=bed_cot --give=wood:6,cloth:2 --hour=21` → `[Schlaf] Peer 1 liegt im gesetzten Bett bed_cot`, `[Schlaf] Peer 1 schlaeft, 1/1`, NETSTATE `sleep=1/1`.
+- Ofen: `--solo --bot --bot-build=stove_wood --bot-cook=cook_fish_raw --give=scrap:8,stone:4,small_parts:2,fish_raw:1` → `[Kochen] Peer 1 steht am Ofen stove_wood`, `[Kochen] Peer 1 kocht cook_fish_raw`, `[Kochen] Peer 1 fertig: cook_fish_raw`, `inv=` enthält `fish_cooked=1`. Dasselbe oben in der Kabine (`--tp` auf den Kabinenboden).
+- Netz: Client setzt und benutzt (Reichweite beim Host), Nachzügler sieht dieselben Plätze (`[Lager] Plaetze …` auch im Client-Log).
+- Spielstand: Kiste setzen, mehr als 8 Plätze füllen, speichern, laden → Bestand vollständig, Plätze wieder 12.
+- Von Hand: Hinweise an Kiste, Bett, Ofen (`… · [X] halten: aufheben`), `X` halten hebt auf, getragen `X` zerlegt; Kochliste am Ofen schliesst beim Weggehen und wenn der Ofen weg ist; Lampe leuchtet ab der Dämmerung (Bild bei `--hour=22`).
+
+**Offen.**
+- Hinsetzen (Stuhl, Sessel).
+- Kochzustand je Ofen (siehe Entscheid oben), Rezepte nur am Ofen (`station: stove`).
+- Direktes Entnehmen aus dem Lager von Hand gibt es weiter nicht (nur über Bauen, Herstellen, Reparieren in Reichweite).
+- Zerlegen eines getragenen Möbels prüft die Reichweite am alten Standort: Wer es weit weggetragen hat, muss es zuerst hinstellen.
+- Der Ring im HUD beim Halten von `X` zeigt bei Möbeln das Aufheben (kein eigener Text; `UI/*` nicht angefasst).
+- Komfort wird weiter nicht gezählt. Der feuerfeste Schutz der Truhe (`fireproof`) hat noch keine Wirkung.
 
 ## Offen
 
@@ -124,7 +166,7 @@ Die Dienste dahinter liegen ausserhalb des Bausystems (`Items/Stockpile.cs`, `Wo
 - `tower_parts.json → restored` wird im Spiel nicht gelesen (Zielbild für Bilder und Prüfungen).
 - Das Hauptmenü zeigt weiter das ganze Modell `Tower_Restored.tscn`.
 - Sperren `catalog` und `tape` sind immer zu (es gibt noch kein System, das sie öffnet).
-- Gesetzte Möbel sind Deko: Lagerkiste gibt keine Lagerplätze, Holzofen kocht nicht, Bett ist kein Schlafplatz, Komfort wird nicht gezählt.
+- Möbel mit Funktion: Lagerkiste, Bett, Ofen und Lampe sind umgesetzt (Abschnitt oben, dort auch was offen ist). Alle anderen Möbel sind Deko, Komfort wird nicht gezählt.
 - Anmalen der gesetzten Teile fehlt.
 - Bauteile prüfen nicht, ob ein Spieler im Volumen steht.
 - HUD: Die Bauplanphase zeigt den Grund nur als Meldung. Für eine feste Anzeige stehen `BuildService.PlacingProblem`, `DismantleProgress` und `DismantleTarget` bereit.

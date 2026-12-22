@@ -73,6 +73,7 @@ public partial class CraftService : Node3D
     private Stockpile _storage = null!;
     private Node _players = null!;
     private Bench? _menu;
+    private int _menuSite; // gesetzter Ofen, an dem die Kochliste offen ist (0 = die feste Station)
     private float _botRetry;
 
     /// <summary>Alle festen Stationen, der Saegebock zuerst.</summary>
@@ -107,6 +108,8 @@ public partial class CraftService : Node3D
         Current = this;
         // Das freie Bausystem haengt hier mit ein: so ist es vor dem _Ready aller Dienste da (Auftraege, Spielstand) und Game.tscn bleibt, wie sie ist.
         if (GetNodeOrNull(BuildNodeName) is null) AddChild(new BuildService { Name = BuildNodeName });
+        // Ebenso das Freischalten (Netzpfad Craft/Unlocks): Bestellungen und Spielstand finden es in ihrem _Ready vor.
+        if (GetNodeOrNull(UnlockService.NodeName) is null) AddChild(new UnlockService { Name = UnlockService.NodeName });
     }
 
     /// <summary>Stehen Saegebock und Werkbank als feste Stationen in der Welt? (<c>craft.stations_enabled</c>, fehlt = ja)</summary>
@@ -316,9 +319,9 @@ public partial class CraftService : Node3D
     /// <summary>Zeilen der offenen Liste fuer den lokalen Spieler, mit dem Grund, falls gesperrt.</summary>
     public IReadOnlyList<(CraftingDef Recipe, Block Block)> Rows()
     {
-        if (_menu is not { Station: { } body } bench) return Array.Empty<(CraftingDef, Block)>();
+        if (_menu is not { } bench || MenuAnchor() is not { } at) return Array.Empty<(CraftingDef, Block)>();
         var db = GameData.Db;
-        var pull = _storage.InPullRange(body.GlobalPosition);
+        var pull = _storage.InPullRange(at);
         var mine = ToolService.Current?.Local;
         return bench.Recipes
             .Select(r => (r, Check(db, r, _inventory.Local, _inventory.Capacity, _storage.Stock, _storage.Slots, pull, r.Tool is { } tool && mine?.Contains(tool) == true)))
@@ -331,6 +334,24 @@ public partial class CraftService : Node3D
         if (MenuOpen || OrderService.Current?.MenuOpen == true) return;
         if (station < 0 || station >= _benches.Count || !_benches[station].Built) return;
         _menu = _benches[station];
+        _menuSite = 0;
+        Cursor = 0;
+        Changed?.Invoke();
+    }
+
+    /// <summary>Ort der offenen Liste: die feste Station, bei der Kochliste am Ofen der Ofen. Null = gibt es nicht (mehr).</summary>
+    private Vector3? MenuAnchor() =>
+        _menu is null ? null : _menuSite != 0 ? CookSiteAt(_menuSite) : _menu.Built ? _menu.Station?.GlobalPosition : null;
+
+    /// <summary>
+    /// Kochliste an einem gesetzten Ofen: dieselben Rezepte wie am Lagerfeuer, aber unter dem Namen des Ofens (die Liste im HUD
+    /// nimmt ihren Titel aus <see cref="Bench.Id"/>) und mit dem Ofen als Ort (<see cref="MenuAnchor"/>).
+    /// </summary>
+    private void OpenMenuAt(Bench cook, string furnitureId, int site)
+    {
+        if (MenuOpen || OrderService.Current?.MenuOpen == true) return;
+        _menu = new Bench { Index = cook.Index, Id = furnitureId, Prefix = cook.Prefix, SetupCost = cook.SetupCost, Recipes = cook.Recipes, Always = true, Built = true };
+        _menuSite = site;
         Cursor = 0;
         Changed?.Invoke();
     }
@@ -339,6 +360,7 @@ public partial class CraftService : Node3D
     {
         if (!MenuOpen) return;
         _menu = null;
+        _menuSite = 0;
         Changed?.Invoke();
     }
 
@@ -359,7 +381,7 @@ public partial class CraftService : Node3D
         Changed?.Invoke();
         var (recipe, block) = rows[row];
         if (block != Block.None) _inventory.ShowLocal(Tr(BlockKey(block)));
-        else RequestCraft(recipe.Id);
+        else RequestCraft(recipe.Id, _menuSite);
     }
 
     /// <summary>Solange die Liste offen ist, gehoeren Pause, Zifferntasten, Mausrad und die Interaktionstaste ihr.</summary>
@@ -382,10 +404,10 @@ public partial class CraftService : Node3D
     public override void _Process(double delta)
     {
         TickCooking((float)delta);
-        if (_menu is not { } bench) return;
-        // Weggehen oder Einschlafen schliesst die Liste.
-        if (bench.Station is not { } body || !bench.Built || LocalPlayer is not { } me || SleepService.Current?.LocalSleeping == true ||
-            Flat(me.GlobalPosition, body.GlobalPosition) > GameData.Tuning.F("craft.menu_radius_m"))
+        if (_menu is null) return;
+        // Weggehen oder Einschlafen schliesst die Liste (auch wenn der Ofen abgebaut oder weggetragen wird).
+        if (MenuAnchor() is not { } anchor || LocalPlayer is not { } me || SleepService.Current?.LocalSleeping == true ||
+            (_menuSite != 0 ? me.GlobalPosition.DistanceTo(anchor) : Flat(me.GlobalPosition, anchor)) > GameData.Tuning.F("craft.menu_radius_m"))
         {
             CloseMenu();
             return;
@@ -396,7 +418,7 @@ public partial class CraftService : Node3D
         _botRetry -= (float)delta;
         if (_botRetry > 0f) return;
         _botRetry = 2f;
-        RequestCraft(CmdArgs.Get("bot-craft"));
+        RequestCraft(CmdArgs.Get("bot-craft"), _menuSite);
     }
 
     private static float Flat(Vector3 a, Vector3 b) => new Vector2(a.X - b.X, a.Z - b.Z).Length();
@@ -421,17 +443,20 @@ public partial class CraftService : Node3D
         if (NetSession.Instance.IsHost) SetUp(Multiplayer.GetRemoteSenderId(), station);
     }
 
-    /// <summary>Lokaler Spieler will ein Rezept herstellen (Id aus <c>materials.crafting</c>); die Station ergibt sich aus dem Rezept.</summary>
-    public void RequestCraft(string recipe)
+    /// <summary>
+    /// Lokaler Spieler will ein Rezept herstellen (Id aus <c>materials.crafting</c>); die Station ergibt sich aus dem Rezept.
+    /// <paramref name="site"/> = gesetzter Ofen, an dem ein Kochrezept gekocht wird (0 = die feste Station bzw. das Lagerfeuer).
+    /// </summary>
+    public void RequestCraft(string recipe, int site = 0)
     {
-        if (NetSession.Instance.IsHost) Craft(Multiplayer.GetUniqueId(), recipe);
-        else RpcId(MultiplayerPeer.TargetPeerServer, MethodName.CraftRequest, recipe);
+        if (NetSession.Instance.IsHost) Craft(Multiplayer.GetUniqueId(), recipe, site);
+        else RpcId(MultiplayerPeer.TargetPeerServer, MethodName.CraftRequest, recipe, site);
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    private void CraftRequest(string recipe)
+    private void CraftRequest(string recipe, int site)
     {
-        if (NetSession.Instance.IsHost) Craft(Multiplayer.GetRemoteSenderId(), recipe);
+        if (NetSession.Instance.IsHost) Craft(Multiplayer.GetRemoteSenderId(), recipe, site);
     }
 
     /// <summary>Host: steht der Spieler am Werkplatz? Sonst Meldung an ihn.</summary>
@@ -459,16 +484,17 @@ public partial class CraftService : Node3D
         GD.Print($"[Werkplatz] Peer {peer} stellt {bench.Id} auf: {Stockpile.Describe(bench.SetupCost)}");
     }
 
-    private void Craft(long peer, string recipeId)
+    private void Craft(long peer, string recipeId, int site)
     {
         if (FindRecipe(recipeId) is not { } recipe) return;
-        if (BenchById(recipe.Station) is not { Built: true, Station: { } body } bench || !bench.Recipes.Contains(recipe) || !InReach(peer, body)) return;
+        if (BenchById(recipe.Station) is not { Built: true } bench || !bench.Recipes.Contains(recipe)) return;
         if (bench.Always)
         {
-            // Kochstelle: Das Ergebnis kommt erst nach der Kochzeit (CraftService.Cooking.cs).
-            StartCooking(peer, recipe, body);
+            // Kochstelle (Lagerfeuer oder gesetzter Ofen): Das Ergebnis kommt erst nach der Kochzeit (CraftService.Cooking.cs).
+            if (AtCookSite(peer, site) && CookSiteAt(site) is { } fire) StartCooking(peer, recipe, fire, site);
             return;
         }
+        if (site != 0 || bench.Station is not { } body || !InReach(peer, body)) return;
         var at = body.GlobalPosition;
         var pull = _storage.InPullRange(at);
         var owned = recipe.Tool is { } wanted && ToolService.Current?.Owns(peer, wanted) != false; // ohne Werkzeugdienst kein Werkzeug

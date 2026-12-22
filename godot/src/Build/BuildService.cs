@@ -16,8 +16,9 @@ namespace SmokeSpotters.Build;
 /// <item><b>Herstellen</b> (<c>BuildService.Make.cs</c>): alle Rezepte aus <c>materials.crafting</c>, sofort und ohne Station.</item>
 /// <item><b>Bauplanphase</b> (<c>BuildService.Placement.cs</c>): Auswahl zeigt eine Vorschau vor dem Spieler (gruen/rot), Linksklick setzt.
 /// Moebel stehen frei auf Boden und Plattformen, Bauteile rasten ins Raster (<see cref="BuildGrid"/>, Regeln <see cref="BuildRules"/>).</item>
-/// <item><b>Abbauen</b>: Teil anschauen und die Taste <c>dismantle</c> halten, das Material kommt zurueck. Moebel lassen sich
-/// aufheben (Interagieren halten) und neu stellen.</item>
+/// <item><b>Abbauen</b>: Teil anschauen und die Taste <c>dismantle</c> halten, das Material kommt zurueck. Moebel hebt dieselbe Taste
+/// auf (tragen, neu stellen oder getragen zerlegen); Moebel ohne Bedienung auch Interagieren halten.</item>
+/// <item><b>Moebel mit Funktion</b> (<c>BuildService.Furniture.cs</c>): Lagerkiste, Bett, Ofen, Lampe. Interagieren benutzt sie.</item>
 /// </list>
 /// Host-autoritativ: Clients fragen an, der Host prueft Sperre, Reichweite, Regeln und Kosten (erst Rucksack, dann Lager in
 /// <c>build.storage_pull_radius_m</c> um den Spieler) und schickt das Ergebnis an alle und an Nachzuegler. Im Spielstand als Liste <c>built</c>.
@@ -101,6 +102,7 @@ public partial class BuildService : Node3D
         if (Stockpile.Current is { } storage) storage.Changed += OnOutsideChanged;
         if (TowerRepair.Current is { } repair) repair.Changed += OnOutsideChanged;
         if (ToolService.Current is { } tools) tools.OwnedChanged += OnOutsideChanged;
+        BuildCatalog.UnlocksChanged += OnOutsideChanged; // offenes Baumenue zeichnet beim Freischalten sofort neu
     }
 
     public override void _ExitTree()
@@ -111,6 +113,7 @@ public partial class BuildService : Node3D
         if (Stockpile.Current is { } storage) storage.Changed -= OnOutsideChanged;
         if (TowerRepair.Current is { } repair) repair.Changed -= OnOutsideChanged;
         if (ToolService.Current is { } tools) tools.OwnedChanged -= OnOutsideChanged;
+        BuildCatalog.UnlocksChanged -= OnOutsideChanged;
         if (Current == this) Current = null;
     }
 
@@ -480,15 +483,23 @@ public partial class BuildService : Node3D
             _inventory.Tell(peer, carries);
             return;
         }
+        // Lagermoebel: Seine Plaetze gehen dem gemeinsamen Lager verloren. Nur abbauen, wenn der Bestand danach noch Platz hat.
+        var storage = Stockpile.Current;
+        var lostSlots = FurnitureRules.StorageSlots(GameData.Db, piece.Id);
+        if (lostSlots > 0 && storage is not null && !Stockpile.FitsWithout(GameData.Db, storage.Stock, storage.Slots, lostSlots))
+        {
+            _inventory.Tell(peer, "HUD_BUILD_STORAGE_NEEDED");
+            GD.Print($"[Bau] Peer {peer} baut {piece.Id} nicht ab: Lager braucht die Plaetze ({storage.UsedSlots}/{storage.Slots} belegt, {lostSlots} fielen weg)");
+            return;
+        }
         // Nichts faellt weg: passt die Rueckgabe nicht in Rucksack und Lager, bleibt das Teil stehen.
         // Ein kaputtes Teil gibt nur zurueck, was die Reparatur nicht gekostet haette.
         var cost = BuildCatalog.Find(_entries, piece.Id)?.Cost ?? new Dictionary<string, int>();
         var refund = BuildCatalog.Refund(cost, GameData.Tuning.F("build.deconstruct_refund"), piece.State,
             GameData.Db.PartById.ContainsKey(piece.Id) ? TowerRules.RepairShare(GameData.Db) : 0f);
-        var storage = Stockpile.Current;
         var pull = storage?.InPullRange(player.GlobalPosition) == true;
         if (!BuildCatalog.RefundFits(GameData.Db, refund, _inventory.Of(peer), _inventory.Capacity,
-                storage?.Stock ?? new Dictionary<string, int>(), storage?.Slots ?? 0, pull))
+                storage?.Stock ?? new Dictionary<string, int>(), (storage?.Slots ?? 0) - lostSlots, pull))
         {
             _inventory.Tell(peer, "HUD_BUILD_NO_ROOM");
             return;

@@ -28,6 +28,10 @@ Volltext, Ursachen und Entscheide: `docs/feedback/2026-12-21_playtest.md`. Plän
 | Vögel als Deko, Spielerfigur | gebaut (`Birds.cs`, `PlayerAvatar.cs`, `SM_Char_Ranger`) |
 | Admin-Menü | F1 Konsole, **F2 Admin-Panel** mit Knöpfen (Zeit, Material, Turm, Welt, Ansicht, Aufträge), auch im Pausenmenü; Anleitung `docs/workflows/admin.md` |
 | Intro, Tutorial | gebaut: Schwarzblende, Funk-Sätze der Zentrale (`UI/RadioCaption.cs`), 16 Aufträge mit Funksatz und Bedienhinweis, 11 davon Einführung; Freischalten über Rang/Fundstücke noch offen |
+| Möbel mit Funktion | gebaut: Lagerkiste/Truhe (+Lagerplätze, E einlagern), Betten (E schlafen), Holzofen (E kochen, auch im Turm), Petroleumlampe leuchtet nachts; X halten hebt Möbel auf und trägt sie. Kiste und Bett von Hand geprüft, Ofen und Lampe noch nicht. Hinsetzen fehlt |
+| Freischalten | gebaut (`Build/UnlockService.cs`, `progression.json → unlocks`): Start-Grundteile frei, Rang 1/2/3 (10/60/180 V), Turmstufe 1, Musterbücher am Bestellbrett, 4 Baupläne aus alten Kisten; Tabelle in `docs/plan_intro_freischalten.md`. Im Spiel noch nicht von Hand ausgelöst. **Turmstufen 2–5 sind nicht erreichbar** (`TowerRules.Met` kennt die Bedingungen nicht) – nächstes Paket |
+| Von Hand gespielt (22.12.) | gefunden und behoben: Fenster hinter Wandkasten nicht abbaubar, Wand von der Treppe aus nicht setzbar, Möbel an der Wand abgelehnt, Baumaterial in der Hotbar, Hinweise über Menü/Bauplan, «Geh zum Turm» sofort erledigt (Ort jetzt 8 m), Baumenü sortiert. Treppe abbauen und neu setzen geht |
+| Natur zweiter Durchgang | neue Sammelstellen-Modelle (`SM_Res_Boulder`, `SM_Res_FallenTree`), Blumen als echte Blüten, Mohn, Pilzringe, Kiesel, Schilfinseln, Tannenstämme mit Wurzelanlauf und Aststummeln. Offen: Wurzeln wirken als lange Zacken, Ufer des Weihers hat noch graue/orange Dreiecke |
 | Angenehmes Sammeln | Zielhilfe (`interact.assist_*`): kleine Dinge muss man nicht exakt anvisieren; Werkzeug in der Hand auf `tools.view_max_len_m` begrenzt |
 | Waldboden, Weiher | Waldboden grün mit Gras statt grosser kahler Flächen, Schatten heller (`daylight.json` ambient); Weiher angesehen, Ufer hat noch graue Fels-Dreiecke |
 

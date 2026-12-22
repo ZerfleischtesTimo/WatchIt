@@ -71,6 +71,67 @@ def _fir_trunk(mb, rng, axis, rings, segs=7):
         faces.append((((nr - 1) * segs + k, (nr - 1) * segs + (k + 1) % segs, top), "PAL_Bark"))
     _island(mb, verts, faces)
 
+TRUNK_SINK = 0.18      # m: so tief reicht der Stammfuss der Tannen unter den Pivot (am Hang schwebt die Talseite sonst)
+
+def _bark_trunk(mb, rng, axis, rings, segs, crown_z, mats=("PAL_Bark", "PAL_WoodCharred"), dark=(0.10, 0.10), roots=3, furrows=2):
+    """Stamm mit Wurzelanlauf und Rindenfeldern (Durchsicht 22.12.2026: die Staemme wirkten im Wald wie glatte Saeulen).
+    rings = [(z Fuss, r Fuss), (z, r ueber dem Anlauf), (z, r am Kronenansatz), (z Spitze, 0)] wie bei _fir_trunk. Daraus:
+    Fussring TRUNK_SINK unter dem Boden und Ring an der Bodenlinie, beide mit `roots` ausgestellten Ecken (Wurzelanlauf),
+    eingezogener Ring darueber, ein versetzter und verdrehter Ring auf halber Hoehe des kahlen Stamms (Knick, bricht die
+    langen Flaechen), Kronenansatz, Spitze. Rinde mit dunklen Laengsstreifen (Borkenfurchen) und einzelnen dunklen Dreiecken
+    (Anteil dark = (unter, in der Krone)).
+    An jeder ausgestellten Ecke laeuft eine Wurzel als Keil in den Boden aus. Eine Insel fuer den Stamm, je eine je Wurzel."""
+    (z0, r0), (z1, r1), (z2, r2), (zt, _) = rings; yaw = rng.uniform(0, math.tau); U = Vector((0, 0, 1))
+    lobes = {round(i * segs / roots) % segs for i in range(roots)}; zm = z1 + (z2 - z1) * rng.uniform(0.36, 0.48)
+    shift = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), 0)) * (0.16 * r1)
+    spec = [(-TRUNK_SINK, r0 * 1.30, 0.34, 0.0, None), (0.02, r0 * 1.12, 0.30, 0.0, None), (0.24, r0 * 0.90, 0.08, 0.05, None),
+            (z1 + 0.25, r1 * 0.98, 0.0, 0.12, None), (zm, (r1 + r2) / 2 * 1.04, 0.0, 0.30, shift), (z2, r2, 0.0, 0.18, None)]
+    verts = []; ang = []
+    for j, (z, r, lobe, twist, off) in enumerate(spec):
+        c = _axis(axis, max(z, axis[0][2])) + (off or Vector()); c.z = z; row = []
+        for k in range(segs):
+            a = yaw + twist + k / segs * math.tau; rr = r * ((1 + lobe) if k in lobes else (1 - lobe * 0.35)) * rng.uniform(0.95, 1.06)
+            verts.append(c + Vector((math.cos(a) * rr, math.sin(a) * rr, 0))); row.append(a)
+        ang.append(row)
+    verts.append(_axis(axis, zt)); top = len(verts) - 1; nr = len(spec)
+    faces = [(list(range(segs))[::-1], mats[0])]
+    # Borke: `furrows` Laengsstreifen (je eine Spalte Felder) sind dunkel, jeder beginnt und endet auf anderer Hoehe; durch die
+    # Verdrehung der Ringe laufen sie leicht schraeg. Dazu einzelne dunkle Dreiecke. Keine Zufallsfelder (wirkten gescheckt).
+    cols = rng.sample(range(segs), furrows if segs < 7 else furrows + 1); span = {k: (rng.choice((0, 1, 2)), rng.choice((3, 4, 5))) for k in cols}
+    for j in range(nr - 1):
+        for k in range(segs):
+            a, b = j * segs + k, j * segs + (k + 1) % segs
+            strip = k in span and span[k][0] <= j < span[k][1]
+            m1 = mats[1] if strip or rng.random() < dark[0] else mats[0]; m2 = mats[1] if strip or rng.random() < dark[0] else mats[0]
+            faces.append(((a, b, b + segs), m1)); faces.append(((a, b + segs, a + segs), m2))
+    for k in range(segs):
+        faces.append((((nr - 1) * segs + k, (nr - 1) * segs + (k + 1) % segs, top), mats[1] if rng.random() < dark[1] else mats[0]))
+    _island(mb, verts, faces)
+    for k in sorted(lobes):                                                # Wurzeln: Ruecken vom Stamm (0.4 m hoch) bis unter den Boden
+        a = ang[1][k] + rng.uniform(-0.12, 0.12); w = 0.36; reach = r0 * rng.uniform(2.5, 3.1)
+        P = lambda aa, r, z: Vector((math.cos(aa) * r, math.sin(aa) * r, z))
+        _island(mb, [P(a, r0 * 0.72, rng.uniform(0.36, 0.5)), P(a - w, r0 * 0.9, -TRUNK_SINK), P(a + w, r0 * 0.9, -TRUNK_SINK),
+                     P(a + rng.uniform(-0.15, 0.15), reach, -TRUNK_SINK)],
+                [((0, 1, 2), mats[0]), ((0, 3, 1), mats[0]), ((0, 2, 3), mats[1]), ((1, 3, 2), mats[0])])
+
+def _stub(mb, rng, p, yaw, ln, r=0.07, mat="PAL_Bark", end="PAL_WoodCharred"):
+    """Toter Aststummel (14 Dreiecke): Dreikant mit Knick, beginnt in der Stammachse, haengt aussen leicht, bricht stumpf ab;
+    die Bruchflaeche ist dunkel (morsch; kein eigenes Material, denn jede Flaeche mehr kostet bei 45 000 Tannen Zeichenaufrufe).
+    Vorher: gerade Spitze."""
+    p = Vector(p); d = Vector((math.cos(yaw), math.sin(yaw), 0)); s = Vector((-d.y, d.x, 0)); U = Vector((0, 0, 1))
+    pts = [p, p + d * (ln * 0.55) + U * (ln * rng.uniform(0.10, 0.22)), p + d * ln + U * (ln * rng.uniform(-0.08, 0.10)) + s * (ln * rng.uniform(-0.12, 0.12))]
+    rad = (r, r * 0.72, r * 0.5); verts = []; roll = rng.uniform(0, 2.0)
+    for q, rr in zip(pts, rad):
+        for k in range(3):
+            a = roll + k * math.tau / 3
+            verts.append(q + (s * math.cos(a) + U * math.sin(a)) * rr)
+    faces = [((2, 1, 0), mat), ((6, 7, 8), end)]
+    for i in range(2):
+        for k in range(3):
+            a, b = i * 3 + k, i * 3 + (k + 1) % 3
+            faces.append(((a, b, b + 3), mat)); faces.append(((a, b + 3, a + 3), mat))
+    _island(mb, verts, faces)
+
 def _fir_tier(mb, rng, c, apex, R, droop, n, top, accent=None, accent_p=0.0, shoulder=True, gap=None, tilt=0.0, ecc=0.0,
               ratio=(1.0, 0.74), notch=(0.56, 0.2), under="PAL_PinNeedleDark"):
     """Ein Astkragen: Spitze `apex` und Ansatz `c` auf der Stammachse, aussen n Zipfel (abwechselnd lang/kurz), die um
@@ -151,17 +212,17 @@ def _fir_core(mb, rng, c, apex, r, hang, n=5, mat=D_):
 FIRS = {
     # A: hoher, schlanker Altbaum, Krone ab 3.9 m (Astspitzen bis etwa 3.2 m)
     "A": dict(seed=11, height=11.1, axis=[(0, 0, -0.05), (0, 0, 0.5), (0.07, 0.03, 3.9), (-0.08, 0.10, 11.1)],
-              rings=[(-0.05, 0.33), (0.45, 0.25), (4.1, 0.19), (10.6, 0.0)], segs=7, stubs=[(1.6, 0.45), (2.5, 0.7), (3.2, 0.5)],
+              rings=[(-0.05, 0.33), (0.45, 0.25), (4.1, 0.19), (10.6, 0.0)], segs=7, stubs=[(1.25, 0.42), (2.0, 0.62), (2.7, 0.75), (3.3, 0.5)], old_stubs=3,
               crown=(3.95, 9.5, 10), radius=(1.85, 0.62, 0.85), boughs=(7, 5), droop=(0.46, 0.30), fine=7, skip=0.08,
               lop=(0.6, 0.10), gap=None),
     # B: breiter, voller Baum, Krone ab 3.2 m (Astspitzen bis etwa 2.3 m)
     "B": dict(seed=23, height=14.0, axis=[(0, 0, -0.05), (0, 0, 0.5), (-0.04, 0.05, 3.2), (0.08, -0.06, 14.0)],
-              rings=[(-0.05, 0.38), (0.5, 0.29), (3.5, 0.24), (13.4, 0.0)], segs=7, stubs=[(1.1, 0.45), (1.7, 0.75), (2.2, 0.5), (2.7, 0.65)],
+              rings=[(-0.05, 0.38), (0.5, 0.29), (3.5, 0.24), (13.4, 0.0)], segs=7, stubs=[(1.1, 0.5), (1.7, 0.8), (2.2, 0.55), (2.7, 0.7)], old_stubs=4,
               crown=(3.25, 12.1, 11), radius=(3.30, 0.80, 0.85), boughs=(8, 5), droop=(0.42, 0.28), fine=8, skip=0.06,
               lop=(4.0, 0.08), gap=None),
     # C: juenger, schmal, schief, lueckige Krone (auf einer Seite fehlen zwei Etagen)
     "C": dict(seed=37, height=8.0, axis=[(0, 0, -0.05), (0, 0, 0.4), (0.12, 0.02, 2.4), (0.85, 0.14, 8.0)],
-              rings=[(-0.05, 0.27), (0.4, 0.20), (2.6, 0.155), (7.7, 0.0)], segs=6, stubs=[(1.2, 0.4), (1.9, 0.6)],
+              rings=[(-0.05, 0.27), (0.4, 0.20), (2.6, 0.155), (7.7, 0.0)], segs=6, stubs=[(1.05, 0.36), (1.6, 0.55), (2.15, 0.45)], old_stubs=2,
               crown=(2.6, 6.75, 8), radius=(1.50, 0.50, 0.9), boughs=(6, 5), droop=(0.48, 0.30), fine=5, skip=0.10,
               lop=(2.4, 0.16), gap=((2, 3), -0.9, 2.6)),
 }
@@ -177,17 +238,18 @@ def fir_whorls(v):
     return out
 
 def fir(name="SM_Env_FirA", variant="A"):
-    """Tanne mit sichtbarem Stamm: Wurzelanlauf, kahle Aststummel, darueber Astetagen aus einzelnen, haengenden Aesten
+    """Tanne mit sichtbarem Stamm: Wurzelanlauf mit drei Wurzeln, Rindenfelder, Knick, tote Aststummel (_bark_trunk, _stub;
+    der Stammfuss reicht TRUNK_SINK unter den Pivot), darueber Astetagen aus einzelnen, haengenden Aesten
     (_bough): ungleich lang, von Etage zu Etage versetzt, einzelne fehlen, dazwischen sieht man den Stamm. Unterseiten und
     Kern dunkel, Oberseiten mittel, Astspitzen und Wipfel hell. Varianten siehe FIRS. Pivot Boden-Mitte."""
     v = FIRS[variant]; rng = random.Random(v["seed"]); mb = MeshBuilder(); axis = v["axis"]
-    _fir_trunk(mb, rng, axis, v["rings"], v["segs"])
-    yaw = rng.uniform(0, math.tau)
-    for z, ln in v["stubs"]:                                                   # kahle Aststummel, beginnen in der Stammachse
-        yaw += rng.uniform(1.7, 2.9); p = _axis(axis, z)
-        q = p + Vector((math.cos(yaw) * ln, math.sin(yaw) * ln, ln * rng.uniform(-0.15, 0.3)))
-        rot = Vector((0, 0, 1)).rotation_difference((q - p).normalized()).to_matrix()
-        mb.cone(0.075, 0.0, (q - p).length, loc=p, mat="PAL_Bark", segs=3, flat=True, rot=rot)
+    for _ in range(1 + (len(v["rings"]) - 1) * v["segs"] + 1 + 2 * v["old_stubs"]): rng.random()   # Verbrauch wie der fruehere Stamm: die Krone bleibt gleich
+    trng = random.Random(v["seed"] + 500)                                      # Stamm, Wurzeln und Stummel wuerfeln fuer sich
+    _bark_trunk(mb, trng, axis, v["rings"], v["segs"], v["crown"][0])
+    yaw = trng.uniform(0, math.tau)
+    for z, ln in v["stubs"]:                                                   # tote Aststummel im kahlen Stammbereich
+        yaw += trng.uniform(1.7, 2.9)
+        _stub(mb, trng, _axis(axis, z), yaw, ln)
     wh = fir_whorls(v); yaw0 = rng.uniform(0, math.tau); H = v["height"]
     for i, (z, R, n, droop, t) in enumerate(wh):
         last = i + 1 == len(wh); dz = (H - z) if last else (wh[i + 1][0] - z)

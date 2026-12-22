@@ -25,8 +25,15 @@ public partial class OrderService : Node3D
     /// <summary>Warum eine Zeile der Liste gesperrt ist.</summary>
     public enum Block { None, Rank, Credits, Owned, Ordered, Full }
 
-    /// <summary>Eine Zeile im Katalog. <see cref="Gives"/> ist bei Werkzeugen leer.</summary>
-    public sealed record Entry(string Id, int Price, int MinRank, bool IsTool, IReadOnlyDictionary<string, int> Gives);
+    /// <summary>
+    /// Eine Zeile im Katalog. <see cref="Gives"/> ist bei Werkzeugen leer. <see cref="Unlocks"/> = Musterbuch oder Set: schaltet beim
+    /// Eintreffen diese Moebel und Bauteile im Baumenue frei (<see cref="Build.UnlockService"/>) und ist nur einmal bestellbar.
+    /// </summary>
+    public sealed record Entry(string Id, int Price, int MinRank, bool IsTool, IReadOnlyDictionary<string, int> Gives, IReadOnlyList<string>? Unlocks = null)
+    {
+        /// <summary>Die Gruppe braucht es nur einmal (Werkzeug je Spieler, Musterbuch fuer alle).</summary>
+        public bool Once => IsTool || Unlocks is not null;
+    }
 
     /// <summary>Eine bezahlte Bestellung. <see cref="Buyer"/> = Spielername, leer = wer die Kiste oeffnet.</summary>
     public readonly record struct Order(string Id, string Buyer);
@@ -124,7 +131,8 @@ public partial class OrderService : Node3D
 
     /// <summary>
     /// Katalog in fester Reihenfolge: tragbare Werkzeuge mit Preis, dann Verbrauchsgueter, die etwas Bekanntes
-    /// liefern (<c>gives</c>). Freischaltungen ohne <c>gives</c> (Musterbuecher, Farbmuster) folgen mit ihren Systemen.
+    /// liefern (<c>gives</c>), dann Musterbuecher und Sets (<c>unlocks</c>: Moebel und Bauteile fuers Baumenue). Farbmuster
+    /// (<c>unlocks_palette</c>) folgen mit dem Farbsystem.
     /// Werkzeuge, die man an der Werkbank herstellt (Rezept mit <c>tool</c> in <c>materials.crafting</c>), stehen nicht im Katalog.
     /// </summary>
     public static IReadOnlyList<Entry> Catalog(GameDb db)
@@ -137,7 +145,10 @@ public partial class OrderService : Node3D
         var goods = db.Equipment.ConsumablesCatalog
             .Where(c => c.Gives is { Count: > 0 } g && g.All(kv => kv.Value > 0 && Inventory.IsKnown(db, kv.Key)))
             .Select(c => new Entry(c.Id, c.Price, c.MinRank ?? 0, false, c.Gives!));
-        return tools.Concat(goods).ToList();
+        var books = db.Equipment.ConsumablesCatalog
+            .Where(c => c.Gives is not { Count: > 0 } && c.Unlocks is { Length: > 0 } u && u.All(id => db.PartById.ContainsKey(id) || db.FurnitureById.ContainsKey(id)))
+            .Select(c => new Entry(c.Id, c.Price, c.MinRank ?? 0, false, none, c.Unlocks!));
+        return tools.Concat(goods).Concat(books).ToList();
     }
 
     public static Entry? Find(IReadOnlyList<Entry> catalog, string id) => catalog.FirstOrDefault(e => e.Id == id);
@@ -146,13 +157,13 @@ public partial class OrderService : Node3D
     public static bool Listed(Entry entry, int rank, int previewRanks) => entry.MinRank <= rank + previewRanks;
 
     /// <summary>
-    /// Darf bestellt werden? Reihenfolge der Gruende: schon vorhanden, schon bestellt (beides nur Werkzeuge),
-    /// Rang, Warteliste voll, zu teuer.
+    /// Darf bestellt werden? Reihenfolge der Gruende: schon vorhanden, schon bestellt (beides nur Werkzeuge und
+    /// Musterbuecher), Rang, Warteliste voll, zu teuer.
     /// </summary>
     public static Block Check(Entry entry, int rank, int credits, bool owned, bool ordered, int pending, int maxPending)
     {
-        if (entry.IsTool && owned) return Block.Owned;
-        if (entry.IsTool && ordered) return Block.Ordered;
+        if (entry.Once && owned) return Block.Owned;
+        if (entry.Once && ordered) return Block.Ordered;
         if (entry.MinRank > rank) return Block.Rank;
         if (pending >= maxPending) return Block.Full;
         return credits < entry.Price ? Block.Credits : Block.None;
@@ -200,6 +211,10 @@ public partial class OrderService : Node3D
     private bool HasOrdered(string buyer, string id) =>
         buyer.Length > 0 && (_pending.Any(o => o.Id == id && o.Buyer == buyer) || _dropTools.Any(o => o.Id == id && o.Buyer == buyer));
 
+    /// <summary>Musterbuecher gehoeren der Gruppe: schon geliefert bzw. von irgendwem bestellt.</summary>
+    private bool GroupOwns(Entry entry) => entry.Unlocks is not null && Build.BuildCatalog.Has(entry.Id);
+    private bool GroupOrdered(Entry entry) => entry.Unlocks is not null && _pending.Any(o => o.Id == entry.Id);
+
     /// <summary>Zeilen der Liste fuer den lokalen Spieler, mit dem Grund, falls gesperrt.</summary>
     public IReadOnlyList<(Entry Entry, Block Block)> Rows()
     {
@@ -208,7 +223,7 @@ public partial class OrderService : Node3D
         var name = LocalName;
         var mine = ToolService.Current?.Local;
         return _catalog.Where(e => Listed(e, rank, t.I("orders.preview_ranks")))
-            .Select(e => (e, Check(e, rank, _economy.Credits, mine?.Contains(e.Id) == true, HasOrdered(name, e.Id), _pending.Count, t.I("orders.max_pending"))))
+            .Select(e => (e, Check(e, rank, _economy.Credits, mine?.Contains(e.Id) == true || GroupOwns(e), HasOrdered(name, e.Id) || GroupOrdered(e), _pending.Count, t.I("orders.max_pending"))))
             .ToList();
     }
 
@@ -320,8 +335,8 @@ public partial class OrderService : Node3D
             _inventory.Tell(peer, "HUD_TOO_FAR");
             return;
         }
-        var owned = ToolService.Current?.Owns(peer, id) == true;
-        var block = Check(entry, _economy.Rank.Rank, _economy.Credits, owned, HasOrdered(buyer, id), _pending.Count, GameData.Tuning.I("orders.max_pending"));
+        var owned = ToolService.Current?.Owns(peer, id) == true || GroupOwns(entry);
+        var block = Check(entry, _economy.Rank.Rank, _economy.Credits, owned, HasOrdered(buyer, id) || GroupOrdered(entry), _pending.Count, GameData.Tuning.I("orders.max_pending"));
         if (block == Block.None && !_economy.TrySpend(entry.Price)) block = Block.Credits;
         if (block != Block.None)
         {
@@ -352,8 +367,13 @@ public partial class OrderService : Node3D
         if (_pending.Count == 0) return;
         GD.Print($"[Lieferung] Tag {day}: {string.Join(",", _pending.Select(o => o.Id))}");
         Unpack(_catalog, _pending, _dropTools, _dropGoods);
+        // Musterbuecher und Sets liegen nicht in der Kiste: Sie gelten mit der Lieferung und oeffnen ihre Teile im Baumenue.
+        foreach (var order in _pending.Where(o => Find(_catalog, o.Id) is { Unlocks: not null }).ToList())
+            Build.UnlockService.Current?.GrantCatalog(order.Id);
+        var boxed = _pending.Any(o => Find(_catalog, o.Id) is { Unlocks: null });
         _pending.Clear();
         Publish();
+        if (!boxed) return; // nur Musterbuecher: die Einblendung vom Freischalten sagt es, die Kiste bleibt leer
         Arrived();
         if (!NetSession.Instance.IsSolo) Rpc(MethodName.Arrived);
     }

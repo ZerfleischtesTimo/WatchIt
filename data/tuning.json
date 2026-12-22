@@ -230,6 +230,19 @@
     "furniture_rot_snap_deg": 15,
     "paint_units_per_m2": 0.5,
     "paint_slots_per_part": 2,
+    "function": {
+      "_doc": "Moebel mit Funktion (Build/BuildService.Furniture.cs, BuiltPiece.cs, GDD Kap. 05). Was ein gesetztes Moebel kann, folgt aus furniture.json: storage_slots = Lagerplaetze fuers gemeinsame Lager und Punkt zum Einlagern; function sleep = Schlafplatz; function cook = Zugang zur Kochstelle; Tag light.tag ohne requires_power = Lampe. light = Punktlicht der Lampe: energy bei voller Helligkeit (Ein- und Ausblenden nach der Uhrzeit wie die Kabinenlampe, daylight.json lamp.fade_*), range_m, attenuation, color RGB, offset_y_m = Hoehe des Lichts ueber dem Fuss des Moebels, shadow = wirft Schatten (aus: viele Lampen bleiben guenstig), update_s = so oft wird die Helligkeit nachgefuehrt.",
+      "light": {
+        "tag": "light",
+        "energy": 1.6,
+        "range_m": 6.0,
+        "attenuation": 1.4,
+        "color": [1.0, 0.7, 0.4],
+        "offset_y_m": 0.22,
+        "shadow": false,
+        "update_s": 0.5
+      }
+    },
     "statics": {
       "_doc": "Einfache Statik beim Abbauen (Build/BuildGrid.cs BuildRules.Supported, GDD Kap. 05): Ein Teil darf nur weg, wenn danach kein anderes die Auflage verliert. cantilever_cells = so viele Zellen weit darf ein Boden ueber Nachbarboeden an einem aufliegenden Boden haengen (Auskragung). core_floors = Felder, die der Turmkern traegt: y_m = Hoehe der Oberkante ueber dem Turmfuss, half_cells = halbe Kantenlaenge des Felds in Zellen um die Turmachse (Kabine samt Umgang: 7x7 Zellen, die Traeger des Kerns reichen bis 3.5 m, also 3; der Rand des Felds zaehlt mit, dort stehen Waende und Gelaender), core_tolerance_m = Toleranz der Hoehe. Neue Teile in so einem Feld uebernehmen y_m als Hoehe und gelten als aufliegend. Alles andere (Gelaende, Podeste, Balken) findet ein Taststrahl ohne die gesetzten Teile.",
       "cantilever_cells": 2,
@@ -574,14 +587,14 @@
         "model": "SM_Res_BerryBush"
       },
       "fallen_tree": {
-        "size": [2.4, 0.5, 0.7],
+        "size": [2.4, 0.6, 0.7],
         "color": [0.36, 0.25, 0.16],
-        "model": "SM_Env_LogA"
+        "model": "SM_Res_FallenTree"
       },
       "boulder": {
         "size": [1.3, 0.9, 1.2],
         "color": [0.5, 0.5, 0.48],
-        "model": "SM_Env_RockB"
+        "model": "SM_Res_Boulder"
       },
       "mushroom_spot": {
         "size": [
@@ -790,7 +803,11 @@
       {"id": "forest_flowers", "models": ["SM_Env_FlowersB"], "count": 900, "ground": "forest", "inner_m": 12, "outer_m": 260, "min_scale": 0.8, "max_scale": 1.2, "trunk_clear_m": 0.0, "inward_bias": 0.6, "visibility_m": 70, "chunk_m": 64, "cast_shadow": false},
       {"id": "branch_pile", "models": ["SM_Env_BranchPile"], "count": 700, "ground": "forest", "inner_m": 14, "outer_m": 280, "min_scale": 0.8, "max_scale": 1.3, "trunk_clear_m": 0.5, "inward_bias": 0.6, "visibility_m": 90, "chunk_m": 64, "cast_shadow": false},
       {"id": "moss_rock", "collide": [0.5, 0.5], "models": ["SM_Env_MossRock"], "count": 320, "ground": "forest", "inner_m": 16, "outer_m": 300, "min_scale": 0.6, "max_scale": 1.5, "trunk_clear_m": 1.0, "inward_bias": 0.5, "visibility_m": 200, "chunk_m": 96, "cast_shadow": true},
-      {"id": "berry_bush", "models": ["SM_Env_BerryBush"], "count": 900, "ground": "forest", "inner_m": 14, "outer_m": 260, "min_scale": 0.8, "max_scale": 1.4, "trunk_clear_m": 0.6, "inward_bias": 0.6, "visibility_m": 100, "chunk_m": 64, "cast_shadow": false}
+      {"id": "berry_bush", "models": ["SM_Env_BerryBush"], "count": 900, "ground": "forest", "inner_m": 14, "outer_m": 260, "min_scale": 0.8, "max_scale": 1.4, "trunk_clear_m": 0.6, "inward_bias": 0.6, "visibility_m": 100, "chunk_m": 64, "cast_shadow": false},
+      {"id": "mushroom_ring", "models": ["SM_Env_MushroomRing"], "count": 140, "ground": "forest", "inner_m": 14, "outer_m": 280, "min_scale": 0.9, "max_scale": 1.5, "trunk_clear_m": 0.8, "inward_bias": 0.6, "visibility_m": 60, "chunk_m": 64, "cast_shadow": false},
+      {"id": "poppies", "models": ["SM_Env_FlowersC"], "count": 500, "ground": "edge", "inner_m": 8, "outer_m": 300, "min_scale": 0.8, "max_scale": 1.3, "trunk_clear_m": 0.0, "inward_bias": 0.5, "visibility_m": 70, "chunk_m": 64, "cast_shadow": false},
+      {"id": "meadow_poppies", "models": ["SM_Env_FlowersC", "SM_Env_FlowersA"], "count": 260, "ground": "meadow", "inner_m": 7, "outer_m": 60, "min_scale": 0.8, "max_scale": 1.2, "trunk_clear_m": 0.0, "inward_bias": 0.5, "visibility_m": 70, "chunk_m": 64, "cast_shadow": false},
+      {"id": "forest_pebbles", "models": ["SM_Env_ShoreStonesA", "SM_Env_ShoreStonesB"], "count": 220, "ground": "forest", "inner_m": 14, "outer_m": 280, "min_scale": 0.7, "max_scale": 1.3, "trunk_clear_m": 0.6, "inward_bias": 0.5, "visibility_m": 90, "chunk_m": 64, "cast_shadow": false}
     ],
     "far_inset_m": 40.0, "node_clear_m": 2.5,
     "clearings": [
@@ -814,7 +831,10 @@
       { "model": "SM_Env_ReedsA", "at": [[-37.0, 47.5, 65, 1.15], [-40.75, 44.25, 318, 1.1], [-41.25, 49.75, 310, 1.12], [-37.75, 46.75, 157, 0.99], [-42.5, 43.0, 202, 0.98], [-44.75, 46.5, 151, 1.11], [-32.75, 50.0, 21, 0.94], [-38.75, 50.5, 221, 1.12], [-39.5, 45.75, 237, 1.01], [-38.75, 46.25, 93, 0.92], [-32.25, 51.0, 315, 1.0], [-44.0, 43.5, 249, 0.88], [-41.5, 43.75, 284, 1.02], [-44.0, 47.75, 85, 1.14], [-42.0, 49.25, 61, 1.07], [-40.0, 50.25, 4, 1.1]] },
       { "model": "SM_Env_ReedsB", "at": [[-36.0, 47.75, 96, 1.15], [-45.0, 44.75, 42, 1.04], [-35.25, 48.25, 354, 1.13], [-43.0, 48.75, 15, 1.15], [-40.25, 45.0, 266, 0.89], [-31.25, 51.25, 325, 0.85]] },
       { "model": "SM_Env_LilyPads", "at": [[-42.5, 47.25, 88, 1.03], [-40.5, 47.5, 349, 1.12], [-44.0, 45.5, 49, 0.97], [-38.0, 49.25, 167, 0.99], [-40.75, 45.5, 164, 0.99], [-42.5, 44.0, 25, 1.25]] },
-      { "model": "SM_Env_PondStones", "at": [[-33.5, 49.25, 346, 1.07]] }
+      { "model": "SM_Env_PondStones", "at": [[-33.5, 49.25, 346, 1.07]] },
+      { "model": "SM_Env_ReedClump", "at": [[-34.0, 50.75, 253, 0.98], [-37.5, 51.0, 220, 0.94]] },
+      { "model": "SM_Env_ShoreStonesA", "at": [[-31.75, 50.5, 92, 1.2], [-44.75, 43.75, 320, 0.85], [-39.5, 45.0, 27, 1.06], [-34.5, 48.5, 160, 1.04], [-30.5, 51.5, 239, 1.12]] },
+      { "model": "SM_Env_ShoreStonesB", "at": [[-44.5, 47.25, 335, 1.0], [-43.25, 42.75, 66, 1.16], [-32.75, 51.75, 41, 1.05]] }
     ]
   },
   "wind": {
@@ -851,7 +871,7 @@
     "blade": { "count": 6, "height_m": 0.34, "width_m": 0.07, "tuft_radius_m": 0.13, "lean_m": 0.16, "seed": 4711 },
     "sway_m": 0.09,
     "tip_color": [0.62, 0.76, 0.36], "tip_color_forest": [0.36, 0.5, 0.26], "tip_mix": 0.75, "tone_var": 0.12, "backlight": 0.25, "normal_bend": 0.35,
-    "flowers": { "share": 0.04, "per_tuft": 3, "height_m": 0.3, "head_m": 0.045, "petals": 5,
+    "flowers": { "share": 0.04, "per_tuft": 3, "height_m": 0.3, "head_m": 0.06, "petals": 6,
       "petal_a": [0.96, 0.95, 0.9], "petal_b": [0.97, 0.82, 0.3], "center": [0.93, 0.68, 0.18] }
   },
   "leaves": {

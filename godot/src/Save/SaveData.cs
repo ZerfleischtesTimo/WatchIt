@@ -29,6 +29,8 @@ public sealed class SaveData
     public OrdersSave Orders { get; set; } = new();
     /// <summary>Frei gesetzte Moebel und Bauteile (BuildService). Fehlt in aelteren Staenden: dann steht nichts.</summary>
     public List<BuiltSave> Built { get; set; } = new();
+    /// <summary>Gelieferte Musterbuecher und Fundstuecke (Build.UnlockService). Fehlt in aelteren Staenden: dann nichts davon.</summary>
+    public UnlockSave Unlocks { get; set; } = new();
     /// <summary>Je Spielername (bis zur eigenen Steam-AppID gibt es keine feste Kennung).</summary>
     public Dictionary<string, PlayerSave> Players { get; set; } = new();
 }

@@ -13,6 +13,8 @@ public sealed record UnlockDef
     public int? Rank { get; init; }
     public string? Catalog { get; init; }
     public string? Tape { get; init; }
+    /// <summary>Fundstueck aus <c>progression.unlocks.finds</c> (alter Bauplan), siehe <c>Build/UnlockService.cs</c>.</summary>
+    public string? Find { get; init; }
 }
 
 // ---------- buildparts.json ----------
@@ -41,6 +43,8 @@ public sealed record BuildPartDef
     public string? Requires { get; init; }
     /// <summary>Hoehe eines Wandteils im Bausystem, wenn es nicht <c>build.wall_height_m</c> hoch ist (halbhohe Wand).</summary>
     public float? HeightM { get; init; }
+    /// <summary>Im Baumenue sichtbar, aber «kommt spaeter» (das System oder der Weg zur Freischaltung fehlt noch).</summary>
+    public bool Later { get; init; }
 }
 
 public sealed record BuildPartsFile
@@ -175,6 +179,8 @@ public sealed record FurnitureDef
     public string? Model { get; init; }
     /// <summary>Hoehe von Platzhalter und Kollision im Bausystem (fehlt = <c>build.place.furniture_height_m</c>).</summary>
     public float? HeightM { get; init; }
+    /// <summary>Im Baumenue sichtbar, aber «kommt spaeter» (das System oder der Weg zur Freischaltung fehlt noch).</summary>
+    public bool Later { get; init; }
 }
 
 public sealed record FurnitureFile
@@ -272,6 +278,39 @@ public sealed record EndingDef
     public bool Secret { get; init; }
 }
 
+/// <summary>Ein Fundstueck (alter Bauplan): schaltet <see cref="Unlocks"/> im Baumenue frei.</summary>
+public sealed record FindDef
+{
+    public required string Id { get; init; }
+    public required string[] Unlocks { get; init; }
+    public required string LabelDe { get; init; }
+    public required string LabelEn { get; init; }
+}
+
+/// <summary>Wo und wie oft Fundstuecke auftauchen: beim Leeren einer Sammelstelle der Art <see cref="SourceNode"/>.</summary>
+public sealed record FindsDef
+{
+    public required string SourceNode { get; init; }
+    /// <summary>Chance je geleerter Stelle.</summary>
+    public required float Chance { get; init; }
+    /// <summary>Spaetestens jede so vielte Stelle seit dem letzten Fund liefert das naechste Stueck.</summary>
+    public required int Pity { get; init; }
+    public required List<FindDef> List { get; init; }
+}
+
+/// <summary>Freischalt-Kurve des Baumenues (<c>progression.unlocks</c>, <c>Build/UnlockService.cs</c>).</summary>
+public sealed record UnlocksDef
+{
+    [JsonPropertyName("_doc")] public string? Doc { get; init; }
+    /// <summary>Grundteile, die von Anfang an frei sein muessen (Lint und Selbsttest pruefen das).</summary>
+    public required string[] Start { get; init; }
+    /// <summary>So viele Namen nennt die Einblendung, der Rest wird gezaehlt.</summary>
+    public required int AnnounceNamesMax { get; init; }
+    /// <summary>Laenge der Liste <c>BuildCatalog.RecentUnlocks</c> («Neu» im Baumenue).</summary>
+    public required int RecentMax { get; init; }
+    public required FindsDef Finds { get; init; }
+}
+
 public sealed record ProgressionFile
 {
     [JsonPropertyName("_doc")] public string? Doc { get; init; }
@@ -281,6 +320,7 @@ public sealed record ProgressionFile
     public required JsonElement Tapes { get; init; }
     public required List<EndingDef> Endings { get; init; }
     public required JsonElement PostEnding { get; init; }
+    public required UnlocksDef Unlocks { get; init; }
 }
 
 // ---------- tower.json ----------

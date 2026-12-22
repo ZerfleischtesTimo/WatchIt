@@ -12,6 +12,9 @@ namespace SmokeSpotters.World;
 /// Schlafen (GDD Kap. 02): ab <c>time.sleep_allowed_from_hour</c> im Bett. Der Zeitraffer <c>time.sleep_time_scale</c>
 /// laeuft nur, wenn alle Spieler schlafen; um <c>time.sleep_wake_hour</c> wachen alle auf.
 /// Host-autoritativ: Clients fragen an, der Host verteilt die Liste der Schlafenden.
+/// Schlafplaetze sind das feste Start-Feldbett und jedes gesetzte Bett (<see cref="Build.FurnitureUse.Sleep"/>: <c>bed_cot</c>,
+/// <c>bed_wood</c>, <c>hammock</c>). Am gesetzten Bett prueft der Host, dass es steht und der Spieler in Reichweite ist; die Betten
+/// werden nicht gezaehlt (mehrere Spieler duerfen dasselbe Bett nehmen, das Spiel soll hier nicht bremsen).
 /// </summary>
 public partial class SleepService : Node3D
 {
@@ -71,23 +74,25 @@ public partial class SleepService : Node3D
         AddChild(StartCot);
     }
 
-    /// <summary>Lokaler Spieler legt sich hin oder steht auf.</summary>
-    public void RequestToggle()
+    /// <summary>Lokaler Spieler legt sich hin oder steht auf. <paramref name="bedUid"/> = gesetztes Bett (0 = das Start-Feldbett).</summary>
+    public void RequestToggle(int bedUid = 0)
     {
         var sleep = !LocalSleeping;
-        if (NetSession.Instance.IsHost) Handle(Multiplayer.GetUniqueId(), sleep);
-        else RpcId(MultiplayerPeer.TargetPeerServer, MethodName.SleepRequest, sleep);
+        if (NetSession.Instance.IsHost) Handle(Multiplayer.GetUniqueId(), sleep, bedUid);
+        else RpcId(MultiplayerPeer.TargetPeerServer, MethodName.SleepRequest, sleep, bedUid);
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    private void SleepRequest(bool sleep)
+    private void SleepRequest(bool sleep, int bedUid)
     {
-        if (NetSession.Instance.IsHost) Handle(Multiplayer.GetRemoteSenderId(), sleep);
+        if (NetSession.Instance.IsHost) Handle(Multiplayer.GetRemoteSenderId(), sleep, bedUid);
     }
 
-    private void Handle(long peer, bool sleep)
+    private void Handle(long peer, bool sleep, int bedUid)
     {
         var t = GameData.Tuning;
+        // Hinlegen an einem gesetzten Bett: Es muss stehen und in Reichweite sein (das Bausystem meldet «zu weit weg» selbst). Aufstehen geht immer.
+        if (sleep && bedUid != 0 && Build.BuildService.Current?.CanUse(peer, bedUid, Build.FurnitureUse.Sleep) != true) return;
         if (sleep && !CanSleepAt(TimeService.Instance.Hour, t.F("time.sleep_allowed_from_hour"), t.F("time.sleep_wake_hour")))
         {
             if (peer == Multiplayer.GetUniqueId()) Refused();
@@ -95,6 +100,7 @@ public partial class SleepService : Node3D
             return;
         }
         if (!(sleep ? _sleepers.Add(peer) : _sleepers.Remove(peer))) return;
+        if (sleep && bedUid != 0) GD.Print($"[Schlaf] Peer {peer} liegt im gesetzten Bett {Build.BuildService.Current?.NodeOf(bedUid)?.Data.Id} (Teil {bedUid})");
         GD.Print($"[Schlaf] Peer {peer} {(sleep ? "schlaeft" : "ist wach")}, {_sleepers.Count}/{NetSession.Instance.Players.Count}");
         Publish();
     }

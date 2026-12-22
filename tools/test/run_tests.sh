@@ -375,7 +375,7 @@ if step quests "Auftraege (Solo, headless)"; then
   # Lauf 1: wie im Schritt "tools" neben dem umgestuerzten Baum, Axt in der Hand (dort gemessen: 13 Holz). Der erste Auftrag
   # wird erledigt, der zweite (6 Holz einlagern) ist aktiv und steht bei 0.
   # TODO Erwartung ungemessen: eco=0/61 ist aus den Daten gerechnet (Start 0/60 + Belohnung gather_wood); die 13 Holz stammen aus dem Schritt "tools".
-  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --no-save --solo --bot --bot-gather --tools=axe \
+  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --no-save --solo --bot --bot-gather --tools=axe --quest=gather_wood \
     --bot-gather-type=fallen_tree --tp=-9.5,32.3,17.9 --bot-hold-scale=0.2 --quit-after=10 \
     --settings=user://nettest_host.cfg >"$LOG/quest1.log" 2>&1 || true
   if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/quest1.log"; then echo "Fehler im Log: $LOG/quest1.log"; exit 1; fi

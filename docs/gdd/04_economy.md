@@ -2,7 +2,7 @@
 
 Werte: `tuning.economy, report, deliveries, penalties, survival, orders, craft, cook`, `progression.ranks/quests`, `quests.json` (Aufträge im Spiel), `equipment.json` (Preise), `materials.json`.
 
-**Stand der Umsetzung (21.12.2026):** Umgesetzt sind Vertrauen, Gutschriften und Rang (`EconomyService`), Meldebelohnung, Tagesdienst und Morgenmeldung (`DutyService`), Aufträge (`QuestService`), Bestellen und Lieferung (`OrderService`), Hunger und Essen (`SurvivalService`), Kochen mit Kochzeit, Sägebock und Werkbank (`CraftService`), Lager (`Stockpile`), Werkzeuge (`ToolService`), eine Angelstelle am Weiher. Gebaut, aber abgeschaltet: Ohnmacht (`survival.faint_enabled` false). Nicht umgesetzt: Basislieferung, Fehlmeldungen, Waldbrand-Folgen ausser dem Vertrauensverlust, die Freischaltungen der Ränge ausser dem Bestellkatalog, Tragen und Seilzug. Abweichungen zwischen Spiel und Sim: `docs/balancing/sim_vs_spiel.md`.
+**Stand der Umsetzung (21.12.2026):** Umgesetzt sind Vertrauen, Gutschriften und Rang (`EconomyService`), Meldebelohnung, Tagesdienst und Morgenmeldung (`DutyService`), Aufträge (`QuestService`), Bestellen und Lieferung (`OrderService`), Hunger und Essen (`SurvivalService`), Kochen mit Kochzeit, Sägebock und Werkbank (`CraftService`), Lager (`Stockpile`), Werkzeuge (`ToolService`), eine Angelstelle am Weiher. Gebaut, aber abgeschaltet: Ohnmacht (`survival.faint_enabled` false). Nicht umgesetzt: Basislieferung, Fehlmeldungen, Waldbrand-Folgen ausser dem Vertrauensverlust, Tragen und Seilzug. Abweichungen zwischen Spiel und Sim: `docs/balancing/sim_vs_spiel.md`.
 
 ## Drei Ressourcen-Ebenen
 
@@ -20,7 +20,7 @@ Meldung:   CR = 40 × stage_factor[s] × acc          stage_factor = [1.0, 0.8, 
            acc = 1.0 (Feuerpeiler) | 0.6 (Kompass) | 0.35 (Kompass, Ring Fern)
 Tagesende: wenn kein Waldbrand heute → V += 2, CR += 10
 Morgenmeldung: V += 1
-Rang:      Rang = max{ r | V ≥ trust_min[r] },  trust_min = [0, 35, 100, 180];  Rang sinkt nie
+Rang:      Rang = max{ r | V ≥ trust_min[r] },  trust_min = [0, 10, 60, 180];  Rang sinkt nie
 Lieferung: Rationen = n × (3 + extra(Rang)),  extra = 0 / 0 / +1 / +2
 Sättigung: −4 pro Spielstunde wach, −1.5 im Schlaf  → ~74 pro Tag
            Ration +35, Gebratener Fisch +28, Pilzpfanne +20, Abes Pfannkuchen +45, Beeren +6
@@ -57,9 +57,11 @@ Sättigung: −4 pro Spielstunde wach, −1.5 im Schlaf  → ~74 pro Tag
 | Rang | V | Titel | Schaltet frei (Auszug) |
 |---|---|---|---|
 | 0 | 0 | Anwärter | Grundkatalog (Axt, Spitzhacke, Farbroller, Angel, Fotokamera, Rationen, Farbe, Glas, Stoff, Kleinteile). Stand: Axt, Spitzhacke, Farbroller und Angel stellt man an der Werkbank her, sie stehen nicht mehr im Katalog |
-| 1 | 35 | Feuerwächter | Fernglas 8x, Grosser Rucksack, Handfunk, Bügelsäge, Feuerpeiler-Ersatzteile, Wetterstation, Schablonen, Schindeln, Stalltür, Gittergeländer, Holzbett, Sessel, Satteldach, Fehl-Rauch aktiv |
-| 2 | 100 | Oberwächter | Spektiv, Kraxe, Solar, Batterie, Kameras, Schiebefenster, +1 Ration, Patrouille +0.5 h |
-| 3 | 180 | Hauptwächter | IR-Modul, Rauchsensor, Drohne (nach Ende), +2 Rationen, Patrouille +1 h, **Ende 1 möglich** |
+| 1 | 10 | Feuerwächter | Fernglas 8x, Grosser Rucksack, Handfunk, Bügelsäge, Feuerpeiler-Ersatzteile, Wetterstation, Schablonen, Blech und Elektronik am Brett, Musterbuch «Weitblick», Fehl-Rauch aktiv · Baumenü: Schindelwand, Holzbett, Sessel, Holzofen, Satteldach |
+| 2 | 60 | Oberwächter | Spektiv, Kraxe, Solar, Batterie, Kameras, +1 Ration, Patrouille +0.5 h · Baumenü: Gitterrost, Blechwand, Metallgeländer, feuerfeste Truhe, Wellblechdach |
+| 3 | 180 | Hauptwächter | IR-Modul, Rauchsensor, Drohne (nach Ende), +2 Rationen, Patrouille +1 h, **Ende 1 möglich** · Baumenü: Steinplatten, Glastür |
+
+**Stand 22.12.2026 (Freischalten gebaut, `Build/UnlockService.cs`):** Schwellen gesenkt von 35 / 100 auf 10 / 60, damit der erste Aufstieg am zweiten Spieltag kommt (Einführung 4 V, Tagesdienst 2 V, Morgenmeldung 1 V, Meldung 2 V) und Rang 2 nicht erst nach der halben Saison (Sim: solo Tag 14 statt 21). Rang 3 bleibt bei 180 V, weil Ende 1 daran hängt. Das Baumenü hat vier Wege: Rang, Turmstufe, Musterbücher aus dem Bestellkatalog und Fundstücke aus alten Kisten. Die ganze Kurve steht in `docs/plan_intro_freischalten.md`, die Werte in `progression.json → ranks / unlocks`.
 
 ## Preise (Auszug, vollständig in `equipment.json`)
 
@@ -79,7 +81,8 @@ Sättigung: −4 pro Spielstunde wach, −1.5 im Schlaf  → ~74 pro Tag
 - **Katalog** (`OrderService.BuildCatalog`): tragbare Werkzeuge aus `equipment.tools` mit Preis, danach Verbrauchsgüter aus `consumables_catalog`, die bekanntes Material liefern (`gives`). Einträge ohne `gives` (Musterbuch, Farbmuster, Hängematte, Motorteile, Lackier-Set) fehlen, bis ihre Systeme stehen.
 - **Nicht im Katalog:** Werkzeuge mit Rezept an der Werkbank (`CraftService.CraftableTools`: Axt, Spitzhacke, Bügelsäge, Angelrute, Farbroller). Ihre Preise stehen weiter in `equipment.json` (die Sim kauft Axt und Bügelsäge damit).
 - Heute bestellbar: Fotokamera 30 (Rang 0); Fernglas 8x 160, Schablonen 70, Handfunk 140 (Rang 1); Spektiv 320 (Rang 2); Rationen (4) 30, Farbe (10) 18, Glas (4) 40, Stoff (6) 24, Kleinteile (12) 30, Blech (5) 45, Elektronik (3) 60, Benzin (20) 20. Fotokamera, Schablonen, Handfunk und Spektiv haben im Spiel noch keine Funktion; das Fernglas ist in Arbeit.
-- Die Liste zeigt alles bis einen Rang über dem eigenen (`orders.preview_ranks`), Höheres gesperrt mit Grund. Gründe in dieser Reihenfolge: schon vorhanden, schon bestellt (beides nur Werkzeuge), Rang, Warteliste voll (6), zu teuer.
+- Die Liste zeigt alles bis einen Rang über dem eigenen (`orders.preview_ranks`), Höheres gesperrt mit Grund. Gründe in dieser Reihenfolge: schon vorhanden, schon bestellt (beides nur Werkzeuge und Musterbücher), Rang, Warteliste voll (6), zu teuer.
+- **Musterbücher und Sets** (Posten mit `unlocks`, seit 22.12.2026 bestellbar): Musterbuch «Hinterland» 50 (Fischgratparkett, Bullauge), Hängematten-Set 45 (Hängematte), Musterbuch «Weitblick» 80 ab Rang 1 (Panoramawand, Schiebefenster). Einmal für die ganze Gruppe; sie liegen nicht in der Abwurfkiste, sondern öffnen ihre Teile im Baumenü, sobald die Lieferung da ist. Farbmuster (`unlocks_palette`) folgen mit dem Farbsystem.
 - Bezahlt wird beim Bestellen, geliefert beim nächsten Tageswechsel. Kein Storno.
 
 > **Offen (User):** (1) Die fünf Arbeitswerkzeuge kosten im Spiel nur Material (z. B. Axt: 4 Holz, 2 Stein, 1 Kleinteile), im GDD und in der Sim Gutschriften (Axt 50, Bügelsäge 110 ab Rang 1). Damit fällt eine frühe Geld-Senke weg, und die Bügelsäge ist ohne Rang zu haben. So lassen (User-Wunsch «einfach craften») und Sim sowie Preisliste anpassen, oder Rang-Schranke für die Bügelsäge am Rezept? (2) Bestellen am Anschlagbrett (Code) oder am Funkgerät mit Katalog (GDD Kap. 02, 10)?
@@ -145,19 +148,21 @@ Seit 22.12.2026 sind die ersten elf Aufträge die Einführung (`tutorial: true`)
 
 Summe 4 V und 20 CR, bewusst höchstens etwa zwei Tagesdienste. Die Funkaufträge der Zentrale aus `progression.json → quests` (`q_first_report` +5 V / +20 CR, `q_shelter`, `q_firefinder` …, zusammen 69 V und 375 CR) sind **nicht** im Spiel.
 
-> **Offen (User):** Die Sim schreibt je Turmstufe die Auftrags-Belohnungen aus `progression.json` gut (Stufe 1: 5 V, Stufe 2: 14 V, Stufe 3: 14 V, Stufe 4: 15 V, dazu je 30 CR). Im Spiel bringen die Aufträge zusammen 4 V. Bis Turmstufe 4 fehlen dem Spiel damit rund 44 V gegenüber der Sim (Rang 1 liegt bei 35 V). Entweder kommen die Funkaufträge der Zentrale ins Spiel, oder die Sim rechnet mit den Werten aus `quests.json`.
+> **Offen (User):** Die Sim schreibt je Turmstufe die Auftrags-Belohnungen aus `progression.json` gut (Stufe 1: 5 V, Stufe 2: 14 V, Stufe 3: 14 V, Stufe 4: 15 V, dazu je 30 CR). Im Spiel bringen die Aufträge zusammen 4 V. Bis Turmstufe 4 fehlen dem Spiel damit rund 44 V gegenüber der Sim (Rang 1 lag bei 35 V, seit 22.12.2026 bei 10 V). Entweder kommen die Funkaufträge der Zentrale ins Spiel, oder die Sim rechnet mit den Werten aus `quests.json`.
 
-## Balancing-Simulation (Stand 21.12.2026)
+## Balancing-Simulation (Stand 22.12.2026)
 
 `tools/balancing/sim.py` (300 Runs je Strategie, 40 Tage), Modell: Sammelrate 11 SE/min (Start), Ausrüstung/Rucksack skalieren, 25 % der Materialien fliessen in freie Gestaltung, Brände nach Formeln oben. Massgebend ist `docs/balancing/sim_report.md`; die Tabelle ist ein Auszug daraus.
 
 | Strategie | Stufe 1 | Stufe 2 | Stufe 3 | Stufe 4 | Rang 3 | Ende 1 (Tag / Echtzeit) | Waldbrände/Saison |
 |---|---|---|---|---|---|---|---|
-| Solo vorsichtig (sammelt bis 14:00) | Tag 2 | 5 | 17 | 24 | 35 (64 %) | 35 / 9.6 h | 4.2 |
-| Solo gierig (bis 17:00) | 2 | 4 | 18 | 26 | 36 (42 %) | 36 / 10.2 h | 4.9 |
-| Solo unaufmerksam (baut nur, scannt kaum) | 2 | 5 | 18 | 26 | 37 (20 %) | 37 / 10.4 h | 6.3 |
-| Coop 2 | 1 | 2 | 13 | 19 | 32 (90 %) | 32 / 8.8 h | 3.4 |
-| Coop 4 | 1 | 2 | 10 | 14 | 32 (95 %) | 32 / 9.1 h | 2.6 |
+| Solo vorsichtig (sammelt bis 14:00) | Tag 2 | 5 | 19 | 26 | 35 (68 %) | 35 / 9.7 h | 4.0 |
+| Solo gierig (bis 17:00) | 2 | 4 | 20 | 27 | 35 (37 %) | 35 / 10.0 h | 4.9 |
+| Solo unaufmerksam (baut nur, scannt kaum) | 2 | 5 | 20 | 27 | 36 (30 %) | 36 / 10.3 h | 5.8 |
+| Coop 2 | 1 | 2 | 14 | 19 | 32 (87 %) | 32 / 8.8 h | 3.5 |
+| Coop 4 | 1 | 2 | 10 | 14 | 32 (92 %) | 32 / 8.9 h | 2.7 |
+
+Stand 22.12.2026 mit den Rang-Schwellen 10 / 60 / 180: Rang 1 an Tag 2 (vorher 5), Rang 2 solo an Tag 14 bis 16 (vorher 21 bis 25), coop Tag 10 bis 12. Turmstufe 3 und 4 kommen solo ein bis zwei Tage später (früher bestellte Ausrüstung bindet Gutschriften), Ende 1 bleibt im Ziel.
 
 Pickup repariert (Median): solo Tag 6–12, coop Tag 8–10. Reparatur ≈ 85 SE + 148 CR, danach Sammeln ×1.27 (Fahrten in den Ring Mittel), Benzin ≈ 3 CR/Tag.
 

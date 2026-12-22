@@ -93,7 +93,9 @@ public sealed class BuildTab : IHudTab
         foreach (var (id, button) in _buttons) button.SetPressedNoSignal(id == _category);
 
         Clear(_grid);
-        foreach (var row in build.Rows(_category)) _grid.AddChild(Tile(build, row));
+        // Baubares zuerst, Gesperrtes dahinter, «kommt spaeter» ganz am Ende (OrderBy ist stabil: sonst Reihenfolge der Daten).
+        foreach (var row in build.Rows(_category).OrderBy(r => r.State != BuildState.Locked ? 0 : r.Entry.Later ? 2 : 1))
+            _grid.AddChild(Tile(build, row));
     }
 
     private static void Clear(Node parent)

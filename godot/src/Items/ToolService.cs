@@ -90,9 +90,14 @@ public partial class ToolService : Node
         return best;
     }
 
-    /// <summary>Hotbar-Inhalt: erst die Handgeraete in Besitz-Reihenfolge, dann die Dinge im Rucksack nach Kennung.</summary>
+    /// <summary>
+    /// Hotbar-Inhalt: erst die Handgeraete in Besitz-Reihenfolge, dann aus dem Rucksack nur, was man aus der Hand benutzt (Essen),
+    /// nach Kennung. Baumaterial gehoert nicht hierher: Es steht im Rucksack und in den Kosten des Baumenues.
+    /// </summary>
     public static List<string> HotbarEntries(GameDb db, IEnumerable<string> owned, IEnumerable<string> carried, int slots) =>
-        owned.Where(id => IsHandheld(db, id)).Concat(carried.OrderBy(id => id, StringComparer.Ordinal)).Distinct().Take(slots).ToList();
+        owned.Where(id => IsHandheld(db, id))
+            .Concat(carried.Where(id => Player.SurvivalService.FoodOf(db, id) is not null).OrderBy(id => id, StringComparer.Ordinal))
+            .Distinct().Take(slots).ToList();
 
     /// <summary>Modell fuer das, was jemand haelt: Werkzeug → <c>SM_Tool_…</c>, Gegenstand aus dem Rucksack → <c>SM_Item_…</c>.</summary>
     public static string HeldModel(GameDb db, string id) => (db.ToolById.ContainsKey(id) ? "SM_Tool_" : "SM_Item_") + Pascal(id);

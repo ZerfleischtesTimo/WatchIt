@@ -1,5 +1,5 @@
 {
-  "_doc": "Raenge (Vertrauen), Funkauftraege der Zentrale, Kassetten, Enden. Rang faellt nie (tuning.penalties.guardrails.rank_never_drops); Vertrauen kann sinken.",
+  "_doc": "Raenge (Vertrauen), Funkauftraege der Zentrale, Kassetten, Enden. Rang-Schwellen (trust_min): Feuerwaechter 10 = am zweiten Spieltag (Einfuehrung 4 V, Tagesdienst 2 V, Meldungen), Oberwaechter 60 = etwa Tag 14 solo, Hauptwaechter 180 = Saisonende (Ende 1); tools/balancing/sim.py prueft das. Rang faellt nie (tuning.penalties.guardrails.rank_never_drops); Vertrauen kann sinken.",
   "ranks": [
     {
       "rank": 0,
@@ -11,14 +11,14 @@
     {
       "rank": 1,
       "id": "lookout",
-      "trust_min": 35,
+      "trust_min": 10,
       "label_de": "Feuerwächter",
       "label_en": "Lookout"
     },
     {
       "rank": 2,
       "id": "senior",
-      "trust_min": 100,
+      "trust_min": 60,
       "label_de": "Oberwächter",
       "label_en": "Senior lookout"
     },
@@ -30,6 +30,67 @@
       "label_en": "Chief lookout"
     }
   ],
+  "unlocks": {
+    "_doc": "Freischalt-Kurve des Baumenues (Build/UnlockService.cs, Build/BuildCatalog.cs, Tabelle in docs/plan_intro_freischalten.md). Jedes Moebel/Bauteil nennt seine Bedingung selbst (unlock: rank | tower_stage | catalog | find); hier steht, was dazugehoert. start = Grundteile, die ohne Bedingung baubar sein muessen (Lint und Selbsttest). announce_names_max = so viele Namen nennt die Einblendung beim Freischalten, recent_max = Laenge der Liste «Neu» fuers Baumenue. finds = alte Bauplaene: Wer eine Sammelstelle der Art source_node leert, findet mit chance das naechste Stueck der Liste (feste Reihenfolge), spaetestens bei der pity-ten Stelle seit dem letzten Fund; so reichen list x pity Stellen sicher (Lint prueft gegen density_near + density_mid, die Stellen wachsen nicht nach). unlocks = Moebel/Bauteile, die das Stueck oeffnet (das Teil nennt es in unlock.find). label_* wird zu PROGRESSION_<ID>.",
+    "start": [
+      "floor_planks",
+      "wall_planks",
+      "wall_window_small",
+      "wall_window_large",
+      "wall_door_frame",
+      "door_plank",
+      "window_shutters",
+      "window_single",
+      "window_cross",
+      "railing_wood",
+      "stair_straight",
+      "crate_storage",
+      "bed_cot",
+      "chair_wood",
+      "table_small"
+    ],
+    "announce_names_max": 3,
+    "recent_max": 12,
+    "finds": {
+      "source_node": "junk_crate",
+      "chance": 0.25,
+      "pity": 4,
+      "list": [
+        {
+          "id": "plan_rug_round",
+          "unlocks": [
+            "rug_round"
+          ],
+          "label_de": "Margits Webmuster",
+          "label_en": "Margit's weaving pattern"
+        },
+        {
+          "id": "plan_door_dutch",
+          "unlocks": [
+            "door_dutch"
+          ],
+          "label_de": "Bauplan «Stalltür»",
+          "label_en": "Blueprint 'Stable door'"
+        },
+        {
+          "id": "plan_railing_lattice",
+          "unlocks": [
+            "railing_lattice"
+          ],
+          "label_de": "Bauplan «Gittergeländer»",
+          "label_en": "Blueprint 'Lattice railing'"
+        },
+        {
+          "id": "plan_lightning_stool",
+          "unlocks": [
+            "lightning_stool"
+          ],
+          "label_de": "Abes Skizze «Blitzhocker»",
+          "label_en": "Abe's sketch 'Lightning stool'"
+        }
+      ]
+    }
+  },
   "quests": [
     {
       "id": "q_radio",

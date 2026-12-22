@@ -10,7 +10,7 @@ import bmesh
 from mathutils import Matrix, Vector
 from stylekit import MeshBuilder
 from assets_style import _island, _fir_tier, _bough, _slab, _pad, leaf_wedge, leaf_pad
-from assets_nature import _stick, _polys
+from assets_nature import _stick, _polys, flower_group
 from assets_stone import chip_stone, moss_pad, fit_box
 
 UP = Vector((0, 0, 1))
@@ -66,39 +66,18 @@ def _spike(mb, top, r, h, mat, yaw, wide=0.68):
     ring = [mid + Vector((math.cos(yaw + k * math.tau / 3) * r, math.sin(yaw + k * math.tau / 3) * r, 0)) for k in range(3)]
     _polys(mb, [top - UP * h, top] + ring, [(0, 2 + (k + 1) % 3, 2 + k) for k in range(3)] + [(1, 2 + k, 2 + (k + 1) % 3) for k in range(3)], mat)
 
+FLOWER_KINDS = {"A": ("daisy", "daisy", "butter", "daisy", "butter"), "B": ("violet", "violet", "butter", "violet"),
+                "C": ("poppy", "poppy", "poppy", "poppy")}
+
 def flowers(name="SM_Env_FlowersA", seed=5, kind="A"):
-    """Wiesenblumen-Gruppe, 6 Staengel (0.25 bis 0.45 m) auf ca. 0.6 m Flaeche, dazu 1 bis 2 Blattkeile; 70 bzw. 68 Dreiecke, 3 Materialien.
-    A: weisse Vierkant-Blueten (Kelch mit angehobener Mitte) und gelbe Knoepfe. B: violette Bluetenkerzen und blaue Kelche.
+    """Wiesenblumen-Gruppe, 4 bis 5 Staengel (0.26 bis 0.46 m) auf ca. 0.5 m Flaeche mit Blattrosette am Fuss; 3 Materialien.
+    Blueten mit einzelnen, leicht gewoelbten Blaettern und farbiger Mitte (assets_nature._bloom) statt der frueheren Kelche
+    und Kerzen, die im Spiel wie Papier-Rauten aussahen (Durchsicht 22.12.2026).
+    A: weisse Margeriten mit gelber Mitte und gelber Hahnenfuss. B: violetter Storchschnabel mit gelber Mitte, dazu ein
+    gelber Hahnenfuss. C: roter Mohn mit dunkler Mitte.
     Groesser und lockerer als SM_Env_FlowerPatch*: Farbtupfer, die man auch aus 15 m noch sieht."""
-    rng = random.Random(seed); mb = MeshBuilder(); n = 6; y0 = rng.uniform(0, math.tau)
-    for i in range(n):
-        a = y0 + i / n * math.tau + rng.uniform(-0.3, 0.3); d = Vector((math.cos(a), math.sin(a), 0))
-        inner = i % 3 == 0
-        foot = d * (rng.uniform(0.03, 0.08) if inner else rng.uniform(0.13, 0.20)) - UP * 0.005
-        h = rng.uniform(0.39, 0.45) if inner else rng.uniform(0.25, 0.36)
-        top = foot + d * (rng.uniform(0.01, 0.04) if inner else rng.uniform(0.05, 0.10)) + UP * h
-        yaw = rng.uniform(0, math.tau); tilt = (d.x * -0.45, d.y * -0.45)          # Teller neigen sich nach aussen
-        first = i % 2 == 0
-        if kind == "A":
-            if first:
-                _stick(mb, foot, top - UP * 0.012, 0.012, 0.0, "PAL_Leaf", segs=3)
-                _cup(mb, top, rng.uniform(0.05, 0.058), 0.045, 4, "PAL_FlowerWhite", yaw, tilt, dome=0.022)
-            else:
-                _stick(mb, foot, top - UP * 0.05, 0.012, 0.0, "PAL_Leaf", segs=3)
-                _spike(mb, top, rng.uniform(0.044, 0.052), 0.062, "PAL_FlowerYellow", yaw, wide=0.5)
-        else:
-            if first:
-                hh = rng.uniform(0.15, 0.19)
-                _stick(mb, foot, top - UP * (hh * 0.8), 0.012, 0.0, "PAL_Leaf", segs=3)
-                _spike(mb, top, rng.uniform(0.04, 0.046), hh, "PAL_FlowerViolet", yaw)
-            else:
-                _stick(mb, foot, top - UP * 0.015, 0.012, 0.0, "PAL_Leaf", segs=3)
-                _cup(mb, top, rng.uniform(0.045, 0.052), 0.06, 4, "PAL_BerryBlue", yaw, tilt)
-    for i in range(1 if kind == "A" else 2):                                       # Blattkeile am Fuss (je 4 Dreiecke)
-        a = y0 + 0.6 + i * 2.9 + rng.uniform(-0.3, 0.3); d = Vector((math.cos(a), math.sin(a), 0)); s = Vector((-d.y, d.x, 0))
-        L = rng.uniform(0.20, 0.25)
-        _polys(mb, [d * 0.02 - s * 0.04 - UP * 0.005, d * 0.02 + s * 0.04 - UP * 0.005, d * (L * 0.45) + UP * 0.11, d * L + UP * 0.035],
-               [(0, 1, 2), (0, 2, 3), (2, 1, 3), (1, 0, 3)], "PAL_Leaf")
+    rng = random.Random(seed); mb = MeshBuilder()
+    flower_group(mb, rng, FLOWER_KINDS[kind], spread=0.17, heights=(0.26, 0.46), head_r=0.062, leaves=4, stem_r=0.013)
     return mb.build_object(name)
 
 # --- Reisig ----------------------------------------------------------------------------------
@@ -230,11 +209,11 @@ def berry_bush(name="SM_Env_BerryBush", seed=9):
 def make_all():
     """Alle Unterwuchs-Modelle in fester Reihenfolge (Name -> Objekt)."""
     obs = [young_fir("SM_Env_FirYoungA", "A"), young_fir("SM_Env_FirYoungB", "B"), flowers("SM_Env_FlowersA", seed=5, kind="A"),
-           flowers("SM_Env_FlowersB", seed=8, kind="B"), branch_pile(), moss_rock(), berry_bush()]
+           flowers("SM_Env_FlowersB", seed=8, kind="B"), flowers("SM_Env_FlowersC", seed=12, kind="C"), branch_pile(), moss_rock(), berry_bush()]
     return {o.name: o for o in obs}
 
 # Tri-Budgets (Obergrenzen); der Validator liest diese Tabelle als Text (validate_models.py, BUDGET_SOURCES)
-BUDGET = {"SM_Env_FirYoungA": 150, "SM_Env_FirYoungB": 215, "SM_Env_FlowersA": 70, "SM_Env_FlowersB": 70, "SM_Env_BranchPile": 90,
+BUDGET = {"SM_Env_FirYoungA": 150, "SM_Env_FirYoungB": 215, "SM_Env_FlowersA": 200, "SM_Env_FlowersB": 200, "SM_Env_FlowersC": 170, "SM_Env_BranchPile": 90,
           "SM_Env_MossRock": 200, "SM_Env_BerryBush": 90}
 # Unterkante je Modell (min, max) fuer die Pruefung im Export: alles steht auf z = 0, nur der Findling reicht ROCK_SINK darunter
 GROUND = {"SM_Env_MossRock": (-ROCK_SINK - 0.01, -ROCK_SINK + 0.03)}

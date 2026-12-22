@@ -1,6 +1,6 @@
 # Modell-Validierung
 
-Quelle: `godot/assets/models` (ausgelieferte .glb, frisch importiert) · 142 Modelle, 165 Zeilen
+Quelle: `godot/assets/models` (ausgelieferte .glb, frisch importiert) · 149 Modelle, 172 Zeilen
 
 Turntables: nicht gerendert (--no-turntable).
 
@@ -45,33 +45,38 @@ Turntables: nicht gerendert (--no-turntable).
 | SM_Env_BirchA | 1 | 408 / 460 | 3.18×3.09×6.76 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_BranchPile | 1 | 86 / 90 | 1.89×1.55×0.33 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_BushA | 1 | 292 / 300 | 1.48×0.98×0.65 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
-| SM_Env_FernA | 1 | 120 / 120 | 1.33×1.49×0.4 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
-| SM_Env_FernB | 1 | 120 / 120 | 1.13×1.21×0.83 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
-| SM_Env_FirA | 1 | 542 / 800 | 3.29×3.27×11.15 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
-| SM_Env_FirB | 1 | 638 / 900 | 6.13×5.78×14.05 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
-| SM_Env_FirC | 1 | 346 / 700 | 2.55×2.41×8.05 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
+| SM_Env_FernA | 1 | 168 / 170 | 1.33×1.49×0.54 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
+| SM_Env_FernB | 1 | 168 / 170 | 1.13×1.21×0.83 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
+| SM_Env_FirA | 1 | 640 / 800 | 3.29×3.27×11.28 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1); Pivot-Art «sunk»: Pivot ist die Bodenlinie; Stammfuss und Wurzeln reichen 0.18 m darunter (am Hang schwebt die Talseite sonst) |
+| SM_Env_FirB | 1 | 732 / 900 | 6.13×5.78×14.18 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1); Pivot-Art «sunk»: Pivot ist die Bodenlinie; Stammfuss und Wurzeln reichen 0.18 m darunter (am Hang schwebt die Talseite sonst) |
+| SM_Env_FirC | 1 | 428 / 700 | 2.55×2.41×8.18 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1); Pivot-Art «sunk»: Pivot ist die Bodenlinie; Stammfuss und Wurzeln reichen 0.18 m darunter (am Hang schwebt die Talseite sonst) |
 | SM_Env_FirFar | 1 | 50 / 60 | 3.71×3.12×11.0 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
 | SM_Env_FirYoungA | 1 | 148 / 150 | 1.05×0.99×1.65 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_FirYoungB | 1 | 208 / 215 | 1.54×1.43×2.84 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
-| SM_Env_FlowerPatchA | 1 | 58 / 60 | 0.28×0.29×0.31 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
-| SM_Env_FlowerPatchB | 1 | 56 / 60 | 0.37×0.26×0.32 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
-| SM_Env_FlowerPatchC | 1 | 58 / 59 | 0.33×0.39×0.29 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
-| SM_Env_FlowersA | 1 | 70 / 70 | 0.5×0.58×0.47 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
-| SM_Env_FlowersB | 1 | 68 / 70 | 0.5×0.4×0.47 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| SM_Env_FlowerPatchA | 1 | 154 / 160 | 0.32×0.32×0.32 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| SM_Env_FlowerPatchB | 1 | 120 / 130 | 0.26×0.28×0.34 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| SM_Env_FlowerPatchC | 1 | 130 / 160 | 0.27×0.26×0.35 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| SM_Env_FlowersA | 1 | 192 / 200 | 0.49×0.4×0.48 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| SM_Env_FlowersB | 1 | 176 / 200 | 0.46×0.47×0.47 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| SM_Env_FlowersC | 1 | 160 / 170 | 0.46×0.45×0.49 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_GrassTuft | 1 | 52 / 800 | 0.3×0.31×0.56 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
-| SM_Env_LilyPads | 1 | 80 / 80 | 1.31×1.13×0.13 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| SM_Env_LilyPads | 1 | 134 / 140 | 1.31×1.15×0.13 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_LogA | 1 | 274 / 280 | 3.14×0.6×0.61 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_MossRock | 1 | 172 / 200 | 1.31×0.88×0.71 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Pivot-Art «sunk»: Pivot ist die Bodenlinie; der Findling reicht 0.15 m darunter (Hanglage) |
+| SM_Env_MushroomRing | 1 | 140 / 150 | 0.92×0.84×0.13 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_MushroomsA | 1 | 56 / 60 | 0.34×0.34×0.18 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_OakA | 1 | 448 / 449 | 9.29×8.35×8.6 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ | keine Fasen gefunden (S1) |
 | SM_Env_PineA | 1 | 336 / 399 | 7.54×6.37×12.0 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_PondStones | 1 | 264 / 300 | 2.03×0.76×0.48 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Pivot-Art «water»: Pivot ist der Wasserspiegel; Halme, Pfaehle und Steine reichen bis 0.4 m darunter (Uferboeschung) |
+| SM_Env_ReedClump | 1 | 172 / 200 | 1.66×1.08×2.32 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Pivot-Art «water»: Pivot ist der Wasserspiegel; Halme, Pfaehle und Steine reichen bis 0.4 m darunter (Uferboeschung) |
 | SM_Env_ReedsA | 1 | 88 / 90 | 0.97×0.98×2.19 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Pivot-Art «water»: Pivot ist der Wasserspiegel; Halme, Pfaehle und Steine reichen bis 0.4 m darunter (Uferboeschung) |
 | SM_Env_ReedsB | 1 | 80 / 90 | 1.11×1.3×1.49 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Pivot-Art «water»: Pivot ist der Wasserspiegel; Halme, Pfaehle und Steine reichen bis 0.4 m darunter (Uferboeschung) |
 | SM_Env_RockA | 1 | 256 / 340 | 1.7×1.11×0.67 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_RockB | 1 | 198 / 340 | 2.87×2.02×1.15 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| SM_Env_ShoreStonesA | 1 | 234 / 260 | 1.34×0.68×0.29 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Pivot-Art «sunk»: Pivot ist die Bodenlinie; die Kiesel reichen 0.12 m darunter (Ufer, Hang) |
+| SM_Env_ShoreStonesB | 1 | 206 / 230 | 0.97×0.8×0.26 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Pivot-Art «sunk»: Pivot ist die Bodenlinie; die Kiesel reichen 0.12 m darunter (Ufer, Hang) |
 | SM_Env_SnagA | 1 | 148 / 400 | 1.95×1.52×8.03 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
-| SM_Env_StumpA | 1 | 170 / 200 | 0.97×1.28×0.63 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| SM_Env_StumpA | 1 | 284 / 300 | 1.02×1.28×0.63 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Env_UtilityPole | 1 | 136 / 800 | 1.4×0.32×8.0 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Fauna_BirdBody | 1 | 136 / 160 | 0.04×0.17×0.04 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Fauna_BirdPerch | 1 | 208 / 260 | 0.05×0.13×0.09 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
@@ -122,7 +127,9 @@ Turntables: nicht gerendert (--no-turntable).
 | SM_Prop_WashLine | 1 | 344 / 400 | 2.94×0.33×1.82 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Prop_Workbench | 1 | 584 / 600 | 1.6×0.81×1.48 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Res_BerryBush | 1 | 516 / 520 | 0.98×0.78×0.73 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| SM_Res_Boulder | 1 | 518 / 640 | 1.3×1.2×0.9 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Res_BranchPile | 1 | 220 / 320 | 0.82×0.65×0.31 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
+| SM_Res_FallenTree | 1 | 436 / 520 | 2.46×0.86×0.75 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Res_FishingSpot | 1 | 376 / 400 | 0.98×2.72×1.34 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Pivot-Art «water»: Pivot ist der Wasserspiegel; Halme, Pfaehle und Steine reichen bis 0.4 m darunter (Uferboeschung) |
 | SM_Res_JunkCrate | 1 | 296 / 360 | 0.78×0.5×0.48 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Res_LooseStones | 1 | 256 / 280 | 0.47×0.4×0.19 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
@@ -194,9 +201,15 @@ T1 Naming · T2 Transforms angewendet · T3 Pivot · T4 Tri-Budget · T5 nur Pal
 - `SM_Tool_Binoculars8x`: Pivot-Art «grip». Pivot ist der Griffpunkt (Werkzeug wird in der Hand gehalten), Kopf nach +Z.
 - `SM_Env_ReedsA`: Pivot-Art «water». Pivot ist der Wasserspiegel; Halme, Pfaehle und Steine reichen bis 0.4 m darunter (Uferboeschung).
 - `SM_Env_ReedsB`: Pivot-Art «water». Pivot ist der Wasserspiegel; Halme, Pfaehle und Steine reichen bis 0.4 m darunter (Uferboeschung).
+- `SM_Env_ReedClump`: Pivot-Art «water». Pivot ist der Wasserspiegel; Halme, Pfaehle und Steine reichen bis 0.4 m darunter (Uferboeschung).
 - `SM_Env_PondStones`: Pivot-Art «water». Pivot ist der Wasserspiegel; Halme, Pfaehle und Steine reichen bis 0.4 m darunter (Uferboeschung).
 - `SM_Res_FishingSpot`: Pivot-Art «water». Pivot ist der Wasserspiegel; Halme, Pfaehle und Steine reichen bis 0.4 m darunter (Uferboeschung).
 - `SM_Env_MossRock`: Pivot-Art «sunk». Pivot ist die Bodenlinie; der Findling reicht 0.15 m darunter (Hanglage).
+- `SM_Env_ShoreStonesA`: Pivot-Art «sunk». Pivot ist die Bodenlinie; die Kiesel reichen 0.12 m darunter (Ufer, Hang).
+- `SM_Env_ShoreStonesB`: Pivot-Art «sunk». Pivot ist die Bodenlinie; die Kiesel reichen 0.12 m darunter (Ufer, Hang).
+- `SM_Env_FirA`: Pivot-Art «sunk». Pivot ist die Bodenlinie; Stammfuss und Wurzeln reichen 0.18 m darunter (am Hang schwebt die Talseite sonst).
+- `SM_Env_FirB`: Pivot-Art «sunk». Pivot ist die Bodenlinie; Stammfuss und Wurzeln reichen 0.18 m darunter (am Hang schwebt die Talseite sonst).
+- `SM_Env_FirC`: Pivot-Art «sunk». Pivot ist die Bodenlinie; Stammfuss und Wurzeln reichen 0.18 m darunter (am Hang schwebt die Talseite sonst).
 - `Tower_Ruin.glb`: Baugruppe, zusammengesetzter Turm (Ruine) aus SM_Bld_*-Teilen. T2 entfaellt, uebrige Regeln je Bauteil (Mesh-Name) in eigenen Koordinaten; belegte Anmal-Slots `PAINT_A.<farbe>` / `PAINT_B.<farbe>` zaehlen als Anmal-Slot.
 - `Tower_Restored.glb`: Baugruppe, zusammengesetzter Turm (restauriert) aus SM_Bld_*-Teilen. T2 entfaellt, uebrige Regeln je Bauteil (Mesh-Name) in eigenen Koordinaten; belegte Anmal-Slots `PAINT_A.<farbe>` / `PAINT_B.<farbe>` zaehlen als Anmal-Slot.
 - `Tower_Core_Ruin.glb`: Baugruppe, Turmkern der Ruine (Geruest, Dach, gestuerzte Antenne) ohne die abbaubare Huelle, siehe data/tower_parts.json. T2 entfaellt, uebrige Regeln je Bauteil (Mesh-Name) in eigenen Koordinaten; belegte Anmal-Slots `PAINT_A.<farbe>` / `PAINT_B.<farbe>` zaehlen als Anmal-Slot.
@@ -214,13 +227,14 @@ T4: zuerst der genaue Modellname, dann der Praefix aus den Export-Quellen, sonst
 
 - `tools/blender/assets_nature.py`: 13 Eintraege, je Modellname
 - `tools/blender/assets_pond.py`: 5 Eintraege, je Modellname
-- `tools/blender/assets_under.py`: 7 Eintraege, je Modellname
+- `tools/blender/assets_under.py`: 8 Eintraege, je Modellname
 - `tools/blender/export_forest.py`: 6 Eintraege, je Modellname
 - `tools/blender/assets_birds.py`: 4 Eintraege, je Modellname
 - `tools/blender/assets_character.py`: 1 Eintraege, je Modellname
 - `tools/blender/export_camp.py`: 2 Eintraege, je Praefix (SM_Prop_* = 600, SM_Res_* = 300)
 - `tools/blender/export_work.py`: 8 Eintraege, je Praefix (SM_Prop_DropCrate* = 600, SM_Prop_NoticeBoard* = 400, SM_Prop_RepairMarker* = 300, SM_Prop_Sawhorse* = 500, SM_Prop_StorageCrate* = 400, SM_Prop_StorageCrateFull* = 550, SM_Prop_WashLine* = 400, SM_Prop_Workbench* = 600)
-- `tools/blender/export_props.py`: 38 Eintraege, je Modellname
+- `tools/blender/assets_deco.py`: 6 Eintraege, je Modellname
+- `tools/blender/export_props.py`: 39 Eintraege, je Modellname
 - S2 (Warnung): groesste Ausdehnung gegen die Liste `SIZE` im Validator; Natur-Kleinmodelle, Requisiten und Sammelstellen nach den Entwurfsmassen in `assets_nature.py` / `assets_camp.py`.
 
 ## Veraltete Bilder

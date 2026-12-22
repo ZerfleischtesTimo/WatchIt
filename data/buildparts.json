@@ -1,5 +1,5 @@
 {
-  "_doc": "Bauteile mit Varianten. slot: floor (Zelle), wall (Zellkante), stair (1x2 Zellen, verbindet Ebenen), roof (Ebenen-Abschluss pro Zelle oder ganze Kabine), railing (Kante, aussen), insert (in Wandoeffnung), deco_ext (frei an Wand/Kante). core=true: Turmkern, kann beschaedigt aber nie zerstoert/abgebaut werden. unlock: {tower_stage|rank|catalog|tape}. paint_m2 -> Farbkosten = paint_m2 * tuning.build.paint_units_per_m2 pro Slot. effects: Gameplay-Wirkung. damaged-Zustand: Teil steht, Funktion eingeschraenkt (siehe tower.ruin_start.damage); Reparatur = repair_cost_share der Kosten. Freies Bausystem (Build/BuildService.cs, docs/plan_bausystem.md): setzbar sind heute die Slots aus tuning.build.place.slots (floor, wall, railing, insert, stair; Treppen nur tuning.build.place.stair_parts); core-Teile stehen nicht im Baumenue, alles andere ist dort sichtbar, aber gesperrt («kommt spaeter»). Raster: Zelle tuning.build.grid_cell_m, Hoehenstufe tuning.build.place.height_snap_m. height_m = Hoehe eines Wandteils, wenn es nicht tuning.build.wall_height_m hoch ist. insert braucht eine Wand mit passender opening auf derselben Kante.",
+  "_doc": "Bauteile mit Varianten. slot: floor (Zelle), wall (Zellkante), stair (1x2 Zellen, verbindet Ebenen), roof (Ebenen-Abschluss pro Zelle oder ganze Kabine), railing (Kante, aussen), insert (in Wandoeffnung), deco_ext (frei an Wand/Kante). core=true: Turmkern, kann beschaedigt aber nie zerstoert/abgebaut werden. unlock: {tower_stage|rank|catalog|find} (alle genannten Bedingungen muessen erfuellt sein; catalog = Posten aus equipment.consumables_catalog mit unlocks, find = Fundstueck aus progression.unlocks.finds; Kurve in docs/plan_intro_freischalten.md, jede Sperre braucht einen Weg, den es heute gibt, sonst later: true). later: true = sichtbar, aber «kommt spaeter». paint_m2 -> Farbkosten = paint_m2 * tuning.build.paint_units_per_m2 pro Slot. effects: Gameplay-Wirkung. damaged-Zustand: Teil steht, Funktion eingeschraenkt (siehe tower.ruin_start.damage); Reparatur = repair_cost_share der Kosten. Freies Bausystem (Build/BuildService.cs, docs/plan_bausystem.md): setzbar sind heute die Slots aus tuning.build.place.slots (floor, wall, railing, insert, stair; Treppen nur tuning.build.place.stair_parts); core-Teile stehen nicht im Baumenue, alles andere ist dort sichtbar, aber gesperrt («kommt spaeter»). Raster: Zelle tuning.build.grid_cell_m, Hoehenstufe tuning.build.place.height_snap_m. height_m = Hoehe eines Wandteils, wenn es nicht tuning.build.wall_height_m hoch ist. insert braucht eine Wand mit passender opening auf derselben Kante.",
   "categories": [
     {
       "id": "structure",
@@ -166,7 +166,7 @@
       "label_de": "Gitterrost",
       "label_en": "Metal grate",
       "unlock": {
-        "tower_stage": 2
+        "rank": 2
       }
     },
     {
@@ -195,11 +195,11 @@
       "paint_m2": 1,
       "label_de": "Steinplatten",
       "label_en": "Stone tiles",
-      "unlock": {
-        "tower_stage": 3
-      },
       "effects": {
         "fireproof": true
+      },
+      "unlock": {
+        "rank": 3
       }
     },
     {
@@ -251,11 +251,11 @@
       "paint_m2": 2.4,
       "label_de": "Blechwand",
       "label_en": "Metal wall",
-      "unlock": {
-        "tower_stage": 2
-      },
       "effects": {
         "fireproof": true
+      },
+      "unlock": {
+        "rank": 2
       }
     },
     {
@@ -331,12 +331,12 @@
       "paint_m2": 0.6,
       "label_de": "Panoramawand",
       "label_en": "Panorama wall",
-      "unlock": {
-        "tower_stage": 3
-      },
       "effects": {
         "view_block": 0.05,
         "attention_bonus": 0.1
+      },
+      "unlock": {
+        "catalog": "pattern_book_2"
       }
     },
     {
@@ -365,7 +365,7 @@
       "label_de": "Stalltür (zweigeteilt)",
       "label_en": "Dutch door",
       "unlock": {
-        "rank": 1
+        "find": "plan_door_dutch"
       }
     },
     {
@@ -382,7 +382,7 @@
       "label_de": "Glastür",
       "label_en": "Glass door",
       "unlock": {
-        "tower_stage": 3
+        "rank": 3
       }
     },
     {
@@ -468,7 +468,7 @@
       "label_de": "Schiebefenster",
       "label_en": "Sliding window",
       "unlock": {
-        "rank": 2
+        "catalog": "pattern_book_2"
       }
     },
     {
@@ -572,7 +572,10 @@
       },
       "paint_m2": 0.3,
       "label_de": "Seilgeländer",
-      "label_en": "Rope railing"
+      "label_en": "Rope railing",
+      "unlock": {
+        "tower_stage": 1
+      }
     },
     {
       "id": "railing_lattice",
@@ -586,7 +589,7 @@
       "label_de": "Gittergeländer",
       "label_en": "Lattice railing",
       "unlock": {
-        "rank": 1
+        "find": "plan_railing_lattice"
       }
     },
     {
@@ -601,7 +604,7 @@
       "label_de": "Metallgeländer",
       "label_en": "Metal railing",
       "unlock": {
-        "tower_stage": 2
+        "rank": 2
       }
     },
     {
@@ -645,11 +648,11 @@
       "paint_m2": 30,
       "label_de": "Wellblechdach",
       "label_en": "Corrugated roof",
-      "unlock": {
-        "tower_stage": 2
-      },
       "effects": {
         "fireproof": true
+      },
+      "unlock": {
+        "rank": 2
       }
     },
     {

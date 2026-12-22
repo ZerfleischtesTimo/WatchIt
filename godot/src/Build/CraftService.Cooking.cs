@@ -19,6 +19,12 @@ namespace SmokeSpotters.Build;
 /// das noch kochte, als fertig und wartet an der Kochstelle (der Koch hat dann evtl. eine andere Peer-ID); jeder kann es nehmen.
 /// Test (nur Debug, nur Host): <c>--cook-ready=&lt;rezept|nahrung&gt;[:stueck]</c> laesst ein Gericht warten,
 /// <c>--cook-busy=&lt;rezept|nahrung&gt;[:sekunden]</c> laesst eines ohne Koch kochen.
+/// <para><b>Holzofen</b> (gesetztes Moebel mit <see cref="FurnitureUse.Cook"/>, z. B. <c>stove_wood</c>): ein weiterer Zugang zur selben
+/// Kochstelle. Liste, Rezepte, Kochzeit und Zustand sind dieselben wie am Lagerfeuer; es gibt <b>einen</b> Kochvorgang fuer die Gruppe,
+/// egal wo er gestartet wurde, und was fertig wartet, laesst sich an jedem Zugang nehmen. Darum braucht der Ofen keinen eigenen Zustand
+/// in Netz und Spielstand, und nichts geht verloren, wenn man ihn abbaut oder in den Turm traegt. Anfragen tragen die Kennung des Ofens
+/// (<c>site</c>, 0 = Lagerfeuer); der Host prueft dort die Reichweite (<see cref="BuildService.CanUse"/>). Log: zusaetzlich
+/// <c>[Kochen] Peer N steht am Ofen &lt;id&gt; (Teil &lt;uid&gt;)</c>. Das Lagerfeuer lodert nur auf, wenn dort gekocht wird.</para>
 /// </summary>
 public partial class CraftService
 {
@@ -97,43 +103,64 @@ public partial class CraftService
             : string.Format(Tr("COOK_TAKE"), name);
     }
 
-    /// <summary>Interaktion mit der belegten Kochstelle: Fertiges nehmen, sonst nur der Hinweis, dass schon gekocht wird.</summary>
-    public void InteractCooking()
+    /// <summary>
+    /// Interaktion mit der belegten Kochstelle: Fertiges nehmen, sonst nur der Hinweis, dass schon gekocht wird.
+    /// <paramref name="site"/> = gesetzter Ofen, an dem der Spieler steht (0 = Lagerfeuer).
+    /// </summary>
+    public void InteractCooking(int site = 0)
     {
         if (CookState == CookPhase.Cooking) _inventory.ShowLocal(Tr("HUD_COOK_BUSY"));
         else if (CookState != CookPhase.Ready) return;
-        else if (NetSession.Instance.IsHost) TakeCooked(Multiplayer.GetUniqueId());
-        else RpcId(MultiplayerPeer.TargetPeerServer, MethodName.TakeCookedRequest);
+        else if (NetSession.Instance.IsHost) TakeCooked(Multiplayer.GetUniqueId(), site);
+        else RpcId(MultiplayerPeer.TargetPeerServer, MethodName.TakeCookedRequest, site);
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    private void TakeCookedRequest()
+    private void TakeCookedRequest(int site)
     {
-        if (NetSession.Instance.IsHost) TakeCooked(Multiplayer.GetRemoteSenderId());
+        if (NetSession.Instance.IsHost) TakeCooked(Multiplayer.GetRemoteSenderId(), site);
     }
+
+    /// <summary>Liste der Kochstelle an einem gesetzten Ofen oeffnen (dieselbe Liste wie am Lagerfeuer).</summary>
+    public void OpenCookMenu(int site)
+    {
+        if (CookBench is not { } bench || BuildService.Current?.NodeOf(site) is not { Function: FurnitureUse.Cook } stove) return;
+        OpenMenuAt(bench, stove.Data.Id, site);
+    }
+
+    /// <summary>Ort eines Zugangs zur Kochstelle: der gesetzte Ofen (<paramref name="site"/>), sonst das Lagerfeuer. Null = gibt es nicht (mehr).</summary>
+    private Vector3? CookSiteAt(int site) =>
+        site != 0 ? BuildService.Current?.NodeOf(site) is { Function: FurnitureUse.Cook } stove ? stove.GlobalPosition : null
+        : CookBench?.Station?.GlobalPosition;
+
+    /// <summary>Host: Steht der Spieler an diesem Zugang zur Kochstelle? Zu weit weg = Meldung an ihn.</summary>
+    private bool AtCookSite(long peer, int site) =>
+        site != 0 ? BuildService.Current?.CanUse(peer, site, FurnitureUse.Cook) == true
+        : CookBench?.Station is { } body && InReach(peer, body);
 
     // ------------------------------------------------------------------ Host
 
     /// <summary>Host: Kochanfrage. Zutaten gehen jetzt weg, das Ergebnis kommt nach der Kochzeit.</summary>
-    private void StartCooking(long peer, CraftingDef recipe, CraftStation body)
+    private void StartCooking(long peer, CraftingDef recipe, Vector3 at, int site)
     {
         if (!CanStartCooking(CookState))
         {
             _inventory.Tell(peer, "HUD_COOK_BUSY");
             return;
         }
-        var at = body.GlobalPosition;
         var block = Check(GameData.Db, recipe, _inventory.Of(peer), _inventory.Capacity, _storage.Stock, _storage.Slots, _storage.InPullRange(at), false);
         if (block != Block.None || !_storage.TakeCombined(peer, recipe.Inputs, at))
         {
             _inventory.Tell(peer, block == Block.NoRoom ? "HUD_CRAFT_NO_ROOM" : "HUD_REPAIR_MISSING");
             return;
         }
+        if (site != 0) GD.Print($"[Kochen] Peer {peer} steht am Ofen {BuildService.Current?.NodeOf(site)?.Data.Id} (Teil {site})");
         GD.Print($"[Kochen] Peer {peer} kocht {recipe.Id}: {Stockpile.Describe(recipe.Inputs)} -> {Stockpile.Describe(recipe.Outputs)}");
         _cookPeer = peer;
         _cookWaiting = 0;
         PublishCooking(CookPhase.Cooking, recipe.Id, recipe.TimeS);
         _inventory.Tell(peer, "HUD_COOK_STARTED");
+        if (site != 0) return; // das Lagerfeuer lodert nur, wenn dort gekocht wird
         Cooked();
         if (!NetSession.Instance.IsSolo) Rpc(MethodName.Cooked);
     }
@@ -159,10 +186,10 @@ public partial class CraftService
     }
 
     /// <summary>Host: Ein Spieler nimmt, was fertig an der Kochstelle wartet (so viel in seinen Rucksack passt).</summary>
-    private void TakeCooked(long peer)
+    private void TakeCooked(long peer, int site)
     {
         if (CookState != CookPhase.Ready || FindRecipe(CookRecipeId) is not { } recipe) return;
-        if (CookBench?.Station is not { } body || !InReach(peer, body)) return;
+        if (!AtCookSite(peer, site)) return;
         var id = recipe.Outputs.Keys.First();
         var got = _inventory.Give(peer, id, _cookWaiting);
         if (got <= 0)
@@ -171,7 +198,7 @@ public partial class CraftService
             return;
         }
         _cookWaiting -= got;
-        GD.Print($"[Kochen] Peer {peer} nimmt {id}={got} von der Kochstelle");
+        GD.Print($"[Kochen] Peer {peer} nimmt {id}={got} von der Kochstelle" + (site != 0 ? $" (Ofen, Teil {site})" : ""));
         PublishCooking(AfterDelivery(_cookWaiting), _cookWaiting > 0 ? recipe.Id : "", 0f);
     }
 

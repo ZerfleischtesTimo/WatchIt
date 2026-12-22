@@ -8,6 +8,7 @@ import bmesh
 from mathutils import Matrix, Vector
 from stylekit import MeshBuilder
 from assets_style import _island, _fir_trunk, _axis, leaf_ball, leaf_pad, leaf_wedge, _pad
+from assets_stone import moss_pad
 
 UP = Vector((0, 0, 1))
 
@@ -40,7 +41,7 @@ def _arc(B, M, T, t):
 # Ende des vorigen: so entsteht ein durchgehendes Blatt mit Saegezahn-Rand, am Ansatz schmal (Stiel), spitz am Ende.
 PINNAE = ((0.00, 0.42, 0.62), (0.145, 0.565, 1.00), (0.29, 0.71, 0.95), (0.435, 0.855, 0.74), (0.58, 1.00, 0.46))
 
-def _frond(mb, yaw, length, width, a, b, c, e, mat, under="PAL_PinNeedleLite", inner="PAL_PinNeedle", sweep=0.78):
+def _frond(mb, yaw, length, width, a, b, c, e, mat, under="PAL_PinNeedleLite", inner="PAL_PinNeedle", sweep=0.78, pinnae=None):
     """Gefiederter Farnwedel (4 Dreiecke je Fiederpaar) entlang einer gebogenen Mittelrippe, zur Spitze hin schmaler.
     Jedes Paar ist ein flaches, geschlossenes Tetraeder: Rippe oben, die zwei Fiederspitzen stehen seitlich ab, zeigen
     nach vorn und haengen etwas. Oberseite `mat` (das erste Paar am Ansatz `inner`, dunkler: die Rosette ist innen
@@ -49,7 +50,7 @@ def _frond(mb, yaw, length, width, a, b, c, e, mat, under="PAL_PinNeedleLite", i
     d = Vector((math.cos(yaw), math.sin(yaw), 0)); s = Vector((-d.y, d.x, 0)); L = length
     B = d * 0.02 - UP * 0.01; M = d * (a * L) + UP * (b * L); T = d * (c * L) + UP * (e * L)
     prev = None
-    for t0, t1, wf in PINNAE:
+    for t0, t1, wf in (pinnae or PINNAE):
         p0 = _arc(B, M, T, t0); p1 = _arc(B, M, T, t1)
         if prev:                                                   # Ansatz 4 mm unter der Rippe des vorigen Paars: das neue
             q0, q1, qt0, qt1, qn = prev                            # Paar kommt unter dessen Flaeche hervor, nichts sticht durch
@@ -61,10 +62,15 @@ def _frond(mb, yaw, length, width, a, b, c, e, mat, under="PAL_PinNeedleLite", i
         prev = (p0, p1, t0, t1, n)
 
 # --- Bodenbewuchs ----------------------------------------------------------------------------
+# Kurzer Wedel (4 Fiederpaare, 16 Dreiecke) fuer die zweite Reihe einer Rosette
+PINNAE_SHORT = ((0.00, 0.50, 0.66), (0.20, 0.70, 1.00), (0.42, 0.88, 0.80), (0.62, 1.00, 0.48))
+
 def fern(name="SM_Env_FernA", seed=21, upright=False):
-    """Farn als Rosette aus 6 gefiederten Wedeln (120 Dreiecke): lange, schmale, gebogene Wedel verschiedener Laenge mit
-    Saegezahn-Rand, die Spitzen haengen. Oberseiten Farngruen, am Ansatz dunkel, Unterseiten eine Stufe dunkler.
-    A flach und breit (ca. 0.4 m hoch), B hoeher und aufrecht (ca. 0.8 m)."""
+    """Farn als volle Rosette aus 9 gefiederten Wedeln in zwei Reihen (168 Dreiecke): 6 lange, gebogene Wedel verschiedener
+    Laenge mit Saegezahn-Rand, deren Spitzen haengen, und 3 kurze dazwischen, die die Mitte fuellen (vorher sah man bei 6
+    Wedeln von oben auf den kahlen Boden). Oberseiten Farngruen, am Ansatz dunkel, Unterseiten eine Stufe dunkler.
+    A flach und breit (ca. 0.5 m hoch): aussen liegende Wedel, innen drei steile junge.
+    B hoeher und aufrecht (ca. 0.8 m): aussen der Trichter, darunter drei flach abstehende alte Wedel."""
     rng = random.Random(seed); mb = MeshBuilder(); n = 6; y0 = rng.uniform(0, math.tau)
     for i in range(n):
         yaw = y0 + i / n * math.tau + rng.uniform(-0.2, 0.2); k = (1.0, 0.8)[i % 2] * rng.uniform(0.94, 1.06)
@@ -74,46 +80,107 @@ def fern(name="SM_Env_FernA", seed=21, upright=False):
         else:
             L = 0.80 * k
             _frond(mb, yaw, L, L * 0.30, rng.uniform(0.40, 0.46), rng.uniform(0.44, 0.56), rng.uniform(0.90, 1.0), rng.uniform(0.05, 0.18), "PAL_Fern")
+    for i in range(3):                                                      # zweite Reihe, auf Luecke zur ersten
+        yaw = y0 + (i * 2 + 0.5) / n * math.tau + rng.uniform(-0.25, 0.25)
+        if upright:
+            L = 0.62 * rng.uniform(0.9, 1.1)                                # alte Wedel: flach, Spitze fast am Boden
+            _frond(mb, yaw, L, L * 0.34, rng.uniform(0.42, 0.48), rng.uniform(0.34, 0.42), rng.uniform(0.92, 1.0), rng.uniform(0.04, 0.10), "PAL_Fern",
+                   pinnae=PINNAE_SHORT)
+        else:
+            L = 0.58 * rng.uniform(0.9, 1.1)                                # junge Wedel: steil, hell
+            _frond(mb, yaw, L, L * 0.30, rng.uniform(0.20, 0.26), rng.uniform(0.50, 0.58), rng.uniform(0.52, 0.64), rng.uniform(0.74, 0.86), "PAL_Fern",
+                   under="PAL_PinNeedleLite", inner="PAL_Fern", pinnae=PINNAE_SHORT)
     return mb.build_object(name)
 
-def flower_patch(name="SM_Env_FlowerPatchA", seed=31, count=5, head_sides=4, head_mat="PAL_FlowerWhite", leaves=2):
-    """Wiesenblumen-Bueschel: duenne Dreikant-Stiele, Blueten als umgekehrte Pyramiden (flache Oberseite liest sich
-    von oben als Farbtupfer), dazu ein paar Blattkeile. Ca. 0.3 m hoch. head_mat: ein Material oder mehrere im Wechsel."""
+# --- Blueten ---------------------------------------------------------------------------------
+def _frame(normal):
+    """Achsen einer Bluete: n = Blickrichtung der Bluete, u und v spannen den Bluetenteller auf."""
+    n = Vector(normal).normalized(); u = n.cross(UP)
+    u = u.normalized() if u.length > 1e-4 else Vector((1, 0, 0))
+    return n, u, u.cross(n)
+
+def _bloom(mb, c, r, petals, mat, eye_mat, normal=UP, cup=0.2, notch=0.45, wide=0.0, yaw=0.0, depth=0.4, eye=0.3, eye_h=0.25,
+           under=None, rng=None):
+    """Bluete mit einzelnen Blaettern statt eines Plaettchens. Mitte c, Radius r, Blickrichtung normal. Jedes Blatt ist
+    dachfoermig gefaltet (First von der Mitte zur Blattspitze, die Raender fallen zur Kerbe zwischen zwei Blaettern ab) und um
+    cup * r angehoben: cup > 0 = Schale, cup < 0 = haengend. wide = 0: spitzes Blatt (2 Dreiecke); wide > 0: breites Blatt mit
+    zwei Ecken (3 Dreiecke, Mohn). notch = Radius der Kerbe in r. Die Unterseite laeuft im Kelch (depth * r unter der Mitte)
+    zusammen: eine geschlossene Insel. Dazu die Mitte als kleine Doppelpyramide (eye = Radius in r, eye_h = Hoehe in r)."""
+    c = Vector(c); n, u, v = _frame(normal); step = math.tau / petals; under = under or mat
+    def P(a, rr, h): return c + (u * math.cos(a) + v * math.sin(a)) * (rr * r) + n * (h * r)
+    verts = [c.copy(), c - n * (depth * r)]; rim = []
+    for k in range(petals):
+        a = yaw + k * step; j = rng.uniform(0.88, 1.10) if rng else 1.0
+        tips = [P(a, j, cup * j)] if wide <= 0 else [P(a - wide * step / 2, j, cup * j), P(a + wide * step / 2, j, cup * j)]
+        for t in tips: rim.append(len(verts)); verts.append(t)
+        rim.append(len(verts)); verts.append(P(a + step / 2, notch, cup * notch * 0.45))
+    faces = []; m = len(rim)
+    for i in range(m):
+        a, b = rim[i], rim[(i + 1) % m]
+        faces.append(((0, a, b), mat)); faces.append(((1, b, a), under))
+    _island(mb, verts, faces)
+    if eye_mat is None: return
+    e = 4; ring = [P(yaw + (i + 0.5) * math.tau / e, eye, max(cup, 0.0) * eye + 0.04) for i in range(e)]
+    _island(mb, [c + n * (eye_h * r), c - n * (depth * 0.5 * r)] + ring,
+            [((0, 2 + i, 2 + (i + 1) % e), eye_mat) for i in range(e)] + [((1, 2 + (i + 1) % e, 2 + i), eye_mat) for i in range(e)])
+
+def _leaf(mb, base, d, L, w, mat, arch=0.32, tip_z=0.10):
+    """Grundblatt (4 Dreiecke): Ansatz am Boden, breiteste Stelle bei 45 % und um arch * L angehoben, Spitze haengt."""
+    base = Vector(base); s = Vector((-d.y, d.x, 0)); mid = base + d * (L * 0.45) + UP * (arch * L); tip = base + d * L + UP * (tip_z * L)
+    _polys(mb, [base, mid - s * (w / 2), mid + s * (w / 2), tip], [(0, 1, 2), (1, 3, 2), (0, 3, 1), (0, 2, 3)], mat)
+
+# Bluetenarten: Margerite (weiss, gelbe Mitte), Hahnenfuss (gelb), Mohn (rot, dunkle Mitte), Storchschnabel (violett, gelbe Mitte)
+BLOOMS = {
+    "daisy": dict(petals=6, mat="PAL_FlowerWhite", eye_mat="PAL_FlowerYellow", cup=0.10, notch=0.40, wide=0.0, depth=0.30, eye=0.36, eye_h=0.30),
+    "butter": dict(petals=5, mat="PAL_FlowerYellow", eye_mat=None, cup=0.42, notch=0.52, wide=0.30, depth=0.45),
+    "poppy": dict(petals=4, mat="PAL_SignalRed", eye_mat="PAL_WoodCharred", cup=0.50, notch=0.66, wide=0.55, depth=0.45, eye=0.27, eye_h=0.30),
+    "violet": dict(petals=5, mat="PAL_FlowerViolet", eye_mat="PAL_FlowerYellow", cup=0.30, notch=0.50, wide=0.30, depth=0.50, eye=0.25, eye_h=0.34),
+}
+
+def flower_group(mb, rng, kinds, spread, heights, head_r, leaves=4, stem="PAL_Leaf", stem_r=0.012):
+    """Blumengruppe: je Eintrag in kinds ein Staengel (Dreikant, 4 Dreiecke) mit einer Bluete aus BLOOMS, die erste steht in
+    der Mitte und ist die hoechste, die uebrigen stehen im Kreis mit Radius spread und neigen sich nach aussen; jede Bluete
+    schaut schraeg nach oben in eine andere Richtung. Am Fuss eine Blattrosette aus `leaves` Grundblaettern."""
+    n = len(kinds); y0 = rng.uniform(0, math.tau)
+    for i, kind in enumerate(kinds):
+        a = y0 + i / n * math.tau + rng.uniform(-0.3, 0.3); d = Vector((math.cos(a), math.sin(a), 0)); s = Vector((-d.y, d.x, 0))
+        foot = d * (spread * (0.12 if i == 0 else rng.uniform(0.55, 1.0))) - UP * 0.006
+        h = heights[1] * rng.uniform(0.94, 1.0) if i == 0 else rng.uniform(heights[0], heights[0] + (heights[1] - heights[0]) * 0.75)
+        top = foot + d * (h * rng.uniform(0.06, 0.24)) + UP * h
+        nrm = (UP + d * rng.uniform(0.2, 0.6) + s * rng.uniform(-0.25, 0.25)).normalized()
+        B = BLOOMS[kind]; r = head_r * rng.uniform(0.86, 1.12)
+        _stick(mb, foot, top - nrm * (B["depth"] * r * 0.6), stem_r, 0.0, stem, segs=3, roll=rng.uniform(0, 2.0))
+        _bloom(mb, top, r, normal=nrm, yaw=rng.uniform(0, math.tau), rng=rng, **B)
+    for i in range(leaves):
+        a = y0 + 0.5 + i / leaves * math.tau + rng.uniform(-0.3, 0.3); d = Vector((math.cos(a), math.sin(a), 0))
+        L = spread * rng.uniform(1.0, 1.45)
+        _leaf(mb, d * 0.012 - UP * 0.006, d, L, L * rng.uniform(0.42, 0.55), "PAL_Leaf", arch=rng.uniform(0.25, 0.4))
+
+def flower_patch(name="SM_Env_FlowerPatchA", seed=31, kinds=("daisy", "daisy", "daisy")):
+    """Kleines Wiesenblumen-Bueschel (ca. 0.3 m hoch, 0.35 m breit): 3 bis 4 Staengel mit richtigen Blueten (einzelne, leicht
+    gewoelbte Blaetter und farbige Mitte, siehe _bloom) und eine Blattrosette am Fuss. Vorher: umgekehrte Pyramiden, die im
+    Spiel wie weisse Papier-Rauten aussahen (Durchsicht 22.12.2026)."""
     rng = random.Random(seed); mb = MeshBuilder()
-    head_mats = (head_mat,) if isinstance(head_mat, str) else tuple(head_mat)
-    for i in range(count):
-        ang = i / count * math.tau + rng.uniform(-0.4, 0.4); r = rng.uniform(0.03, 0.13) if i else 0.0
-        h = rng.uniform(0.20, 0.34); lean = rng.uniform(0.02, 0.07)
-        foot = Vector((math.cos(ang) * r, math.sin(ang) * r, 0))
-        top = foot + Vector((math.cos(ang) * lean, math.sin(ang) * lean, h))
-        hr = rng.uniform(0.034, 0.046); hd = hr * 1.1                      # Bluete: Radius, Tiefe
-        _stick(mb, foot, top - UP * (hd * 0.25), 0.011, 0.0, "PAL_Grass", segs=3)
-        a0 = rng.uniform(0, math.tau)
-        ring = [top + Vector((math.cos(a0 + k / head_sides * math.tau) * hr, math.sin(a0 + k / head_sides * math.tau) * hr, 0))
-                for k in range(head_sides)]
-        verts = [top - UP * hd] + ring
-        faces = [(0, 1 + k, 1 + (k + 1) % head_sides) for k in range(head_sides)] + [tuple(range(1, head_sides + 1))]
-        _polys(mb, verts, faces, head_mats[i % len(head_mats)])
-    for i in range(leaves):                                                # Blattkeile am Fuss (je 4 Dreiecke)
-        ang = rng.uniform(0, math.tau); d = Vector((math.cos(ang), math.sin(ang), 0)); s = Vector((-d.y, d.x, 0))
-        L = rng.uniform(0.13, 0.18)
-        _polys(mb, [d * 0.01 - s * 0.03, d * 0.01 + s * 0.03, d * (L * 0.45) + UP * 0.075, d * L + UP * 0.02],
-               [(0, 1, 2), (0, 2, 3), (2, 1, 3), (1, 0, 3)], "PAL_Leaf")
+    flower_group(mb, rng, kinds, spread=0.11, heights=(0.19, 0.31), head_r=0.05, leaves=3)
     return mb.build_object(name)
+
+def _shroom(mb, rng, x, y, h, cr, cap_mat, n=5):
+    """Ein Pilz (14 Dreiecke): Hut = flacher Fuenfkant-Kegel mit eingezogener, heller Unterseite, Stiel als Dreikant."""
+    lean = Vector((rng.uniform(-0.02, 0.02), rng.uniform(-0.02, 0.02), 0)); foot = Vector((x, y, -0.004)); top = Vector((x, y, h)) + lean
+    ch = cr * 0.5; yaw = rng.uniform(0, math.tau); tx, ty = rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3)
+    rim = [top + Vector((math.cos(yaw + k / n * math.tau) * cr, math.sin(yaw + k / n * math.tau) * cr, 0)) * rng.uniform(0.9, 1.08) for k in range(n)]
+    rim = [p + UP * (-ch + tx * (p.x - top.x) + ty * (p.y - top.y)) for p in rim]
+    under = top - UP * (ch * 0.62)
+    _island(mb, [top, under] + rim, [((0, 2 + k, 2 + (k + 1) % n), cap_mat) for k in range(n)] +
+            [((1, 2 + (k + 1) % n, 2 + k), "PAL_CrateStencil") for k in range(n)])
+    _stick(mb, foot, top - UP * (ch * 0.3), cr * 0.34, 0.0, "PAL_CrateStencil", segs=3, roll=rng.uniform(0, math.tau))
 
 def mushrooms(name="SM_Env_MushroomsA", seed=41, cap_mat="PAL_MushroomCap"):
     """Pilzgruppe: 4 ungleich grosse Pilze (je 14 Dreiecke). Hut = flacher Fuenfkant-Kegel mit eingezogener, heller
     Unterseite (Lamellen), jeder Hut anders geneigt; Stiel als Dreikant, der im Hut endet. Groesster ca. 0.17 m."""
     rng = random.Random(seed); mb = MeshBuilder(); n = 5
     for x, y, h, cr in ((0.0, 0.0, 0.165, 0.088), (0.125, 0.045, 0.105, 0.062), (-0.085, 0.10, 0.075, 0.05), (0.035, -0.115, 0.05, 0.042)):
-        lean = Vector((rng.uniform(-0.02, 0.02), rng.uniform(-0.02, 0.02), 0)); foot = Vector((x, y, -0.004)); top = Vector((x, y, h)) + lean
-        ch = cr * 0.5; yaw = rng.uniform(0, math.tau); tx, ty = rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3)
-        rim = [top + Vector((math.cos(yaw + k / n * math.tau) * cr, math.sin(yaw + k / n * math.tau) * cr, 0)) * rng.uniform(0.9, 1.08) for k in range(n)]
-        rim = [p + UP * (-ch + tx * (p.x - top.x) + ty * (p.y - top.y)) for p in rim]
-        under = top - UP * (ch * 0.62)
-        _island(mb, [top, under] + rim, [((0, 2 + k, 2 + (k + 1) % n), cap_mat) for k in range(n)] +
-                [((1, 2 + (k + 1) % n, 2 + k), "PAL_CrateStencil") for k in range(n)])
-        _stick(mb, foot, top - UP * (ch * 0.3), cr * 0.34, 0.0, "PAL_CrateStencil", segs=3, roll=rng.uniform(0, math.tau))
+        _shroom(mb, rng, x, y, h, cr, cap_mat, n)
     return mb.build_object(name)
 
 # --- Totholz ---------------------------------------------------------------------------------
@@ -146,10 +213,14 @@ def stump(name="SM_Env_StumpA", seed=51):
     rings = [_ring((0, 0, -0.02), X_, Y_, n, 0.40, ph, rng, 0.10), _ring((0, 0, 0.13), X_, Y_, n, 0.345, ph, rng, 0.05),
              _ring((0, 0, 0.30), X_, Y_, n, 0.31, ph, rng, 0.04)]
     top = _ring((0, 0, 0), X_, Y_, n, 0.295, ph, rng, 0.04)
-    rings += [[cut(p) for p in top], [cut(p * 0.87) for p in top], [cut(p * 0.42) for p in top]]
-    verts, faces = _loft(rings, ["PAL_Bark", "PAL_Bark", "PAL_Bark", "PAL_Bark", "PAL_Rope"])
-    faces += [(list(range(n))[::-1], "PAL_Bark"), (list(range(5 * n, 6 * n)), "PAL_WoodFresh")]
+    rings += [[cut(p) for p in top]] + [[cut(p * f) for p in top] for f in (0.88, 0.66, 0.46, 0.24)]   # Jahresringe: hell/dunkel im Wechsel
+    verts, faces = _loft(rings, ["PAL_Bark", "PAL_Bark", "PAL_Bark", "PAL_Bark", "PAL_Rope", "PAL_WoodFresh", "PAL_Rope"])
+    faces += [(list(range(n))[::-1], "PAL_Bark"), (list(range(7 * n, 8 * n)), "PAL_WoodFresh")]
     _island(mb, verts, faces)
+    for j, k in ((1, 6), (0, 2), (2, 3)):                                      # Moospolster auf der Rinde: unregelmaessige Fuenfecke, keine Kacheln
+        A, B, C, D = rings[j][k], rings[j][(k + 1) % n], rings[j + 1][(k + 1) % n], rings[j + 1][k]; f = lambda lo, hi: rng.uniform(lo, hi)
+        moss_pad(mb, [A.lerp(B, f(0.0, 0.25)), B.lerp(A, f(0.0, 0.2)).lerp(C, f(0.0, 0.2)), B.lerp(C, f(0.55, 0.8)), D.lerp(C, f(0.3, 0.7)).lerp(A, f(0.0, 0.25)),
+                      A.lerp(D, f(0.4, 0.7))], lift=0.035, sink=0.02, shrink=0.8, rng=rng)
     for i, da in enumerate((-0.42, -0.12, 0.2, 0.46)):                         # Bruchleiste: Splitter verschiedener Hoehe
         a = math.atan2(hd.y, hd.x) + da; d = Vector((math.cos(a), math.sin(a), 0)); s = Vector((-d.y, d.x, 0))
         c = d * 0.205; hh = (0.05, 0.115, 0.075, 0.04)[i]
@@ -415,13 +486,13 @@ def oak(name="SM_Env_OakA", seed=111):
 def make_all():
     """Alle Natur-Kleinmodelle in fester Reihenfolge (Name -> Objekt)."""
     obs = [fern("SM_Env_FernA", seed=21, upright=False), fern("SM_Env_FernB", seed=22, upright=True),
-           flower_patch("SM_Env_FlowerPatchA", seed=31, count=5, head_sides=4, head_mat="PAL_FlowerWhite", leaves=2),
-           flower_patch("SM_Env_FlowerPatchB", seed=32, count=7, head_sides=3, head_mat="PAL_SignalRed", leaves=0),
-           flower_patch("SM_Env_FlowerPatchC", seed=33, count=5, head_sides=4, head_mat=("PAL_FlowerYellow", "PAL_FlowerViolet"), leaves=2),
+           flower_patch("SM_Env_FlowerPatchA", seed=31, kinds=("daisy", "daisy", "butter", "daisy")),
+           flower_patch("SM_Env_FlowerPatchB", seed=32, kinds=("poppy", "poppy", "poppy")),
+           flower_patch("SM_Env_FlowerPatchC", seed=33, kinds=("violet", "butter", "violet")),
            stump(), log(), mushrooms(), birch(), snag(), fir_far(), pine(), oak()]
     return {o.name: o for o in obs}
 
 # Tri-Budgets (Obergrenzen) fuer die Pruefung im Export-Skript
-BUDGET = {"SM_Env_FernA": 120, "SM_Env_FernB": 120, "SM_Env_FlowerPatchA": 60, "SM_Env_FlowerPatchB": 60, "SM_Env_FlowerPatchC": 59,
-          "SM_Env_MushroomsA": 60, "SM_Env_StumpA": 200, "SM_Env_LogA": 280, "SM_Env_BirchA": 460, "SM_Env_SnagA": 400,
+BUDGET = {"SM_Env_FernA": 170, "SM_Env_FernB": 170, "SM_Env_FlowerPatchA": 160, "SM_Env_FlowerPatchB": 130, "SM_Env_FlowerPatchC": 160,
+          "SM_Env_MushroomsA": 60, "SM_Env_StumpA": 300, "SM_Env_LogA": 280, "SM_Env_BirchA": 460, "SM_Env_SnagA": 400,
           "SM_Env_FirFar": 60, "SM_Env_PineA": 399, "SM_Env_OakA": 449}

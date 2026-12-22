@@ -1,0 +1,110 @@
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using SmokeSpotters.Core;
+using SmokeSpotters.Items;
+using SmokeSpotters.World;
+
+namespace SmokeSpotters.Build;
+
+/// <summary>Was ein gesetztes Moebel kann. Folgt allein aus <c>furniture.json</c>, es gibt dafuer keinen eigenen Zustand.</summary>
+public enum FurnitureUse
+{
+    None,
+    /// <summary><c>storage_slots</c>: zaehlt zu den Plaetzen des gemeinsamen Lagers und ist ein Punkt zum Einlagern.</summary>
+    Storage,
+    /// <summary><c>function: sleep</c>: Schlafplatz wie das Start-Feldbett.</summary>
+    Sleep,
+    /// <summary><c>function: cook</c>: Kochstelle wie das Lagerfeuer.</summary>
+    Cook,
+    /// <summary>Tag <c>build.function.light.tag</c> ohne Strom: leuchtet nachts von selbst, keine Bedienung.</summary>
+    Light,
+}
+
+/// <summary>Reine Regeln fuer Moebel mit Funktion (im Selbsttest geprueft).</summary>
+public static class FurnitureRules
+{
+    public const string FunctionSleep = "sleep", FunctionCook = "cook";
+
+    public static FurnitureUse UseOf(Tuning t, FurnitureDef def) =>
+        (def.StorageSlots ?? 0) > 0 ? FurnitureUse.Storage
+        : def.Function == FunctionSleep ? FurnitureUse.Sleep
+        : def.Function == FunctionCook ? FurnitureUse.Cook
+        : !def.RequiresPower && def.Tags.Contains(t.S("build.function.light.tag")) ? FurnitureUse.Light
+        : FurnitureUse.None;
+
+    public static FurnitureUse UseOf(GameDb db, Tuning t, string id) =>
+        db.FurnitureById.TryGetValue(id, out var def) ? UseOf(t, def) : FurnitureUse.None;
+
+    /// <summary>Die Interaktionstaste benutzt das Moebel (statt es aufzuheben).</summary>
+    public static bool Interactive(FurnitureUse use) => use is FurnitureUse.Storage or FurnitureUse.Sleep or FurnitureUse.Cook;
+
+    /// <summary>Lagerplaetze, die ein gesetztes Teil mitbringt (0 = keine, auch fuer Bauteile und Unbekanntes).</summary>
+    public static int StorageSlots(GameDb db, string id) => db.FurnitureById.TryGetValue(id, out var def) ? def.StorageSlots ?? 0 : 0;
+}
+
+/// <summary>
+/// Moebel mit Funktion: gesetzte Lagermoebel, Betten, Oefen und Lampen (<see cref="FurnitureUse"/>). Der Dienst selbst haelt dafuer
+/// keinen Zustand; er beantwortet den anderen Diensten (<see cref="Stockpile"/>, <see cref="SleepService"/>, <see cref="CraftService"/>),
+/// ob ein Spieler an einem solchen Moebel steht.
+/// </summary>
+public partial class BuildService
+{
+    /// <summary>Der Knoten eines gesetzten Teils (null = abgebaut).</summary>
+    public BuiltPiece? NodeOf(int uid) => _nodes.GetValueOrDefault(uid);
+
+    /// <summary>Alle gesetzten Moebel mit dieser Funktion.</summary>
+    public IEnumerable<BuiltPiece> PiecesWith(FurnitureUse use) => _nodes.Values.Where(n => n.Function == use);
+
+    /// <summary>
+    /// Host: Steht dort ein Moebel mit dieser Funktion und der Spieler in Reichweite (wie an den festen Start-Objekten:
+    /// <c>interact.range_m</c> plus Zugabe plus halbe Diagonale des Moebels)? Zu weit weg = Meldung an ihn.
+    /// </summary>
+    public bool CanUse(long peer, int uid, FurnitureUse use)
+    {
+        if (NodeOf(uid) is not { } node || node.Function != use || PlayerOf(peer) is not { } player) return false;
+        var t = GameData.Tuning;
+        if (player.EyePosition.DistanceTo(node.AimPoint) <= t.F("interact.range_m") + t.F("interact.host_range_slack_m") + node.Reach) return true;
+        _inventory.Tell(peer, "HUD_TOO_FAR");
+        return false;
+    }
+
+    // ------------------------------------------------------------------ Test-Bot
+
+    private int _botUseTries, _botCookTries;
+    private bool _botCookSeen;
+
+    /// <summary>
+    /// Test-Bot: <c>--bot-use=&lt;moebel-id&gt;</c> benutzt das zuletzt gesetzte Moebel dieser Id wie die Interaktionstaste (Lagermoebel:
+    /// einlagern, solange Material im Rucksack liegt; Bett: hinlegen, bis er schlaeft), <c>--bot-cook=&lt;rezept&gt;</c> kocht am zuletzt
+    /// gesetzten Ofen. Je hoechstens drei Versuche im Abstand des Bot-Takts. Laeuft erst, wenn <c>--bot-build</c> durch ist.
+    /// </summary>
+    private void BotUseTick()
+    {
+        if (CmdArgs.Has("bot-use") && _botUseTries < 3)
+        {
+            var id = CmdArgs.Get("bot-use");
+            var node = _nodes.Values.Where(n => n.Data.Id == id && n.Data.Tag.Length == 0).OrderBy(n => n.Data.Uid).LastOrDefault();
+            if (node is null || !FurnitureRules.Interactive(node.Function))
+            {
+                if (++_botUseTries == 3) GD.PushWarning($"[Bau] --bot-use: kein gesetztes Moebel '{id}' mit Funktion");
+            }
+            else if (node.Function == FurnitureUse.Storage
+                         ? _inventory.Local.Items.Keys.Any(k => Stockpile.IsStorable(GameData.Db, k))
+                         : node.Function != FurnitureUse.Sleep || SleepService.Current?.LocalSleeping != true)
+            {
+                _botUseTries++;
+                node.Interact();
+            }
+        }
+        if (CmdArgs.Has("bot-cook") && _botCookTries < 3 && CraftService.Current is { } craft)
+        {
+            _botCookSeen |= craft.CookState != CraftService.CookPhase.Idle;
+            if (!_botCookSeen && PiecesWith(FurnitureUse.Cook).OrderBy(n => n.Data.Uid).LastOrDefault() is { } stove)
+            {
+                _botCookTries++;
+                craft.RequestCraft(CmdArgs.Get("bot-cook"), stove.Data.Uid);
+            }
+        }
+    }
+}

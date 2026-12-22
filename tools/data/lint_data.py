@@ -39,6 +39,7 @@ eq_ids = tool_ids | upg_ids | tech_ids
 tape_ids = {t["id"] for t in prog["tapes"]["list"]}
 poi_ids = {p["id"] for p in world["pois"]}
 ranks = {r["rank"] for r in prog["ranks"]}
+find_ids = {f.get("id") for f in prog.get("unlocks", {}).get("finds", {}).get("list", [])}
 
 def check_cost(cost, where):
     for k, v in cost.items():
@@ -52,7 +53,8 @@ def check_unlock(u, where):
         elif k == "rank" and v not in ranks: err(f"{where}: rank {v} unbekannt")
         elif k == "catalog" and v not in cons_ids: err(f"{where}: catalog '{v}' unbekannt")
         elif k == "tape" and v not in tape_ids: err(f"{where}: tape '{v}' unbekannt")
-        elif k not in ("tower_stage", "rank", "catalog", "tape"): err(f"{where}: unbekannter unlock-Typ '{k}'")
+        elif k == "find" and v not in find_ids: err(f"{where}: find '{v}' unbekannt (progression.unlocks.finds)")
+        elif k not in ("tower_stage", "rank", "catalog", "tape", "find"): err(f"{where}: unbekannter unlock-Typ '{k}'")
 
 for p in parts["parts"]:
     w = f"buildparts.{p['id']}"
@@ -257,6 +259,106 @@ for s in tower["stages"]:
     for r in s["requirements"]:
         if r["type"] == "item_repaired" and s["stage"] <= 1 and r["item"] not in spot_ids:
             err(f"tower.stage{s['stage']}: item_repaired '{r['item']}' hat keine Reparaturstelle")
+
+# --- Freischalten im Baumenue (progression.unlocks, Build/UnlockService.cs, docs/plan_intro_freischalten.md) ---
+# Regel: Keine Sperre ohne Weg. Jedes Teil, das im Baumenue steht und nicht «kommt spaeter» ist, muss mit dem aufgehen,
+# was das Spiel heute kann: Rang, erreichbare Turmstufe, bestellbarer Katalogposten oder Fundstueck.
+place = tuning["build"]["place"]
+def menu_later(e, is_part):
+    if e.get("later"): return True
+    if is_part: return e.get("slot") not in place["slots"] or (e.get("slot") == "stair" and e["id"] not in place["stair_parts"])
+    return bool(e.get("wall_mounted") or e.get("requires_power"))
+menu = {}  # id -> (Eintrag, kommt spaeter)
+for p in parts["parts"]:
+    if not p.get("core"): menu[p["id"]] = (p, menu_later(p, True))
+for f in furn["furniture"]:
+    if not (f.get("found") or "from_equipment" in f or "repair_from" in f or f["id"] in place.get("hidden", [])): menu[f["id"]] = (f, menu_later(f, False))
+for e in parts["parts"] + furn["furniture"]:
+    if "later" in e and not isinstance(e["later"], bool): err(f"{e['id']}: later muss true/false sein")
+
+# Hoechste Turmstufe, die heute erreichbar ist: alle Reparaturstellen erledigt, nur die Bedingungen, die Build/TowerRules.Met auswertet.
+def stage_req_met(r):
+    done = tuning["repair"]["spots"]
+    if r["type"] == "core_complete":
+        core = next((c for c in tower["ruin_start"]["core"] if c["part"] == r.get("part")), None)
+        return core is not None and sum(s_["count"] for s_ in done if s_["part"] == r["part"]) >= core["total"] - core["intact"]
+    if r["type"] == "damage_max":
+        d = next((d for d in tower["ruin_start"].get("damage", []) if d["id"] == r.get("damage")), None)
+        return d is not None and d["count"] - sum(s_["count"] for s_ in done if s_["part"] in (d["fix_part"], d.get("alt_fix_part"))) <= r["max"]
+    if r["type"] == "item_repaired": return r.get("item") in spot_ids
+    return False
+max_stage = 0
+for s in sorted(tower["stages"], key=lambda s: s["stage"]):
+    if not all(stage_req_met(r) for r in s["requirements"]): break
+    max_stage = s["stage"]
+
+# Bestellbar wie Items/OrderService.Catalog: Posten mit unlocks, ohne gives, alle Teile bekannt.
+cons_by_id = {c["id"]: c for c in eq["consumables_catalog"]}
+def orderable_book(c): return bool(c.get("unlocks")) and not c.get("gives") and all(u in part_ids | furn_ids for u in c["unlocks"])
+
+unl = prog.get("unlocks")
+if not isinstance(unl, dict): err("progression.unlocks fehlt")
+else:
+    for k in unl:
+        if k not in ("_doc", "start", "announce_names_max", "recent_max", "finds"): err(f"progression.unlocks: unbekanntes Feld '{k}'")
+    for k in ("announce_names_max", "recent_max"):
+        if not (isinstance(unl.get(k), int) and unl[k] >= 1): err(f"progression.unlocks.{k} muss int >= 1 sein")
+    start_ids = unl.get("start", [])
+    if not start_ids or len(set(start_ids)) != len(start_ids): err("progression.unlocks.start: leer oder mit Doppelten")
+    for i in start_ids:
+        if i not in menu: err(f"progression.unlocks.start: '{i}' steht nicht im Baumenue")
+        elif menu[i][1] or menu[i][0].get("unlock"): err(f"progression.unlocks.start: '{i}' ist gesperrt, muss aber von Anfang an baubar sein")
+    fd = unl.get("finds", {})
+    for k in fd:
+        if k not in ("source_node", "chance", "pity", "list"): err(f"progression.unlocks.finds: unbekanntes Feld '{k}'")
+    if not (isinstance(fd.get("chance"), (int, float)) and 0 < fd["chance"] <= 1): err("progression.unlocks.finds.chance muss in (0, 1] liegen")
+    if not (isinstance(fd.get("pity"), int) and fd["pity"] >= 1): err("progression.unlocks.finds.pity muss int >= 1 sein")
+    unique(fd.get("list", []), "progression.unlocks.finds")
+    if not (3 <= len(fd.get("list", [])) <= 5): err("progression.unlocks.finds: 3 bis 5 Fundstuecke")
+    src = next((n for n in world["resource_nodes"] if n["id"] == fd.get("source_node")), None)
+    if src is None: err(f"progression.unlocks.finds.source_node '{fd.get('source_node')}' ist keine Sammelstelle")
+    else:
+        if src.get("tool") or src.get("hits", 1) != 1: err("progression.unlocks.finds: Fundstelle muss von Hand in einem Griff zu leeren sein")
+        if sum(1 for n in world["resource_nodes"] if n["material"] == src["material"]) != 1:
+            err(f"progression.unlocks.finds: Material '{src['material']}' kommt von mehreren Sammelstellen (der Host erkennt die Fundstelle am Material)")
+        if isinstance(fd.get("pity"), int) and len(fd.get("list", [])) * fd["pity"] > src["density_near"] + src["density_mid"]:
+            err("progression.unlocks.finds: zu wenige Fundstellen fuer alle Fundstuecke (list x pity > density_near + density_mid)")
+    for f in fd.get("list", []):
+        w = f"progression.unlocks.finds.{f.get('id')}"
+        for k in ("unlocks", "label_de", "label_en"):
+            if not f.get(k): err(f"{w}: Pflichtfeld '{k}' fehlt")
+        for k in f:
+            if k not in ("id", "unlocks", "label_de", "label_en"): err(f"{w}: unbekanntes Feld '{k}'")
+        if f.get("id") in cons_ids | eq_ids | part_ids | furn_ids: err(f"{w}: Kennung ist schon vergeben")
+        for u in f.get("unlocks", []):
+            if u not in menu: err(f"{w}: unlocks '{u}' steht nicht im Baumenue")
+            elif (menu[u][0].get("unlock") or {}).get("find") != f.get("id"): err(f"{w}: '{u}' nennt das Fundstueck nicht in unlock.find")
+            elif menu[u][1]: err(f"{w}: '{u}' ist «kommt spaeter», das Fundstueck oeffnet nichts")
+for c in eq["consumables_catalog"]:
+    for u in c.get("unlocks", []):
+        if u in menu and (menu[u][0].get("unlock") or {}).get("catalog") != c["id"]: err(f"catalog.{c['id']}: '{u}' nennt den Posten nicht in unlock.catalog")
+    if c.get("unlocks") and c.get("gives"): err(f"catalog.{c['id']}: unlocks und gives zusammen kennt der Bestellkatalog nicht")
+for i, (e, later) in menu.items():
+    u = e.get("unlock") or {}
+    if later or not u: continue
+    w = f"unlock {i}"
+    if "tower_stage" in u and u["tower_stage"] > max_stage:
+        err(f"{w}: Turmstufe {u['tower_stage']} ist heute nicht erreichbar (hoechstens {max_stage}); anderen Weg waehlen oder later: true")
+    if "catalog" in u:
+        c = cons_by_id.get(u["catalog"])
+        if c is None or i not in c.get("unlocks", []): err(f"{w}: Katalogposten '{u['catalog']}' schaltet es nicht frei (unlocks)")
+        elif not orderable_book(c): err(f"{w}: Katalogposten '{u['catalog']}' ist nicht bestellbar")
+        elif c.get("min_rank", 0) not in ranks: err(f"{w}: Katalogposten '{u['catalog']}': min_rank unbekannt")
+    if "find" in u:
+        f = next((f for f in (unl or {}).get("finds", {}).get("list", []) if f.get("id") == u["find"]), None)
+        if f is None or i not in f.get("unlocks", []): err(f"{w}: Fundstueck '{u['find']}' schaltet es nicht frei (unlocks)")
+    if "tape" in u: err(f"{w}: Tonbaender gibt es noch nicht im Spiel; anderen Weg waehlen oder later: true")
+# Startteile des Turms kann man abbauen und neu setzen: sie duerfen nie gesperrt sein.
+for pid in sorted({e.get("part") for e in tower_parts.get("ruin", [])}):
+    if pid in menu and (menu[pid][1] or menu[pid][0].get("unlock")): err(f"tower_parts: Startteil '{pid}' ist im Baumenue gesperrt")
+# Kurve: jeder Rang oeffnet etwas Setzbares.
+for r in sorted(ranks - {0}):
+    if not any(not later and (e.get("unlock") or {}).get("rank") == r for e, later in menu.values()): warn(f"Rang {r} oeffnet kein setzbares Teil im Baumenue")
 
 # --- quests.json ---
 quests = load("quests.json")

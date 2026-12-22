@@ -3,7 +3,7 @@
   "done_notice_s": 4.0,
   "reach_check_s": 0.5,
   "places": [
-    {"id": "tower", "center_xz": [0.0, 0.0], "radius_m": 24.0},
+    {"id": "tower", "center_xz": [0.0, 0.0], "radius_m": 8.0},
     {"id": "cabin", "center_xz": [0.0, 0.0], "radius_m": 4.0, "min_height_m": 8.0}
   ],
   "quests": [

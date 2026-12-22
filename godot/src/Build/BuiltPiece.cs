@@ -10,9 +10,12 @@ namespace SmokeSpotters.Build;
 
 /// <summary>
 /// Ein gesetztes Teil in der Welt (<see cref="BuildService"/>): Koerper auf dem World-Layer (steht im Weg, traegt den Spieler)
-/// und auf dem Interaktions-Layer (Blickstrahl). Moebel lassen sich mit der Interaktionstaste aufheben (halten) und gehen dann
-/// wieder in die Bauplanphase; kaputte Teile (Zustand <c>broken</c>, Startteile der Turmruine) repariert man mit derselben Taste
-/// gegen den Reparatur-Anteil der Kosten; abgebaut wird alles ueber die Taste <c>dismantle</c> (das prueft der Dienst selbst).
+/// und auf dem Interaktions-Layer (Blickstrahl). Kaputte Teile (Zustand <c>broken</c>, Startteile der Turmruine) repariert man mit
+/// der Interaktionstaste gegen den Reparatur-Anteil der Kosten; abgebaut wird ueber die Taste <c>dismantle</c> (das prueft der Dienst selbst).
+/// <para><b>Moebel:</b> Hat das Moebel eine Funktion (<see cref="FurnitureUse"/>: Lagerkiste, Bett, Ofen), benutzt die Interaktionstaste es
+/// sofort, genau wie die festen Start-Objekte (einlagern, hinlegen, Kochliste). Moebel ohne Bedienung hebt sie auf (halten). Aufheben geht
+/// bei jedem Moebel ueber <c>dismantle</c> halten; getragen laesst es sich neu stellen oder mit derselben Taste zerlegen
+/// (<c>BuildService.Placement.cs</c>). Lampen (<see cref="FurnitureUse.Light"/>) leuchten ab der Daemmerung von selbst.</para>
 /// <para>Kollision: Quader aus <see cref="BuildShapes"/>; die heile Treppe als Rampe mit Gelaender (<see cref="BuildVisual.StairShapes"/>).
 /// Kaputte Treppen und haengende Gelaender nehmen das Dreiecksnetz ihres Modells: Die kaputte Treppe hat damit keine Rampe und
 /// bleibt an der Luecke unpassierbar, bis sie repariert ist.</para>
@@ -24,6 +27,15 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
     private BuildService _owner = null!;
     private bool _furniture;
     private string _nameKey = "";
+    private OmniLight3D? _light;
+    private float _lightEnergy;
+    private double _lightWait;
+
+    /// <summary>Was das Moebel kann (Bauteile: nichts).</summary>
+    public FurnitureUse Function { get; private set; }
+    public bool IsFurniture => _furniture;
+    /// <summary>Halbe Diagonale der Grundflaeche: so weit kann die getroffene Flaeche von der Mitte weg sein (Reichweite beim Host).</summary>
+    public float Reach { get; private set; }
 
     public Placed Data { get; private set; } = null!;
     /// <summary>Mitte des Teils: Zielpunkt fuer die Reichweite und den Test-Bot.</summary>
@@ -31,22 +43,46 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
     /// <summary>Kaputtes Bauteil: Interagieren repariert.</summary>
     public bool Repairable => !_furniture && PartState.Repairable(Data.State);
 
+    /// <summary>Die Interaktionstaste benutzt das Moebel (statt es aufzuheben).</summary>
+    public bool Usable => FurnitureRules.Interactive(Function);
+
     public string PromptText => Repairable
         ? string.Format(Tr("HUD_REPAIR_PROMPT"), Tr(_nameKey), _owner.MaterialList(_owner.RepairCost(Data)))
-        : string.Format(Tr(_furniture ? "BUILD_PROMPT_FURNITURE" : "BUILD_PROMPT_PART"), Tr(_nameKey),
-            BuildService.KeyName(InputSetup.Interact), BuildService.KeyName(InputSetup.Dismantle));
-    public float HoldTimeS => GameData.Tuning.F(Repairable ? "repair.hold_time_s" : "build.place.pickup_hold_s");
+        : Usable
+            ? string.Format(Tr("BUILD_PROMPT_USE"), UsePrompt(), BuildService.KeyName(InputSetup.Dismantle))
+            : string.Format(Tr(_furniture ? "BUILD_PROMPT_FURNITURE" : "BUILD_PROMPT_PART"), Tr(_nameKey),
+                BuildService.KeyName(InputSetup.Interact), BuildService.KeyName(InputSetup.Dismantle));
+    public float HoldTimeS => Repairable ? GameData.Tuning.F("repair.hold_time_s") : Usable ? 0f : GameData.Tuning.F("build.place.pickup_hold_s");
     /// <summary>
-    /// Ziel der Interaktionstaste sind Moebel (aufheben; Lagerkiste, Bett und Ofen: ihre Funktion) und kaputte Bauteile (reparieren).
-    /// Heile Bauteile zeigen keinen Hinweis (sonst stuende an jeder Wand einer).
+    /// Ziel der Interaktionstaste sind Moebel (Lagerkiste, Bett und Ofen: ihre Funktion; alle anderen: aufheben) und kaputte Bauteile
+    /// (reparieren). Heile Bauteile zeigen keinen Hinweis (sonst stuende an jeder Wand einer).
     /// </summary>
     public bool Available => (_furniture || Repairable) && !_owner.Placing;
     public string? ToolId => Repairable ? "hammer" : null;
 
+    /// <summary>Hinweis der Funktion, mit denselben Texten wie an den festen Start-Objekten (Lagerkiste, Feldbett, Lagerfeuer).</summary>
+    private string UsePrompt() => Function switch
+    {
+        FurnitureUse.Storage => $"{Tr(_nameKey)}: {Tr("STORAGE_DEPOSIT")}",
+        FurnitureUse.Sleep => SleepService.Current?.LocalSleeping == true ? Tr("BED_WAKE") : string.Format(Tr("BED_SLEEP"), Tr(_nameKey)),
+        FurnitureUse.Cook => CraftService.Current?.CookPrompt() is { Length: > 0 } cooking ? cooking : $"{Tr(_nameKey)}: {Tr("COOK_PROMPT")}",
+        _ => Tr(_nameKey),
+    };
+
     public void Interact()
     {
         if (Repairable) _owner.RequestRepair(Data.Uid);
-        else _owner.BeginMove(Data.Uid);
+        else switch (Function)
+        {
+            case FurnitureUse.Storage: Stockpile.Current?.RequestDeposit(Data.Uid); break;
+            case FurnitureUse.Sleep: SleepService.Current?.RequestToggle(Data.Uid); break;
+            case FurnitureUse.Cook when CraftService.Current is { } craft:
+                if (craft.CookState != CraftService.CookPhase.Idle) craft.InteractCooking(Data.Uid);
+                else craft.OpenCookMenu(Data.Uid);
+                break;
+            case FurnitureUse.Cook: break;
+            default: _owner.BeginMove(Data.Uid); break;
+        }
     }
 
     public void Setup(BuildService owner, Placed data, BuildEntry entry, BuildShape shape)
@@ -54,6 +90,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
         _owner = owner;
         Data = data;
         _furniture = entry.Kind == BuildKind.Furniture;
+        Function = _furniture ? FurnitureRules.UseOf(GameData.Db, GameData.Tuning, entry.Id) : FurnitureUse.None;
         _nameKey = entry.NameKey;
         Name = $"Piece_{data.Uid}";
         Position = data.Pos;
@@ -92,7 +129,34 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
             }
         }
         AimPoint = data.Pos + Basis * ((min + max) / 2f);
+        Reach = new Vector2(max.X - min.X, max.Z - min.Z).Length() / 2f;
         AddChild(visual);
+        if (Function == FurnitureUse.Light) AddLight();
+    }
+
+    /// <summary>Lampe: warmes Punktlicht aus <c>build.function.light</c>, Helligkeit nach der Uhrzeit wie die Kabinenlampe (<see cref="DayLight.LampFactor"/>).</summary>
+    private void AddLight()
+    {
+        var t = GameData.Tuning;
+        const string p = "build.function.light";
+        _lightEnergy = t.F($"{p}.energy");
+        _light = new OmniLight3D
+        {
+            Name = "Light", Position = Vector3.Up * t.F($"{p}.offset_y_m"), LightColor = BuildShapes.Rgb(t.FArr($"{p}.color")),
+            OmniRange = t.F($"{p}.range_m"), OmniAttenuation = t.F($"{p}.attenuation"), ShadowEnabled = t.B($"{p}.shadow"), Visible = false,
+        };
+        AddChild(_light);
+    }
+
+    public override void _Ready() => SetProcess(_light is not null);
+
+    public override void _Process(double delta)
+    {
+        if (_light is null || (_lightWait -= delta) > 0) return;
+        _lightWait = GameData.Tuning.F("build.function.light.update_s");
+        var factor = DayLight.LampFactor(GameData.Db.Daylight.Lamp, TimeService.Instance.Hour);
+        _light.Visible = factor > 0f;
+        _light.LightEnergy = _lightEnergy * factor;
     }
 
     /// <summary>Aufgehoben (lokal, waehrend der Bauplanphase): unsichtbar und nicht im Weg, bis gesetzt oder abgebrochen wird.</summary>

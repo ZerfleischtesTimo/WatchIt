@@ -47,8 +47,10 @@ public partial class SelfTest : Node
         Section("Bestellen", TestOrders);
         Section("Werkbank", TestCraft);
         Section("Bausystem", TestBuild);
+        Section("Freischalten", TestUnlock);
         Section("Turm als Bauteile", TestTowerParts);
         Section("Kochen", TestCook);
+        Section("Moebel mit Funktion", TestFurnitureUse);
         Section("Spielfigur", TestAvatar);
         Section("Voegel", TestBirds);
         Section("Gras und Laub", TestGrass);

@@ -469,7 +469,7 @@ public partial class GrassField : Node3D
     }
 
     /// <summary>
-    /// Bluetengruppe: <c>grass.flowers.per_tuft</c> Stiele mit einer flachen Bluete (Blaetter g = 1, Mitte b = 1) und ein paar
+    /// Bluetengruppe: <c>grass.flowers.per_tuft</c> Stiele mit einer gefalteten Bluete (Blaetter g = 1, Mitte b = 1) und ein paar
     /// kurzen Halmen am Fuss. Die Bluetenfarbe waehlt der Shader je Instanz.
     /// </summary>
     public static ArrayMesh BuildFlowerMesh(Tuning t)
@@ -490,33 +490,37 @@ public partial class GrassField : Node3D
             var h = height * rng.Range(0.7f, 1.1f);
             var top2 = foot + dir * lean * 0.4f;
             var top = new Vector3(top2.X, h, top2.Y);
-            // Stiel: schmales Dreieck vom Boden zur Bluete
+            // Stiel: zwei gekreuzte schmale Dreiecke, damit er von keiner Seite verschwindet
             var across = new Vector2(-dir.Y, dir.X) * bladeW * 0.12f;
-            var s0 = m.Add(new Vector3(foot.X - across.X, 0f, foot.Y - across.Y), new Color(0f, 0f, 0f), Vector2.Zero);
-            var s1 = m.Add(new Vector3(foot.X + across.X, 0f, foot.Y + across.Y), new Color(0f, 0f, 0f), Vector2.Zero);
-            var s2 = m.Add(top, new Color(1f, 0f, 0f), Vector2.Zero);
-            m.Tri(s0, s1, s2);
-            // Bluetenblaetter: flacher Kelch aus Dreiecken um die Mitte
+            foreach (var side in new[] { across, dir * bladeW * 0.12f })
+            {
+                var s0 = m.Add(new Vector3(foot.X - side.X, 0f, foot.Y - side.Y), new Color(0f, 0f, 0f), Vector2.Zero);
+                var s1 = m.Add(new Vector3(foot.X + side.X, 0f, foot.Y + side.Y), new Color(0f, 0f, 0f), Vector2.Zero);
+                var s2 = m.Add(top, new Color(1f, 0f, 0f), Vector2.Zero);
+                m.Tri(s0, s1, s2);
+            }
+            // Bluetenblaetter: jedes Blatt gefaltet (Spitze hoch, Kerben tief), Nachbarn teilen sich die Kerbe
             var r = head * rng.Range(0.8f, 1.15f);
             var spin = rng.F() * Mathf.Tau;
-            var gap = Mathf.Tau / petals * 0.4f;
+            var half = Mathf.Tau / petals / 2f;
             for (var k = 0; k < petals; k++)
             {
                 var a0 = spin + k * Mathf.Tau / petals;
                 var p0 = m.Add(top, petal, Vector2.Zero);
-                var p1 = m.Add(top + new Vector3(Mathf.Cos(a0 - gap) * r, r * 0.25f, Mathf.Sin(a0 - gap) * r), petal, Vector2.Zero);
-                var p2 = m.Add(top + new Vector3(Mathf.Cos(a0 + gap) * r, r * 0.25f, Mathf.Sin(a0 + gap) * r), petal, Vector2.Zero);
-                m.Tri(p0, p1, p2);
+                var tip = m.Add(top + new Vector3(Mathf.Cos(a0) * r, r * 0.30f, Mathf.Sin(a0) * r), petal, Vector2.Zero);
+                var left = m.Add(top + new Vector3(Mathf.Cos(a0 - half) * r * 0.42f, r * 0.06f, Mathf.Sin(a0 - half) * r * 0.42f), petal, Vector2.Zero);
+                var right = m.Add(top + new Vector3(Mathf.Cos(a0 + half) * r * 0.42f, r * 0.06f, Mathf.Sin(a0 + half) * r * 0.42f), petal, Vector2.Zero);
+                m.Tri(p0, left, tip);
+                m.Tri(p0, tip, right);
             }
-            // Mitte: kleine Scheibe knapp darueber
-            var lift = Vector3.Up * r * 0.14f;
-            var c0 = m.Add(top + lift, center, Vector2.Zero);
+            // Mitte: kleine Pyramide ueber dem Kelch
+            var c0 = m.Add(top + Vector3.Up * r * 0.30f, center, Vector2.Zero);
             var first = -1;
             var last = -1;
             for (var k = 0; k < petals; k++)
             {
                 var a0 = spin + (k + 0.5f) * Mathf.Tau / petals;
-                var ring = m.Add(top + lift + new Vector3(Mathf.Cos(a0), 0f, Mathf.Sin(a0)) * r * 0.32f, center, Vector2.Zero);
+                var ring = m.Add(top + Vector3.Up * r * 0.10f + new Vector3(Mathf.Cos(a0), 0f, Mathf.Sin(a0)) * r * 0.34f, center, Vector2.Zero);
                 if (first < 0) first = ring;
                 if (last >= 0) m.Tri(c0, last, ring);
                 last = ring;

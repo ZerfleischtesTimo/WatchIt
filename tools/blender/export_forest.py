@@ -47,7 +47,8 @@ for name, make in BUILD.items():
     if ONLY and ONLY not in name: continue
     ob = make(); tris, mn, mx, mats, nonman = stats(ob)
     if not DRY: export_one(ob, OUT / f"{name}.glb")
-    good = tris <= BUDGET[name] and -0.07 < mn[2] < 0.07 and nonman == 0 and all(m.startswith("PAL_") for m in mats)
+    lo = -AS.TRUNK_SINK - 0.01 if "Fir" in name else -0.07      # Tannen: Stammfuss im Boden (Validator: Pivot-Art «sunk»)
+    good = tris <= BUDGET[name] and lo < mn[2] < 0.07 and nonman == 0 and all(m.startswith("PAL_") for m in mats)
     ok = ok and good
     print(f"FOREST {name:14s} tris={tris:4d}/{BUDGET[name]:<4d} min=({mn[0]:.2f},{mn[1]:.2f},{mn[2]:.3f}) max=({mx[0]:.2f},{mx[1]:.2f},{mx[2]:.2f}) "
           f"nonmanifold={nonman} mats={','.join(mats)} {'OK' if good else 'FEHLER'}")

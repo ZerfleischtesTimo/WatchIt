@@ -1,5 +1,5 @@
 {
-  "_doc": "Moebel/Einrichtung: frei platzierbar (Snap tuning.build.furniture_snap_m, Rotation furniture_rot_snap_deg). footprint in m (x,z). height_m = Hoehe des Platzhalter-Quaders und der Kollision im Bausystem (fehlt = tuning.build.place.furniture_height_m), model = Modell aus godot/assets/models (fehlt = Quader). Im Baumenue (Build/BuildCatalog.cs) stehen alle Moebel ausser found / from_equipment / repair_from und tuning.build.place.hidden; wall_mounted und requires_power sind sichtbar, aber noch gesperrt («kommt spaeter»). stove_wood ist setzbar, seine Kochfunktion folgt (heute kocht nur das Lagerfeuer). comfort = Gemuetlichkeit (Summe ueber Kabine, siehe Kap. 05). tags fuer Turmstufen-Anforderungen. storage_slots = Lagerplaetze (Indoor, vor Waldbrand geschuetzt). function: Interaktion.",
+  "_doc": "Moebel/Einrichtung: frei platzierbar (Snap tuning.build.furniture_snap_m, Rotation furniture_rot_snap_deg). footprint in m (x,z). height_m = Hoehe des Platzhalter-Quaders und der Kollision im Bausystem (fehlt = tuning.build.place.furniture_height_m), model = Modell aus godot/assets/models (fehlt = Quader). Im Baumenue (Build/BuildCatalog.cs) stehen alle Moebel ausser found / from_equipment / repair_from und tuning.build.place.hidden; wall_mounted und requires_power sind sichtbar, aber noch gesperrt («kommt spaeter»). stove_wood ist setzbar, seine kocht wie das Lagerfeuer (E), auch im Turm (heute kocht nur das Lagerfeuer). unlock / later wie in buildparts.json. comfort = Gemuetlichkeit (Summe ueber Kabine, siehe Kap. 05). tags fuer Turmstufen-Anforderungen. storage_slots = Lagerplaetze (Indoor, vor Waldbrand geschuetzt). function: Interaktion.",
   "furniture": [
     {
       "id": "bed_cot",
@@ -151,7 +151,10 @@
       "paint_m2": 1.0,
       "label_de": "Holzofen",
       "label_en": "Wood stove",
-      "function": "cook"
+      "function": "cook",
+      "unlock": {
+        "rank": 1
+      }
     },
     {
       "id": "workbench",
@@ -255,7 +258,7 @@
       "outdoor_ok": true,
       "fireproof": true,
       "unlock": {
-        "tower_stage": 3
+        "rank": 2
       }
     },
     {
@@ -318,7 +321,7 @@
       "label_en": "Lightning stool",
       "function": "storm_safe_spot",
       "unlock": {
-        "tape": "tape_06"
+        "find": "plan_lightning_stool"
       }
     },
     {
@@ -356,7 +359,10 @@
       "comfort": 5,
       "paint_m2": 2.0,
       "label_de": "Runder Teppich",
-      "label_en": "Round rug"
+      "label_en": "Round rug",
+      "unlock": {
+        "find": "plan_rug_round"
+      }
     },
     {
       "id": "curtains",
@@ -435,7 +441,10 @@
       "comfort": 3,
       "paint_m2": 0.3,
       "label_de": "Topfpflanze",
-      "label_en": "Potted plant"
+      "label_en": "Potted plant",
+      "unlock": {
+        "tower_stage": 1
+      }
     },
     {
       "id": "tape_player",
@@ -494,7 +503,10 @@
       "paint_m2": 0.3,
       "label_de": "Hutständer",
       "label_en": "Hat rack",
-      "function": "cosmetics"
+      "function": "cosmetics",
+      "unlock": {
+        "tower_stage": 1
+      }
     },
     {
       "id": "trophy_shelf",

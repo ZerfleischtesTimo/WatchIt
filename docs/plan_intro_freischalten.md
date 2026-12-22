@@ -38,15 +38,70 @@ Hinweise zur Bedienung erscheinen nur beim ersten Mal und nur als Taste am Gegen
 
 ## Freischalten
 
-Leitidee: Man schaltet frei, indem man seinen Dienst tut, nicht indem man Material mahlt. Drei Quellen, alle schon in den Daten angelegt (`unlock` in `furniture.json` und `buildparts.json`):
+Leitidee (User, 21.12.2026: «kein Survival-Game, ein Tower-Dings»): Der Reiz ist, den Aussenposten auszubauen und zu verschönern. Im Baumenü sieht man von Anfang an alles; was gesperrt ist, trägt ein Schloss und einen Halbsatz, der sagt, wie es aufgeht. Keine Sperre ohne Weg, den es heute im Spiel gibt.
 
-1. **Rang (Vertrauen der Leitstelle).** Gute Meldungen, Morgenmeldung, ruhige Tage geben Vertrauen. Jeder Rang öffnet eine Gruppe im Baumenü: Anwärter = Grundausstattung (Feldbett, Lagerkiste, Stuhl, Tisch, einfache Wände und Böden), Ranger = Wohnliches (Holzbett, Sessel, Ofen, Fenster mit Glas), danach Technik.
-2. **Turmstufe.** Wer den Turm instand setzt, darf ihn erweitern: Stufe 1 (begehbar, Funk steht) öffnet Balkon und Geländer, Stufe 2 Anbauten und die zweite Treppe, Stufe 4 Strom (Lichterkette, Kamerapult).
-3. **Fundstücke.** Kassetten und Kataloge, die im Wald liegen (alte Lager, Margits Verstecke), öffnen einzelne Dinge mit Charakter: Hängematte, Blitzhocker, Farben. Das gibt dem Erkunden einen Grund.
+Vier Wege, alle in den Daten (`unlock` am Möbel oder Bauteil in `furniture.json` / `buildparts.json`, Kurve in `progression.json → unlocks`):
 
-Gutschriften (CR) kaufen Material und Werkzeug am Anschlagbrett, aber keine Baupläne. So bleibt Geld nützlich, ohne dass man Fortschritt kauft.
+1. **Rang** (`unlock.rank`): Vertrauen der Leitstelle. Öffnet die grossen Gruppen.
+2. **Turmstufe** (`unlock.tower_stage`): Wer den Turm instand setzt, darf ihn schmücken.
+3. **Bestellung** (`unlock.catalog`): Musterbücher und Sets am Anschlagbrett. Sie liegen nicht in der Kiste, sie gelten mit der Lieferung am nächsten Morgen, einmal für die ganze Gruppe.
+4. **Fundstück** (`unlock.find`): alte Baupläne in alten Kisten (`junk_crate`). Jede geleerte Kiste hat 25 % Chance auf den nächsten Plan, spätestens die vierte seit dem letzten Fund liefert ihn. Vier Pläne in fester Reihenfolge, 26 Kisten in der Welt (16 reichen sicher).
 
-Im Baumenü steht jedes gesperrte Teil mit Schloss und einem Halbsatz: «ab Rang Ranger», «ab Turmstufe 2», «Katalog fehlt».
+### Kurve (Stand 22.12.2026, gebaut)
+
+| Wann | Wie | Geht auf | Schloss-Text |
+|---|---|---|---|
+| Start | – | Dielenboden, Rundholzboden, Bretterwand, Blockbohlenwand, Brüstungswand, Wände mit Fenster- und Türöffnung, Brettertür, Fensterladen, Einfachfenster, Sprossenfenster, vernagelte Bretter, gerade Treppe, Holzgeländer · Feldbett, Lagerkiste, Stuhl, Tisch, Kartentisch, Feuerpeiler-Sockel, Petroleumlampe | – |
+| Turmstufe 1 «Begehbar» (Tag 2) | Treppen, Strebe, Dielen, Funkstation | Seilgeländer, Hutständer, Topfpflanze | «ab Turmstufe 1» |
+| Rang 1 Feuerwächter (10 V, Tag 2) | Dienst tun | Schindelwand, Holzbett, Ohrensessel, Holzofen (später: Satteldach) | «ab Rang Feuerwächter» |
+| Rang 2 Oberwächter (60 V, etwa Tag 14 solo, Tag 10 zu viert) | Dienst tun | Blech: Gitterrost, Blechwand, Metallgeländer, feuerfeste Truhe (später: Wellblechdach) | «ab Rang Oberwächter» |
+| Rang 3 Hauptwächter (180 V, Saisonende) | Dienst tun | Steinplatten, Glastür | «ab Rang Hauptwächter» |
+| Musterbuch «Hinterland» (50 CR, Rang 0) | bestellen | Fischgratparkett, Bullauge | «am Brett bestellen: Musterbuch 'Hinterland'» |
+| Hängematten-Set (45 CR, Rang 0) | bestellen | Hängematte | «am Brett bestellen: …» |
+| Musterbuch «Weitblick» (80 CR, ab Rang 1) | bestellen | Panoramawand, Schiebefenster | «am Brett bestellen: …» |
+| Fund 1: Margits Webmuster | alte Kiste | Runder Teppich | «Bauplan finden (Alte Kiste)» |
+| Fund 2: Bauplan «Stalltür» | alte Kiste | Stalltür | wie oben |
+| Fund 3: Bauplan «Gittergeländer» | alte Kiste | Gittergeländer | wie oben |
+| Fund 4: Abes Skizze «Blitzhocker» | alte Kiste | Blitzhocker | wie oben |
+| «kommt später» | System fehlt | Dächer, Leiter, Wendeltreppe, Podesttreppe, Falltür, Technik (Seilzug, Glocke, Blitzableiter …), Balkonzelle, Wandmöbel, alles mit Strom | «kommt später» |
+
+Gründe für die Verteilung:
+
+- Der Start reicht für eine ganze Hütte aus Holz und für alles, was die Aufträge und die Turmstufen verlangen (Lagerkiste, Stuhl, Bett, Kartentisch). Alle Startteile des Turms sind frei: Was man abbaut, kann man wieder setzen.
+- In den ersten zwei Tagen gehen zwei Gruppen auf (Turmstufe 1 und Rang 1), und das erste Musterbuch ist mit dem Startgeld (60 CR) bezahlbar. Danach tragen Musterbuch «Weitblick» (Panorama, der Blickfang eines Wachturms) und die Fundstücke durch die lange Strecke bis Rang 2.
+- Blech passt zu Rang 1/2, weil die Blechbündel am Brett erst ab Rang 1 zu haben sind.
+- Gutschriften kaufen jetzt auch Baupläne (Musterbücher). Das ändert den früheren Entscheid «CR kaufen keine Baupläne»: Im Spiel fehlte Gutschriften sonst ein Ziel, das man sieht.
+
+### Was dafür geändert wurde
+
+| Vorher | Jetzt | Grund |
+|---|---|---|
+| Katalog-Sperren (Fischgratparkett, Bullauge, Hängematte) gingen nie auf | Musterbücher und Sets stehen im Bestellkatalog und schalten mit der Lieferung frei | Der Katalog zeigte nur Posten mit `gives`; `BuildService.Context` meldete nie einen Besitz |
+| Blitzhocker hinter `tape_06` | Fundstück 4 | Tonbänder gibt es im Spiel nicht |
+| Gitterrost, Blechwand, Metallgeländer, feuerfeste Truhe ab Turmstufe 2 bzw. 3 | Rang 2 | Turmstufe 2 und höher sind heute nicht erreichbar: `TowerRules.Met` kennt `furniture_tag`, `weather_tight_openings`, `glass_inserts_or_panorama` und `rank` nicht |
+| Steinplatten, Glastür ab Turmstufe 3 | Rang 3 | gleicher Grund |
+| Panoramawand ab Turmstufe 3, Schiebefenster ab Rang 2 | Musterbuch «Weitblick» | gleicher Grund; Glas soll früher als am Saisonende kommen |
+| Stalltür, Gittergeländer ab Rang 1 | Fundstücke 2 und 3 | Erkunden bekommt einen Grund |
+| Seilgeländer, Hutständer, Topfpflanze, Teppich, Holzofen frei | Turmstufe 1 / Fund 1 / Rang 1 | sonst gäbe es am Anfang nichts zu holen |
+| Rang 1 ab 35 V (Sim: Tag 5), Rang 2 ab 100 V (Tag 21) | 10 V (Tag 2) und 60 V (Tag 14) | erster Aufstieg in den ersten zwei Tagen; Rang 3 (180 V) bleibt, weil Ende 1 daran hängt |
+
+Sobald Turmstufe 2 und 3 erreichbar sind, gehören Blech (Stufe 2) und Glas (Stufe 3) wieder dorthin; der Lint lässt Turmstufen-Sperren nur bis zur höchsten erreichbaren Stufe zu und meldet, wenn sich das ändert.
+
+### Rückmeldung und Technik
+
+- Geht etwas auf, sagt es eine Hinweis-Einblendung («Rang Feuerwächter. Neu im Baumenü: Holzbett, Ohrensessel, Holzofen und 1 weitere.»), das Log schreibt je Teil `[Freischalten] <id> (<grund>)` mit Grund `rang 1`, `turmstufe 1`, `katalog pattern_book_1`, `fund plan_rug_round` oder `dev`.
+- `BuildCatalog.RecentUnlocks` (höchstens 12, das Neuste hinten), `BuildCatalog.Unlocked` (Ereignis je Teil) und `BuildCatalog.UnlocksChanged` stehen für die «Neu»-Markierung bereit; `BuildCatalog.MarkSeen(id)` nimmt ein Teil heraus. Text `HUD_BUILD_NEW`. Das HUD zeigt die Markierung noch nicht.
+- Host-autoritativ (`Build/UnlockService.cs`, Knoten `Craft/Unlocks`): Der Host führt Besitz und Zähler, alle Peers und Nachzügler bekommen den Stand. Nach dem Laden und für Nachzügler wird nichts gemeldet. Im Spielstand: `unlocks` (`owned`, `since_find`); alte Stände laden ohne.
+- Dev: Startargument `--unlock-all`, Konsole `unlock` (zeigt Besitz und alle Sperren mit Grund), `unlock <id>` (Möbel, Bauteil, Katalogposten oder Fundstück), `unlock all`. «Kommt später» bleibt auch damit zu.
+- Lint (`tools/data/lint_data.py`): jede `unlock`-Referenz existiert, Katalog und Fundstück nennen das Teil und umgekehrt, Turmstufe erreichbar, Tonband-Sperren verboten, Startset und Startteile des Turms frei, genug Kisten für alle Funde. Ausnahme nur mit `later: true` am Teil. Der Selbsttest prüft dasselbe gegen den Code (`SelfTest.Unlock.cs`).
+
+### Offen beim Freischalten
+
+- **Turmstufe 2 bis 5 sind nicht erreichbar.** Das ist die grösste Lücke für das «Tower-Dings»: `TowerRules.Met` braucht Möbel-Tags, wetterfeste Öffnungen, Verglasung und Rang.
+- **Farbmuster** (`palette_pack_1/2`) stehen nicht im Katalog, weil es kein Farbsystem gibt, das Paletten sperrt.
+- **Tonbänder** (`progression.tapes`) sind nicht im Spiel; `tape_04` (Pfannkuchen) und `tape_12` hängen daran.
+- **Fundorte:** Die Pläne liegen in beliebigen alten Kisten, nicht an festen Orten (Margits Verstecke). Feste Fundorte wären stimmungsvoller, brauchen aber eigene Objekte in der Welt.
+- Ein reines Musterbuch in der Lieferung füllt die Abwurfkiste nicht; die Einblendung «… ist da» ersetzt die Meldung zur Lieferung.
 
 ## Stand (22.12.2026)
 
@@ -78,7 +133,6 @@ Nicht gebaut:
 - **Pickup mit Funkgerät als Ort.** Der Funk kommt als Einblendung, nicht aus dem Wagen.
 - **Startkiste auf der Ladefläche.** Es gibt keine Startausrüstung; der erste Handgriff ist der Gang zum Turm.
 - **Motorgeräusch** in der Schwarzblende (kein Klang vorhanden).
-- **Freischalten über Fundstücke**, Rang und Turmstufe als Gruppen im Baumenü: nur geplant (Abschnitt Freischalten).
 - **Schalter im Einstellungsmenü.** Die Einstellung gibt es (`set game/skip_intro true` in der Konsole), der Text `SET_SKIP_INTRO` liegt bereit; die Zeile in `MainMenu.BuildSettingsRows` fehlt noch.
 - Im HUD steht beim Abschluss von `reach_tower` «+0 Vertrauen · +0 Gutschriften». Die Zeile sollte Belohnungen von 0 weglassen (`DebugHud.Quests.cs`).
 

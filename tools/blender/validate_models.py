@@ -39,6 +39,7 @@ BUDGET_SOURCES = [("tools/blender/assets_nature.py", "name"), ("tools/blender/as
                   ("tools/blender/assets_birds.py", "name"), ("tools/blender/assets_character.py", "name"),
                   ("tools/blender/export_camp.py", "prefix"),
                   ("tools/blender/export_work.py", "prefix"),
+                  ("tools/blender/assets_deco.py", "name"),
                   ("tools/blender/export_props.py", "name")]   # zuletzt: geht bei gleichem Namen den Tabellen davor vor
 BUDGET = [("Bld_TowerFrame", 9000), ("Bld_Roof", 2500), ("Veh_", 4000), ("Bld_Stair", 1200), ("Bld_Wall", 600),
           ("Bld_Window", 600), ("Bld_Railing", 600), ("Bld_Deck", 300), ("Bld_", 1200), ("Env_Fir", 600), ("Env_Pine", 600),
@@ -49,7 +50,9 @@ BUDGET = [("Bld_TowerFrame", 9000), ("Bld_Roof", 2500), ("Veh_", 4000), ("Bld_St
 # assets_camp.py ("ca. 8 m", "Steinring ca. 1.1 m" ...) mit rund einem Viertel Spielraum. Wo dort kein Mass steht
 # (Farn-Breite, Stumpf mit Wurzeln, Asthaufen, Schrott, Kiste, Strauch, Steine, Pilzstelle, Bretterstapel, Funkgeraet mit
 # Antenne, Feldbett, Lampe, Grasbueschel), ist das Mass des Modells vom 21.12.2026 die Mitte: Das faengt Ausreisser beim Umbau.
-SIZE = [("Char_Ranger", (1.6, 1.9)), ("Env_FirYoungA", (1.2, 2.0)), ("Env_FirYoungB", (2.2, 3.4)), ("Env_Flowers", (0.4, 0.8)), ("Env_BranchPile", (1.4, 2.3)),
+SIZE = [("Res_Boulder", (1.0, 1.7)), ("Res_FallenTree", (1.9, 3.0)), ("Env_ReedClump", (1.2, 2.7)), ("Env_ShoreStones", (0.7, 1.7)),
+        ("Env_MushroomRing", (0.6, 1.3)),
+        ("Char_Ranger", (1.6, 1.9)), ("Env_FirYoungA", (1.2, 2.0)), ("Env_FirYoungB", (2.2, 3.4)), ("Env_Flowers", (0.4, 0.8)), ("Env_BranchPile", (1.4, 2.3)),
         ("Env_MossRock", (1.1, 1.8)), ("Env_BerryBush", (0.7, 1.15)),
         ("Env_Reeds", (1.2, 2.7)), ("Env_LilyPads", (1.0, 1.7)), ("Env_PondStones", (1.5, 2.6)), ("Res_FishingSpot", (2.1, 3.3)),
         ("Env_FirFar", (8, 14)), ("Env_Fir", (2, 20)), ("Env_Pine", (9.5, 14.5)), ("Env_Oak", (7.5, 11.5)), ("Env_Birch", (5.5, 8.5)),
@@ -91,11 +94,15 @@ PIVOT_MODE.update({f"SM_Tool_{n}": ("grip", "Pivot ist der Griffpunkt (Werkzeug 
 # und +GROUND_TOL, Pivot in der Mitte. SM_Env_LilyPads liegt auf dem Wasser und gilt als normale Boden-Mitte.
 WATER_DEPTH_MAX = 0.45
 PIVOT_MODE.update({n: ("water", "Pivot ist der Wasserspiegel; Halme, Pfaehle und Steine reichen bis 0.4 m darunter (Uferboeschung)")
-                   for n in ("SM_Env_ReedsA", "SM_Env_ReedsB", "SM_Env_PondStones", "SM_Res_FishingSpot")})
+                   for n in ("SM_Env_ReedsA", "SM_Env_ReedsB", "SM_Env_ReedClump", "SM_Env_PondStones", "SM_Res_FishingSpot")})
 # Findling im Hang (tools/blender/assets_under.py): reicht bis SUNK_MAX unter den Pivot, damit er am Hang nicht schwebt.
 # Geprueft: Unterkante zwischen -SUNK_MAX und +GROUND_TOL, Pivot in der Mitte.
 SUNK_MAX = 0.2
 PIVOT_MODE["SM_Env_MossRock"] = ("sunk", "Pivot ist die Bodenlinie; der Findling reicht 0.15 m darunter (Hanglage)")
+# Kiesel (tools/blender/assets_deco.py) und Tannen (assets_style.py, TRUNK_SINK): gleiche Pivot-Art.
+PIVOT_MODE.update({n: ("sunk", "Pivot ist die Bodenlinie; die Kiesel reichen 0.12 m darunter (Ufer, Hang)") for n in ("SM_Env_ShoreStonesA", "SM_Env_ShoreStonesB")})
+PIVOT_MODE.update({n: ("sunk", "Pivot ist die Bodenlinie; Stammfuss und Wurzeln reichen 0.18 m darunter (am Hang schwebt die Talseite sonst)")
+                   for n in ("SM_Env_FirA", "SM_Env_FirB", "SM_Env_FirC")})
 # Baugruppen: mehrere Bauteile an ihrem Platz in einer .glb. Der Dateiname folgt nicht SM_<Kat>_<Name>, die Teile sind
 # verschoben und gedreht. T2 entfaellt darum; alle anderen Regeln gelten je Bauteil in dessen eigenen Koordinaten.
 # Ein Bauteil erkennt man am Namen seines Meshes (SM_Bld_...), der Knoten traegt den Namen des Einbauplatzes (Deck_-1_-1).

@@ -152,6 +152,8 @@ public partial class SaveService : Node
         DutyService.Current?.Restore(data.Duty);
         OrderService.Current?.Restore(data.Orders);
         QuestService.Current?.Restore(data.Quests);
+        // Zuletzt: Was Rang und Turmstufe aus dem Stand schon oeffnen, gilt als Ausgangslage und wird nicht gemeldet.
+        Build.UnlockService.Current?.Restore(data.Unlocks);
         foreach (var peer in NetSession.Instance.Players.Keys.ToList()) OnPlayerJoined(peer);
         _applying = false;
         GD.Print($"[Speichern] Geladen: Tag {data.World.Day} {TimeService.Instance.ClockText}, " +
@@ -214,6 +216,7 @@ public partial class SaveService : Node
             Orders = OrderService.Current?.Snapshot() ?? new OrdersSave(),
             Quests = QuestService.Current?.Snapshot() ?? new QuestSave(),
             Built = Build.BuildService.Current?.Snapshot() ?? new List<BuiltSave>(),
+            Unlocks = Build.UnlockService.Current?.Snapshot() ?? new UnlockSave(),
         };
         foreach (var (name, p) in _absent) data.Players[name] = p;
         foreach (var (peer, name) in NetSession.Instance.Players)

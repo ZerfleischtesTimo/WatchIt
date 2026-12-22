@@ -1,5 +1,5 @@
 {
-  "_doc": "Ausruestung + Bestellkatalog. Werkzeuge belegen Hotbar-Slots (6). optic_mult multipliziert die Entdeckungsrate (tuning.detection). price = Gutschriften im Funkkatalog, min_rank = Rang-Freischaltung. Lieferung beim naechsten Helikopter-Termin.",
+  "_doc": "Ausruestung + Bestellkatalog. Werkzeuge belegen Hotbar-Slots (6). optic_mult multipliziert die Entdeckungsrate (tuning.detection). price = Gutschriften im Funkkatalog, min_rank = Rang-Freischaltung. consumables_catalog.unlocks = Musterbuch/Set: schaltet beim Eintreffen der Lieferung diese Moebel/Bauteile im Baumenue frei (Build/UnlockService.cs; das Teil nennt den Posten in unlock.catalog, tools/data/lint_data.py prueft beide Richtungen); einmalig bestellbar. unlocks_palette = Farbmuster, noch nicht im Katalog (kein Farbsystem). Lieferung beim naechsten Helikopter-Termin.",
   "tools": [
     {
       "id": "hands",
@@ -349,6 +349,17 @@
       "unlocks": [
         "floor_parquet",
         "window_round"
+      ]
+    },
+    {
+      "id": "pattern_book_2",
+      "label_de": "Musterbuch 'Weitblick'",
+      "label_en": "Pattern book 'Long view'",
+      "price": 80,
+      "min_rank": 1,
+      "unlocks": [
+        "wall_panorama",
+        "window_slide"
       ]
     },
     {

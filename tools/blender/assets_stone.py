@@ -24,14 +24,16 @@ def _cut(tb, co, no):
     bmesh.ops.holes_fill(tb, edges=[e for e in tb.edges if len(e.link_faces) < 2], sides=0)
 
 def chip_stone(mb, rng, c, size, cuts=7, mats=ROCK_MATS, yaw=None, lean=(0.0, 0.0), taper=(0.6, 0.92), dark=0.28, el=(0.05, 1.2),
-               keep=(0.62, 0.9), sink=0.0, ground=0.0, top_lim=0.6, flat_top=False, world_cuts=()):
+               keep=(0.62, 0.9), sink=0.0, ground=0.0, top_lim=0.6, flat_top=False, world_cuts=(), slip=None):
     """Kantiger Bruchstein als eine geschlossene, konvexe Insel. c = (x, y) der Standflaeche, size = (Laenge, Breite, Hoehe)
     des Rohblocks. Der Block verjuengt sich nach oben (taper), dann werden `cuts` ebene Stuecke abgeschlagen: Normale mit
     Hoehenwinkel aus el (rad; flach = Flanke, steil = Kopf), Ebene bei keep * Ausdehnung in dieser Richtung. Danach Drehung
     (yaw, Vorgabe zufaellig) und Neigung lean = (rad um X, rad um Y); world_cuts = [(Punkt, Normale)] in Weltkoordinaten
     (Kluft zum Nachbarblock, abgeschlagen wird die Seite der Normalen). Zum Schluss wird der Stein um die Schieflage + sink
     in den Boden gesetzt und bei z = ground eben gekappt (ground=None: nicht kappen). flat_top: Oberseite bleibt eben und
-    waagrecht auf Hoehe size[2] (traegt etwas). Material je Flaeche: mats = (Bruch/Unterseite, Flanke, Oberseite); der
+    waagrecht auf Hoehe size[2] (traegt etwas). slip = Verschiebung nach den Kluft-Schnitten (ein Block ist an der Kluft
+    verrutscht; die Richtung muss in der Kluft-Ebene liegen und waagrecht sein, sonst klafft die Fuge oder der Fuss schwebt).
+    Material je Flaeche: mats = (Bruch/Unterseite, Flanke, Oberseite); der
     Anteil `dark` der Flanken ist frischer, dunkler Bruch.
     Rueckgabe: Oberflaechen [[Ecken], ...] mit Normalen-Z > 0.75, groesste zuerst (fuer Moospolster, Auflagen)."""
     sx, sy, sz = size; tb = bmesh.new(); bmesh.ops.create_cube(tb, size=1.0)
@@ -54,6 +56,7 @@ def chip_stone(mb, rng, c, size, cuts=7, mats=ROCK_MATS, yaw=None, lean=(0.0, 0.
     dz = g - (max(v.co.z for v in base) if (ground is not None and base) else min(v.co.z for v in tb.verts)) - sink
     bmesh.ops.translate(tb, vec=Vector((c[0], c[1], dz)), verts=tb.verts)
     for co, no in world_cuts: _cut(tb, Vector(co), Vector(no).normalized())
+    if slip is not None: bmesh.ops.translate(tb, vec=Vector(slip), verts=tb.verts)
     if ground is not None and (sink > 0 or tuple(lean) != (0.0, 0.0)): _cut(tb, Vector((0, 0, ground)), Vector((0, 0, -1)))
     bmesh.ops.remove_doubles(tb, verts=tb.verts, dist=min(size) * 0.03)
     bmesh.ops.dissolve_degenerate(tb, dist=1e-5, edges=tb.edges)

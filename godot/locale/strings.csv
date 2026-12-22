@@ -92,6 +92,7 @@ EQUIPMENT_PALETTE_PACK_1,Swatches 'Autumn',Farbmuster 'Herbst'
 EQUIPMENT_PALETTE_PACK_2,Swatches 'Retro Park Service',Farbmuster 'Retro-Parkdienst'
 EQUIPMENT_PARTS_BOX,Parts box (12),Kleinteilbox (12)
 EQUIPMENT_PATTERN_BOOK_1,Pattern book 'Backcountry',Musterbuch 'Hinterland'
+EQUIPMENT_PATTERN_BOOK_2,Pattern book 'Long view',Musterbuch 'Weitblick'
 EQUIPMENT_PICKAXE,Pickaxe,Spitzhacke
 EQUIPMENT_PICKUP,Abe's pickup,Abes Pickup
 EQUIPMENT_PICKUP_PAINT_JOB,Pickup paint kit,Lackier-Set Pickup
@@ -170,6 +171,10 @@ PROGRESSION_EV_BONUS_DROP,Zentrale wirft Bonuskiste ab (Zufallsmaterial),Zentral
 PROGRESSION_EV_HIKER_LOST,Verirrter Wanderer: per Fernglas finden + Peilung melden (+6 Vertrauen),Verirrter Wanderer: per Fernglas finden + Peilung melden (+6 Vertrauen)
 PROGRESSION_EV_STORM_NIGHT,Gewitternacht: Blitzbrand-Rate x3 von 21-03 Uhr,Gewitternacht: Blitzbrand-Rate x3 von 21-03 Uhr
 PROGRESSION_LOOKOUT,Lookout,Feuerwächter
+PROGRESSION_PLAN_DOOR_DUTCH,Blueprint 'Stable door',Bauplan «Stalltür»
+PROGRESSION_PLAN_LIGHTNING_STOOL,Abe's sketch 'Lightning stool',Abes Skizze «Blitzhocker»
+PROGRESSION_PLAN_RAILING_LATTICE,Blueprint 'Lattice railing',Bauplan «Gittergeländer»
+PROGRESSION_PLAN_RUG_ROUND,Margit's weaving pattern,Margits Webmuster
 PROGRESSION_Q_ANTENNA,Antenne aufrichten,Antenne aufrichten
 PROGRESSION_Q_CAMERAS,Kamerapilot,Kamerapilot
 PROGRESSION_Q_CAMPGROUND_CHECK,Zeltplatz kontrollieren,Zeltplatz kontrollieren
@@ -456,7 +461,15 @@ BUILD_CAT_MAKE,Craft,Herstellen
 BUILD_CAT_FURNITURE,Furniture,Möbel
 BUILD_LOCK_RANK,from rank {0},ab Rang {0}
 BUILD_LOCK_STAGE,from tower stage {0},ab Turmstufe {0}
-BUILD_LOCK_CATALOG,needs: {0},braucht: {0}
+BUILD_LOCK_CATALOG,order at the board: {0},am Brett bestellen: {0}
+BUILD_LOCK_FIND,find the blueprint ({0}),Bauplan finden ({0})
+HUD_BUILD_NEW,New,Neu
+UNLOCK_HINT_RANK,Rank {0}. New in the build menu: {1}.,Rang {0}. Neu im Baumenü: {1}.
+UNLOCK_HINT_STAGE,Tower stage «{0}». New in the build menu: {1}.,Turmstufe «{0}». Neu im Baumenü: {1}.
+UNLOCK_HINT_CATALOG,{0} has arrived. New in the build menu: {1}.,{0} ist da. Neu im Baumenü: {1}.
+UNLOCK_HINT_FIND,Found: {0}. New in the build menu: {1}.,Gefunden: {0}. Neu im Baumenü: {1}.
+UNLOCK_HINT_NEW,New in the build menu: {0}.,Neu im Baumenü: {0}.
+UNLOCK_HINT_MORE,{0} and {1} more,{0} und {1} weitere
 BUILD_LOCK_TAPE,find the tape first,erst Tonband finden
 BUILD_LOCK_LATER,coming later,kommt später
 BUILD_TILE_COST,{2}/{0} {1},{2}/{0} {1}
@@ -466,7 +479,8 @@ HUD_BUILD_MISSING,Missing: {0},Es fehlt: {0}
 HUD_BUILD_LOCKED,Not unlocked yet,Noch nicht freigeschaltet
 HUD_BUILD_LIMIT,Too many built parts,Zu viele gebaute Teile
 HUD_BUILD_NO_ROOM,No room for the material · nothing dismantled,Kein Platz fürs Material · nichts abgebaut
-HUD_BUILD_CARRY,{0} picked up · click places it · right click puts it back,{0} aufgehoben · Klick stellt hin · Rechtsklick stellt zurück
+HUD_BUILD_CARRY,{0} picked up · click places it · right click puts it back · [{1}] takes it apart,{0} aufgehoben · Klick stellt hin · Rechtsklick stellt zurück · [{1}] zerlegt
+HUD_BUILD_STORAGE_NEEDED,The storage still needs these slots · use up material first,Das Lager braucht diese Plätze noch · zuerst Material verbauen
 BUILD_BAD_GRID,Does not fit the grid here,Passt hier nicht ins Raster
 BUILD_BAD_OCCUPIED,Something is already here,Hier steht schon etwas
 BUILD_BAD_SUPPORT_FLOOR,A floor needs support: a floor next to it · a wall below · or solid ground,Ein Boden braucht Auflage: Boden daneben · Wand darunter · oder fester Grund
@@ -476,7 +490,8 @@ BUILD_BAD_HAS_INSERT,Remove the door or window first,Zuerst Tür oder Fenster au
 BUILD_BAD_CARRIES,Still carries other parts · remove those first,Trägt noch andere Teile · zuerst diese abbauen
 BUILD_BAD_GROUND,Needs solid ground,Braucht festen Grund
 BUILD_BAD_BLOCKED,No room here,Hier ist kein Platz
-BUILD_PROMPT_FURNITURE,{0} · hold [{1}] pick up · hold [{2}] dismantle,{0} · [{1}] halten: aufheben · [{2}] halten: abbauen
+BUILD_PROMPT_FURNITURE,{0} · hold [{1}] pick up,{0} · [{1}] halten: aufheben
+BUILD_PROMPT_USE,{0} · hold [{1}] pick up,{0} · [{1}] halten: aufheben
 BUILD_PROMPT_PART,{0} · hold [{2}] dismantle,{0} · [{2}] halten: abbauen
 SET_SKIP_INTRO,Skip introduction,Einführung überspringen
 INTRO_PLACE,"Kettle Ridge, first day of the season.","Kettle Ridge, erster Tag der Saison."

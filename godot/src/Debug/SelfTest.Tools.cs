@@ -23,8 +23,8 @@ public partial class SelfTest
         // Arbeitswerkzeuge belegen keinen Platz: Die Hotbar zeigt Handgeraete und den Rucksack.
         Check(ToolService.IsHandheld(db, "flashlight") && !ToolService.IsHandheld(db, "axe") && !ToolService.IsHandheld(db, "hammer"), "Taschenlampe ist Handgeraet, Axt und Hammer nicht");
         var bar = ToolService.HotbarEntries(db, new[] { "hammer", "axe", "flashlight" }, new[] { "wood", "berries" }, 5);
-        Check(bar.SequenceEqual(new[] { "flashlight", "berries", "wood" }), "Hotbar: Handgeraete, dann Rucksack nach Kennung, keine Arbeitswerkzeuge");
-        Check(ToolService.HotbarEntries(db, new[] { "flashlight" }, new[] { "a", "b", "c", "d", "e", "f" }, 5).Count == 5, "Hotbar ist auf die Platzzahl begrenzt");
+        Check(bar.SequenceEqual(new[] { "flashlight", "berries" }), "Hotbar: Handgeraete, dann Essen aus dem Rucksack; kein Baumaterial, keine Arbeitswerkzeuge");
+        Check(ToolService.HotbarEntries(db, new[] { "flashlight" }, new[] { "berries" }, 1).Count == 1, "Hotbar ist auf die Platzzahl begrenzt");
         Check(ToolService.BestFor(db, new[] { "hammer", "axe", "saw_bow" }, "wood").Tool == "saw_bow", "Bestes Werkzeug fuer Holz ist die Buegelsaege");
         Check(ToolService.BestFor(db, new[] { "hammer", "axe" }, "stone") is { Tool: "", Mult: 0f }, "Ohne Spitzhacke kein Werkzeug fuer Stein");
         Check(ToolService.HeldModel(db, "axe") == "SM_Tool_Axe" && ToolService.HeldModel(db, "small_parts") == "SM_Item_SmallParts", "Modellname fuer Werkzeug und Gegenstand");
