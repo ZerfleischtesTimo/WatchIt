@@ -74,8 +74,9 @@ public partial class Camp : Node3D
         _light = new OmniLight3D
         {
             Position = Vector3.Up * t.F("camp.light_height_m"), LightColor = new Color(rgb[0], rgb[1], rgb[2]),
-            OmniRange = t.F("camp.light_range_m"), OmniAttenuation = 1.3f, ShadowEnabled = true, Visible = false,
+            OmniRange = t.F("camp.light_range_m"), OmniAttenuation = t.F("camp.light_attenuation"), ShadowEnabled = true, Visible = false,
         };
+        RenderLayers.SkipBulkShadows(_light);
         fire.AddChild(_light);
 
         _flameMat = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shaders/fire_flame.gdshader") };

@@ -863,6 +863,10 @@
       "SM_Env_ReedsA": 0.16, "SM_Env_ReedsB": 0.1
     }
   },
+  "render": {
+    "_doc": "Render-Ebenen (World/RenderLayers.cs). bulk_layer (1..20): Ebene fuer Wald- und Streu-Kacheln; Punktlichter (Lagerfeuer, Lampen) werfen von dieser Ebene keine Schatten (spart nachts ~3 ms GPU), die Sonne schon.",
+    "bulk_layer": 2
+  },
   "tint": {
     "_doc": "Farbvariation des Waldes je Instanz (VegetationTint.cs). nodes = MultiMesh-Knoten unter World/Vegetation. Grosse Flecken von patch_m Metern mischen zwischen cool und warm (Faktoren auf die Materialfarbe), per_tree hellt jeden Baum zusaetzlich um bis zu diesen Anteil auf oder ab. models = Knoten → Modell: Der Knoten zeigt das aktuelle Mesh aus der .glb statt der gebackenen Kopie. chunks.shadow_m: nur Nah-Kacheln, deren naechste Stelle so nah an der Kamera liegt, werfen Schatten (alle shadow_check_s Sekunden nachgefuehrt); weiter weg kosteten die Schattenkarten aller Tannen ~6 ms GPU.",
     "nodes": ["Forest_FirA", "Forest_FirB", "Forest_FirC", "Bushes", "GrassTufts", "Rocks_RockA", "Rocks_RockB"],
@@ -1028,7 +1032,7 @@
       0.26
     ],
     "light_energy": 3.2,
-    "light_range_m": 9.0,
+    "light_range_m": 9.0, "light_attenuation": 1.3,
     "light_height_m": 0.6,
     "flicker_share": 0.22,
     "flicker_speed": 5.0,

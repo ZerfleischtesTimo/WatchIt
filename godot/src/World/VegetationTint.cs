@@ -124,11 +124,13 @@ public partial class VegetationTint : Node
     {
         var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = custom, Mesh = mesh, InstanceCount = count };
         mm.Buffer = buffer;
-        return new MultiMeshInstance3D
+        var node = new MultiMeshInstance3D
         {
             Name = name, Multimesh = mm, CastShadow = shadow,
             VisibilityRangeBegin = begin, VisibilityRangeEnd = end, VisibilityRangeBeginMargin = begin > 0f ? margin : 0f, VisibilityRangeEndMargin = margin,
         };
+        RenderLayers.MarkBulk(node);
+        return node;
     }
 
     /// <summary>Farbfaktor an einer Stelle: <paramref name="patch"/> 0..1 waehlt zwischen kuehl und warm, <paramref name="tree"/> -1..1 hellt je Baum auf oder ab.</summary>

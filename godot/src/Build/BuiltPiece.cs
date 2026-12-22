@@ -147,6 +147,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
             Name = "Light", Position = Vector3.Up * t.F($"{p}.offset_y_m"), LightColor = BuildShapes.Rgb(t.FArr($"{p}.color")),
             OmniRange = t.F($"{p}.range_m"), OmniAttenuation = t.F($"{p}.attenuation"), ShadowEnabled = t.B($"{p}.shadow"), Visible = false,
         };
+        World.RenderLayers.SkipBulkShadows(_light);
         AddChild(_light);
     }
 

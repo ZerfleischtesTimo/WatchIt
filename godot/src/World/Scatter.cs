@@ -145,6 +145,7 @@ public partial class Scatter : Node3D
                     CastShadow = shadows ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off,
                 };
                 if (visible > 0f) { node.VisibilityRangeEnd = visible; node.VisibilityRangeEndMargin = t.F("scatter.visibility_margin_m"); }
+                RenderLayers.MarkBulk(node);
                 AddChild(node);
                 Chunks++;
             }
