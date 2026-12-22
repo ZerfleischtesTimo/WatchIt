@@ -51,9 +51,10 @@ public partial class GroundItems : Node3D
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (!e.IsActionPressed(InputSetup.Drop)) return;
-        if (Input.MouseMode != Input.MouseModeEnum.Captured || SleepService.Current?.LocalSleeping == true) return;
-        RequestDrop(ToolService.Current?.Selected ?? "");
+        if (!e.IsActionPressed(InputSetup.Drop) || SleepService.Current?.LocalSleeping == true) return;
+        // Im Spiel: der gewaehlte Hotbar-Stapel. Im offenen Rucksack-Reiter: was die Detailzeile zeigt (ueberfahrener Platz).
+        if (Input.MouseMode == Input.MouseModeEnum.Captured) RequestDrop(ToolService.Current?.Selected ?? "");
+        else if (UI.Hud.ActiveTab == UI.HudBackpackTab.Key) RequestDrop(UI.HudBackpackTab.Shown);
     }
 
     public override void _Process(double delta)

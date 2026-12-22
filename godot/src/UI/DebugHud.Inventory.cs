@@ -114,6 +114,9 @@ public partial class DebugHud
         RefreshActiveTab();
     }
 
+    /// <summary>Titel-Schluessel des offenen Reiters, leer bei geschlossenem Inventar.</summary>
+    internal string ActiveTabKey => InventoryVisible && _tabIndex < _tabs.Count ? _tabs[_tabIndex].Tab.TitleKey : "";
+
     internal void RefreshActiveTab()
     {
         if (!InventoryVisible || _tabIndex >= _tabs.Count) return;

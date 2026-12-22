@@ -159,6 +159,7 @@ public sealed class HudSlot
             }
             if (id.Length > 0) _iconBox.AddChild(HudIcons.For(id, name, _px - HudTheme.IconPad * 2));
             Root.TooltipText = name;
+            Restyle();
         }
         _count.Text = count > 0 ? count.ToString() : "";
         if (selected == _selected) return;

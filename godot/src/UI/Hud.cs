@@ -42,6 +42,9 @@ public static class Hud
     }
 
     /// <summary>Fenster oeffnen und den Reiter mit diesem Titel-Schluessel zeigen (unbekannt = zuletzt gezeigter).</summary>
+    /// <summary>Titel-Schluessel des offenen Reiters (leer, wenn das Inventar zu ist).</summary>
+    public static string ActiveTab => _active?.ActiveTabKey ?? "";
+
     public static void OpenTab(string titleKey) => _active?.OpenInventory(titleKey);
 
     public static void CloseInventory() => _active?.CloseInventory();

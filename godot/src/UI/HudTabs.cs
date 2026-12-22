@@ -14,7 +14,11 @@ namespace SmokeSpotters.UI;
 /// </summary>
 public sealed class HudBackpackTab : IHudTab
 {
-    public string TitleKey => "HUD_TAB_BACKPACK";
+    public const string Key = "HUD_TAB_BACKPACK";
+    public string TitleKey => Key;
+
+    /// <summary>Was die Detailzeile gerade zeigt (zuletzt ueberfahrener Platz), leer = nichts. G legt es bei offenem Reiter ab.</summary>
+    public static string Shown { get; private set; } = "";
 
     private GridContainer _grid = null!;
     private readonly List<HudSlot> _slots = new();
@@ -128,7 +132,10 @@ public sealed class HudBackpackTab : IHudTab
     {
         var db = GameData.Db;
         if (id.Length > 0 && !db.ToolById.ContainsKey(id) && !Inventory.IsKnown(db, id)) id = "";
+        // Abgelegt oder verbraucht: nicht mehr zeigen (sonst wuerde G ins Leere greifen).
+        if (id.Length > 0 && !db.ToolById.ContainsKey(id) && (InventoryService.Current?.Local.Count(id) ?? 0) <= 0) id = "";
         _detailId = id;
+        Shown = id;
         foreach (var child in _detailIcon.GetChildren())
         {
             _detailIcon.RemoveChild(child);
