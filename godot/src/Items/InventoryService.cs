@@ -115,6 +115,19 @@ public partial class InventoryService : Node
     /// <summary>Host: Schickt einem Spieler eine HUD-Meldung (Uebersetzungsschluessel).</summary>
     public void Tell(long peer, string key) => Send(peer, MethodName.NotifyKey, key);
 
+    /// <summary>Host: «Es fehlt: 3 Kleinteile» an einen Spieler; ohne Angabe die allgemeine Meldung «Dafuer fehlt dir Material».</summary>
+    public void TellMissing(long peer, IReadOnlyDictionary<string, int>? missing)
+    {
+        if (missing is null || missing.Count == 0)
+        {
+            Tell(peer, "HUD_REPAIR_MISSING");
+            return;
+        }
+        var dict = new Godot.Collections.Dictionary();
+        foreach (var (id, count) in missing) dict[id] = count;
+        Send(peer, MethodName.NotifyMissing, dict);
+    }
+
     /// <summary>Zeigt dem lokalen Spieler eine fertige Meldung im HUD.</summary>
     public void ShowLocal(string text) => Notice?.Invoke(text);
 
@@ -164,4 +177,12 @@ public partial class InventoryService : Node
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     private void NotifyKey(string key) => Notice?.Invoke(Tr(key));
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    private void NotifyMissing(Godot.Collections.Dictionary items)
+    {
+        var list = items.Select(kv => (Id: kv.Key.AsString(), Count: kv.Value.AsInt32())).Where(x => Inventory.IsKnown(GameData.Db, x.Id))
+            .Select(x => $"{x.Count} {Tr(Inventory.Info(GameData.Db, x.Id).NameKey)}");
+        Notice?.Invoke(string.Format(Tr("HUD_BUILD_MISSING"), string.Join(", ", list)));
+    }
 }

@@ -379,7 +379,7 @@ public partial class BuildService : Node3D
         }
         if (Stockpile.Current is not { } storage || !storage.TakeCombined(peer, entry.Cost, player.GlobalPosition))
         {
-            _inventory.Tell(peer, "HUD_REPAIR_MISSING");
+            _inventory.TellMissing(peer, Stockpile.Current?.Missing(peer, entry.Cost, player.GlobalPosition));
             return;
         }
         var piece = new Placed(_nextUid++, id, pos, yawDeg);
@@ -429,7 +429,7 @@ public partial class BuildService : Node3D
         var cost = RepairCost(piece);
         if (Stockpile.Current is not { } storage || !storage.TakeCombined(peer, cost, player.GlobalPosition))
         {
-            _inventory.Tell(peer, "HUD_REPAIR_MISSING");
+            _inventory.TellMissing(peer, Stockpile.Current?.Missing(peer, cost, player.GlobalPosition));
             return;
         }
         GD.Print($"[Bau] Peer {peer} repariert {piece.Id} bei {Fmt(piece.Pos)} ({Stockpile.Describe(cost)})");

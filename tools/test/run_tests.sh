@@ -711,10 +711,10 @@ if step lobby "Lobbytest (LAN-Lobby oeffnen, finden, beitreten, headless)"; then
     echo "MOEBEL IM NETZ OK"
   fi
 
-  if step net-state "Nachzuegler bekommt den Stand (Lager, Stationen, Lieferung, Auftrag, Turm)"; then
+  if step net-state "Nachzuegler bekommt den Stand (Lager, Stationen, Lieferung, Auftrag, Turm, Gefahrenstufe)"; then
     # Der Host startet mit gesetztem Stand; der Client tritt spaeter bei und muss in seiner NETSTATE-Zeile dieselben Felder zeigen.
     "$GODOT" "${COMMON[@]}" --bot-walk-s=0 --stock=wood:6,plank:2 --delivered=camera_photo --order=binoculars_8x \
-      --repaired=stair_2 --quest=first_report --host --quit-after=22 --settings=user://nettest_host.cfg >"$LOG/host8.log" 2>&1 &
+      --repaired=stair_2 --quest=first_report --danger=4 --host --quit-after=22 --settings=user://nettest_host.cfg >"$LOG/host8.log" 2>&1 &
     HOST_PID=$!
     sleep 5
     "$GODOT" "${COMMON[@]}" --bot-walk-s=0 --join=127.0.0.1 --quit-after=10 --settings=user://nettest_client.cfg >"$LOG/client8.log" 2>&1 || true
@@ -725,10 +725,10 @@ import re, sys
 def fields(path):
     m = re.search(r"NETSTATE .*", open(path, encoding="utf-8", errors="replace").read())
     if not m: sys.exit(f"FEHLER keine NETSTATE-Zeile in {path}")
-    return {k: re.search(rf" {k}=(\S+)", m.group(0)).group(1) for k in ("tower", "quest", "store", "craft", "orders", "built")}
+    return {k: re.search(rf" {k}=(\S+)", m.group(0)).group(1) for k in ("tower", "quest", "store", "craft", "orders", "built", "danger")}
 host, client = fields(sys.argv[1]), fields(sys.argv[2])
 if host != client: sys.exit(f"FEHLER Client-Stand weicht ab: Host {host} Client {client}")
-if host["store"] == "-" or host["orders"] == "-/-" or not host["tower"].startswith("0:1/"):
+if host["store"] == "-" or host["orders"] == "-/-" or not host["tower"].startswith("0:1/") or host["danger"] != "4":
     sys.exit(f"FEHLER Host hat den Startstand nicht gesetzt: {host}")
 print(f"NACHZUEGLERTEST OK  {host}")
 PY

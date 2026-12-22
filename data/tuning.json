@@ -949,7 +949,7 @@
     "hold_bar_px": [120, 4],
     "weight_bar_px": [44, 6],
     "quest_width_px": 340,
-    "window_px": [1160, 680],
+    "window_px": [1240, 680],
     "grid_columns": 6,
     "grid_slots": 24,
     "grid_slot_px": 96,

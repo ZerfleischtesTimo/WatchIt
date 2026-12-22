@@ -265,6 +265,10 @@ public partial class Stockpile : Node3D
     public int Available(long peer, string id, Vector3 at) =>
         _inventory.Of(peer).Count(id) + (InPullRange(at) ? _stock.GetValueOrDefault(id) : 0);
 
+    /// <summary>Was fuer <paramref name="cost"/> an der Stelle <paramref name="at"/> fehlt (Rucksack plus Lager in Reichweite); leer = reicht.</summary>
+    public Dictionary<string, int> Missing(long peer, IReadOnlyDictionary<string, int> cost, Vector3 at) =>
+        cost.Select(kv => (kv.Key, Count: kv.Value - Available(peer, kv.Key, at))).Where(x => x.Count > 0).ToDictionary(x => x.Key, x => x.Count);
+
     /// <summary>
     /// Host: nimmt Kosten atomar weg, zuerst aus dem Rucksack des Spielers, den Rest aus dem Lager, wenn
     /// <paramref name="at"/> (Reparaturstelle, Werkplatz) in <c>build.storage_pull_radius_m</c> des Lagers liegt.

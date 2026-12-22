@@ -308,7 +308,7 @@ public partial class TowerRepair : Node3D
         var paid = Stockpile.Current is { } storage ? storage.TakeCombined(peer, spot.Cost, spot.GlobalPosition) : _inventory.TakeAll(peer, spot.Cost);
         if (!paid)
         {
-            _inventory.Tell(peer, "HUD_REPAIR_MISSING");
+            _inventory.TellMissing(peer, Stockpile.Current?.Missing(peer, spot.Cost, spot.GlobalPosition));
             return;
         }
 
