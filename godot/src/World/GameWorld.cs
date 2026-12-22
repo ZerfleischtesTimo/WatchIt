@@ -117,7 +117,8 @@ public partial class GameWorld : Node3D
                  $"duty={DutyService.Current?.Describe() ?? "?"} " +
                  $"food={SurvivalService.Current?.Describe() ?? "?"} " +
                  $"time={(TimeService.Instance.Running ? "running" : "stopped")}/{TimeService.Instance.Day}/{TimeService.Instance.ClockText}/{TimeService.Instance.Phase} " +
-                 $"built={Build.BuildService.Current?.Describe() ?? "?"}");
+                 $"built={Build.BuildService.Current?.Describe() ?? "?"} " +
+                 $"ground={Items.GroundItems.Current?.Describe() ?? "?"}");
         GetTree().Quit();
     }
 }

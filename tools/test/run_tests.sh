@@ -23,13 +23,13 @@
 # Aufruf: tools/test/run_tests.sh [--skip-net] [--only=<schritt>[,<schritt>...]] [--list]
 #   --skip-net   Schritte 10-14 auslassen
 #   --only=...   nur die genannten Schritte, in der gewohnten Reihenfolge (zum Wiederholen eines einzelnen Schritts).
-#                Namen: lint build selftest tower forest gather sleep fire report repair store save duty food drop faint orders craft cook tools binoculars quests danger furniture | lobby direct net-gather net-sleep net-report net-repair net-store net-food net-order net-craft net-cook net-tools net-duty net-furniture net-state
+#                Namen: lint build selftest tower forest gather sleep fire report repair store save duty food drop faint orders craft cook tools binoculars quests danger furniture | lobby direct net-gather net-sleep net-report net-repair net-store net-food net-drop net-order net-craft net-cook net-tools net-duty net-furniture net-state
 #                Die letzte Zeile lautet dann "NUR ... OK", NICHT "ALLE TESTS OK": Vor einem Commit zaehlt nur der volle Lauf.
 #                --only baut nicht von selbst: nach C#-Aenderungen "build" mit angeben (--only=build,selftest).
 #   --list       Schrittnamen ausgeben und beenden
 set -euo pipefail
 STEPS_SOLO=(lint build selftest tower forest gather sleep fire report repair store save duty food drop faint orders craft cook tools binoculars quests danger furniture)
-STEPS_NET=(lobby direct net-gather net-sleep net-report net-repair net-store net-food net-order net-craft net-cook net-tools net-duty net-furniture net-state)
+STEPS_NET=(lobby direct net-gather net-sleep net-report net-repair net-store net-food net-drop net-order net-craft net-cook net-tools net-duty net-furniture net-state)
 SKIP_NET=0; ONLY=""
 for arg in "$@"; do
   case "$arg" in
@@ -183,11 +183,14 @@ if step save "Speichern und Laden (Solo, headless)"; then
   SAVE_DIR="$(cygpath -m "$LOG" 2>/dev/null || echo "$LOG")/save_test"; rm -rf "$SAVE_DIR"
   "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-gather --hour=15 --fire-at=120,900 \
     --repaired=stair_2 --stock=wood:6,plank:2 --order=binoculars_8x --delivered=camera_photo --tools=axe --hunger=55 \
-    --save-dir="$SAVE_DIR" --quit-after=14 --settings=user://nettest_host.cfg >"$LOG/save1.log" 2>&1 || true
+    --give=plank:2 --bot-drop=plank --bot-drop-keep --save-dir="$SAVE_DIR" --quit-after=14 --settings=user://nettest_host.cfg >"$LOG/save1.log" 2>&1 || true
   "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-walk-s=0 --bot-turn=0 --load \
     --save-dir="$SAVE_DIR" --quit-after=4 --settings=user://nettest_host.cfg >"$LOG/save2.log" 2>&1 || true
   if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/save1.log" "$LOG/save2.log"; then echo "Fehler im Log: $LOG/save1.log, save2.log"; exit 1; fi
   grep -q "\[Speichern\] Geladen: Tag 1" "$LOG/save2.log" || { echo "Spielstand nicht geladen, Log: $LOG/save2.log"; exit 1; }
+  # Lauf 1 legt 2 Bretter ab und laesst sie liegen: der Haufen muss nach dem Laden wieder da sein.
+  grep -q -E "ground=1/2$" "$LOG/save1.log" && grep -q -E "ground=1/2$" "$LOG/save2.log" \
+    || { echo "Abgelegter Haufen nicht gespeichert oder nicht geladen, Logs: $LOG/save1.log, save2.log"; exit 1; }
   "$PYTHON" - "$LOG/save1.log" "$LOG/save2.log" <<'PY' || { echo "Logs: $LOG/save1.log, save2.log"; exit 1; }
 import re, sys
 def state(path):
@@ -681,6 +684,13 @@ if step lobby "Lobbytest (LAN-Lobby oeffnen, finden, beitreten, headless)"; then
     net_pair food "--hunger=40 --give-all=berries:3" "--bot-walk-s=0 --bot-turn=0 --bot-eat=berries"
     grep -E "\[Essen\] Peer [0-9]{2,} isst berries" "$LOG/host_food.log" || { echo "Host: Client hat nicht gegessen, Log: $LOG/host_food.log"; exit 1; }
     grep -o -E "inv=- .*food=5[0-8] time=" "$LOG/client_food.log" || { echo "Client: Beeren oder Saettigung falsch, Log: $LOG/client_food.log"; exit 1; }
+  fi
+
+  if step net-drop "Ablegen im Netz (Client legt Holz ab, Host fuehrt den Haufen, beide sehen ihn)"; then
+    net_pair drop "--give-all=wood:4" "--bot-walk-s=0 --bot-turn=0 --bot-drop=wood --bot-drop-keep"
+    grep -E "\[Ablegen\] Peer [0-9]{2,} legt wood x4 ab" "$LOG/host_drop.log" || { echo "Host: Client hat nichts abgelegt, Log: $LOG/host_drop.log"; exit 1; }
+    grep -o -E "ground=1/4$" "$LOG/host_drop.log" || { echo "Host: Haufen fehlt, Log: $LOG/host_drop.log"; exit 1; }
+    grep -o -E "ground=1/4$" "$LOG/client_drop.log" || { echo "Client: Haufen fehlt, Log: $LOG/client_drop.log"; exit 1; }
   fi
 
   if step net-order "Bestellen im Netz (Client bestellt, Host zieht Gutschriften ab)"; then
