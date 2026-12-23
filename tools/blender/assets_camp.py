@@ -9,6 +9,7 @@ import bmesh
 from mathutils import Matrix, Vector
 from stylekit import MeshBuilder
 from assets_stone import chip_stone, moss_pad, fit_size, ROCK_MATS
+from assets_forest import field_stone
 import cozykit as K
 from cozykit import V, UP, polar, rx, ry, rz, at, plank, bit, stud, tube, turn, cyl, sheet, slab, spline
 
@@ -213,14 +214,14 @@ def field_radio(name="SM_Prop_FieldRadio"):
     return mb.build_object(name)
 
 def campfire(name="SM_Prop_Campfire", seed=21):
-    """Feuerstelle ohne Flamme (die setzt das Spiel): Ring aus elf kantigen Bruchsteinen (innen verrusst), dazwischen kleine Keile, Aschebett mit Kohle, Scheite
+    """Feuerstelle ohne Flamme (die setzt das Spiel): Ring aus elf Feldsteinen, dazwischen kleine, Aschebett mit Kohle, Scheite
     und Rundhoelzer sternfoermig (innen verkohlt), Spaene, ein frisches Scheit; auf einem flachen Stein eine Emailletasse. Pivot = Feuermitte."""
     rng = random.Random(seed); mb = MeshBuilder(); n = 11; stone = ("PAL_RockDark", "PAL_Rock", "PAL_Rock"); flat = 8
     for i in range(n):
         a = TAU * i / n + rng.uniform(-.04, .04)
-        if i == flat: chip_stone(mb, rng, polar(a, .440)[:2], (.235, .190, .100), cuts=4, yaw=a + math.pi / 2, mats=stone, keep=(.8, .95), dark=.3, flat_top=True); cup = polar(a, .440, .100)
-        else: chip_stone(mb, rng, polar(a, .440)[:2], (rng.uniform(.205, .255), rng.uniform(.165, .205), rng.uniform(.115, .19)), cuts=7, yaw=a + math.pi / 2 + rng.uniform(-.25, .25), lean=(rng.uniform(-.12, .12), rng.uniform(-.08, .08)), mats=stone, keep=(.68, .92), dark=.35)
-        b = a + TAU / n / 2; chip_stone(mb, rng, polar(b, .500)[:2], (.085, .070, rng.uniform(.04, .065)), cuts=4, mats=stone, dark=.4)
+        if i == flat: cup = polar(a, .440, field_stone(mb, rng, polar(a, .440), (.235, .190, .105), 130, yaw=a + math.pi / 2, flat=True) - .004)
+        else: field_stone(mb, rng, polar(a, .440 + rng.uniform(-.012, .012)), (rng.uniform(.215, .262), rng.uniform(.170, .210), rng.uniform(.115, .19)), 150, yaw=a + math.pi / 2 + rng.uniform(-.25, .25))
+        b = a + TAU / n / 2; field_stone(mb, rng, polar(b, .515), (.105, .085, rng.uniform(.045, .075)), 48)
     K.mug(mb, cup, "PAL_Enamel", "PAL_EnamelBlue", 200, .034, .070)
     turn(mb, [(.365, 0), (.345, .012), (.27, .026), (.16, .040), (0, .046)], "PAL_Ash", None, 22, sharp=None, wob=.05, rng=rng)
     for k in range(16): a = 2.4 * k; r = .05 + .017 * k; chip_stone(mb, rng, polar(a, r)[:2], (rng.uniform(.030, .055), rng.uniform(.022, .038), rng.uniform(.024, .036)), cuts=2, mats=("PAL_WoodCharred",) * 3, dark=.2, ground=.046 - .10 * r - .004)
@@ -304,13 +305,12 @@ def lumber_stack(name="SM_Res_LumberStack", seed=41):
     return mb.build_object(name)
 
 def loose_stones(name="SM_Res_LooseStones", seed=51):
-    """Lose Lesesteine: gespaltener grosser Bruchstein mit Moos, darum mittlere und kleine kantige Steine, Kiesel, Grasbueschel und ein paar Bluemchen."""
-    rng = random.Random(seed); mb = MeshBuilder(); jn = V((.85, .42, .30)).normalized(); jc = V((.035, .03, .08)); gap = .005
-    chip_stone(mb, rng, (-.035, .035), (.21, .24, .19), cuts=10, yaw=.3, lean=(.08, -.06), world_cuts=[(jc - jn * gap, jn)], dark=.2); chip_stone(mb, rng, (.085, .02), (.16, .22, .15), cuts=9, yaw=.5, lean=(-.05, .14), world_cuts=[(jc + jn * gap, -jn)], dark=.2)
-    for x, y, sz, m in ((.17, -.14, (.15, .11, .085), 0), (-.165, -.115, (.16, .12, .10), 1), (-.10, .185, (.13, .10, .075), 1), (.15, .165, (.11, .09, .07), 0), (.005, -.165, (.12, .09, .06), 0), (-.205, .055, (.08, .07, .055), 0)):
-        chip_stone(mb, rng, (x, y), sz, cuts=8, lean=(rng.uniform(-.15, .15), rng.uniform(-.15, .15)), mats=("PAL_RockDark", "PAL_RockDark", "PAL_Rock") if m else ROCK_MATS, dark=.25)
-    for k in range(12): a = 2.4 * k + .5; chip_stone(mb, rng, polar(a, .165 + .05 * (k % 2))[:2], (rng.uniform(.022, .045), rng.uniform(.020, .035), rng.uniform(.012, .024)), cuts=3, mats=ROCK_MATS)
-    for q, r_ in (((-.075, .055, .150), .030), ((-.055, .085, .148), .024), ((-.10, -.045, .010), .035), ((.075, -.10, .008), .032), ((.02, .175, .008), .034)): K.moss(mb, rng, q, r_, .45)
+    """Lose Lesesteine: grosser Findling mit Kluft und Moos, darum mittlere und kleine Feldsteine, Kiesel, Grasbueschel und ein paar Bluemchen."""
+    rng = random.Random(seed); mb = MeshBuilder()
+    field_stone(mb, rng, (-.030, .030), (.30, .27, .20), 420, .5, .3, cracks=1)
+    for x, y, sz, m in ((.17, -.10, (.17, .13, .10), 0), (-.165, -.115, (.18, .14, .11), .3), (-.10, .185, (.15, .12, .085), .3), (.15, .125, (.15, .12, .09), 0), (.005, -.165, (.14, .11, .07), 0), (-.215, .055, (.10, .085, .06), 0)): field_stone(mb, rng, (x, y), sz, 130, m)
+    for k in range(12): a = 2.4 * k + .5; field_stone(mb, rng, polar(a, .185 + .05 * (k % 2)), (rng.uniform(.028, .050), rng.uniform(.024, .040), rng.uniform(.014, .028)), 32)
+    for q, r_ in (((-.10, -.045, .010), .035), ((.075, -.10, .008), .032), ((.02, .175, .008), .034)): K.moss(mb, rng, q, r_, .45)
     for k in range(13): a = 2.4 * k; c = polar(a, .13 + .055 * (k % 3) / 2); d = polar(a + rng.uniform(-.5, .5)); mb.strip([c, c + d * .012 + UP * .055, c + d * .045 + UP * .10], (-d.y, d.x, 0), .080, k % 4, "PAL_GrassBlades", (.45, 1.1), (d * .5 + UP).normalized())
     for x, y, h_ in ((-.13, -.19, .10), (.215, .02, .085), (-.235, -.04, .075)): tube(mb, [(x, y, 0), (x + .004, y, h_ * .6), (x + .010, y - .004, h_)], .0016, "PAL_Leaf", 4); turn(mb, [(0, .0), (.013, .003), (.014, .006), (.005, .005, "PAL_FlowerYellow"), (.004, .009), (0, .010)], "PAL_FlowerWhite", at((x + .010, y - .004, h_ - .003), rx(24)), 9)
     return fit_size(mb.build_object(name), .49, .44, .19)

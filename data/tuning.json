@@ -1025,7 +1025,9 @@
       {"id": "forest_pebbles", "models": ["SM_Env_ShoreStonesA", "SM_Env_ShoreStonesB"], "count": 220, "ground": "forest", "inner_m": 14, "outer_m": 280, "min_scale": 0.7, "max_scale": 1.3, "trunk_clear_m": 0.6, "inward_bias": 0.5, "visibility_m": 90, "chunk_m": 64, "cast_shadow": false},
       {"id": "blueberry", "foot_m": 0.12, "models": ["SM_Env_Blueberry", "SM_Env_BlueberryB"], "count": 20000, "patch_m": 11.0, "patch_share": 0.42, "ground": "forest", "inner_m": 12, "outer_m": 170, "min_scale": 0.75, "max_scale": 1.45, "trunk_clear_m": 0.35, "inward_bias": 0.7, "visibility_m": 62, "chunk_m": 48, "cast_shadow": false},
       {"id": "moss_bed", "foot_m": 0.12, "models": ["SM_Env_MossBed"], "count": 2800, "patch_m": 9.0, "patch_share": 0.5, "ground": "forest", "inner_m": 12, "outer_m": 170, "min_scale": 0.6, "max_scale": 1.5, "trunk_clear_m": 0.2, "inward_bias": 0.7, "visibility_m": 55, "chunk_m": 48, "cast_shadow": false},
-      {"id": "litter", "models": ["SM_Env_LitterA", "SM_Env_LitterB"], "count": 8000, "ground": "forest", "inner_m": 12, "outer_m": 170, "min_scale": 0.8, "max_scale": 1.3, "trunk_clear_m": 0.3, "inward_bias": 0.7, "visibility_m": 34, "chunk_m": 32, "cast_shadow": false}
+      {"id": "litter", "models": ["SM_Env_LitterA", "SM_Env_LitterB"], "count": 8000, "ground": "forest", "inner_m": 12, "outer_m": 170, "min_scale": 0.8, "max_scale": 1.3, "trunk_clear_m": 0.3, "inward_bias": 0.7, "visibility_m": 34, "chunk_m": 32, "cast_shadow": false},
+      {"id": "wild_rose", "foot_m": 0.5, "models": ["SM_Env_BushRose"], "count": 110, "ground": "edge", "inner_m": 14, "outer_m": 160, "min_scale": 0.75, "max_scale": 1.25, "trunk_clear_m": 1.0, "inward_bias": 0.6, "visibility_m": 130, "chunk_m": 64, "cast_shadow": true},
+      {"id": "meadow_rose", "foot_m": 0.5, "models": ["SM_Env_BushRose"], "count": 12, "ground": "meadow", "inner_m": 13, "outer_m": 55, "min_scale": 0.7, "max_scale": 1.15, "trunk_clear_m": 1.0, "inward_bias": 0.5, "visibility_m": 130, "chunk_m": 64, "cast_shadow": true}
     ],
     "far_inset_m": 40.0, "node_clear_m": 2.5,
     "clearings": [
@@ -1108,7 +1110,7 @@
     "dir_deg": 25.0, "speed": 1.1, "gust_len_m": 70.0, "gust_speed": 0.45, "flutter": 0.18,
     "models": {
       "SM_Env_FirA": 0.3, "SM_Env_FirB": 0.3, "SM_Env_FirC": 0.26, "SM_Env_FirMidA": 0.3, "SM_Env_FirMidB": 0.3, "SM_Env_FirMidC": 0.26, "SM_Env_FirFarA": 0.05, "SM_Env_FirFarB": 0.05, "SM_Env_FirFarC": 0.05, "SM_Env_BirchFar": 0.05, "SM_Env_PineA": 0.3, "SM_Env_OakA": 0.14, "SM_Env_BirchA": 0.3,
-      "SM_Env_BushA": 0.05, "SM_Env_GrassTuft": 0.07, "SM_Env_FernA": 0.06, "SM_Env_FernB": 0.06,
+      "SM_Env_BushA": 0.05, "SM_Env_BushRose": 0.05, "SM_Env_GrassTuft": 0.07, "SM_Env_FernA": 0.06, "SM_Env_FernB": 0.06,
       "SM_Env_FirYoungA": 0.06, "SM_Env_FirYoungB": 0.1, "SM_Env_FlowersA": 0.05, "SM_Env_FlowersB": 0.05, "SM_Env_BerryBush": 0.03,
       "SM_Env_ReedsA": 0.16, "SM_Env_ReedsB": 0.1
     }

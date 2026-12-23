@@ -4,9 +4,9 @@ Tischflaechen, Stoff weich mit Falten. Gebautes bleibt kantig (Fase hoechstens 8
 fireplace: oben mittig (x 0, y +0.12) sitzt eine 0.30 x 0.30 m grosse Blechhaube, Oberkante 1.5 m; dort setzt das Spiel ein Ofenrohr an."""
 import math, random
 import bmesh
-from mathutils import Matrix
+from mathutils import Matrix, noise
 from stylekit import MeshBuilder
-from assets_stone import _cut, chip_stone
+from assets_stone import _cut, chip_stone, island
 import assets_furn as F
 import cozykit as K
 from cozykit import V, UP, TAU, polar, rx, ry, rz, at, plank, bit, stud, tube, turn, cyl, sheet, slab, spline
@@ -82,7 +82,10 @@ def slice_(mb, M, w=.10, h=.078, t=.013):
     slab(mb, pts(1), t, "PAL_Crust", M @ at((0, 0, .0006))); slab(mb, pts(.88), t + .0012, "PAL_Batter", M)
 
 def blossom(mb, p, n, r, mat, core="PAL_FlowerYellow", petals=5):
-    M = at(p, V(n).normalized().to_track_quat("Z", "Y").to_matrix()); slab(mb, [(math.cos(a) * r * (1 if k % 2 else .48), math.sin(a) * r * (1 if k % 2 else .48)) for k, a in enumerate([TAU * k / (2 * petals) for k in range(2 * petals)])], .0035, mat, M); turn(mb, [(r * .34, .002), (0, .010)], core, M, 6)
+    """Offene Bluete als eine geschlossene Schale: runde Blaetter mit Kerbe dazwischen, aussen hochgebogen, gewoelbte Mitte."""
+    M = at(p, V(n).normalized().to_track_quat("Z", "Y").to_matrix()); m = petals * 4; rim = [(r * (.46, .93, 1.0, .93)[k % 4], r * (.05, .24, .30, .24)[k % 4], TAU * k / m) for k in range(m)]
+    island(mb, [M @ V((math.cos(a) * q, math.sin(a) * q, z)) for q, z, a in rim] + [M @ V((0, 0, .0015)), M @ V((0, 0, -.0035))], [((k, (k + 1) % m, m), mat) for k in range(m)] + [(((k + 1) % m, k, m + 1), mat) for k in range(m)])
+    turn(mb, [(r * .30, .001), (r * .26, .0045), (0, .008)], core, M, 7)
 
 def bunch(mb, rng, c, L, n, spread, mats, leaf="PAL_LeafBush"):
     """Wiesenblumen im Krug: Stiele faechern ab Punkt c, Bluetenscheiben schauen nach aussen, dazwischen Laub."""
@@ -150,14 +153,38 @@ def pile(mb, c, items, w=.125, d=.18):
     for t, m, a in items: K.book(mb, (x, y, z), (w, d, t - .0006), m, rz(90 + a), 1); z += t
     return z - .0006
 
+LAND = ((-105, 52, 34, 17, -10), (-95, 38, 17, 14, 0), (-150, 64, 14, 7, 0), (-42, 74, 14, 9, 0), (-97, 20, 7, 11, 25), (-62, -6, 18, 15, -20), (-65, -30, 8, 22, 5), (15, 50, 22, 11, 0), (15, 64, 12, 8, 20), (4, 18, 20, 14, 0),
+        (26, 2, 16, 20, 0), (25, -22, 10, 15, 0), (46, 26, 11, 9, -20), (62, 56, 36, 16, 0), (105, 58, 42, 17, 0), (100, 35, 26, 15, 0), (78, 20, 8, 13, 0), (105, 14, 7, 11, 0), (118, -2, 15, 4, 0), (134, -25, 19, 12, 0), (138, 37, 4, 7, -30))   # Laenge, Breite, Halbachsen, Drehung in Grad
+
+def _land(v):
+    """> 0 auf Land: angenaeherte Kontinente aus Ellipsen, Kueste mit Rauschen."""
+    d = v.normalized(); lat = math.degrees(math.asin(max(-1, min(1, d.z)))); lon = math.degrees(math.atan2(d.y, d.x)); best = -9.0
+    for x, y, a, b, t in LAND:
+        u = ((lon - x + 180) % 360 - 180) * math.cos(math.radians(lat)); w = lat - y; t = math.radians(t); best = max(best, 1 - math.hypot((u * math.cos(t) + w * math.sin(t)) / (a * max(.35, math.cos(math.radians(y)))), (w * math.cos(t) - u * math.sin(t)) / b))
+    return best + .20 * noise.noise(d * 6.0) + .06
+
 def globe(mb, c, r=.085, n=13, m=8):
-    """Globus: Kugel mit Land aus Rauschen, schraege Achse im Messingbogen, gedrechselter Fuss."""
+    """Globus: Kugel mit erkennbaren Kontinenten (Kuestenlinie quer durch die Dreiecke geschnitten), Eis an den Polen, schraege Achse im Messingbogen, gedrechselter Fuss."""
     c = V(c); g = c + V((0, 0, r * 1.62)); M = at(g, ry(23)); tb = bmesh.new(); sea, land, ice = (mb._mat_index(q) for q in ("PAL_EnamelBlue", "PAL_Grass", "PAL_Enamel"))
     P = lambda i, k: polar(TAU * k / n, r * math.sin(math.pi * i / m), -r * math.cos(math.pi * i / m)); R = [[tb.verts.new(P(i, k)) for k in range(n)] if 0 < i < m else [tb.verts.new((0, 0, -r if not i else r))] for i in range(m + 1)]
+    val = {}; cut = {}
+    def f_of(v):
+        if v not in val: q = _land(v.co) if abs(v.co.z) < r * math.cos(math.pi / m) - 1e-6 else -1.0      # Rand der Eiskappe immer Meer, sonst waere die Kante nur einseitig geteilt
+        if v not in val: val[v] = q if abs(q) > .02 else .02 * (1 if q > 0 else -1)
+        return val[v]
+    def mid(a, b):
+        key = frozenset((a, b))
+        if key not in cut: t = f_of(a) / (f_of(a) - f_of(b)); cut[key] = tb.verts.new((a.co.lerp(b.co, t)).normalized() * r)
+        return cut[key]
+    def put(vs, mi): f = tb.faces.new(vs); f.smooth = True; f.material_index = mi
     for i in range(m):
         for k in range(n):
-            j = (k + 1) % n; a, b = R[i], R[i + 1]; f = tb.faces.new((a[0], b[j], b[k]) if len(a) == 1 else (a[k], a[j], b[0]) if len(b) == 1 else (a[k], a[j], b[j], b[k])); q = P(i + .5, k + .5) / r; f.smooth = True
-            f.material_index = ice if i in (0, m - 1) else land if K.wrinkle(q.x + 3, q.y, q.z * 1.6 + 1.3, 1.6) > .06 else sea
+            j = (k + 1) % n; a, b = R[i], R[i + 1]; polar_cap = i in (0, m - 1)
+            for t in ([(a[0], b[j], b[k])] if len(a) == 1 else [(a[k], a[j], b[0])] if len(b) == 1 else [(a[k], a[j], b[j]), (a[k], b[j], b[k])]):
+                up = [f_of(v) > 0 for v in t]
+                if polar_cap: put(t, ice); continue
+                if all(up) or not any(up): put(t, land if up[0] else sea); continue
+                o = next(q for q in range(3) if up.count(up[q]) == 1); p, q, s = t[o], t[(o + 1) % 3], t[(o + 2) % 3]; x, y = mid(p, q), mid(p, s); put((p, x, y), land if up[o] else sea); put((x, q, s), sea if up[o] else land); put((x, s, y), sea if up[o] else land)
     K.emit(mb, tb, M)
     tube(mb, [M @ V((math.sin(a) * r * 1.13, 0, math.cos(a) * r * 1.13)) for a in [math.pi * k / 8 for k in range(9)]], .0042, BRASS, 5)
     for s in (-1, 1): cyl(mb, M @ V((0, 0, s * r * .97)), M @ V((0, 0, s * r * 1.20)), .0045, None, BRASS, 8)

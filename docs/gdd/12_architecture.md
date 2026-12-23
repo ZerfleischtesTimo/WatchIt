@@ -78,7 +78,7 @@ Dev-Werkzeuge sind bewusst GDScript (laufen auch mit der Standard-Edition und he
 - **Waldboden (23.12.2026):** `blueberry`, `moss_bed`, `litter` am Ende der Liste, `fern` dichter. `patch_m`/`patch_share` lassen eine Schicht in Flecken wachsen (Rauschen, auf jedem Rechner gleich).
 - **Startwert je Schicht** = `scatter.seed + Index × 7919`. Eine neue Schicht gehört darum **ans Ende** der Liste: Jede Schicht davor behält ihren Index und damit ihre Lage; eine eingeschobene Schicht würde alle folgenden neu würfeln (auch die Test-Kiefer im Schritt `forest`).
 - **Kollision:** Schichten mit `collide: [Radius, Höhe]` (`stump`, `birch`, `snag`, `pine`, `oak`) melden jeden Stamm über `ForestCollision.AddTrunk` an. Er wird wie die Tannen nur in der Nähe des lokalen Spielers fest (Zylinder aus dem Pool) und hält `scatter.node_clear_m` Abstand zu Sammelstellen. `log` (liegende Stämme) und der Kleinbewuchs haben keine Kollision.
-- Dev-Schalter `--list-scatter=<schicht>` gibt die Lage jeder Instanz einer Schicht mit `collide` aus (so wurde die Test-Kiefer gefunden).
+- Dev-Schalter `--list-scatter=<schicht>` gibt die Lage jeder Instanz einer Streuschicht aus (so wurde die Test-Kiefer gefunden).
 
 **Wald-Färbung:** `World/VegetationTint` (Knoten in `Game.tscn`) gibt den gebackenen Wald-MultiMeshes je Instanz einen Farbfaktor (`tuning.json → tint`): grosse kühle und warme Flecken aus Rauschen (`tint.patch_m`, `tint.seed`) plus Streuung je Baum (`tint.per_tree`). Rein aus der Lage gerechnet, auf allen Peers gleich. Über `tint.models` nimmt der Wald beim Start das aktuelle Mesh aus der `.glb`, ohne Neubacken.
 

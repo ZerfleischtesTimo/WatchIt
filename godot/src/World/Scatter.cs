@@ -129,7 +129,7 @@ public partial class Scatter : Node3D
                 if (!far && forest?.RockNear(pos, rockShare, foot * scale) == true) continue;
                 if (trunkClear > 0f && forest is not null && forest.TrunkNear(pos, trunkClear, scattered: true)) continue;
                 if (nodeClear > 0f && nodes is not null && nodes.NodeNear(pos, nodeClear)) continue;
-                if (collide is not null && CmdArgs.Get("list-scatter") == t.S($"{p}.id"))
+                if (CmdArgs.Get("list-scatter") == t.S($"{p}.id"))
                     GD.Print($"[Welt] Streuung {t.S($"{p}.id")} bei {pos.X:0.0},{pos.Y:0.0},{pos.Z:0.0} Skala {scale:0.00}");
 
                 var basis = new Basis(Vector3.Up, yaw).Scaled(Vector3.One * scale);

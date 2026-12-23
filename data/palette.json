@@ -200,6 +200,11 @@
       "roughness": 0.9,
       "surface": "plain"
     },
+    "FlowerRose": {
+      "hex": "#E8A0B4",
+      "roughness": 0.9,
+      "surface": "plain"
+    },
     "MushroomCap": {
       "hex": "#B5533A",
       "roughness": 0.85,

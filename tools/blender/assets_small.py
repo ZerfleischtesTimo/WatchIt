@@ -26,7 +26,7 @@ def _fit(ob, fid, tol=.14):
 def _doily(mb, r, mat="PAL_WoolCream", n=32, z=.0):
     """Gehaekeltes Deckchen mit Bogenrand."""
     slab(mb, [(math.cos(a) * q, math.sin(a) * q) for a, q in [(TAU * k / n, r if k % 2 else r * .93) for k in range(n)]], .003, mat, at((0, 0, z)))
-    turn(mb, [(r * .70, .003), (r * .70, .0042), (r * .64, .0042), (r * .64, .003)], "PAL_WoolBlue" if mat == "PAL_WoolCream" else "PAL_WoolCream", at((0, 0, z)), 24)
+    turn(mb, [(r * .70, .0015), (r * .70, .0042), (r * .64, .0042), (r * .64, .0015)], "PAL_WoolBlue" if mat == "PAL_WoolCream" else "PAL_WoolCream", at((0, 0, z)), 24)
 
 
 def _apple(mb, c, m, a=0.0, s=1.0):

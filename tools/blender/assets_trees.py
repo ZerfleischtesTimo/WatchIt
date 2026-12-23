@@ -6,6 +6,7 @@ import bmesh
 from mathutils import Matrix, Vector
 from stylekit import MeshBuilder
 import surfacekit as surf
+from assets_stone import island
 
 SINK = 0.18; UP = Vector((0, 0, 1))
 polar = lambda a, r=1.0, z=0.0: Vector((math.cos(a) * r, math.sin(a) * r, z))
@@ -162,17 +163,47 @@ def birch(name="SM_Env_BirchA"):
     mb, rng = broadleaf(name, 52, [(0, 0, 0), (.08, .02, 2.2), (.02, .14, 5), (.20, .1, 8.2)], .125, "PAL_LeafBirchCard", "PAL_BirchBark", [(2.5, 1.5, .8), (3.1, 1.6, .9), (3.7, 1.6, 1.0), (4.3, 1.5, 1.1), (4.9, 1.3, 1.2), (5.5, 1.15, 1.3), (6.2, .95, 1.4), (6.9, .7, 1.6)], .95, (.62, .62, .62), 7, (.7, 1.2), 8, 4, .3)
     return mb.build_object(name)
 
-def bush(name="SM_Env_BushA", seed=81, mat="PAL_LeafBush", R=(.72, .60, .62), n=74, size=.42, berries=None):
-    """Strauch: duenne Ruten vom Fuss, Kuppel aus Laubkarten, unten dunkel, oben licht; optional Beeren aussen im Laub."""
+def bush(name="SM_Env_BushA", seed=81, mat="PAL_LeafBush", R=(.72, .60, .62), n=104, size=.32, berries=None, lobes=6, shoots=9, extra=None):
+    """Strauch: mehrere Laubballen verschieden hoch mit dunklen Luecken dazwischen, darueber hinaus junge Triebe mit einzelnen
+    Blaettern; unten dunkel, oben licht; optional Beeren aussen im Laub."""
     rng = random.Random(seed); mb = MeshBuilder()
-    for k in range(7): d = polar(k * .9 + rng.uniform(-.3, .3)); tube(mb, [d * .06 - UP * .05, d * R[0] * .4 + UP * R[2] * .5, d * R[0] * .75 + UP * R[2] * rng.uniform(.8, 1.05)], [.016, .011, 0.0], 4)
-    lobes = [(Vector((0, 0, R[2] * .48)), 1.0)] + [(polar(rng.uniform(0, 7), R[0] * .45, R[2] * rng.uniform(.30, .5)), .66) for _ in range(3)]
+    ball = [(Vector((rng.uniform(-.08, .08), rng.uniform(-.08, .08), R[2] * .66)), .60)]
+    for i in range(lobes - 1): a = i / (lobes - 1) * math.tau + rng.uniform(-.35, .35); f = rng.uniform(.38, .56); ball.append((Vector((math.cos(a) * R[0] * (1 - f) * 1.05, math.sin(a) * R[1] * (1 - f) * 1.05, R[2] * rng.uniform(.34, .62))), f))
+    for c, f in ball: tube(mb, [Vector((c.x * .15, c.y * .15, -.05)), Vector((c.x * .55, c.y * .55, c.z * .55)), c], [.017, .012, .004], 4)
+    w = [f * f for _, f in ball]
     for i in range(n):
-        c, f = lobes[i % len(lobes)] if i % 2 else lobes[0]; z = rng.uniform(-.35, 1); a = i * 2.4 + rng.uniform(-.3, .3); h = math.sqrt(max(0.0, 1 - z * z)); v = Vector((math.cos(a) * h, math.sin(a) * h, z)); q = c + Vector((v.x * R[0], v.y * R[1], v.z * R[2] * .55)) * f * rng.uniform(.72, .95); q.z = max(q.z, size * .28)
-        b = .55 + .6 * max(0.0, min(1.0, q.z / R[2])); tuft_card(mb, rng, q, size * rng.uniform(.8, 1.2), mat, (v + UP * .5).normalized(), (b * .72, b * 1.12))
+        c, f = ball[i % len(ball)] if i < n * .5 else rng.choices(ball, w)[0]; z = rng.uniform(-.45, 1); a = i * 2.4 + rng.uniform(-.3, .3); h = math.sqrt(max(0.0, 1 - z * z)); v = Vector((math.cos(a) * h, math.sin(a) * h, z))
+        q = c + Vector((v.x * R[0], v.y * R[1], v.z * R[2] * .82)) * f * rng.uniform(.74, 1.0); q.z = max(q.z, size * .30)
+        b = (.40 + .75 * max(0.0, min(1.0, q.z / R[2]))) * (.80 + .28 * max(0, z)); tuft_card(mb, rng, q, size * rng.uniform(.75, 1.25), mat, (v + UP * .5).normalized(), (b * .66, b * 1.14))
         if berries and rng.random() < berries[1]:
-            for _ in range(3): mb.cone(berries[2], berries[2] * .45, berries[2] * 1.7, loc=tuple(q + v * size * .16 + Vector([rng.uniform(-.05, .05) for _ in range(3)])), mat=berries[0], segs=5)
+            for _ in range(3): mb.cone(berries[2], berries[2] * .45, berries[2] * 1.7, loc=tuple(q + v * size * .06 + Vector([rng.uniform(-.05, .05) for _ in range(3)])), mat=berries[0], segs=5)
+    for i in range(shoots):
+        c, f = ball[i % len(ball)]; d = (polar(i * 2.4 + rng.uniform(-.4, .4)) * rng.uniform(.3, 1.0) + UP * rng.uniform(.7, 1.3)).normalized(); a = c + Vector((d.x * R[0], d.y * R[1], d.z * R[2])) * f * .7; L = rng.uniform(.22, .36); P = limb(mb, rng, a, d, L, .006, 3, "PAL_Bark", -.35, 3, .4)
+        for k, p in enumerate(P[1:]): tuft_card(mb, rng, p, size * (.62 - .12 * k), mat, (d + UP).normalized(), (.80, 1.30))
+    if extra: extra(mb, rng, ball)
     return mb.build_object(name)
+
+def blossom(mb, rng, p, n, r, petal, heart):
+    """Offene Wildrosenbluete: fuenf runde Blaetter als flache, geschlossene Schale, gelbe Mitte."""
+    n = Vector(n).normalized(); u = n.orthogonal().normalized(); w = n.cross(u); a0 = rng.uniform(0, 7); rim = []
+    for i in range(15): a = a0 + i * math.tau / 15; k, z = ((r * .62, .10), (r, .26), (r, .26))[i % 3]; rim.append(p + (u * math.cos(a) + w * math.sin(a)) * k + n * r * z)
+    island(mb, rim + [p + n * r * .02, p - n * r * .14], [((i, (i + 1) % 15, 15), petal) for i in range(15)] + [(((i + 1) % 15, i, 16), petal) for i in range(15)])
+    c = [p + (u * math.cos(b) + w * math.sin(b)) * r * .26 + n * r * .07 for b in [i * math.tau / 5 for i in range(5)]]; island(mb, c + [p + n * r * .26, p - n * r * .04], [((i, (i + 1) % 5, 5), heart) for i in range(5)] + [(((i + 1) % 5, i, 6), heart) for i in range(5)])
+
+def rose_bush(name="SM_Env_BushRose", seed=88):
+    """Wilde Rose: Laubballen, darueber lange ueberhaengende Ruten mit Blaettern, offene rosa Blueten auf der Lichtseite."""
+    R = (.62, .56, .72)
+    def bloom(mb, rng, ball):
+        for i in range(8):
+            c, f = ball[i % len(ball)]; d = polar(i * 2.4 + rng.uniform(-.3, .3)); e = rng.uniform(1.0, 1.35); L = rng.uniform(.75, 1.05); p = c + UP * R[2] * f * .3; pts = [p]
+            for k in range(5): p = p + (d * math.cos(e) + UP * math.sin(e)) * L / 5; p.z = max(p.z, .10); pts.append(p); e -= rng.uniform(.38, .58)
+            tube(mb, pts, [.010, .008, .007, .006, .005, .003], 4, "PAL_Bark")
+            for k in range(2, 6):
+                side = Vector((-d.y, d.x, 0)) * (1 if k % 2 else -1); tuft_card(mb, rng, pts[k] + side * .05, .22, "PAL_LeafBush", (UP + d * .5 + side * .4).normalized(), (.70, 1.25))
+                if rng.random() < .55: o = (UP + d * .6 - side * .4).normalized(); blossom(mb, rng, pts[k] - side * .03 + o * .05, o, rng.uniform(.045, .058), "PAL_FlowerRose", "PAL_FlowerYellow")
+        for i in range(28):
+            c, f = ball[i % len(ball)]; z = rng.uniform(.05, .9); a = i * 2.4 + rng.uniform(-.3, .3); h = math.sqrt(1 - z * z); v = Vector((math.cos(a) * h, math.sin(a) * h, z)); q = c + Vector((v.x * R[0], v.y * R[1], v.z * R[2] * .82)) * f * 1.04; o = (v + UP * .5).normalized(); blossom(mb, rng, q + o * .03, o, rng.uniform(.046, .062), "PAL_FlowerRose", "PAL_FlowerYellow")
+    return bush(name, seed, "PAL_LeafBush", R, 92, .29, None, 5, 3, bloom)
 
 def fern_plant(name="SM_Env_FernA", seed=91, n=11, L=.72):
     """Farn: Trichter aus gebogenen Wedeln, innen junge steile, aussen alte ueberhaengende."""

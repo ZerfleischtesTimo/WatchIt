@@ -5,6 +5,7 @@ import math, random
 from mathutils import Matrix, Vector
 from stylekit import MeshBuilder
 import cozykit as K
+from assets_forest import boulder
 from cozykit import V, UP, TAU, rx, ry, rz, at, plank, bit, stud, tube, turn, cyl, sheet, slab
 
 OLD, DARK, FRESH, IRON, GREY = "PAL_WoodWeathered", "PAL_WoodDark", "PAL_WoodFresh", "PAL_MetalDark", "PAL_MetalGrey"
@@ -65,8 +66,8 @@ def pile_wood(name="SM_Prop_PileWood"):
 def pile_stone(name="SM_Prop_PileStone"):
     """Feldsteine, ein flacher Haufen von 0.5 m."""
     mb = MeshBuilder(); rng = random.Random(6)
-    for r0, n, z in ((.19, 6, .055), (.07, 3, .125)):
-        for k in range(n): a = TAU * k / n + rng.uniform(-.2, .2); r = rng.uniform(.075, .10); slabs(mb, rng, V((math.cos(a) * r0, math.sin(a) * r0, z + rng.uniform(-.006, .01))), r)
+    for r0, n, z in ((.20, 6, 0.0), (.07, 3, .085)):
+        for k in range(n): a = TAU * k / n + rng.uniform(-.2, .2); r = rng.uniform(.17, .22); boulder(mb, rng, (math.cos(a) * r0, math.sin(a) * r0, z + r * .30), (r, r * .85, r * .72), 120, 6, .3 if k == 1 else 0, None, .2, .10, .05, 0, ground=0.0 if z == 0 else None)
     return mb.build_object(name)
 
 

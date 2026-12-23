@@ -15,6 +15,10 @@ uniform float rock_tile_m = 1.0;
 uniform float moss_tile_m = 0.6;
 uniform float normal_strength = 1.0;
 uniform float roughness = 0.95;
+uniform vec3 lichen_color : source_color = vec3(0.60, 0.62, 0.50);
+uniform vec3 lichen_rust : source_color = vec3(0.62, 0.40, 0.17);
+uniform float lichen : hint_range(0.0, 1.0) = 0.8;
+uniform float rock_gain = 1.3;
 uniform float wet_dark = 0.68;
 uniform float wet_rough = 0.38;
 
@@ -62,8 +66,17 @@ void fragment() {
 	float big = noise3(opos * 1.7 + 11.0);
 	float fine = noise3(opos * 7.0);
 	float relief = dot(rock, vec3(0.33));
-	vec3 col = rock * mix(dark_color, rock_color, smoothstep(0.25, 0.6, big * 0.75 + fine * 0.25));
+	vec3 col = rock * rock_gain * mix(dark_color, rock_color, smoothstep(0.25, 0.6, big * 0.75 + fine * 0.25));
 	float rough = roughness;
+
+	// Rostige Schlieren und Flechten: runde, am Rand zerfranste Flecken auf Flaechen, die Licht bekommen.
+	float cell = noise3(opos * 4.3 + 31.0) * 0.62 + noise3(opos * 13.0 + 5.0) * 0.26 + noise3(opos * 31.0) * 0.12;
+	float open = smoothstep(-0.25, 0.35, up);
+	float pale = smoothstep(0.535, 0.565, cell + (big - 0.5) * 0.18) * open * lichen;
+	float cell2 = noise3(opos * 5.7 - 17.0) * 0.66 + noise3(opos * 19.0 - 3.0) * 0.34;
+	float rust = smoothstep(0.70, 0.735, cell2) * open * lichen;
+	col = mix(col, lichen_color * (0.62 + 0.75 * relief), pale * 0.80);
+	col = mix(col, lichen_rust * (0.55 + 0.8 * relief), rust * 0.55);
 
 	// Moos: Lage nach oben, grosse Flecken, Rand vom Relief zerfranst.
 	float grow = up * 0.95 + (big - 0.5) * 1.1 + (fine - 0.5) * 0.45 + (0.55 - relief) * 0.5 + (moss - 0.5) * 0.9;
@@ -71,7 +84,8 @@ void fragment() {
 	if (m > 0.0) {
 		vec3 q = opos / moss_tile_m;
 		vec3 green = texture(moss_albedo, q.zy).rgb * w.x + texture(moss_albedo, q.xz).rgb * w.y + texture(moss_albedo, q.xy).rgb * w.z;
-		green *= moss_color * mix(0.72, 1.15, fine) * mix(vec3(1.12, 1.0, 0.8), vec3(0.88, 1.0, 1.0), big);
+		float pad = noise3(opos * 16.0 + 3.0) * 0.65 + noise3(opos * 41.0) * 0.35;      // Polster: Kuppen hell, Mulden dunkel
+		green *= moss_color * mix(0.72, 1.15, fine) * mix(0.55, 1.25, smoothstep(0.25, 0.7, pad)) * mix(vec3(1.12, 1.0, 0.8), vec3(0.88, 1.0, 1.0), big);
 		col = mix(col, green, m);
 		rough = mix(rough, 1.0, m);
 	}
