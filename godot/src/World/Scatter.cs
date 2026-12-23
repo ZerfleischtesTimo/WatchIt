@@ -86,7 +86,7 @@ public partial class Scatter : Node3D
             var far = ground == "far";
             var bias = t.F($"{p}.inward_bias");
             var rng = new RandomNumberGenerator { Seed = (ulong)(t.I("scatter.seed") + li * 7919) };
-            var cells = new Dictionary<(int Model, int X, int Z), List<Transform3D>>();
+            var cells = new Dictionary<(int Model, int X, int Z), List<(Transform3D At, Vector3 Foot)>>();
             // Optional in Flecken: Rauschen mit dieser Fleckengroesse, darueber waechst etwas. Simplex-Werte haeufen sich um 0, darum die Haelfte.
             var patches = t.Has($"{p}.patch_m") ? new FastNoiseLite { Seed = t.I("scatter.seed") + li, NoiseType = FastNoiseLite.NoiseTypeEnum.Simplex, Frequency = 1f / t.F($"{p}.patch_m"), FractalOctaves = 2 } : null;
             var patchCut = patches is null ? 0f : (0.5f - t.F($"{p}.patch_share"));
@@ -117,14 +117,15 @@ public partial class Scatter : Node3D
                 if (!far && forest?.RockNear(pos, rockShare, foot * scale) == true) continue;
                 if (trunkClear > 0f && forest is not null && forest.TrunkNear(pos, trunkClear, scattered: true)) continue;
                 if (nodeClear > 0f && nodes is not null && nodes.NodeNear(pos, nodeClear)) continue;
-                if (collide is not null) forest?.AddTrunk(pos, collide[0] * scale, collide[1] * scale);
                 if (collide is not null && CmdArgs.Get("list-scatter") == t.S($"{p}.id"))
                     GD.Print($"[Welt] Streuung {t.S($"{p}.id")} bei {pos.X:0.0},{pos.Y:0.0},{pos.Z:0.0} Skala {scale:0.00}");
 
                 var basis = new Basis(Vector3.Up, yaw).Scaled(Vector3.One * scale);
                 var key = (model, Mathf.FloorToInt(x / chunk), Mathf.FloorToInt(z / chunk));
-                if (!cells.TryGetValue(key, out var list)) cells[key] = list = new List<Transform3D>();
-                list.Add(new Transform3D(basis, pos) * meshes[model].Local);
+                if (!cells.TryGetValue(key, out var list)) cells[key] = list = new List<(Transform3D At, Vector3 Foot)>();
+                var at = new Transform3D(basis, pos) * meshes[model].Local;
+                if (collide is not null) forest?.AddTrunk(pos, collide[0] * scale, collide[1] * scale, t.S($"{p}.id"), t.S($"{p}.models.{model}"), at);
+                list.Add((at, pos));
                 placed++;
             }
 
@@ -142,9 +143,11 @@ public partial class Scatter : Node3D
                 };
                 for (var i = 0; i < list.Count; i++)
                 {
-                    mm.SetInstanceTransform(i, list[i]);
+                    mm.SetInstanceTransform(i, list[i].At);
                     if (tinted) mm.SetInstanceColor(i, new Color(tint![0], tint[1], tint[2]));
-                    if (!far && collide is null) Remember(mm, i, list[i]);
+                    if (far) continue;
+                    if (collide is null) Remember(mm, i, list[i].At, Transform3D.Identity);
+                    else TreeFelling.Current?.Show(list[i].Foot, mm, i, list[i].At);
                 }
                 var node = new MultiMeshInstance3D
                 {

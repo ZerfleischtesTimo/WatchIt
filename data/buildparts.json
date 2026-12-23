@@ -476,6 +476,22 @@
       }
     },
     {
+      "id": "stair_house",
+      "category": "stair",
+      "slot": "stair",
+      "footprint": [1, 3],
+      "cost": {
+        "wood": 7
+      },
+      "paint_m2": 3,
+      "height_m": 2.5,
+      "label_de": "Haustreppe (auf eigene Decken)",
+      "label_en": "House stairs (to your own ceilings)",
+      "effects": {
+        "carry_time_mult": 1.0
+      }
+    },
+    {
       "id": "stair_straight",
       "category": "stair",
       "slot": "stair",

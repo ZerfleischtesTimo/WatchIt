@@ -484,6 +484,163 @@ def thunder(rng):
     return normalize(fade_ends(stereo, 0.02), -4.0)
 
 
+# ---------------------------------------------------------------- Bauen
+
+def _knock(rng, body, d=0.16, decay=0.030, bright=0.5):
+    """Hammerschlag auf Holz: heller Anschlag, zwei gedaempfte Brettmoden, dumpfer Koerper."""
+    m = int(d * SR)
+    out = np.zeros(m)
+    snap = band(rng.standard_normal(int(0.012 * SR)), 1500, 5200, 1.0)
+    place(out, 0, unit(snap) * np.exp(-np.arange(len(snap)) / (0.0022 * SR)), bright, wrap=False)
+    for ratio, g, k in ((1.0, 1.0, 1.0), (2.31, 0.42, 0.6), (3.87, 0.18, 0.4)):
+        place(out, 0, _note(body * ratio, d, decay * k, ((1, 1.0),), attack=0.0012), g, wrap=False)
+    thump = band(rng.standard_normal(m), 60, 260, 1.0)
+    return out + unit(thump) * ar(m, 0.002, decay * 0.9) * 0.55
+
+
+def build_wood(rng):
+    """Holzteil setzen: aufsetzen, dann zwei bis drei Hammerschlaege, der letzte sitzt."""
+    n = int(0.72 * SR)
+    out = np.zeros(n)
+    body = rng.uniform(205, 260)
+    place(out, 0, _knock(rng, body * 0.62, 0.22, 0.045, 0.15), 0.9, wrap=False)
+    at = 0.17
+    for g in (0.62, 0.78, 1.0)[int(rng.integers(0, 2)):]:
+        place(out, at * SR, _knock(rng, body * rng.uniform(0.97, 1.04)), g, wrap=False)
+        at += rng.uniform(0.115, 0.145)
+    return normalize(fade_ends(out), -5.0)
+
+
+def build_stone(rng):
+    """Stein oder Kies setzen: kurzes Schaben, dumpfer Aufschlag, ein paar Koerner rieseln nach."""
+    n = int(0.62 * SR)
+    out = np.zeros(n)
+    m = int(0.16 * SR)
+    scrape = band(rng.standard_normal(m), 500, 2600, 1.0) * (0.5 + 0.5 * slow(m, rng, 14, 0.4))
+    place(out, 0, unit(scrape) * hann(m), 0.22, wrap=False)
+    m = int(0.24 * SR)
+    place(out, 0.13 * SR, unit(band(rng.standard_normal(m), 50, 320, 1.0)) * ar(m, 0.002, 0.045), 0.9, wrap=False)
+    place(out, 0.13 * SR, _note(rng.uniform(620, 760), 0.08, 0.012, ((1, 1.0), (2.7, 0.5)), attack=0.001), 0.30, wrap=False)
+    for _ in range(9):
+        g = band(rng.standard_normal(int(0.008 * SR)), 1800, 5000, 1.0)
+        place(out, rng.uniform(0.18, 0.46) * SR, unit(g) * np.exp(-np.arange(len(g)) / (0.0015 * SR)), rng.uniform(0.03, 0.10), wrap=False)
+    return normalize(fade_ends(out), -5.0)
+
+
+def build_metal(rng):
+    """Blech oder Beschlag setzen: Klack mit kurz ausklingenden, unharmonischen Toenen und ein Nachschlag."""
+    n = int(0.80 * SR)
+    out = np.zeros(n)
+    f = rng.uniform(410, 470)
+    for at, g in ((0.0, 0.7), (0.19, 1.0)):
+        for ratio, k, d in ((1.0, 1.0, 0.10), (2.76, 0.55, 0.075), (5.40, 0.28, 0.045), (8.93, 0.12, 0.025)):
+            place(out, at * SR, _note(f * ratio * rng.uniform(0.995, 1.005), 0.5, d, ((1, 1.0),), attack=0.001), 0.5 * g * k, wrap=False)
+        place(out, at * SR, _knock(rng, 150, 0.14, 0.022, 0.35), 0.55 * g, wrap=False)
+    return normalize(fade_ends(out), -6.0)
+
+
+def _creak(rng, d, f0, f1):
+    """Holzknarren: dichte Folge kleiner Rucke, deren Takt von f0 nach f1 wandert, durch Brettmoden gefaerbt."""
+    m = int(d * SR)
+    t = np.arange(m) / SR
+    rate = f0 + (f1 - f0) * (t / d) + 9.0 * (slow(m, rng, 9, 0.3) - 0.5)
+    phase = np.cumsum(rate) / SR
+    pulses = np.zeros(m)
+    hits = np.nonzero(np.diff(np.floor(phase)) > 0)[0]
+    pulses[hits] = rng.uniform(0.5, 1.0, len(hits))
+    out = band(pulses, 380, 1500, 1.0) + 0.6 * band(pulses, 1500, 3000, 1.0)
+    return unit(out) * hann(m) ** 0.6
+
+
+def build_remove(rng):
+    """Abbauen: Nagel zieht mit Knarren aus dem Holz, das Brett faellt dumpf auf den Stapel."""
+    n = int(0.80 * SR)
+    out = np.zeros(n)
+    place(out, 0, _creak(rng, 0.34, rng.uniform(46, 58), rng.uniform(80, 100)), 0.20, wrap=False)
+    place(out, 0.36 * SR, _knock(rng, rng.uniform(150, 185), 0.22, 0.042, 0.25), 1.0, wrap=False)
+    place(out, 0.47 * SR, _knock(rng, rng.uniform(190, 230), 0.16, 0.026, 0.20), 0.45, wrap=False)
+    return normalize(fade_ends(out), -6.0)
+
+
+def door_move(rng):
+    """Tuer, Tor, Falltuer: Klinke, kurzes Knarren der Angel, weicher Anschlag."""
+    n = int(0.95 * SR)
+    out = np.zeros(n)
+    place(out, 0, _note(1350, 0.05, 0.008, ((1, 1.0), (2.4, 0.4)), attack=0.001), 0.30, wrap=False)
+    place(out, 0.05 * SR, _creak(rng, 0.52, rng.uniform(38, 46), rng.uniform(60, 74)), 0.17, wrap=False)
+    place(out, 0.58 * SR, _knock(rng, rng.uniform(120, 145), 0.26, 0.050, 0.12), 1.0, wrap=False)
+    return normalize(fade_ends(out), -7.0)
+
+
+def axe_chop(rng):
+    """Axt im Stamm: trockener, heller Biss, dumpfer Stamm darunter, ein paar Spaene."""
+    n = int(0.42 * SR)
+    out = np.zeros(n)
+    place(out, 0, _knock(rng, rng.uniform(135, 165), 0.24, 0.042, 0.8), 1.0, wrap=False)
+    m = int(0.05 * SR)
+    place(out, 0.004 * SR, unit(band(rng.standard_normal(m), 900, 3200, 1.0)) * ar(m, 0.001, 0.010), 0.45, wrap=False)
+    for _ in range(5):
+        g = band(rng.standard_normal(int(0.007 * SR)), 1800, 5500, 1.0)
+        place(out, rng.uniform(0.05, 0.28) * SR, unit(g) * np.exp(-np.arange(len(g)) / (0.0014 * SR)), rng.uniform(0.02, 0.07), wrap=False)
+    return normalize(fade_ends(out), -5.0)
+
+
+def pick_stone(rng):
+    """Spitzhacke auf Fels: heller Klang des Eisens, harter Aufschlag, Splitter rieseln."""
+    n = int(0.5 * SR)
+    out = np.zeros(n)
+    f = rng.uniform(1750, 2050)
+    for ratio, g, d in ((1.0, 0.5, 0.045), (1.52, 0.3, 0.030), (2.67, 0.18, 0.018)):
+        place(out, 0, _note(f * ratio, 0.3, d, ((1, 1.0),), attack=0.0008), g, wrap=False)
+    m = int(0.14 * SR)
+    place(out, 0, unit(band(rng.standard_normal(m), 90, 700, 1.0)) * ar(m, 0.001, 0.022), 0.8, wrap=False)
+    for _ in range(10):
+        g = band(rng.standard_normal(int(0.008 * SR)), 1600, 5200, 1.0)
+        place(out, rng.uniform(0.05, 0.4) * SR, unit(g) * np.exp(-np.arange(len(g)) / (0.0015 * SR)), rng.uniform(0.03, 0.10), wrap=False)
+    return normalize(fade_ends(out), -6.0)
+
+
+def tree_crack(rng):
+    """Baum bricht: einzelne Fasern reissen, dann ein langes, tiefer werdendes Knarren und das Rauschen der Krone."""
+    n = int(2.1 * SR)
+    out = np.zeros(n)
+    for k in range(7):
+        place(out, (0.02 + 0.09 * k * rng.uniform(0.8, 1.2)) * SR, _knock(rng, rng.uniform(170, 320), 0.12, 0.018, 0.9), 0.35 + 0.09 * k, wrap=False)
+    place(out, 0.35 * SR, _creak(rng, 1.2, 46, 20), 0.55, wrap=False)
+    rush = unit(band(rng.standard_normal(n), 350, 3800, 1.0)) * np.linspace(0, 1, n) ** 2.2 * (0.7 + 0.3 * slow(n, rng, 7, 0.4))
+    out += rush * 0.35
+    return normalize(fade_ends(out, 0.03), -5.0)
+
+
+def tree_thud(rng):
+    """Aufschlag: tiefer, langer Rumms, Aeste brechen, Nadeln rieseln aus."""
+    n = int(1.9 * SR)
+    out = np.zeros(n)
+    m = int(0.9 * SR)
+    place(out, 0, unit(band(rng.standard_normal(m), 32, 150, 1.0)) * ar(m, 0.006, 0.17), 1.0, wrap=False)
+    place(out, 0, unit(band(rng.standard_normal(m), 150, 900, 1.0)) * ar(m, 0.003, 0.06), 0.45, wrap=False)
+    for _ in range(12):
+        place(out, abs(rng.normal(0.05, 0.16)) * SR, _knock(rng, rng.uniform(240, 520), 0.09, 0.012, 0.9), rng.uniform(0.08, 0.26), wrap=False)
+    out += unit(band(rng.standard_normal(n), 700, 4500, 1.0)) * ar(n, 0.02, 0.42) * 0.22
+    return normalize(fade_ends(out, 0.05), -4.0)
+
+
+def bell_ring(rng):
+    """Turmglocke: zwei Schlaege, Teiltoene einer kleinen Bronzeglocke (Unterton, Prime, Terz, Quinte, Oktave), langer Ausklang."""
+    n = int(4.2 * SR)
+    out = np.zeros(n)
+    prime = 587.33
+    partials = ((0.5, 0.45, 1.30), (1.0, 0.80, 0.95), (1.19, 0.50, 0.75), (1.5, 0.35, 0.55), (2.0, 0.70, 0.50), (2.52, 0.25, 0.30), (3.01, 0.20, 0.22), (4.17, 0.12, 0.12))
+    for at, g in ((0.0, 0.85), (0.62, 1.0)):
+        d = (n / SR) - at
+        for ratio, k, decay in partials:
+            for off in (-0.45, 0.45):  # leichte Schwebung wie bei einer echten Glocke
+                place(out, at * SR, _note(prime * ratio + off, d, decay, ((1, 1.0),), attack=0.002), 0.5 * g * k, wrap=False)
+        tick = band(rng.standard_normal(int(0.02 * SR)), 2000, 6000, 1.0)
+        place(out, at * SR, unit(tick) * np.exp(-np.arange(len(tick)) / (0.003 * SR)), 0.20 * g, wrap=False)
+    return normalize(fade_ends(out, 0.05), -5.0)
+
+
 SOUNDS = [
     # Name, Funktion, Loop
     ("amb_wind_forest_loop", amb_wind_forest_loop, True),
@@ -502,6 +659,16 @@ SOUNDS = [
     ("wake_morning", wake_morning, False),
     ("amb_rain_loop", amb_rain_loop, True),
     *[(f"thunder_{i}", thunder, False) for i in range(1, 4)],
+    *[(f"build_wood_{i}", build_wood, False) for i in range(1, 5)],
+    *[(f"build_stone_{i}", build_stone, False) for i in range(1, 4)],
+    *[(f"build_metal_{i}", build_metal, False) for i in range(1, 3)],
+    *[(f"build_remove_{i}", build_remove, False) for i in range(1, 3)],
+    *[(f"door_move_{i}", door_move, False) for i in range(1, 3)],
+    ("bell_ring", bell_ring, False),
+    *[(f"axe_chop_{i}", axe_chop, False) for i in range(1, 4)],
+    *[(f"pick_stone_{i}", pick_stone, False) for i in range(1, 3)],
+    ("tree_crack", tree_crack, False),
+    ("tree_thud", tree_thud, False),
 ]
 
 

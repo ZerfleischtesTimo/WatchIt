@@ -25,7 +25,7 @@ public static class PartFlag
 public static partial class BuildRules
 {
     public const string BadRoof = "BUILD_BAD_SUPPORT_ROOF", BadRoofWide = "BUILD_BAD_SUPPORT_ROOF_WIDE", BadTerrain = "BUILD_BAD_TERRAIN",
-        BadSteep = "BUILD_BAD_STEEP", BadMount = "BUILD_BAD_MOUNT", BadSky = "BUILD_BAD_SKY", BadGround = "BUILD_BAD_GROUND", BadBlocked = "BUILD_BAD_BLOCKED";
+        BadSteep = "BUILD_BAD_STEEP", BadMount = "BUILD_BAD_MOUNT", BadSky = "BUILD_BAD_SKY", BadTree = "BUILD_BAD_TREE", BadGround = "BUILD_BAD_GROUND", BadBlocked = "BUILD_BAD_BLOCKED";
 
     /// <summary>Hoehe des Gelaendes an einer Stelle (Welt x, z).</summary>
     public delegate float Height(float x, float z);

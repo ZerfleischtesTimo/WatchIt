@@ -20,11 +20,13 @@ public partial class SelfTest
         Check(db.Equipment.HotbarSlots <= InputSetup.HotbarKeys, "Jeder Hotbar-Platz hat eine Zifferntaste");
         foreach (var path in new[] { "tools.view_scale", "tools.view_max_len_m", "tools.view_item_scale", "tools.remote_scale", "tools.remote_item_scale" })
             Check(t.Has(path) && t.F(path) > 0f, $"tuning '{path}' positiv");
-        // Arbeitswerkzeuge belegen keinen Platz: Die Hotbar zeigt Handgeraete und den Rucksack.
-        Check(ToolService.IsHandheld(db, "flashlight") && !ToolService.IsHandheld(db, "axe") && !ToolService.IsHandheld(db, "hammer"), "Taschenlampe ist Handgeraet, Axt und Hammer nicht");
+        // Hammer, Spitzhacke usw. belegen keinen Platz: Die Hotbar zeigt Handgeraete, die Axt (zum Faellen) und den Rucksack.
+        Check(ToolService.IsHandheld(db, "flashlight") && ToolService.IsHandheld(db, "axe") && !ToolService.IsHandheld(db, "hammer"), "Taschenlampe und Axt nimmt man in die Hand, den Hammer nicht");
         var bar = ToolService.HotbarEntries(db, new[] { "hammer", "axe", "flashlight" }, new[] { "wood", "berries" }, 5);
-        Check(bar.SequenceEqual(new[] { "flashlight", "berries" }), "Hotbar: Handgeraete, dann Essen aus dem Rucksack; kein Baumaterial, keine Arbeitswerkzeuge");
+        Check(bar.SequenceEqual(new[] { "axe", "flashlight", "berries" }), "Hotbar: Handgeraete, dann Essen aus dem Rucksack; kein Baumaterial, keine Arbeitswerkzeuge");
         Check(ToolService.HotbarEntries(db, new[] { "flashlight" }, new[] { "berries" }, 1).Count == 1, "Hotbar ist auf die Platzzahl begrenzt");
+        Check(ToolService.HotbarEntries(db, new[] { "axe", "binoculars_old", "binoculars_8x", "flashlight", "handheld_radio", "camera_photo" }, new[] { "berries" }, 6)
+              .SequenceEqual(new[] { "axe", "binoculars_8x", "flashlight", "handheld_radio", "camera_photo", "berries" }), "Hotbar: nur das staerkste Fernglas, ein Platz fuer Essen");
         Check(ToolService.BestFor(db, new[] { "hammer", "axe", "saw_bow" }, "wood").Tool == "saw_bow", "Bestes Werkzeug fuer Holz ist die Buegelsaege");
         Check(ToolService.BestFor(db, new[] { "hammer", "axe" }, "stone") is { Tool: "", Mult: 0f }, "Ohne Spitzhacke kein Werkzeug fuer Stein");
         Check(ToolService.HeldModel(db, "axe") == "SM_Tool_Axe" && ToolService.HeldModel(db, "scrap") == "SM_Item_Scrap", "Modellname fuer Werkzeug und Gegenstand");

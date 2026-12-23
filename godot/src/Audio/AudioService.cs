@@ -69,6 +69,10 @@ public partial class AudioService : Node3D
     private bool _hasLastPos, _wasSleeping;
     private int _lastStep = -1;
 
+    public static AudioService? Current { get; private set; }
+
+    public override void _EnterTree() => Current = this;
+
     public override void _Ready()
     {
         _rng.Randomize();
@@ -113,6 +117,7 @@ public partial class AudioService : Node3D
         _notice = OneShot("Notice", t.S("audio.ui.notice.path"), uiBus);
         _wake = OneShot("Wake", t.S("audio.ui.wake.path"), uiBus);
 
+        SetupBuild();
         ReadTuning();
         _owlWait = _rng.RandfRange(_owlMinGap, _owlMaxGap);
         GameData.Instance.Reloaded += ReadTuning;
@@ -137,6 +142,7 @@ public partial class AudioService : Node3D
         if (_fires is not null) _fires.Changed += OnFiresChanged;
         if (_sleep is not null) _sleep.Changed += OnSleepChanged;
         DayLight.Flashed += OnFlash;
+        HookBuild();
     }
 
     public override void _ExitTree()
@@ -156,6 +162,7 @@ public partial class AudioService : Node3D
         if (_fires is not null) _fires.Changed -= OnFiresChanged;
         if (_sleep is not null) _sleep.Changed -= OnSleepChanged;
         DayLight.Flashed -= OnFlash;
+        UnhookBuild();
     }
 
     private void ReadTuning()
@@ -228,11 +235,11 @@ public partial class AudioService : Node3D
         foreach (var p in new[]
                  {
                      "audio.ambience.wind", "audio.ambience.birds", "audio.ambience.crickets", "audio.ambience.owl", "audio.ambience.rain",
-                     "audio.sources.campfire", "audio.sources.lamp", "audio.sources.radio", "audio.sources.clock",
+                     "audio.sources.campfire", "audio.sources.lamp", "audio.sources.radio", "audio.sources.clock", "audio.sources.bell",
                      "audio.ui.gather", "audio.ui.mark", "audio.ui.notice", "audio.ui.wake",
                  })
             yield return t.S($"{p}.path");
-        foreach (var list in new[] { "audio.steps.grass", "audio.steps.wood", "audio.ambience.thunder.paths" })
+        foreach (var list in new[] { "audio.steps.grass", "audio.steps.wood", "audio.ambience.thunder.paths" }.Concat(BuildGroups.Select(g => $"audio.build.sounds.{g}")))
             for (var i = 0; i < t.Count(list); i++)
                 yield return t.S($"{list}.{i}");
     }
@@ -263,6 +270,7 @@ public partial class AudioService : Node3D
         var dt = (float)delta;
         var hour = TimeService.Instance.Hour;
         var listener = GetViewport()?.GetCamera3D();
+        PlayWaiting(dt);
 
         // Ambiente
         var night = Window(hour, _cricketsFrom, _cricketsTo, _cricketsBlend);

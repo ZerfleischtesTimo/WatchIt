@@ -82,6 +82,7 @@ public partial class BuildService
             var pos = Grid.World(Mathf.RoundToInt(2 * (cx + px)), Mathf.RoundToInt(2 * (cz + pz)), h) + Vector3.Up * up;
             if (entry.Kind == BuildKind.Furniture) pos.Y = ProbeDown(new Vector3(pos.X, Mathf.Max(pos.Y, GroundY(pos.X, pos.Z)) + 1f, pos.Z), 6f) ?? pos.Y;
             var (at2, yaw2) = Normalize(entry, pos, yaw);
+            foreach (var tree in TreesInWay(entry, at2, yaw2).ToList()) World.TreeFelling.Current?.HostClear(tree.Key);
             if (Problem(entry, at2, yaw2, 0) is { Length: > 0 } why)
             {
                 refused++;
@@ -153,6 +154,24 @@ public partial class BuildService
         }
         Stairs("stair_switch", 11, 1);
         Stairs("stair_spiral", 15, 2);
+
+        // Haustreppe: vom Podest geradeaus auf die Decke einer kleinen Kammer (2.5 m, begehbar ohne Absatz)
+        {
+            const int hx = 20;
+            var s = Mathf.Max(Grid.HeightIndexAbove(GroundMax(hx, 1, 1, 1), 0.1f), Grid.HeightIndexAbove(GroundMax(hx, -3, 1, 1), 0.1f));
+            Put("floor_planks", hx, 1, 0f, s);
+            for (var k = -4; k <= -3; k++)
+            {
+                Put("floor_planks", hx, k, 0f, s);
+                Put("wall_planks", hx + 0.5f, k, 270f, s);
+                Put("wall_planks", hx - 0.5f, k, 90f, s);
+            }
+            Put("wall_planks", hx, -4.5f, 0f, s);
+            for (var k = -4; k <= -3; k++) Put("roof_cell_flat", hx, k, 0f, s, ceiling);
+            Put("stair_house", hx, 0.5f, 0f, s);
+            var foot = Grid.World(2 * (cx + hx), 2 * (cz + 1), s);
+            GD.Print($"[Beispiel] Haustreppe Antritt {foot.X:0.0},{foot.Y:0.00},{foot.Z:0.0} Decke {foot.Y + ceiling:0.00}");
+        }
 
         // Platz davor (+Z): Weg vom Haus, Zaun mit Tor, Moebel
         for (var k = 3; k <= 9; k++) Put(k % 2 == 0 ? "path_stones" : "path_gravel", 0, k);

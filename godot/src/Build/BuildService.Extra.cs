@@ -231,6 +231,7 @@ public partial class BuildService
         if (!_pieces.TryGetValue(uid, out var piece)) return;
         _pieces[uid] = piece with { Flag = flag };
         if (_nodes.TryGetValue(uid, out var node)) node.SetFlag(flag);
+        if (node?.Function == FurnitureUse.Door) Act(BuildAct.Moved, piece.Id, uid, piece.Pos);
         Changed?.Invoke();
     }
 

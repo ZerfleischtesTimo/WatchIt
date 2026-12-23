@@ -180,7 +180,9 @@ public partial class SelfTest
         var g = BaseGrid(t);
         foreach (var path in new[] { "build.roof.overhang_m", "build.ladder.half_width_m", "build.ladder.depth_m", "build.ladder.climb_mps", "build.ladder.rung_gap_m", "build.ladder.reach_up_m", "build.ladder.reach_down_m",
                      "build.spiral.pole_m", "build.spiral.segments", "build.door.swing_s", "build.door.trap_rim_m", "build.door.trap_open_deg",
-                     "build.ground.max_slope", "build.place.join_steps", "build.ground.clear_m", "build.place.sky_m", "build.statics.balcony_extra_cells" })
+                     "build.ground.max_slope", "build.place.join_steps", "build.feedback.drop_m", "build.feedback.drop_s", "build.feedback.range_m", "build.feedback.min_reach_m",
+                     "build.feedback.amount", "build.feedback.size_m", "build.feedback.speed_mps", "build.feedback.lifetime_s", "build.feedback.color.0", "build.feedback.alpha",
+                     "audio.build.voices", "audio.build.unit_size_m", "audio.build.max_distance_m", "audio.build.pitch_jitter", "build.ground.clear_m", "build.place.sky_m", "build.statics.balcony_extra_cells" })
             Check(t.Has(path) && t.F(path) > 0f, $"tuning '{path}' vorhanden und positiv");
         Check(entries.All(e => e.Kind != BuildKind.Part || !e.Later), "Kein Bauteil steht mehr auf «kommt spaeter»");
         foreach (var key in new[] { BuildRules.BadRoof, BuildRules.BadRoofWide, BuildRules.BadTerrain, BuildRules.BadSteep, BuildRules.BadMount, BuildRules.BadSky,
@@ -211,6 +213,29 @@ public partial class SelfTest
         Check(Try("roof_cell_flat", 0, 0, crown, edge) == "" && Try("roof_cell_flat", 0, -2, crown, edge) == BuildRules.BadOccupied, "Dachzelle neben einer Dachzelle liegt auf; zweimal dasselbe Feld ist belegt");
         Check(Try("roof_gable", 0, 0, crown, edge) == BuildRules.BadOccupied && Try("floor_logs", 0, -2, crown, edge) == BuildRules.BadOccupied, "Ueber einer Dachzelle hat weder ein grosses Dach noch ein Boden Platz");
         Check(Try("roof_cell_flat", 1, 0, crown, room) == BuildRules.BadGrid, "Dach auf einer Kante: passt nicht ins Raster");
+
+        // Haustreppe: endet genau auf der Decke ueber einer selbst gebauten Wand
+        var house = BuildShapes.Ramp(t, parts["stair_house"]);
+        Check(Mathf.IsEqualApprox(house.Rise, t.F("build.wall_height_m") + t.F("build.place.floor_thickness_m")) && g.HeightIndex(g.World(0, 0, 1).Y + house.Rise) == crown, "Haustreppe endet auf der eigenen Decke");
+
+        // Faellen: jede Art mit Schlaegen und Ertrag, Text je Art, Kennung aus der Lage, Abstand zum Grundriss auch gedreht
+        foreach (var kind in new[] { "fir", "pine", "birch", "oak", "snag", "stump" })
+            Check(t.I($"felling.kinds.{kind}.hits") > 0 && t.I($"felling.kinds.{kind}.wood") > 0 && Tr($"TREE_{kind}".ToUpperInvariant()) != $"TREE_{kind}".ToUpperInvariant(), $"Faellen: {kind} vollstaendig");
+        Check(World.TreeFelling.KeyOf(new Vector3(-10.24f, 3f, 5.06f)) == new Vector2I(-102, 51), "Faellen: Kennung ist die Lage in Dezimetern");
+        Check(World.TreeFelling.HitsFor(t, "fir", 2f) < World.TreeFelling.HitsFor(t, "fir", 1f), "Faellen: besseres Werkzeug braucht weniger Schlaege");
+        var (lo, hi) = (new Vector3(-0.5f, 0, -1.5f), new Vector3(0.5f, 1, 1.5f));
+        Check(Mathf.IsEqualApprox(World.TreeFelling.DistanceToBox(lo, hi, Vector3.Zero, 0f, new Vector3(2f, 0, 0)), 1.5f)
+              && Mathf.Abs(World.TreeFelling.DistanceToBox(lo, hi, Vector3.Zero, 90f, new Vector3(2f, 0, 0)) - 0.5f) < 0.001f
+              && World.TreeFelling.DistanceToBox(lo, hi, new Vector3(5, 0, 5), 0f, new Vector3(5.2f, 9, 5.9f)) == 0f, "Faellen: Abstand Stamm zu Grundriss");
+        Check(t.F("felling.clear.ground_m") < t.F("felling.clear.part_m") && t.F("felling.radius_m") > t.F("build.station_radius_m"), "Faellen: Platz fuer Aeste, Umkreis groesser als das Gelaende");
+        Check(Player.PlayerController.SwingPose(0f) == 0f && Player.PlayerController.SwingPose(0.3f) > 0.95f && Player.PlayerController.SwingPose(0.49f) < -0.8f && Player.PlayerController.SwingPose(1f) == 0f
+              && t.F("tools.swing.time_s") <= t.F("interact.hit_cooldown_s"), "Zuschlagen: ausholen, durchschlagen, zurueck, schneller als der Takt");
+
+        // Klang je Material: jede Gruppe hat Dateien und eine Lautstaerke, jedes Bauteil landet in einer Gruppe
+        Check(Audio.AudioService.BuildGroups.All(b => t.Count($"audio.build.sounds.{b}") > 0 && t.Has($"audio.build.gain_db.{b}")), "Bauklaenge: jede Gruppe vollstaendig");
+        Check(parts.Values.All(p => Audio.AudioService.BuildGroups.Contains(Audio.AudioService.BuildGroup(t, p.Cost)))
+              && Audio.AudioService.BuildGroup(t, parts["floor_planks"].Cost) == "wood" && Audio.AudioService.BuildGroup(t, parts["path_stones"].Cost) == "stone"
+              && Audio.AudioService.BuildGroup(t, parts["roof_corrugated"].Cost) == "metal", "Bauklaenge: Holz, Stein und Blech klingen verschieden");
 
         // Hoehe vom Nachbarn: neuer Boden und Wand gehen auf seine Stufe, aber nur bis join_steps und nur direkt daneben
         var join = t.I("build.place.join_steps");

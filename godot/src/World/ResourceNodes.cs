@@ -37,6 +37,9 @@ public partial class ResourceNodes : Node3D
     /// <summary>Host: Eine Sammelstelle wurde geleert (Art aus <c>world.resource_nodes</c>). Fuer Fundstuecke.</summary>
     public event System.Action<string>? Emptied;
 
+    /// <summary>Host: anderswo gesammelt (gefaellter Baum), zaehlt fuer Auftraege gleich.</summary>
+    public void NoteGathered(string material, int count) => Gathered?.Invoke(material, count);
+
     public override void _Ready()
     {
         _inventory = GetNode<InventoryService>(InventoryPath);

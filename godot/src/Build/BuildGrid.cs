@@ -446,9 +446,9 @@ public static partial class BuildShapes
         }
     }
 
-    /// <summary>Rampe einer Treppe: Lauf = <c>footprint[1]</c> Zellen, Steigung = eine Ebene (<c>build.level_height_m</c>).</summary>
+    /// <summary>Rampe einer Treppe: Lauf = <c>footprint[1]</c> Zellen, Steigung = <c>height_m</c> des Teils, sonst eine Ebene (<c>build.level_height_m</c>).</summary>
     public static BuildRamp Ramp(Tuning t, BuildPartDef part) => new(
-        (part.Footprint is { Length: > 1 } f ? f[1] : 1) * t.F("build.grid_cell_m"), t.F("build.level_height_m"),
+        (part.Footprint is { Length: > 1 } f ? f[1] : 1) * t.F("build.grid_cell_m"), part.HeightM ?? t.F("build.level_height_m"),
         t.F("build.place.stair_lead_in_m"), t.F("build.place.stair_width_m"), t.F("build.place.stair_thickness_m"),
         t.F("build.place.stair_top_extra_m"), t.F("build.place.stair_rail_height_m"), t.F("build.place.stair_rail_thickness_m"),
         t.F("build.place.stair_rail_start_m"));

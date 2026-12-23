@@ -198,7 +198,7 @@ def expect(model):
                          why="Bretter sind aussen auf den Rahmen genagelt: liegen vor der Wand (-Y) und greifen seitlich auf die Pfosten")
     elif slot == "stair":
         run = stair_run(p)
-        e = dict(box=((-STAIR_W / 2, 0.0, 0.0), (STAIR_W / 2, run, LEVEL_H)), lo=z0, hi=(0.0, 0.0, 1.2), loose="",
+        e = dict(box=((-STAIR_W / 2, 0.0, 0.0), (STAIR_W / 2, run, p.get("height_m") or LEVEL_H)), lo=z0, hi=(0.0, 0.0, 1.2), loose="",
                  why="Handlauf steht ueber dem Lauf (der Quader des Spiels kennt nur die Stufen)")
     else:
         return None

@@ -184,6 +184,19 @@ public partial class BuildService
     /// <summary>Liegt hier ein Weg oder ein Boden so tief, dass das Gras hindurch wuechse?</summary>
     public bool CoversGround(float x, float z) => _covered.Count > 0 && _covered.ContainsKey(Grid.CellOf(new Vector3(x, 0, z)));
 
+    /// <summary>Wie <see cref="CoversGround(float, float)"/>, aber fuer etwas mit Umfang: auch ein Rand unter dem Boden zaehlt.</summary>
+    public bool CoversGround(float x, float z, float radius)
+    {
+        if (CoversGround(x, z)) return true;
+        if (_covered.Count == 0) return false;
+        for (var i = 0; i < 8; i++)
+        {
+            var (sin, cos) = Mathf.SinCos(i * Mathf.Tau / 8f);
+            if (CoversGround(x + sin * radius, z + cos * radius)) return true;
+        }
+        return false;
+    }
+
     private void Cover(Placed piece, int step)
     {
         if (!GameData.Db.PartById.TryGetValue(piece.Id, out var part) || !(part.Slot == BuildCatalog.SlotPath || BuildCatalog.FloorLike(part.Slot))) return;

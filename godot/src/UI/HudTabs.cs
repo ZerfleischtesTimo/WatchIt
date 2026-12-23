@@ -168,7 +168,7 @@ public sealed class HudBackpackTab : IHudTab
             if (tool.GatherMult is { Count: > 0 } gather)
                 parts.Add(string.Format(tr("HUD_DETAIL_TOOL_GATHER"), string.Join(", ", gather.Keys.Select(m => Inventory.IsKnown(db, m) ? tr(Inventory.Info(db, m).NameKey) : m))));
             if (tool.Zoom is { } zoom) parts.Add(string.Format(tr("HUD_DETAIL_TOOL_ZOOM"), zoom));
-            parts.Add(tr(tool.Hand ? "HUD_DETAIL_TOOL_HAND" : "HUD_DETAIL_TOOL_WORK"));
+            parts.Add(tr(tool.Hand && ToolService.GatherMult(db, id, "wood") > 0f ? "HUD_DETAIL_TOOL_FELL" : tool.Hand ? "HUD_DETAIL_TOOL_HAND" : "HUD_DETAIL_TOOL_WORK"));
             return parts;
         }
         if (!Inventory.IsKnown(db, id)) return parts;

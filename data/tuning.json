@@ -281,6 +281,11 @@
       "name_lines": 2,
       "locked_alpha": 0.55
     },
+    "feedback": {
+      "_doc": "Rueckmeldung beim Setzen und Abbauen (BuildService.Feedback.cs), reine Darstellung: Das Bild des Teils faellt drop_m in drop_s an seinen Platz, am Fuss staubt es (amount Flocken, size_m, speed_mps nach aussen, lifetime_s, color und alpha). range_m: weiter weg kein Staub.",
+      "drop_m": 0.09, "drop_s": 0.28, "range_m": 30.0, "min_reach_m": 0.25,
+      "amount": 22, "size_m": 0.28, "speed_mps": 0.9, "lifetime_s": 0.9, "color": [0.78, 0.7, 0.56], "alpha": 0.34
+    },
     "place": {
       "_doc": "Freies Bausystem (Build/BuildService.cs, GDD Kap. 05, docs/plan_bausystem.md). Das Baumenue ist ein Reiter im Inventar; Auswahl = Bauplanphase mit Vorschau. deconstruct_refund (oben) = Anteil der Kosten, der beim Abbauen zurueckkommt (User-Entscheid 21.12.2026: alles). range_m = so weit reicht der Blickstrahl der Vorschau, distance_m = Abstand der Vorschau ohne Treffer, host_slack_m = Zugabe bei der Reichweitenpruefung des Hosts. Raster der Bauteile: grid_cell_m (Zellen, Mitte auf ganzen Metern ab Turmmitte), height_snap_m (Hoehenstufen ab Turmfuss), Drehung part_rot_snap_deg; Moebel: furniture_snap_m / furniture_rot_snap_deg. ground_tolerance_m = so tief darf Boden/Gelaende unter einem Bauteil liegen, damit es als aufliegend gilt; support_tolerance_m = Toleranz beim Andocken an fremde Geometrie (Turm); occupied_tolerance_m = liegt fremde Geometrie so knapp unter der Oberkante, ist der Platz belegt; furniture_overhang_m = so tief darf der Grund unter den vier Ecken eines Moebels liegen (sonst «haengt ueber», z. B. Bett auf der Gelaenderkante); probe_up_m = Starthoehe der Tastrays ueber dem Teil. floor_thickness_m / wall_thickness_m / railing_height_m / furniture_height_m (Moebel ohne height_m) = Masse der Platzhalter-Quader und der Kollision. door_* / window_* = Oeffnungen in Wandteilen (Breite, Hoehe, Bruestung). stair_* = Rampe der Treppe (wie World/TowerCollision.cs): Lauf = footprint[1] Zellen, Steigung level_height_m. slots = Bauteil-Slots, die das System heute setzen kann; stair_parts = Treppen, die es heute gibt; hidden = Moebel, die nicht im Katalog stehen (alte Stationen); alles andere bleibt sichtbar mit Schloss «kommt spaeter». dismantle_hold_s / pickup_hold_s = Haltezeit zum Abbauen (Taste dismantle) bzw. Aufheben (Interagieren). max_pieces = Obergrenze gesetzter Teile (Netz, Spielstand). colors = Platzhalterfarbe je Material der Kosten (erstes Material zaehlt), glass = Scheiben; ghost_ok / ghost_bad / ghost_alpha = Vorschau. bot_distance_m = Abstand, in dem der Test-Bot setzt (--bot-build). Turm als Startteile (data/tower_parts.json): dock_cells = ein neues Bauteil uebernimmt die Hoehe des naechsten gesetzten Teils derselben Hoehenstufe, wenn eines hoechstens so viele Zellen entfernt liegt (Podeste 3.045 / 6.045 statt 3.0 / 6.0); start_paint = Anstrich der Startteile (PAINT_A / PAINT_B der Modelle; Waende und Fenster wall_a / wall_b, Boeden und Treppen floor_a). Modelle: SM_Build_<id>[_Broken|_Boarded] bzw. SM_Furn_<id>, Quader nur als Rueckfall. join_steps: Ein neuer Boden oder eine Wand uebernimmt die Hoehe des Bodens daneben, wenn er hoechstens so viele Stufen (height_snap_m) abweicht.",
       "range_m": 5.0,
@@ -321,7 +326,7 @@
         "floor_a": [0.557, 0.478, 0.4]
       },
       "slots": ["floor", "wall", "railing", "insert", "stair", "roof", "roof_cabin", "roof_patch", "floor_insert", "floor_ext", "deco_ext", "fence", "path"],
-      "stair_parts": ["stair_straight", "stair_ladder", "stair_switch", "stair_spiral"],
+      "stair_parts": ["stair_straight", "stair_house", "stair_ladder", "stair_switch", "stair_spiral"],
       "dismantle_hold_s": 0.6,
       "pickup_hold_s": 0.6,
       "max_pieces": 600,
@@ -529,6 +534,7 @@
     "idle_arm_deg": 1.5,
     "head_pitch_limit_deg": 38.0,
     "hold_arm_deg": 38.0,
+    "strike_arm_deg": 75.0,
     "hold_swing_factor": 0.3,
     "tool_rotation_deg": [70.0, 0.0, 0.0],
     "tool_scale": 1.0,
@@ -715,7 +721,7 @@
     "road_max": 0.2,
     "rock_max": 0.4,
     "tower_clear_m": 7.0,
-    "rock_clear_share": 0.85, "sink_m": 0.04,
+    "rock_clear_share": 0.85, "sink_m": 0.04, "build_reach": 0.7, "adopt": ["Bushes"],
     "attempts_per_item": 60,
     "visibility_margin_m": 12.0,
     "layers": [
@@ -942,6 +948,18 @@
     "_doc": "Render-Ebenen (World/RenderLayers.cs). bulk_layer (1..20): Ebene fuer Wald- und Streu-Kacheln; Punktlichter (Lagerfeuer, Lampen) werfen von dieser Ebene keine Schatten (spart nachts ~3 ms GPU), die Sonne schon.",
     "bulk_layer": 2
   },
+  "felling": {
+    "_doc": "Baeume faellen (World/TreeFelling.cs): mit der Axt in der Hand, nur bis radius_m um den Turm. kinds: Baumart -> hits (Schlaege mit der Axt) und wood; fir = gebackener Wald, die anderen = Schichten aus scatter.layers mit collide. clear = so weit muss ein Stamm vom Grundriss weg sein (ground_m Wege und Zaeune, furniture_m Moebel, part_m alles andere, wegen der Aeste). aim_deg = halber Winkel zur Blickrichtung. fall_s / fall_deg / lie_s / fade_s / sink_m = Umfallen, Liegen, Verschwinden; shake_* = Wackeln je Schlag. stump_* = Stumpf, der stehen bleibt, bis man darueber baut.",
+    "radius_m": 60.0,
+    "kinds": {
+      "fir": { "hits": 7, "wood": 3 }, "pine": { "hits": 7, "wood": 4 }, "birch": { "hits": 4, "wood": 2 }, "oak": { "hits": 9, "wood": 6 },
+      "snag": { "hits": 3, "wood": 2 }, "stump": { "hits": 3, "wood": 1 }
+    },
+    "clear": { "ground_m": 0.2, "furniture_m": 0.4, "part_m": 1.3 },
+    "tree_height_m": 9.0, "aim_deg": 35.0, "spot_height_m": 1.25, "spot_margin_m": 0.14,
+    "fall_s": 1.9, "fall_deg": 87.0, "lie_s": 1.8, "fade_s": 1.4, "sink_m": 2.2, "shake_deg": 1.1, "shake_s": 0.4,
+    "stump_model": "SM_Env_StumpA", "stump_radius_m": 0.34, "stump_height": 1.05
+  },
   "tint": {
     "_doc": "Farbvariation des Waldes je Instanz (VegetationTint.cs). nodes = MultiMesh-Knoten unter World/Vegetation. Grosse Flecken von patch_m Metern mischen zwischen cool und warm (Faktoren auf die Materialfarbe), per_tree hellt jeden Baum zusaetzlich um bis zu diesen Anteil auf oder ab. models = Knoten → Modell: Der Knoten zeigt das aktuelle Mesh aus der .glb statt der gebackenen Kopie. chunks: bis mid_begin_m das volle Modell, bis lod_begin_m das einfache (mid), dahinter Karten (lod); gemessen ab Kachelmitte, der naechste Baum steht bis zu einer halben Diagonale naeher. shadow_m: nur Kacheln (volles und einfaches Modell), deren naechste Stelle so nah an der Kamera liegt, werfen Schatten (alle shadow_check_s Sekunden nachgefuehrt); weiter weg kosteten die Schattenkarten aller Tannen ~6 ms GPU.",
     "nodes": ["Forest_FirA", "Forest_FirB", "Forest_FirC", "Bushes", "GrassTufts", "Rocks_RockA", "Rocks_RockB"],
@@ -1155,6 +1173,10 @@
   },
   "tools": {
     "_doc": "Was man in der Hand haelt (ToolService, PlayerController.ShowTool): Arbeitswerkzeuge von selbst an der passenden Stelle, sonst der Hotbar-Eintrag (Handgeraet oder Gegenstand aus dem Rucksack). view_* = Lage, Drehung und Massstab vor der Kamera des eigenen Spielers (bewusst groesser als echt, sonst wirkt es winzig), remote_* = am Kopf-Knoten fremder Spieler. *_item_scale gilt fuer Gegenstaende (SM_Item_…), *_scale fuer Werkzeuge (SM_Tool_…).",
+    "swing": {
+      "_doc": "Zuschlagen (PlayerController.Swing.cs): time_s = ganzer Ablauf, hit_s = Zeit bis zum Treffer (Klang). back_* = ausgeholt, strike_* = durchgeschlagen, Drehung und Versatz vor der Kamera.",
+      "time_s": 0.44, "hit_s": 0.2, "back_deg": [26.0, 0.0, -4.0], "back_m": [0.0, 0.1, 0.06], "strike_deg": [-62.0, 14.0, 18.0], "strike_m": [-0.16, 0.06, -0.14]
+    },
     "view_offset_m": [0.42, -0.5, -0.75],
     "view_scale": 1.8,
     "_doc_view_max_len": "view_max_len_m = laengste sichtbare Ausdehnung eines Werkzeugs vor der Kamera; laengere Modelle werden darauf verkleinert.",
@@ -1340,12 +1362,30 @@
         "unit_size_m": 0.8,
         "max_distance_m": 5.0
       },
+      "bell": { "path": "res://assets/audio/bell_ring.wav", "volume_db": -4.0, "unit_size_m": 14.0, "max_distance_m": 260.0 },
       "radio": {
         "path": "res://assets/audio/ui_report_radio.wav",
         "volume_db": -6.0,
         "unit_size_m": 3.0,
         "max_distance_m": 25.0,
         "height_m": 0.3
+      }
+    },
+    "build": {
+      "_doc": "Klaenge des Bausystems (AudioService.Build.cs), am Ort des Teils. material = erstes Material der Kosten -> Klanggruppe (fehlt es: wood). volume_db + gain_db je Gruppe. voices = so viele klingen gleichzeitig (Reihen).",
+      "voices": 5, "volume_db": -7.0, "unit_size_m": 3.5, "max_distance_m": 45.0, "pitch_jitter": 0.06,
+      "material": { "wood": "wood", "stone": "stone", "scrap": "metal", "small_parts": "metal", "glass": "metal", "cloth": "wood" },
+      "gain_db": { "wood": 0.0, "stone": 0.0, "metal": -3.0, "remove": 2.0, "door": 0.0, "chop": 1.0, "pick": -1.0, "crack": 4.0, "thud": 6.0 },
+      "sounds": {
+        "wood": ["res://assets/audio/build_wood_1.wav", "res://assets/audio/build_wood_2.wav", "res://assets/audio/build_wood_3.wav", "res://assets/audio/build_wood_4.wav"],
+        "stone": ["res://assets/audio/build_stone_1.wav", "res://assets/audio/build_stone_2.wav", "res://assets/audio/build_stone_3.wav"],
+        "metal": ["res://assets/audio/build_metal_1.wav", "res://assets/audio/build_metal_2.wav"],
+        "remove": ["res://assets/audio/build_remove_1.wav", "res://assets/audio/build_remove_2.wav"],
+        "chop": ["res://assets/audio/axe_chop_1.wav", "res://assets/audio/axe_chop_2.wav", "res://assets/audio/axe_chop_3.wav"],
+        "pick": ["res://assets/audio/pick_stone_1.wav", "res://assets/audio/pick_stone_2.wav"],
+        "crack": ["res://assets/audio/tree_crack.wav"],
+        "thud": ["res://assets/audio/tree_thud.wav"],
+        "door": ["res://assets/audio/door_move_1.wav", "res://assets/audio/door_move_2.wav"]
       }
     },
     "steps": {

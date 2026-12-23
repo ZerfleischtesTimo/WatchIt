@@ -87,6 +87,7 @@ public partial class ResourceNode : StaticBody3D, IInteractable, IToolUser
     {
         var t = GameData.Tuning;
         var (squash, time) = (t.F("interact.hit_squash"), t.F("interact.hit_anim_s"));
+        if (Def.Material is "wood" or "stone") Audio.AudioService.Current?.PlayWorld(Def.Material == "wood" ? "chop" : "pick", GlobalPosition, t.F("tools.swing.hit_s"));
         _hitTween?.Kill();
         _mesh.Scale = _meshScale;
         if (!IsInsideTree() || squash <= 0f || time <= 0f) return;

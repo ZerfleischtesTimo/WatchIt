@@ -992,6 +992,14 @@
   "fallback": false
  },
  {
+  "id": "stair_house",
+  "group": "part",
+  "kind": "model",
+  "source": "SM_Build_stair_house",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
   "id": "stair_straight",
   "group": "part",
   "kind": "model",
@@ -1048,6 +1056,14 @@
   "fallback": false
  },
  {
+  "id": "roof_cell_flat",
+  "group": "part",
+  "kind": "model",
+  "source": "SM_Build_roof_cell_flat",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
   "id": "roof_pyramid",
   "group": "part",
   "kind": "model",
@@ -1076,14 +1092,6 @@
   "group": "part",
   "kind": "model",
   "source": "SM_Build_roof_deck",
-  "alias_of": null,
-  "fallback": false
- },
- {
-  "id": "roof_cell_flat",
-  "group": "part",
-  "kind": "model",
-  "source": "SM_Build_roof_cell_flat",
   "alias_of": null,
   "fallback": false
  },

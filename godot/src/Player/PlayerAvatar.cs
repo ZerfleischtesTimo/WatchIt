@@ -38,6 +38,8 @@ public partial class PlayerAvatar : Node3D
     private float _legLength;
     private StandardMaterial3D? _shirt, _accent;
     private Node3D? _tool;
+    /// <summary>Schlagbewegung (<see cref="PlayerController.SwingPose"/>): 1 = ausgeholt, -1 = durchgeschlagen.</summary>
+    public float SwingPose { get; set; }
     private Vector3 _lastPos;
     private bool _hasLast;
     private float _speed, _phase, _breath;
@@ -47,7 +49,7 @@ public partial class PlayerAvatar : Node3D
 
     // Werte aus tuning.json (bei Hot-Reload neu gelesen)
     private float _stride, _fullSwing, _legSwing, _armSwing, _twist, _lean, _sway, _smoothS, _speedMax;
-    private float _breathHz, _breathM, _idleArm, _pitchLimit, _holdArm, _holdSwing;
+    private float _breathHz, _breathM, _idleArm, _pitchLimit, _holdArm, _holdSwing, _strikeArm;
     private float[] _snapRay = { 0f, 0f };
     private float _seatHeight, _seatLegs;
 
@@ -114,6 +116,7 @@ public partial class PlayerAvatar : Node3D
         _pitchLimit = Mathf.DegToRad(t.F("avatar.head_pitch_limit_deg"));
         _holdArm = Mathf.DegToRad(t.F("avatar.hold_arm_deg"));
         _holdSwing = t.F("avatar.hold_swing_factor");
+        _strikeArm = Mathf.DegToRad(t.F("avatar.strike_arm_deg"));
         _snapRay = t.FArr("avatar.preview_ray_m");
         _seatHeight = t.F("build.function.sit.seat_height_m");
         _seatLegs = Mathf.DegToRad(t.F("build.function.sit.leg_angle_deg"));
@@ -294,7 +297,7 @@ public partial class PlayerAvatar : Node3D
         var rest = _idleArm * breath;
         if (_armL is not null) _armL.Rotation = new Vector3(arm, 0, rest);
         if (_armR is not null)
-            _armR.Rotation = _tool is null ? new Vector3(-arm, 0, -rest) : new Vector3(-_holdArm - arm * _holdSwing, 0, 0);
+            _armR.Rotation = _tool is null ? new Vector3(-arm, 0, -rest) : new Vector3(-_holdArm - arm * _holdSwing - SwingPose * _strikeArm, 0, 0);
         if (_backpack is not null) _backpack.Rotation = new Vector3(-_sway * Mathf.Abs(swing), 0, _sway * swing * 0.5f);
         if (_head is not null)
             _head.Rotation = new Vector3(HeadPitch(PitchSource?.Rotation.X ?? 0f, _pitchLimit) - _torso.Rotation.X, -_twist * swing * 0.5f, 0);

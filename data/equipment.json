@@ -40,7 +40,7 @@
       "placeable": true
     },
     {
-      "id": "axe",
+      "id": "axe", "hand": true,
       "label_de": "Axt",
       "label_en": "Axe",
       "gather_mult": {
@@ -400,7 +400,7 @@
       "min_rank": 1
     }
   ],
-  "hotbar_slots": 5,
+  "hotbar_slots": 6,
   "vehicle": {
     "_doc": "Abes Pickup. Reparatur in 4 Schritten am Fundort (Interaktion), danach fahrbar. Kosten in Material/CR, Werte fuer Fahren in tuning.vehicle.",
     "id": "pickup",

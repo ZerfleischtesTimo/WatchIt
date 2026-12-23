@@ -10,7 +10,7 @@ public static partial class BuildRules
 {
     /// <summary>
     /// Art eines Teils: Nur innerhalb derselben Art wird getauscht (Boden gegen Boden oder Falltuer, Wand gegen Wand, Fenster gegen
-    /// Fenster derselben Oeffnung, Dach und Treppe mit gleicher Grundflaeche). null = laesst sich nicht tauschen.
+    /// Fenster derselben Oeffnung, Dach und Treppe mit gleicher Grundflaeche und Hoehe). null = laesst sich nicht tauschen.
     /// </summary>
     public static string? ReplaceClass(BuildPartDef part) => part.Slot switch
     {
@@ -18,7 +18,7 @@ public static partial class BuildRules
         BuildCatalog.SlotWall or BuildCatalog.SlotRailing or BuildCatalog.SlotFence or BuildCatalog.SlotPath => part.Slot,
         BuildCatalog.SlotInsert => $"insert:{part.Fits}",
         BuildCatalog.SlotRoof or BuildCatalog.SlotRoofCabin or BuildCatalog.SlotRoofPatch => $"roof:{RoofSize(part, 0)}",
-        BuildCatalog.SlotStair => $"stair:{part.Shape}:{string.Join("x", part.Footprint ?? Array.Empty<int>())}",
+        BuildCatalog.SlotStair => $"stair:{part.Shape}:{part.HeightM}:{string.Join("x", part.Footprint ?? Array.Empty<int>())}",
         _ => null,
     };
 

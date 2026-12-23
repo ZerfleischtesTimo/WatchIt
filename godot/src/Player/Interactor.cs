@@ -65,9 +65,10 @@ public partial class Interactor : Node
         if (Target is { Repeat: true })
         {
             // Der Test-Bot schlaegt von selbst im Takt; sonst Interagieren oder linke Maustaste, gehalten = weiter im Takt.
-            var striking = bot ? CmdArgs.Has("bot-gather") : captured && (Input.IsActionPressed(InputSetup.Interact) || Input.IsActionPressed(InputSetup.Use));
+            var striking = bot ? CmdArgs.Has("bot-gather") || CmdArgs.Has("bot-fell") : captured && (Input.IsActionPressed(InputSetup.Interact) || Input.IsActionPressed(InputSetup.Use));
             if (!striking || _hitWait > 0f) return;
             _hitWait = GameData.Tuning.F("interact.hit_cooldown_s");
+            _player.Swing();
             Target.Interact();
             return;
         }

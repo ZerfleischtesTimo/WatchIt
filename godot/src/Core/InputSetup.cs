@@ -24,7 +24,7 @@ public static class InputSetup
     public const string ToolNext = "tool_next";
     public const string ToolPrev = "tool_prev";
     /// <summary>Zifferntasten 1.. fuer die Hotbar-Plaetze.</summary>
-    public const int HotbarKeys = 5;
+    public const int HotbarKeys = 6;
     public static string Hotbar(int index) => $"hotbar_{index + 1}";
     /// <summary>Halten: das angeschaute, selbst gebaute Teil abbauen (Bausystem).</summary>
     public const string Dismantle = "dismantle";

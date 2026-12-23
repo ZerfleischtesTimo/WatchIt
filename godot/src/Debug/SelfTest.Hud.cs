@@ -84,7 +84,7 @@ public partial class SelfTest
         Check(HudBackpackTab.DetailParts(db, "wood", 1, Key).SequenceEqual(new[] { "HUD_DETAIL_WEIGHT", "HUD_DETAIL_DROP" }), "Detailzeile: ein Stueck zeigt nur das Einzelgewicht und den Ablege-Hinweis");
         Check(HudBackpackTab.DetailParts(db, "berries", 1, Key).Contains("HUD_DETAIL_SATIETY") && HudBackpackTab.DetailParts(db, "fish_raw", 1, Key).Contains("HUD_DETAIL_RAW"),
             "Detailzeile Nahrung: Saettigung bzw. «muss gekocht werden»");
-        Check(HudBackpackTab.DetailParts(db, "axe", 0, Key).SequenceEqual(new[] { "HUD_DETAIL_TOOL_GATHER", "HUD_DETAIL_TOOL_WORK" })
+        Check(HudBackpackTab.DetailParts(db, "axe", 0, Key).SequenceEqual(new[] { "HUD_DETAIL_TOOL_GATHER", "HUD_DETAIL_TOOL_FELL" })
               && HudBackpackTab.DetailParts(db, "flashlight", 0, Key).Contains("HUD_DETAIL_TOOL_HAND") && HudBackpackTab.DetailParts(db, "gibt_es_nicht", 1, Key).Count == 0,
             "Detailzeile Werkzeug: wofuer es taugt; Unbekanntes bleibt leer");
 

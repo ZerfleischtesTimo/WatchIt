@@ -152,7 +152,10 @@ public partial class NetSession : Node
             if (!HelloExpired(since, now, timeout)) continue;
             _pending.Remove(id);
             GD.Print($"[Net] Peer {id} ohne angenommenes Hello nach {timeout:0} s getrennt");
-            peer.DisconnectPeer((int)id);
+            // Ueber SceneMultiplayer: der nimmt den Peer sofort aus der Sendeliste. Direkt am ENet-Peer getrennt, gehen bis zur
+            // Bestaetigung noch RPCs an ihn («Unable to send packet»). Angemeldet war er nie, das Signal PeerDisconnected fehlt niemandem.
+            if (Multiplayer is SceneMultiplayer scene) scene.DisconnectPeer((int)id);
+            else peer.DisconnectPeer((int)id);
         }
     }
 

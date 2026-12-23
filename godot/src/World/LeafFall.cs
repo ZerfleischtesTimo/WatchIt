@@ -99,6 +99,8 @@ public partial class LeafFall : Node3D
         _timer -= delta;
         if (_timer > 0) return;
         _timer = _interval;
+        // Unter einem Dach faellt nichts neu herunter
+        _leaves.Emitting = Build.BuildService.Current?.Sheltered(eye) != true;
         _leaves.AmountRatio = AmountRatio(GrassField.Current?.ForestShareAt(eye.X, eye.Z) ?? 1f, _meadowRatio);
     }
 
@@ -123,21 +125,26 @@ public partial class LeafFall : Node3D
         return new Aabb(-half, half * 2f);
     }
 
-    /// <summary>Blatt: Raute aus zwei Dreiecken, an der Mittelrippe leicht geknickt. Liegt in der XY-Ebene, Mitte im Ursprung.</summary>
+    /// <summary>Halber Blattrand von der Spitze zum Stiel: halbe Breite und Lage entlang des Blatts, als Anteil von Breite und Laenge.</summary>
+    private static readonly Vector2[] Rim = { new(0f, 0.5f), new(0.20f, 0.36f), new(0.40f, 0.16f), new(0.5f, -0.04f), new(0.40f, -0.22f), new(0.16f, -0.34f), new(0.03f, -0.38f), new(0.03f, -0.5f) };
+
+    /// <summary>Blatt mit Spitze und Stiel, an der Mittelrippe geknickt. Liegt in der XY-Ebene, Mitte im Ursprung. UV: x = Abstand von der Rippe, y = laengs.</summary>
     private static ArrayMesh LeafMesh(float width, float length, float fold)
     {
-        var verts = new[]
+        var tool = new SurfaceTool();
+        tool.Begin(Mesh.PrimitiveType.Triangles);
+        tool.SetNormal(Vector3.Back);
+        void Point(Vector2 rim, float side)
         {
-            new Vector3(0f, length * 0.5f, 0f), new Vector3(-width * 0.5f, length * 0.08f, fold),
-            new Vector3(width * 0.5f, length * 0.08f, fold), new Vector3(0f, -length * 0.5f, 0f),
-        };
-        var arrays = new Godot.Collections.Array();
-        arrays.Resize((int)Mesh.ArrayType.Max);
-        arrays[(int)Mesh.ArrayType.Vertex] = verts;
-        arrays[(int)Mesh.ArrayType.Normal] = new[] { Vector3.Back, Vector3.Back, Vector3.Back, Vector3.Back };
-        arrays[(int)Mesh.ArrayType.Index] = new[] { 0, 1, 3, 0, 3, 2 };
-        var mesh = new ArrayMesh();
-        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
-        return mesh;
+            tool.SetUV(new Vector2(side == 0f ? 0f : Mathf.Min(rim.X * 2f, 1f), 0.5f - rim.Y));
+            tool.AddVertex(new Vector3(rim.X * width * side, rim.Y * length, Mathf.Abs(side) * rim.X * 2f * fold));
+        }
+        foreach (var side in new[] { -1f, 1f })
+            for (var i = 0; i + 1 < Rim.Length; i++)
+            {
+                Point(Rim[i], 0f); Point(Rim[i], side); Point(Rim[i + 1], side);
+                Point(Rim[i], 0f); Point(Rim[i + 1], side); Point(Rim[i + 1], 0f);
+            }
+        return tool.Commit();
     }
 }

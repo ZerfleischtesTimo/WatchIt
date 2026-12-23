@@ -22,7 +22,13 @@ public partial class ForestCollision : Node3D
     [Export] public NodePath VegetationPath = "../World/Vegetation";
     [Export] public NodePath PlayersPath = "../Players";
 
-    private readonly record struct Trunk(Vector3 Position, float Radius, float Height);
+    private readonly record struct Trunk(Vector3 Position, float Radius, float Height, string Kind = "", string Model = "", Transform3D At = default);
+
+    /// <summary>Ein Baum, den man faellen kann (<see cref="TreeFelling"/>). Kind = Eintrag in <c>felling.kinds</c>, At = Lage des Modells.</summary>
+    public readonly record struct Tree(Vector2I Key, Vector3 Position, float Radius, float Height, string Kind, string Model, Transform3D At);
+
+    private readonly Dictionary<Vector2I, Tree> _fellable = new();
+    private readonly HashSet<Vector2I> _gone = new();
 
     private readonly Dictionary<(int, int), List<Trunk>> _grid = new();
     // Gestreute Einzelbaeume und Struenke (Scatter.cs, Feld "collide"). Eigenes Raster, damit die Lage der
@@ -74,11 +80,13 @@ public partial class ForestCollision : Node3D
             if (node.Multimesh is null) continue;
             if (name.StartsWith(TreePrefix))
             {
+                var model = t.Has($"tint.models.{name}") ? t.S($"tint.models.{name}") : "";
                 foreach (var xf in Instances(node))
                 {
                     if (Pond.InClear(t, xf.Origin.X, xf.Origin.Z)) continue;   // im Weiher steht kein Baum
                     var scale = xf.Basis.Y.Length();
-                    var trunk = new Trunk(xf.Origin, _trunkRadius * scale, _trunkHeight * scale);
+                    var trunk = new Trunk(xf.Origin, _trunkRadius * scale, _trunkHeight * scale, "fir", model, xf);
+                    Learn(t, trunk);
                     var key = Cell(trunk.Position);
                     if (!_grid.TryGetValue(key, out var list)) _grid[key] = list = new List<Trunk>();
                     list.Add(trunk);
@@ -125,7 +133,7 @@ public partial class ForestCollision : Node3D
             foreach (var trunk in list)
             {
                 var d = trunk.Position - center;
-                if (d.X * d.X + d.Z * d.Z > limit) continue;
+                if (d.X * d.X + d.Z * d.Z > limit || (_gone.Count > 0 && _gone.Contains(TreeFelling.KeyOf(trunk.Position)))) continue;
                 if (used >= _pool.Count) break;
                 var shape = _pool[used++];
                 var cylinder = (CylinderShape3D)shape.Shape;
@@ -171,13 +179,54 @@ public partial class ForestCollision : Node3D
     }
 
     /// <summary>Meldet einen gestreuten Stamm an (Zylinder ab Boden); er wird wie die Tannen nur nahe am Spieler fest.</summary>
-    public void AddTrunk(Vector3 position, float radius, float height)
+    public void AddTrunk(Vector3 position, float radius, float height, string kind = "", string model = "", Transform3D at = default)
     {
         var key = Cell(position);
         if (!_scattered.TryGetValue(key, out var list)) _scattered[key] = list = new List<Trunk>();
-        list.Add(new Trunk(position, radius, height));
+        var trunk = new Trunk(position, radius, height, kind, model, at);
+        list.Add(trunk);
+        Learn(GameData.Tuning, trunk);
         ScatteredTrunks++;
         _lastCenter = Vector3.Inf;   // beim naechsten Physikschritt neu auswaehlen
+    }
+
+    private void Learn(Tuning t, Trunk trunk)
+    {
+        if (trunk.Kind.Length == 0 || !t.Has($"felling.kinds.{trunk.Kind}") || !TreeFelling.InReach(t, trunk.Position.X, trunk.Position.Z)) return;
+        var key = TreeFelling.KeyOf(trunk.Position);
+        _fellable[key] = new Tree(key, trunk.Position, trunk.Radius, trunk.Height, trunk.Kind, trunk.Model, trunk.At);
+    }
+
+    /// <summary>Baum mit dieser Kennung (auch ein gefaellter), sonst null.</summary>
+    public Tree? Find(Vector2I key) => _fellable.TryGetValue(key, out var tree) ? tree : null;
+
+    /// <summary>Anzahl Baeume im Umkreis der Station, die man faellen kann.</summary>
+    public int Fellable => _fellable.Count;
+
+    /// <summary>Stehende, faellbare Baeume im Umkreis (waagrecht).</summary>
+    public IEnumerable<Tree> Around(Vector3 p, float radius)
+    {
+        var (cx, cz) = Cell(p);
+        var reach = Mathf.CeilToInt(radius / _cell);
+        foreach (var grid in new[] { _scattered, _grid })
+        for (var x = cx - reach; x <= cx + reach; x++)
+        for (var z = cz - reach; z <= cz + reach; z++)
+        {
+            if (!grid.TryGetValue((x, z), out var list)) continue;
+            foreach (var trunk in list)
+            {
+                if (new Vector2(trunk.Position.X - p.X, trunk.Position.Z - p.Z).Length() > radius) continue;
+                if (_fellable.TryGetValue(TreeFelling.KeyOf(trunk.Position), out var tree) && !_gone.Contains(tree.Key)) yield return tree;
+            }
+        }
+    }
+
+    /// <summary>Gefaellt: der Stamm ist nicht mehr fest (falsch = steht wieder).</summary>
+    public void SetGone(Vector2I key, bool gone)
+    {
+        if (gone) _gone.Add(key);
+        else _gone.Remove(key);
+        _lastCenter = Vector3.Inf;
     }
 
     private (int, int) Cell(Vector3 p) => (Mathf.FloorToInt(p.X / _cell), Mathf.FloorToInt(p.Z / _cell));

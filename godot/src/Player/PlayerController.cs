@@ -164,6 +164,7 @@ public partial class PlayerController : CharacterBody3D
     {
         _avatar.Seated = NetSeated;
         if (NetTool != _shownTool) ShowTool(NetTool);
+        UpdateSwing((float)delta);
         if (IsLocal) UpdateAim((float)delta);
     }
 
@@ -406,6 +407,8 @@ public partial class PlayerController : CharacterBody3D
             BotAimed = true;
             return Vector2.Zero;
         }
+        if (CmdArgs.Has("bot-fell"))
+            return World.TreeFelling.Current?.NearestForBot(GlobalPosition) is { } trunk ? BotApproach(trunk) : Vector2.Zero;
         if (CmdArgs.Has("bot-repair"))
             return Build.TowerRepair.Current?.NearestForBot(GlobalPosition) is { } spot ? BotApproach(spot.GlobalPosition) : Vector2.Zero;
         if (CmdArgs.Has("bot-checkin"))

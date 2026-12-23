@@ -129,6 +129,17 @@ public partial class GroundItems : Node3D
         _inventory.Tell(peer, "HUD_DROPPED");
     }
 
+    /// <summary>Host: Material an einer Stelle auf den Boden legen (was nicht mehr in den Rucksack passt).</summary>
+    public void HostPlace(string id, int count, Vector3 near)
+    {
+        if (count < 1 || !NetSession.Instance.IsHost) return;
+        var at = Ground(near, near.Y);
+        var merge = GameData.Tuning.F("ground.merge_m");
+        var old = _piles.Where(kv => kv.Value.Id == id && kv.Value.Pos.DistanceTo(at) <= merge).Select(kv => kv.Key).FirstOrDefault();
+        if (old != 0) Set(old, _piles[old] with { Count = _piles[old].Count + count });
+        else Set(_nextUid++, new Pile(id, count, at));
+    }
+
     private void Pickup(long peer, int uid)
     {
         var t = GameData.Tuning;

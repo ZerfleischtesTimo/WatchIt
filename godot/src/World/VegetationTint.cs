@@ -114,21 +114,39 @@ public partial class VegetationTint : Node
                 System.Array.Copy(buffer, list[n] * stride, distant, n * stride, stride);
                 foreach (var k in new[] { 0, 1, 2, 4, 5, 6, 8, 9, 10 }) distant[n * stride + k] *= ratio;
             }
+            var felling = TreeFelling.Current;
             var nearPiece = Piece($"N_{key.Item1}_{key.Item2}", tinted.Mesh, near, list.Count, tinted.UseCustomData, node.CastShadow, 0f, nearEnd, margin);
             holder.AddChild(nearPiece);
+            Tell(felling, holder, nearPiece, near, stride, list.Count);
             var center = holder.GlobalTransform * new Vector3((key.Item1 + 0.5f) * size, 0f, (key.Item2 + 0.5f) * size);
             nearOut.Add((nearPiece, center, node.CastShadow));
             if (midMesh is not null)
             {
                 var midPiece = Piece($"M_{key.Item1}_{key.Item2}", midMesh, near, list.Count, tinted.UseCustomData, node.CastShadow, nearEnd, lodBegin, margin);
                 holder.AddChild(midPiece);
+                Tell(felling, holder, midPiece, near, stride, list.Count);
                 nearOut.Add((midPiece, center, node.CastShadow));
             }
-            if (farMesh is not null)
-                holder.AddChild(Piece($"F_{key.Item1}_{key.Item2}", farMesh, distant, list.Count, tinted.UseCustomData, GeometryInstance3D.ShadowCastingSetting.Off, lodBegin, node.VisibilityRangeEnd, margin));
+            if (farMesh is null) continue;
+            var farPiece = Piece($"F_{key.Item1}_{key.Item2}", farMesh, distant, list.Count, tinted.UseCustomData, GeometryInstance3D.ShadowCastingSetting.Off, lodBegin, node.VisibilityRangeEnd, margin);
+            holder.AddChild(farPiece);
+            Tell(felling, holder, farPiece, distant, stride, list.Count);
         }
         node.Visible = false;
         GD.Print($"[Welt] {node.Name}: {cells.Count} Kacheln");
+    }
+
+    /// <summary>Jeden Baum einer Kachel beim Faellen anmelden.</summary>
+    private static void Tell(TreeFelling? felling, Node3D holder, MultiMeshInstance3D piece, float[] buffer, int stride, int count)
+    {
+        if (felling is null) return;
+        for (var n = 0; n < count; n++)
+        {
+            var o = n * stride;
+            var at = new Transform3D(new Basis(new Vector3(buffer[o], buffer[o + 4], buffer[o + 8]), new Vector3(buffer[o + 1], buffer[o + 5], buffer[o + 9]),
+                new Vector3(buffer[o + 2], buffer[o + 6], buffer[o + 10])), new Vector3(buffer[o + 3], buffer[o + 7], buffer[o + 11]));
+            felling.Show(holder.GlobalTransform * at.Origin, piece.Multimesh, n, at);
+        }
     }
 
     private static MultiMeshInstance3D Piece(string name, Mesh mesh, float[] buffer, int count, bool custom, GeometryInstance3D.ShadowCastingSetting shadow, float begin, float end, float margin)

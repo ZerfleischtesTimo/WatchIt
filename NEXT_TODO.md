@@ -18,10 +18,11 @@ Auftrag des Users: «überarbeite alle 3d modelle nochmals, es ist noch zu low p
 | Dächer, Aussenteile (Zaun, Tor, Wege, Laternen, Garten, Fahne, Segel, Grill), Reihen setzen, Aufwerten vor Ort, Gemütlichkeit der Station | fertig, Tests `basebuild` und `net-basebuild`. **Von Hand mit Maus und Tastatur noch nicht gespielt** (Dächer anzielen, Reihen ziehen) |
 | Hauptmenü zeigt die Welt wie im Spiel, Kartentafel mit echtem Spielstand | fertig (`UI/MainMenu.cs`, `tuning.menu_world`) |
 | Waldboden: Nadelstreu, Zapfen, Moospolster, Heidelbeerkraut in Flecken, neue Rinde | fertig (`assets_forest.py`, Schichten `litter`, `moss_bed`, `blueberry`) |
+| Bäume fällen, Baum im Weg, Bauklänge, Staub, Schlagbewegung, Haustreppe auf eigene Decken | fertig (23.12., GDD Kap. 05), Tests `tools`, `basebuild`, `net-basebuild`; Klänge nur über Zahlen geprüft, nicht gehört |
 | Leistung im Wald | 12–17 ms → 9–13 ms GPU bei 1280×720 (RTX 2070): Kacheln 32 statt 64 m, einfaches Tannenmodell ab 50 m |
 | «Handle is not initialized» beim Laden (selten) | behoben: Ressourcen immer über `Res.Load`, nie `GD.Load` |
 
-**Offen aus dem Umbau:** Blitzableiter und Solarhalter ohne Wirkung, Glocke ohne Klang; Wandmöbel, `lamp_string` und `monitor_desk` gesperrt; Treppen steigen 3.0 m, eigene Decken liegen auf 2.5 m (halber Meter Absatz); Grill-Glut leuchtet immer.
+**Offen aus dem Umbau:** Blitzableiter und Solarhalter ohne Wirkung; Wandmöbel, `lamp_string` und `monitor_desk` gesperrt; Grill-Glut leuchtet immer.
 
 **Entscheid des Users nötig:** 77 früher gepushte Commits tragen eine private Mail-Adresse als Autor. Neue Commits nutzen die noreply-Adresse. Entfernen ginge nur mit umgeschriebener Geschichte und Force-Push.
 

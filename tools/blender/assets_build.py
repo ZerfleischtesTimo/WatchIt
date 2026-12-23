@@ -399,6 +399,12 @@ def stair_straight(name, broken=False):
     return moved(A.stair_flight(name, broken), RZ90)
 
 
+def stair_house(name):
+    """Haustreppe: derselbe Lauf ueber 3 m, aber 2.5 m Steigung (Wand 2.4 m + Bodenstaerke), damit sie auf selbst gebauten Decken endet."""
+    ob = moved(A.stair_flight(name, seed=8), RZ90); ob.data.transform(Matrix.Diagonal((1, 1, S.PARTS["stair_house"]["height_m"] / S.LEVEL_H, 1))); ob.data.update()
+    return ob
+
+
 def stair_ladder(name):
     """Anlegeleiter 3 m: zwei Rundholz-Holme, zwoelf eingelassene Sprossen mit Seilbund, oben 0.9 m Haltegriff, Eisenschuhe, zwei Wandhaken."""
     mb = Kit(); rng = random.Random(3); P = lambda x, t: Vector((x, .10 + .62 * t, 3.0 * t)); top = 3.9 / 3.0
@@ -830,7 +836,7 @@ PARTS = {f.__name__: f for f in (
     floor_planks, floor_logs, floor_grate, floor_parquet, floor_stone,
     wall_planks, wall_logs, wall_shingles, wall_metal, wall_half, wall_window_small, wall_window_large, wall_door_frame, wall_panorama,
     door_plank, door_dutch, door_glass, window_shutters, window_single, window_round, window_cross, window_slide, window_boards_small, window_boards_large,
-    stair_straight, railing_wood, railing_rope, railing_lattice, railing_metal,
+    stair_straight, stair_house, railing_wood, railing_rope, railing_lattice, railing_metal,
     # Modelle auf Vorrat: das Spiel setzt diese Slots noch nicht (tuning.build.place.slots / stair_parts, BuildShapes.Part)
     door_trap, stair_ladder, stair_switch, stair_spiral, roof_pyramid, roof_gable, roof_corrugated, roof_deck, roof_cell_flat, roof_patch,
     util_pulley, util_lightning_rod, util_bell, util_solar_mount, util_flower_box, util_balcony_cell)}

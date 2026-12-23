@@ -220,6 +220,7 @@ public partial class BuildService
     {
         Remove(oldUid);
         Add(new Placed(uid, id, pos, yawDeg, Flag: flag));
+        Act(BuildAct.Placed, id, uid, pos);
         Changed?.Invoke();
     }
 }

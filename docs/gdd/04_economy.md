@@ -107,6 +107,7 @@ Sättigung: −4 pro Spielstunde wach, −1.5 im Schlaf  → ~74 pro Tag
 |---|---|---|---|---|
 | Asthaufen | 2–3 Holz | sofort | – | 1 Tag |
 | Umgestürzter Baum | 6–8 Holz | 4 Schläge | Axt | 3 Tage |
+| Stehender Baum (nur bis 60 m um den Turm) | Fichte 3, Kiefer 4, Birke 2, Eiche 6, Totholz 2, Strunk 1 Holz | 3–9 Schläge | Axt in der Hand | wächst nicht nach |
 | Bretterstapel | 4–6 Holz | sofort | – | einmalig |
 | Felsbrocken | 3–5 Stein | 3 Schläge | Spitzhacke | 4 Tage |
 | Lose Steine | 1–2 Stein | sofort | – | 1 Tag |

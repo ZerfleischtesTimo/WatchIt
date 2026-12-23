@@ -33,6 +33,8 @@ public sealed class SaveData
     public UnlockSave Unlocks { get; set; } = new();
     /// <summary>Abgelegte Haufen in der Welt (Items/GroundItems.cs). Kam spaeter dazu: fehlt es, liegt nichts herum.</summary>
     public List<GroundSave> Ground { get; set; } = new();
+    /// <summary>Gefaellte Baeume (World/TreeFelling.cs): Lage in Dezimetern [x, z]. Fehlt es, steht der ganze Wald.</summary>
+    public List<int[]> Felled { get; set; } = new();
     /// <summary>Je Spielername (bis zur eigenen Steam-AppID gibt es keine feste Kennung).</summary>
     public Dictionary<string, PlayerSave> Players { get; set; } = new();
 }

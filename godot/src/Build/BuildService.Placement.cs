@@ -50,7 +50,10 @@ public partial class BuildService
     /// <summary>Die Vorschau ist gruen: Klick setzt.</summary>
     public bool PlacingOk => Placing && _ghostValid;
     /// <summary>Uebersetzter Grund, warum die Vorschau rot ist (Hindernis oder fehlendes Material); leer = gruen. Fuers HUD.</summary>
-    public string PlacingProblem => !Placing || _ghostValid ? "" : _ghostProblem.Length > 0 ? Tr(_ghostProblem) : _missingText;
+    public string PlacingProblem => !Placing || _ghostValid ? "" : _ghostSettled ? "" : _ghostProblem.Length > 0 ? Tr(_ghostProblem) : _missingText;
+
+    /// <summary>An der Stelle steht schon genau dieses Teil (meist eben gesetzt): weder rote Vorschau noch Meldung.</summary>
+    private bool _ghostSettled;
     /// <summary>Fortschritt beim Abbauen (0 bis 1) und das Teil dazu. Fuers HUD.</summary>
     public float DismantleProgress { get; private set; }
     public BuiltPiece? DismantleTarget => _dismantleTarget;
@@ -200,7 +203,8 @@ public partial class BuildService
         _missingText = text;
         _ghostValid = _ghostProblem.Length == 0 && missing.Count == 0;
 
-        _ghost.Visible = _ghostProblem != BuildRules.BadOccupied || !SamePieceAt(entry, pos);
+        _ghostSettled = _ghostProblem == BuildRules.BadOccupied && SamePieceAt(entry, pos);
+        _ghost.Visible = !_ghostSettled;
         _ghost.GlobalPosition = pos;
         _ghost.GlobalBasis = new Basis(Vector3.Up, Mathf.DegToRad(yaw)) * (entry.Kind == BuildKind.Part ? ShearOf(new Placed(0, entry.Id, pos, yaw)) : Basis.Identity);
         var color = BuildShapes.Rgb(t.FArr(_ghostValid ? "build.place.ghost_ok" : "build.place.ghost_bad"));

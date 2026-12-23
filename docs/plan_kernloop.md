@@ -108,6 +108,6 @@ Neu dazugekommen (als Kasten «Offen (User)» in den GDD-Kapiteln 02, 03, 04, 05
 - Hunger: `survival.zero_to_faint_s` und `penalties.faint` liest das Spiel seit dem Abend des 21.12.2026 (`SurvivalService.Faint.cs`), sie wirken aber nur mit `survival.faint_enabled` true oder `--faint-s`; die Sim rechnet die Ohnmacht anders (sofort, ohne Zeitsprung, `sim_vs_spiel.md` H3). `survival.revive_window_s`, `penalties.faint.wake_location` und `spoil_days` der Nahrung liest niemand.
 - Kochen: `cook.time_s` wirkt seit dem Abend des 21.12.2026; die `time_s` der Werkbank-Rezepte wirken weiter nicht.
 - Angelstelle: `world.json` gibt ihr `respawn_days` 0 (die Tabelle in GDD Kap. 04 nennt keinen Respawn) und `density_near` 3 / `density_mid` 6. Im Spiel steht eine Stelle am Weiher, und der Code behandelt `respawn_days` 0 wie bei den einmaligen Stellen: nach einem Fang bleibt sie leer. Das Minispiel aus dem GDD fehlt. **Nachtrag 21.12.2026 nachts: behoben, die Angelstelle ist jetzt unerschöpflich (`interact.node_endless`); `respawn_days` 0 allein bleibt «einmalig» (Bretterstapel, Schrott, Kiste).**
-- Hotbar: `equipment.json → hotbar_slots` = 5, GDD Kap. 05 und 08 nennen 6.
+- Hotbar: `equipment.json → hotbar_slots` = 6 wie im GDD.
 - Pilze: eigener Nährwert +5 in `materials.json`, wegen `cook_to` roh nicht essbar.
 - Kommentar in `tools/test/run_tests.sh`, Schritt `craft`: nennt für die Werkbank noch 10 Bretter, 4 Altmetall, 4 Kleinteile; die Daten und der Test selbst rechnen mit 4 Bretter, 2 Kleinteile.

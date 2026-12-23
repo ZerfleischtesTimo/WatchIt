@@ -44,6 +44,7 @@ BUILDPARTS_ROOF_GABLE,Gable roof,Satteldach
 BUILDPARTS_ROOF_PATCH,Roof patch,Dachflicken
 BUILDPARTS_ROOF_PYRAMID,Hip roof (classic),Zeltdach (klassisch)
 BUILDPARTS_STAIR,Stairs,Treppen
+BUILDPARTS_STAIR_HOUSE,House stairs (to your own ceilings),Haustreppe (auf eigene Decken)
 BUILDPARTS_STAIR_LADDER,Ladder,Leiter
 BUILDPARTS_STAIR_SPIRAL,Spiral stairs,Wendeltreppe
 BUILDPARTS_STAIR_STRAIGHT,Straight stairs,Gerade Treppe
@@ -519,7 +520,7 @@ RADIO_INTRO_3,"Settle in. Once you are up top, call in on the radio.","Richte di
 RADIO_Q_REACH_TOWER,The tower is up on the knoll. Go take a look.,Der Turm steht auf der Kuppe. Schau ihn dir an.
 RADIO_Q_GATHER_WOOD,There is wood everywhere. Take what you can carry.,"Holz liegt überall. Nimm mit, was du tragen kannst."
 RADIO_Q_REPAIR_STAIR,"No stairs, no way up.",Ohne Treppe kommst du nicht hoch.
-RADIO_Q_REPAIR_STAIR_DONE,That holds. The axe is from us. It gets you wood out of fallen trees.,Das hält. Die Axt ist von uns. Damit holst du Holz aus umgestürzten Bäumen.
+RADIO_Q_REPAIR_STAIR_DONE,That holds. The axe is from us. It gets you wood out of fallen trees. Need room to build? Fell the ones around the tower too.,Das hält. Die Axt ist von uns. Damit holst du Holz aus umgestürzten Bäumen. Brauchst du Platz zum Bauen? Rund um den Turm darfst du auch fällen.
 RADIO_Q_BUILD_FLOOR,"Now something of your own. Three plank floors next to the tower, for a start.","Jetzt etwas Eigenes. Drei Dielenböden neben dem Turm, für den Anfang."
 RADIO_Q_BUILD_WALL,Put a wall on it. The wind up here is no joke.,Stell eine Wand dazu. Der Wind hier oben ist kein Spass.
 RADIO_Q_BUILD_CRATE,Put it wherever you like. It is your post.,"Stell sie hin, wo du willst. Es ist dein Posten."
@@ -551,6 +552,7 @@ HUD_DETAIL_RAW,Must be cooked first,Muss erst gekocht werden
 HUD_DETAIL_TOOL_GATHER,For: {0},Für: {0}
 HUD_DETAIL_TOOL_ZOOM,{0}x magnification,{0}-fache Vergrösserung
 HUD_DETAIL_TOOL_HAND,Handheld · pick it in the hotbar,Handgerät · in der Hotbar wählen
+HUD_DETAIL_TOOL_FELL,Hold it to fell trees around the station,In die Hand nehmen und Bäume rund um die Station fällen
 HUD_DETAIL_TOOL_WORK,Work tool · used automatically,Arbeitswerkzeug · wird von selbst benutzt
 HUD_PLACE_SET,place,setzen
 HUD_PLACE_ROW,"place, hold for a row","setzen, halten: Reihe"
@@ -674,3 +676,12 @@ COZY_EFFECT_REST,stamina after sleeping +{0} %,Ausdauer nach dem Schlafen +{0} %
 COZY_EFFECT_TRUST,dispatch +{0} trust a day,Zentrale +{0} Vertrauen am Tag
 HUD_COZY_REACHED,The station is now: {0} ({1}),Die Station ist jetzt: {0} ({1})
 HUD_BELL,{0} rings the alarm bell,{0} läutet die Alarmglocke
+BUILD_BAD_TREE,A tree is in the way: fell it with the axe,Ein Baum steht im Weg: mit der Axt fällen
+TREE_FELL,Fell · {0},Fällen · {0}
+TREE_FELL_PROGRESS,Fell · {0} ({1}/{2}),Fällen · {0} ({1}/{2})
+TREE_FIR,Spruce,Fichte
+TREE_PINE,Pine,Kiefer
+TREE_BIRCH,Birch,Birke
+TREE_OAK,Oak,Eiche
+TREE_SNAG,Dead tree,Totholz
+TREE_STUMP,Stump,Baumstumpf

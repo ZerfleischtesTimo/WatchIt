@@ -266,7 +266,10 @@ public partial class BuildService : Node3D
     /// Darf dieser Eintrag hier stehen? Textschluessel des Hindernisses, leer = geht. <paramref name="ignoreUid"/> = das Moebel,
     /// das gerade versetzt wird (zaehlt nicht als Hindernis).
     /// </summary>
-    public string Problem(BuildEntry entry, Vector3 pos, float yawDeg, int ignoreUid = 0)
+    public string Problem(BuildEntry entry, Vector3 pos, float yawDeg, int ignoreUid = 0) =>
+        ProblemHere(entry, pos, yawDeg, ignoreUid) is { Length: > 0 } why ? why : TreesInWay(entry, pos, yawDeg).Any() ? BuildRules.BadTree : "";
+
+    private string ProblemHere(BuildEntry entry, Vector3 pos, float yawDeg, int ignoreUid)
     {
         var db = GameData.Db;
         var t = GameData.Tuning;
@@ -562,6 +565,7 @@ public partial class BuildService : Node3D
     private void ApplyPlace(int uid, string id, Vector3 pos, float yawDeg, string state, string tag, int flag)
     {
         Add(new Placed(uid, id, pos, yawDeg, PartState.Placeable(state) ? state : PartState.Ok, tag, flag));
+        Act(BuildAct.Placed, id, uid, pos);
         Changed?.Invoke();
     }
 
@@ -572,6 +576,7 @@ public partial class BuildService : Node3D
         if (!_pieces.TryGetValue(uid, out var piece) || piece.State == state || !PartState.Placeable(state)) return;
         Remove(uid);
         Add(piece with { State = state });
+        Act(BuildAct.Placed, piece.Id, uid, piece.Pos);
         Changed?.Invoke();
     }
 
@@ -582,6 +587,7 @@ public partial class BuildService : Node3D
         if (_movedUid == uid) EndPlacement(restore: false);
         Remove(uid);
         Add(piece with { Pos = pos, YawDeg = yawDeg });
+        Act(BuildAct.Placed, piece.Id, uid, pos);
         Changed?.Invoke();
     }
 
@@ -589,7 +595,9 @@ public partial class BuildService : Node3D
     private void ApplyRemove(int uid)
     {
         if (_movedUid == uid) EndPlacement(restore: false); // jemand hat das Moebel abgebaut, das ich gerade trage
+        var gone = _pieces.GetValueOrDefault(uid);
         Remove(uid);
+        if (gone is not null) Act(BuildAct.Removed, gone.Id, uid, gone.Pos);
         Changed?.Invoke();
     }
 

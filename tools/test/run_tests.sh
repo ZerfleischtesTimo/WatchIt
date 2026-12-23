@@ -308,6 +308,11 @@ if step tools "Werkzeuge: Baum, Fels und Angelstelle (Solo, headless)"; then
   grep -q -E "hostinv=- .*tool=[a-z_]+:" "$LOG/tools_hands.log" || { echo "Baum ohne Axt gesammelt, Log: $LOG/tools_hands.log"; exit 1; }
   run_tool tools_axe --bot-gather-type=fallen_tree --tools=axe --tp=-9.5,32.3,17.9
   grep -o -E "hostinv=1:wood=[0-9]+ .*tool=[a-z_]+:[a-z_,]*axe" "$LOG/tools_axe.log" || { echo "Kein Holz mit der Axt, Log: $LOG/tools_axe.log"; exit 1; }
+  # Faellen: mit der Axt in der Hand eine stehende Fichte; mit der blossen Hand geht es nicht.
+  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --no-save --solo --bot --bot-fell --tools=axe --bot-hold=axe --tp=-10.2,32.3,-11.2,0 \
+    --quit-after=11 --settings=user://nettest_host$SLOT_TAG.cfg >"$LOG/tools_fell.log" 2>&1 || true
+  if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/tools_fell.log"; then echo "Fehler im Log: $LOG/tools_fell.log"; exit 1; fi
+  grep -m1 -E "\[Faellen\] Peer 1 faellt fir -102,-142 \(\+3 wood\)" "$LOG/tools_fell.log" || { echo "Fichte nicht gefaellt, Log: $LOG/tools_fell.log"; exit 1; }
   run_tool tools_pick --bot-gather-type=boulder --tools=pickaxe --tp=-12.1,32.4,-1.5
   grep -o -E "hostinv=1:stone=[0-9]+ .*tool=[a-z_]+:[a-z_,]*pickaxe" "$LOG/tools_pick.log" || { echo "Kein Stein mit der Spitzhacke, Log: $LOG/tools_pick.log"; exit 1; }
   # Angelstelle am Weiher (interact.node_fixed.fishing_spot, Stelle 92 bei -35.5/51.0): ohne Rute nichts, mit Rute 1 Fisch.
@@ -630,6 +635,9 @@ if step basebuild "Basebuilding (Solo, headless): setzen, aufwerten, abbauen, be
   grep -E "\[Beispiel\] Station .* 0 abgelehnt" "$LOG/base_demo.log" || { echo "Beispiel-Station: Teile abgelehnt, Log: $LOG/base_demo.log"; exit 1; }
   grep -E "\[Gemuetlich\] Stufe [3-5] " "$LOG/base_demo.log" | tail -1 || { echo "Beispiel-Station ist nicht gemuetlich, Log: $LOG/base_demo.log"; exit 1; }
   if grep -q -F "[Garten] Peer 1 erntet" "$LOG/base_demo.log"; then echo "Frisches Hochbeet liess sich ernten, Log: $LOG/base_demo.log"; exit 1; fi
+  # Haustreppe zu Fuss: vom Podest auf die eigene Decke (+2.5 m), hinunter und wieder hinauf.
+  brun stairs --base-demo --no-save --tp=22,32.3,-12,0 "--bot-path=22,-16;22,-17;22,-12;22,-17" --quit-after=14
+  grep -F "[Bot] Pfad Punkt 3 erreicht y=34.50" "$LOG/base_stairs.log" || { echo "Haustreppe nicht begehbar, Log: $LOG/base_stairs.log"; exit 1; }
   # Die Beete zurueckdatieren: nach dem Laden sind sie reif, eine Ernte gibt Beeren.
   "$PYTHON" - "$BASE_SAVE" <<'PY' || { echo "Spielstand nicht vorbereitet: $BASE_SAVE"; exit 1; }
 import json, pathlib, sys
@@ -643,7 +651,7 @@ if beds < 3: sys.exit(f"FEHLER {beds} Hochbeete im Spielstand, erwartet mindeste
 PY
   brun load --load --no-save --save-dir="$BASE_SAVE" --bot-use=raised_bed --quit-after=8
   grep -E "\[Garten\] Peer 1 erntet berries" "$LOG/base_load.log" | head -1 || { echo "Reifes Hochbeet nach dem Laden nicht geerntet, Log: $LOG/base_load.log"; exit 1; }
-  A="$(grep -o -E "cozy=\S+ built=\S+" "$LOG/base_demo.log" | tail -1)"; B="$(grep -o -E "cozy=\S+ built=\S+" "$LOG/base_load.log" | tail -1)"
+  A="$(grep -o -E "cozy=\S+ built=\S+ felled=[1-9]\S*" "$LOG/base_demo.log" | tail -1)"; B="$(grep -o -E "cozy=\S+ built=\S+ felled=[1-9]\S*" "$LOG/base_load.log" | tail -1)"
   [[ -n "$A" && "$A" == "$B" ]] || { echo "Nach dem Laden anders: '$A' -> '$B', Logs: $LOG/base_demo.log, base_load.log"; exit 1; }
   echo "BASEBUILDING OK  $B"
 fi
@@ -819,9 +827,12 @@ if step lobby "Lobbytest (LAN-Lobby oeffnen, finden, beitreten, headless)"; then
     grep -E "\[Bau\] Peer [0-9]{2,} setzt fence_wood" "$LOG/host_base.log" && grep -E "\[Bau\] Peer [0-9]{2,} .*fence_wood.*fence_gate" "$LOG/host_base.log" \
       && grep -E "\[Bau\] Peer [0-9]{2,} oeffnet fence_gate" "$LOG/host_base.log" && grep -E "\[Bau\] Peer [0-9]{2,} baut ab fence_gate" "$LOG/host_base.log" \
       || { echo "Host: Setzen, Aufwerten, Oeffnen oder Abbauen fehlt, Log: $LOG/host_base.log"; exit 1; }
-    A="$(grep -o -E "cozy=\S+ built=\S+" "$LOG/host_base.log" | tail -1)"; B="$(grep -o -E "cozy=\S+ built=\S+" "$LOG/client_base.log" | tail -1)"
+    A="$(grep -o -E "cozy=\S+ built=\S+ felled=[1-9]\S*" "$LOG/host_base.log" | tail -1)"; B="$(grep -o -E "cozy=\S+ built=\S+ felled=[1-9]\S*" "$LOG/client_base.log" | tail -1)"
     [[ -n "$A" && "$A" == "$B" && "$A" != cozy=0/* ]] || { echo "Station beim Nachzuegler anders: '$A' / '$B', Logs: $LOG/host_base.log, client_base.log"; exit 1; }
     grep -q -E "inv=scrap=1,wood=12 " "$LOG/client_base.log" || { echo "Client: Material nach dem Abbauen falsch, Log: $LOG/client_base.log"; exit 1; }
+    net_pair fell "--tools=axe" "--bot-fell --bot-hold=axe --tp=-10.2,32.3,-11.2,0"
+    grep -m1 -E "\[Faellen\] Peer [0-9]{2,} faellt fir" "$LOG/host_fell.log" || { echo "Host: Client hat keine Fichte gefaellt, Log: $LOG/host_fell.log"; exit 1; }
+    grep -o -E "inv=wood=[1-9]\S* .*felled=[1-9]" "$LOG/client_fell.log" | tail -1 | grep -q . || { echo "Client: Baum steht noch oder Holz fehlt, Log: $LOG/client_fell.log"; exit 1; }
     echo "BASEBUILDING IM NETZ OK  $B"
   fi
 

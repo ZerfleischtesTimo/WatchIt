@@ -94,10 +94,15 @@ public partial class ToolService : Node
     /// Hotbar-Inhalt: erst die Handgeraete in Besitz-Reihenfolge, dann aus dem Rucksack nur, was man aus der Hand benutzt (Essen),
     /// nach Kennung. Baumaterial gehoert nicht hierher: Es steht im Rucksack und in den Kosten des Baumenues.
     /// </summary>
-    public static List<string> HotbarEntries(GameDb db, IEnumerable<string> owned, IEnumerable<string> carried, int slots) =>
-        owned.Where(id => IsHandheld(db, id))
-            .Concat(carried.Where(id => Player.SurvivalService.FoodOf(db, id) is not null).OrderBy(id => id, StringComparer.Ordinal))
-            .Distinct().Take(slots).ToList();
+    public static List<string> HotbarEntries(GameDb db, IEnumerable<string> owned, IEnumerable<string> carried, int slots)
+    {
+        // Vom Fernglas nur das staerkste; hat man Essen dabei, bleibt dafuer ein Platz frei.
+        var hand = owned.Where(id => IsHandheld(db, id)).Distinct().ToList();
+        var glasses = hand.Where(id => Fires.FireRules.IsBinoculars(db, id)).OrderByDescending(id => db.ToolById[id].Zoom ?? 0).ToList();
+        hand.RemoveAll(id => glasses.IndexOf(id) > 0);
+        var food = carried.Where(id => Player.SurvivalService.FoodOf(db, id) is not null).OrderBy(id => id, StringComparer.Ordinal).ToList();
+        return hand.Take(food.Count > 0 ? Math.Max(slots - 1, 1) : slots).Concat(food).Distinct().Take(slots).ToList();
+    }
 
     /// <summary>Modell fuer das, was jemand haelt: Werkzeug → <c>SM_Tool_…</c>, Gegenstand aus dem Rucksack → <c>SM_Item_…</c>.</summary>
     public static string HeldModel(GameDb db, string id) => (db.ToolById.ContainsKey(id) ? "SM_Tool_" : "SM_Item_") + Pascal(id);

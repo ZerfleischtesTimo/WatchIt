@@ -25,6 +25,7 @@
 [ext_resource type="Script" path="res://src/Items/ToolService.cs" id="tools1"]
 [ext_resource type="Script" path="res://src/World/VegetationTint.cs" id="tint1"]
 [ext_resource type="Script" path="res://src/World/Pond.cs" id="pond1"]
+[ext_resource type="Script" path="res://src/World/TreeFelling.cs" id="trees1"]
 
 [node name="Game" type="Node3D"]
 script = ExtResource("2")
@@ -51,6 +52,9 @@ script = ExtResource("tools1")
 
 [node name="ResourceNodes" type="Node3D" parent="."]
 script = ExtResource("8")
+
+[node name="Trees" type="Node3D" parent="."]
+script = ExtResource("trees1")
 
 [node name="Sleep" type="Node3D" parent="."]
 script = ExtResource("9")

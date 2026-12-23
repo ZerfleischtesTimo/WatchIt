@@ -142,6 +142,7 @@ public partial class SaveService : Node
         if (data.Nodes.Count == _nodes.Nodes.Count) { _nodes.Restore(data.Nodes.Depleted); _nodes.RestoreHits(data.Nodes.Hits); }
         else GD.Print($"[Speichern] Sammelstellen nicht uebernommen: gespeichert {data.Nodes.Count}, jetzt {_nodes.Nodes.Count}");
         _fires.Restore(data.Fires);
+        TreeFelling.Current?.Restore(data.Felled);
         Stockpile.Current?.Restore(data.Storage.Items);
         Build.CraftService.Current?.RestoreCooking(data.Storage.Cooking);
         // Erst die Teile, dann die Reparaturstellen: Die Stellen der Turmhuelle lesen ihren Stand aus den Teilen.
@@ -220,6 +221,7 @@ public partial class SaveService : Node
             Built = Build.BuildService.Current?.Snapshot() ?? new List<BuiltSave>(),
             Unlocks = Build.UnlockService.Current?.Snapshot() ?? new UnlockSave(),
             Ground = Items.GroundItems.Current?.Snapshot() ?? new List<GroundSave>(),
+            Felled = TreeFelling.Current?.Snapshot() ?? new List<int[]>(),
         };
         foreach (var (name, p) in _absent) data.Players[name] = p;
         foreach (var (peer, name) in NetSession.Instance.Players)
