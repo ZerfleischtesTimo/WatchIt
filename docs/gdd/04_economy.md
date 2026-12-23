@@ -44,7 +44,7 @@ Sättigung: −4 pro Spielstunde wach, −1.5 im Schlaf  → ~74 pro Tag
 
 - **Essen:** Nahrung in der Hotbar wählen (Kap. 08), Linksklick (`use`). Der Host prüft den Besitz, nimmt ein Stück und schreibt den Nährwert gut (gedeckelt auf 100). Wer satt ist (Anzeige 100), isst nicht («HUD_EAT_FULL»).
 - **Rohes:** Nahrung mit `cook_to` (Pilze, roher Fisch) ist roh nicht essbar; sie wird am Lagerfeuer gekocht (Kap. 05).
-- Nährwerte im Spiel: Beeren +6, Gebratener Fisch +28, Pilzpfanne +20 (aus 3 Pilzen), Ration +35. Pfannkuchen (+45) fehlen, bis es Freischaltungen gibt (`unlock: tape_04`).
+- Nährwerte im Spiel: Beeren +6, Gebratener Fisch +28, Pilzpfanne +20 (aus 3 Pilzen), Spiegeleier +24 (aus 3 Eiern vom eigenen Hühnerstall), Ration +35. Pfannkuchen (+45) fehlen, bis es Freischaltungen gibt (`unlock: tape_04`).
 - Quellen im Spiel: Beerenstrauch und Pilzstelle (Sammelstellen), Rationen nur über das Anschlagbrett (30 CR für 4). Roher Fisch von der Angelstelle am Weiher (`interact.node_fixed.fishing_spot`, Steg bei −35.5 / 51.0, rund 63 m vom Turm): E halten 6 s, 1 Fisch, nur mit Angelrute (Anschlagbrett, `gather_mult.fish_raw` in `equipment.json`), ohne Minispiel. Die Stelle hat in `world.json` `respawn_days` 0 und gilt damit wie die einmaligen Stellen: Nach dem ersten Fang bleibt sie leer und ihr Modell ausgeblendet (`ResourceNodes.OnDayChanged` füllt nur Stellen mit `respawn_days` > 0 nach).
 - HUD: Anzeige unten links über dem Rucksack, unter 30 warm-rot; Meldung beim Erreichen einer schlechteren Stufe. Gespeichert je Spieler (`players.<name>.satiety`), `food=` in NETSTATE, Konsole `hunger <wert>`, Dev-Schalter `--hunger=<wert>`.
 - Verderb (`spoil_days`) wirkt nicht.

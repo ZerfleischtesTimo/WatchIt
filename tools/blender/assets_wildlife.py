@@ -1,4 +1,5 @@
-"""Wildtiere als reine Deko (godot/src/World/Wildlife.cs): Reh (Bock mit Gehoern, Geiss ohne) und Feldhase.
+"""Wildtiere als reine Deko (godot/src/World/Wildlife.cs): Reh (Bock mit Gehoern, Geiss ohne) und Feldhase;
+dazu die Hennen des Huehnerstalls in drei Farben (SM_Fauna_Hen*: Body, Head, LegL, LegR; godot/src/World/Hens.cs).
 Gliederfiguren wie die Spielfigur (assets_character.py): starre Teile in EINER .glb, jedes mit dem Pivot am Gelenk, das Spiel dreht die Knoten
 um die Querachse X. Meter, Z-up, Front -Y, +X = linke Seite. Pivot der Figur: Boden, zwischen den Laeufen. Nur PAL_*-Material.
 
@@ -10,11 +11,13 @@ um die Querachse X. Meter, Z-up, Front -Y, +X = linke Seite. Pivot der Figur: Bo
       LegFL/FR, LegBL/BR   Oberlaeufe
         ShinFL/FR, ShinBL/BR   Unterlaeufe mit Schalen
 Aufruf ueber tools/blender/export_wildlife.py."""
+import math
 import bpy
 from mathutils import Matrix, Vector
 from stylekit import MeshBuilder
 from assets_tools import ball, sweep, hull, done
-from assets_birds import body
+from assets_birds import body, beak, eye, fan, feather
+from cozykit import slab
 
 COAT, PALE, DARK, HOOF, HORN, EYE, GLINT, PINK = "PAL_FurRed", "PAL_FurCream", "PAL_FurDark", "PAL_Rubber", "PAL_WoodDark", "PAL_Rubber", "PAL_FlowerWhite", "PAL_Cheek"
 HARE = "PAL_FurGrey"
@@ -96,13 +99,50 @@ def _hare_hind(mb):
         ball(mb, .055, (sx * .046, .090, .095), HARE, 14, 8, (.55, .95, 1.05), sharp=80)
         sweep(mb, [(sx * .055, .118, .050, .014, .018), (sx * .056, .112, .022, .0180, .0180), (sx * .056, .070, .015, .0180, .0150), (sx * .055, .015, .013, .0180, .0130), (sx * .054, -.014, .010, .0095, .0080)], .01, HARE, 10, 2, side=X, sharp=80)
 
+# --- Henne (World/Hens.cs, gehoert zum Huehnerstall) ------------------------------------------
+HEN_PIVOT = {"Body": (0, .005, .205), "Head": (0, -.082, .262), "LegL": (.034, .012, .150), "LegR": (-.034, .012, .150)}
+HEN_PARENT = {"Body": None, "Head": "Body", "LegL": "Body", "LegR": "Body"}
+def _hen(coat, tip, neck, tail):
+    """Henne aus Rumpf mit Fluegeln und Schwanzfaecher, Hals mit Kragenfedern, Kamm und Kehllappen, zwei Staendern mit drei Zehen."""
+    def rump(mb):
+        body(mb, [(-.118, .238, -38, .040, .046, .044), (-.092, .226, -26, .062, .062, .070), (-.045, .212, -10, .079, .068, .084), (.010, .208, 0, .083, .066, .084), (.062, .220, 14, .069, .062, .070), (.104, .246, 34, .045, .050, .050), (.128, .272, 50, .026, .034, .032)],
+             lambda t, w: coat, 18, 3, nose=(0, -.150, .252), tail=(0, .146, .288))
+        ball(mb, .054, (0, .072, .190), coat, 14, 8, (1.05, 1.05, .82), sharp=80)                           # Flaum hinter den Staendern
+        for sx in (-1, 1):
+            ball(mb, .030, (sx * .038, .010, .152), coat, 10, 6, (.95, 1.15, 1.0), sharp=80)                # Hosen
+            sweep(mb, [(sx * .058, -.078, .238, .006, .010), (sx * .077, -.050, .232, .012, .036), (sx * .086, .000, .222, .013, .046), (sx * .079, .055, .222, .010, .036), (sx * .062, .104, .232, .006, .018), (sx * .050, .128, .238, .003, .005)], .01, coat, 12, 3, side=X, sharp=80)   # Fluegel
+            fan(mb, [((sx * (.0885 - .0040 * k), -.012 + .021 * k, .236 - .013 * k), (sx * -.16, 1, .10 + .05 * k), .092 - .006 * k) for k in range(4)], .030, .0032, tail, (sx, 0, .15), tip)
+        fan(mb, [((x * .010, .112, .272), (x * .16, .72, 1.0 - .10 * abs(x)), .118 - .012 * abs(x)) for x in (-2.4, 2.4, -1.5, 1.5, -.6, .6, 0)], .036, .0036, tail, (1, 0, 0))
+    def head(mb):
+        sweep(mb, [(0, -.056, .226, .034, .040), (0, -.074, .250, .046, .050), (0, -.096, .290, .036, .038), (0, -.112, .330, .026, .028), (0, -.119, .358, .022, .024), (0, -.122, .372, .012, .014)], .03, lambda j, k: neck if j > 2 else coat, 14, 3, side=X, sharp=80)
+        for r, z, y, n, L in ((.043, .286, -.092, 11, .050), (.033, .318, -.106, 9, .044)):                 # Kragen: zwei Reihen spitzer Federn
+            for k in range(n): a = 2 * math.pi * k / n; d = Vector((math.sin(a), -math.cos(a), 0)); feather(mb, Vector((0, y, z)) + d * (r - .008), d * .52 + Vector((0, .25, -1)), L * (.72 if d.y < -.4 else 1), .021, .0030, neck, d, tip if tip else None)
+        ball(mb, .0255, (0, -.128, .372), neck, 14, 9, (.86, 1.12, 1.0), sharp=80)
+        beak(mb, (0, -.153, .368), (0, -1, -.28), .0085, .024, "PAL_FlowerYellow")
+        comb = [(-.150, .386), (-.158, .402), (-.148, .400), (-.142, .416), (-.132, .404), (-.122, .420), (-.114, .405), (-.102, .414), (-.100, .398), (-.092, .390), (-.110, .384)]
+        slab(mb, [(-y, z) for y, z in comb], .0065, "PAL_SignalRed", Matrix(((0, 0, 1, -.00325), (-1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1))))
+        for sx in (-1, 1):
+            eye(mb, (sx * .0195, -.136, .377), .0045, sx); ball(mb, .0100, (sx * .0175, -.133, .374), "PAL_SignalRed", 10, 6, (.42, 1.1, 1.0), sharp=80)
+            sweep(mb, [(sx * .006, -.150, .358, .0030, .0040), (sx * .0072, -.150, .346, .0040, .0080), (sx * .0070, -.149, .336, .0028, .0050)], .003, "PAL_SignalRed", 8, 2, side=X, sharp=80)
+    def leg(mb, sx):
+        x = sx * .034
+        sweep(mb, [(x, .010, .160, .016, .020), (x, .012, .125, .0135, .0165), (x, .018, .098, .0080, .0095), (x, .020, .086, .0058, .0062)], .01, coat, 10, 2, side=X, sharp=80)
+        sweep(mb, [(x, .020, .092, .0052, .0056), (x, .014, .050, .0045, .0052), (x, .008, .014, .0055, .0060), (x, .006, .006, .0048, .0052)], .005, "PAL_FlowerYellow", 8, 2, side=X, sharp=80)
+        for a, L in ((-28, .046), (0, .054), (28, .046), (180, .026)):
+            d = Vector((math.sin(math.radians(a)), -math.cos(math.radians(a)), 0)); p = Vector((x, .006, .0062))
+            sweep(mb, [(*p, .0045, .0045), (*(p + d * L * .55 + Vector((0, 0, .0010))), .0040, .0038), (*(p + d * L * .85), .0036, .0032), (*(p + d * L + Vector((0, 0, -.0040))), .0010, .0010)], .004, "PAL_FlowerYellow", 6, 1, sharp=80)
+    return {"Body": rump, "Head": head, "LegL": lambda mb: leg(mb, 1), "LegR": lambda mb: leg(mb, -1)}
+
+HENS = {"SM_Fauna_HenBrown": _hen("PAL_FurRed", "PAL_Batter", "PAL_Crust", "PAL_FurDark"), "SM_Fauna_HenWhite": _hen("PAL_FurCream", "PAL_FurDark", "PAL_FlowerWhite", "PAL_Rubber"),
+        "SM_Fauna_HenDark": _hen("PAL_FurDark", "PAL_Batter", "PAL_Crust", "PAL_Rubber")}
+
 DEER = {"Body": _deer_body, "Neck": _deer_neck, "Head": _deer_head, "Antlers": _antlers}
 for _s, _x in (("L", 1), ("R", -1)):
     for _k, _h in (("F", False), ("B", True)):
         DEER[f"Leg{_k}{_s}"] = lambda mb, sx=_x, h=_h: _upper(mb, sx, h); DEER[f"Shin{_k}{_s}"] = lambda mb, sx=_x, h=_h: _lower(mb, sx, h)
 HARES = {"Body": _hare_body, "Head": _hare_head, "Front": _hare_front, "Hind": _hare_hind}
-MODELS = {"SM_Fauna_Deer": (DEER, DEER_PIVOT, DEER_PARENT), "SM_Fauna_Hare": (HARES, HARE_PIVOT, HARE_PARENT)}
-BUDGET = {"SM_Fauna_Deer": 9000, "SM_Fauna_Hare": 4000}
+MODELS = {"SM_Fauna_Deer": (DEER, DEER_PIVOT, DEER_PARENT), "SM_Fauna_Hare": (HARES, HARE_PIVOT, HARE_PARENT), **{k: (v, HEN_PIVOT, HEN_PARENT) for k, v in HENS.items()}}
+BUDGET = {"SM_Fauna_Deer": 9000, "SM_Fauna_Hare": 4000, "SM_Fauna_HenBrown": 5500, "SM_Fauna_HenWhite": 5500, "SM_Fauna_HenDark": 5500}   # nur ausgeschriebene Werte: der Validator liest das ohne Blender
 
 def build(name):
     """Baut ein Tier. Rueckgabe: (Wurzelknoten, {Knotenname: Objekt}). Jedes Mesh hat seinen Ursprung am Gelenk."""

@@ -7,7 +7,7 @@ using SmokeSpotters.World;
 
 namespace SmokeSpotters.Build;
 
-/// <summary>Bewegliches und Wachsendes an Teilen fuer den Platz: Hochbeet, Fahne, Birne der Lampen, Sitzplaetze.</summary>
+/// <summary>Bewegliches und Wachsendes an Teilen fuer den Platz: Hochbeet, Eier im Huehnerstall, Fahne, Birne der Lampen, Sitzplaetze.</summary>
 public partial class BuiltPiece
 {
     private FurnitureDef? _def;
@@ -20,9 +20,23 @@ public partial class BuiltPiece
         if (!_furniture) return;
         _def = GameData.Db.FurnitureById[Data.Id];
         if (Function == FurnitureUse.Garden) AddCrop();
+        if (Function == FurnitureUse.Coop) AddEggs();
         if (DisplayServer.GetName() == "headless") return; // nur Bild
+        if (_def.BareM is { } bare) AddBareGround(bare);
         if (_def.LightM is { } at && !ModelLib.Exists($"SM_Furn_{Data.Id}")) AddBulb(new Vector3(at[0], at[1], at[2]));
         if (_def.Function == FurnitureRules.FunctionFlag && _def.PointM is { } top) AddFlag(new Vector3(top[0], top[1], top[2]));
+    }
+
+    /// <summary>Festgetretene Erde (<c>bare_m</c>) als Aufkleber, der nur das Gelaende trifft, wie am Lagerfeuer (<c>camp.ground</c>).</summary>
+    private void AddBareGround(float[] bare)
+    {
+        var t = GameData.Tuning;
+        var tint = t.FArr("camp.ground.tint");
+        AddChild(new Decal
+        {
+            Name = "Bare", Position = new Vector3(bare[0], 0f, bare[1]), Size = new Vector3(bare[2], t.F("camp.ground.height_m"), bare[3]), TextureAlbedo = Res.Load<Texture2D>(t.S("camp.ground.texture")),
+            Modulate = new Color(tint[0], tint[1], tint[2], t.F("build.bare.alpha")), CullMask = RenderLayers.Ground, UpperFade = 0f, LowerFade = 0f,
+        });
     }
 
     // ------------------------------------------------------------------ Sitzen
@@ -94,6 +108,38 @@ public partial class BuiltPiece
         }
         _crop.Scale = Vector3.One * Mathf.Lerp(GameData.Tuning.F("build.garden.seedling_scale"), 1f, _grown);
         foreach (var node in _crop.FindChildren("Fruit*", nameof(Node3D), true, false)) ((Node3D)node).Visible = _grown >= 1f; // erst reif
+    }
+
+    // ------------------------------------------------------------------ Huehnerstall
+
+    private Node3D? _nest;
+
+    /// <summary>Eier, die jetzt im Legekasten liegen.</summary>
+    public int EggsNow => FurnitureRules.Eggs(Data.Flag, TimeService.Instance.Day, GameData.Tuning.I("build.coop.per_day"), GameData.Tuning.I("build.coop.max"));
+
+    private string CoopPrompt() => $"{Tr(_nameKey)}: {EggsNow switch { 0 => Tr("COOP_EMPTY"), 1 => Tr("COOP_TAKE_ONE"), var n => string.Format(Tr("COOP_TAKE"), n) }}";
+
+    /// <summary>Ein Modell je moegliches Ei im offenen Legekasten (<c>build.coop.nest_m</c>); sichtbar sind so viele, wie gelegt sind.</summary>
+    private void AddEggs()
+    {
+        var t = GameData.Tuning;
+        if (!ModelLib.Exists(t.S("build.coop.egg_model"))) return;
+        _nest = new Node3D { Name = "Nest" };
+        for (var i = 0; i < t.I("build.coop.max"); i++)
+        {
+            var at = t.FArr($"build.coop.nest_m.{i % t.Count("build.coop.nest_m")}");
+            var egg = Res.Load<PackedScene>(ModelLib.Path(t.S("build.coop.egg_model"))).Instantiate<Node3D>();
+            (egg.Position, egg.Rotation) = (new Vector3(at[0], at[1], at[2]), new Vector3(0f, Mathf.DegToRad(at[3]), 0f));
+            _nest.AddChild(egg);
+        }
+        AddChild(_nest);
+        UpdateEggs();
+    }
+
+    private void UpdateEggs()
+    {
+        if (_nest is null) return;
+        for (var i = 0; i < _nest.GetChildCount(); i++) _nest.GetChild<Node3D>(i).Visible = i < EggsNow;
     }
 
     // ------------------------------------------------------------------ Licht, Fahne

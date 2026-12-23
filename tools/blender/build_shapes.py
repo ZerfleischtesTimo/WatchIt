@@ -74,6 +74,7 @@ YARD_DEVIATION = {
     "signpost": ((.05, .22, .05), (.05, .22, .05), "Gras, Blumen und Steine am Fuss"), "flagpole": ((.20, .20, .05), (.20, .20, .05), "Gras, Blumen und Steine am Fuss"),
     "sun_sail": ((.18, .20, .05), (.18, .18, .05), "Fusssteine, Gras und Seilrollen an den Pfosten"),
     "birdhouse": ((.13, .13, .05), (.13, .13, .05), "Gras, Blumen und Steine am Fuss"), "mailbox": ((.20, .23, .05), (.18, .10, .05), "Gras, Blumen und Steine am Fuss; die Klappe steht nach vorn offen"),
+    "chicken_coop": ((.10, .10, .05), (.10, .10, .06), "Gras, Blumen und Steine am Fuss; Schindeln und Firstbretter ueber dem Dachquader, Deckel des Legekastens"),
     "planter": ((.14, .13, .05), (.15, .13, .10), "Gras, Blumen und Steine am Fuss; Zweige haengen ueber den Rand, Windraedchen"),
     "grill_stone": ((.14, .15, .05), (.15, .15, .10), "Gras, Blumen und Steine am Fuss; Tuch, Zange und oberste Mauersteine"),
 }

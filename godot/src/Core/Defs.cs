@@ -246,6 +246,8 @@ public sealed record FurnitureDef
     public string? StorageOnly { get; init; }
     /// <summary>Besonderer Punkt der Funktion: Aufhaengung der Lichterkette, Sitzstange fuer Voegel, Fahne.</summary>
     public float[]? PointM { get; init; }
+    /// <summary>Festgetretene Erde darum herum: [Mitte x, z, Breite, Tiefe]; dort waechst kein Gras (<c>build.bare</c>).</summary>
+    public float[]? BareM { get; init; }
 }
 
 public sealed record FurnitureFile

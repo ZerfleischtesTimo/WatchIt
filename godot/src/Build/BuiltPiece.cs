@@ -73,6 +73,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
         FurnitureUse.Door => $"{Tr(_nameKey)}: {Tr(Closed ? "DOOR_OPEN" : "DOOR_CLOSE")}",
         FurnitureUse.Bell => $"{Tr(_nameKey)}: {Tr("BELL_RING")}",
         FurnitureUse.Garden => GardenPrompt(),
+        FurnitureUse.Coop => CoopPrompt(),
         FurnitureUse.Radio => $"{Tr(_nameKey)}: {Tr(Data.Flag <= 0 ? "RADIO_ON" : Data.Flag < GameData.Tuning.Count("audio.sources.table_radio.stations") ? "RADIO_NEXT" : "RADIO_OFF")}",
         _ => Tr(_nameKey),
     };
@@ -92,7 +93,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
             case FurnitureUse.Sit: _owner.LocalPlayer?.SitOn(this); break;
             case FurnitureUse.Map: UI.Hud.OpenTab(UI.MapTab.Title); break;
             case FurnitureUse.Forecast: Items.InventoryService.Current?.ShowLocal(World.WorldWeather.ForecastText(TimeService.Instance.Day)); break;
-            case FurnitureUse.Door or FurnitureUse.Bell or FurnitureUse.Garden or FurnitureUse.Radio: _owner.RequestUse(Data.Uid); break;
+            case FurnitureUse.Door or FurnitureUse.Bell or FurnitureUse.Garden or FurnitureUse.Coop or FurnitureUse.Radio: _owner.RequestUse(Data.Uid); break;
             default: _owner.BeginMove(Data.Uid); break;
         }
     }
@@ -234,6 +235,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
         if ((_lightWait -= delta) > 0) return;
         _lightWait = GameData.Tuning.F("build.function.light.update_s");
         UpdateCrop();
+        UpdateEggs();
         if (_light is null) return;
         var factor = DayLight.LampNow();
         _light.Visible = factor > 0f;

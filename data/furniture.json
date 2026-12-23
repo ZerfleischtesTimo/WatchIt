@@ -593,6 +593,7 @@
     {
       "id": "bench_wood", "top_free": true,
       "tags": ["seat"],
+      "bare_m": [0, 0.55, 2.0, 1.5],
       "footprint": [1.5, 0.55],
       "height_m": 0.9,
       "cost": {"wood": 5},
@@ -614,6 +615,7 @@
     {
       "id": "picnic_table", "top_free": true,
       "tags": ["seat", "table"],
+      "bare_m": [0, 0, 3.2, 2.9],
       "footprint": [1.8, 1.6],
       "height_m": 0.78,
       "cost": {"wood": 10, "scrap": 1},
@@ -661,6 +663,7 @@
     {
       "id": "wood_stack",
       "tags": ["yard_storage"],
+      "bare_m": [0, 0.5, 2.6, 1.9],
       "footprint": [1.6, 0.5],
       "height_m": 1.15,
       "cost": {"wood": 4},
@@ -744,6 +747,36 @@
       ]
     },
     {
+      "id": "chicken_coop",
+      "tags": ["animals"],
+      "bare_m": [0.1, 0.75, 3.9, 3.7],
+      "footprint": [1.8, 1.8],
+      "height_m": 1.65,
+      "cost": {"wood": 16, "stone": 2, "scrap": 2},
+      "comfort": 8,
+      "paint_m2": 4.5,
+      "label_de": "Hühnerstall",
+      "label_en": "Chicken coop",
+      "outdoor_ok": true,
+      "yard": true,
+      "ground_slack_m": 0.3,
+      "function": "coop",
+      "point_m": [-0.15, 0.56, -0.1],
+      "boxes": [
+        {"at": [-0.655, 0.08, -0.065], "size": [0.085, 0.76, 0.085], "mat": "wood"},
+        {"at": [0.355, 0.08, -0.065], "size": [0.085, 0.76, 0.085], "mat": "wood"},
+        {"at": [-0.655, 0.08, -0.755], "size": [0.085, 0.76, 0.085], "mat": "wood"},
+        {"at": [0.355, 0.08, -0.755], "size": [0.085, 0.76, 0.085], "mat": "wood"},
+        {"at": [-0.15, 0.82, -0.41], "size": [1.1, 0.72, 0.78], "mat": "wood"},
+        {"at": [-0.15, 1.36, -0.38], "size": [1.0, 0.36, 1.0], "mat": "board"},
+        {"at": [-0.15, 1.58, -0.38], "size": [0.4, 0.14, 1.04], "mat": "board"},
+        {"at": [-0.15, 1.2, -0.38], "size": [1.4, 0.06, 1.04], "mat": "board", "solid": false},
+        {"at": [0.6, 0.69, -0.4], "size": [0.42, 0.36, 0.5], "mat": "wood"},
+        {"at": [-0.15, 0.09, 0.65], "size": [0.29, 0.18, 0.38], "mat": "wood"},
+        {"at": [-0.15, 0.26, 0.2], "size": [0.29, 0.52, 0.42], "mat": "wood"}
+      ]
+    },
+    {
       "id": "birdhouse",
       "tags": ["deco"],
       "footprint": [0.3, 0.3],
@@ -808,6 +841,7 @@
     {
       "id": "grill_stone",
       "tags": ["grill"],
+      "bare_m": [0, 0.55, 2.2, 2.1],
       "footprint": [1.0, 0.8],
       "height_m": 1.0,
       "cost": {"stone": 8, "scrap": 2},

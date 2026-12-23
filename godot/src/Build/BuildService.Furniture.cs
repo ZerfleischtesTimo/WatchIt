@@ -35,13 +35,15 @@ public enum FurnitureUse
     Radio,
     /// <summary><c>function: garden</c>: waechst ueber Tage (<see cref="Placed.Flag"/> = Tag der Pflanzung), E erntet.</summary>
     Garden,
+    /// <summary><c>function: coop</c>: Huehnerstall, legt jeden Tag Eier (<see cref="Placed.Flag"/> = Tag, an dem das Nest leer war), E nimmt sie.</summary>
+    Coop,
 }
 
 /// <summary>Reine Regeln fuer Moebel mit Funktion (im Selbsttest geprueft).</summary>
 public static class FurnitureRules
 {
     public const string FunctionSleep = "sleep", FunctionCook = "cook", FunctionMap = "map", FunctionForecast = "forecast", FunctionClock = "clock", FunctionGarden = "garden", FunctionRadio = "radio",
-        FunctionStringLights = "string_lights", FunctionFlag = "flag", FunctionBirdhouse = "birdhouse";
+        FunctionStringLights = "string_lights", FunctionFlag = "flag", FunctionBirdhouse = "birdhouse", FunctionCoop = "coop";
 
     public static FurnitureUse UseOf(Tuning t, FurnitureDef def) =>
         (def.StorageSlots ?? 0) > 0 ? FurnitureUse.Storage
@@ -51,6 +53,7 @@ public static class FurnitureRules
         : def.Function == FunctionForecast ? FurnitureUse.Forecast
         : def.Function == FunctionClock ? FurnitureUse.Clock
         : def.Function == FunctionGarden ? FurnitureUse.Garden
+        : def.Function == FunctionCoop ? FurnitureUse.Coop
         : def.Function == FunctionRadio ? FurnitureUse.Radio
         : !def.RequiresPower && def.Tags.Contains(t.S("build.function.light.tag")) ? FurnitureUse.Light
         : def.Tags.Contains(t.S("build.function.sit.tag")) ? FurnitureUse.Sit
@@ -66,7 +69,7 @@ public static class FurnitureRules
 
     /// <summary>Die Interaktionstaste benutzt das Moebel (statt es aufzuheben).</summary>
     public static bool Interactive(FurnitureUse use) => use is FurnitureUse.Storage or FurnitureUse.Sleep or FurnitureUse.Cook or FurnitureUse.Sit or FurnitureUse.Map or FurnitureUse.Forecast
-        or FurnitureUse.Door or FurnitureUse.Bell or FurnitureUse.Garden or FurnitureUse.Radio;
+        or FurnitureUse.Door or FurnitureUse.Bell or FurnitureUse.Garden or FurnitureUse.Coop or FurnitureUse.Radio;
 
     /// <summary>Naechste Stellung des Kofferradios: aus, Sender 1 bis <paramref name="stations"/>, wieder aus.</summary>
     public static int NextStation(int flag, int stations) => flag < 0 || flag >= stations ? 0 : flag + 1;
@@ -97,6 +100,12 @@ public static class FurnitureRules
 
     /// <summary>Hochbeet: Reife 0 bis 1 nach den Tagen seit der Pflanzung.</summary>
     public static float Growth(int plantedDay, int today, int days) => days <= 0 ? 1f : System.Math.Clamp((today - plantedDay) / (float)days, 0f, 1f);
+
+    /// <summary>Huehnerstall: Eier im Nest, <paramref name="perDay"/> je Tag seit dem letzten Leeren, hoechstens <paramref name="max"/>.</summary>
+    public static int Eggs(int emptiedDay, int today, int perDay, int max) => System.Math.Clamp((today - emptiedDay) * perDay, 0, max);
+
+    /// <summary>Stand (<see cref="Placed.Flag"/>) des Stalls, wenn <paramref name="left"/> Eier liegen bleiben (Rucksack voll): ganze Tage, der Rest ist verloren.</summary>
+    public static int EggDay(int left, int today, int perDay) => today - (perDay > 0 ? left / perDay : 0);
 
     /// <summary>Sichtbare Stufe (0 bis <paramref name="stages"/> - 1); die letzte zeigt sich erst, wenn geerntet werden kann.</summary>
     public static int CropStage(float growth, int stages) => growth >= 1f ? stages - 1 : System.Math.Clamp((int)(growth * (stages - 1)), 0, stages - 2);

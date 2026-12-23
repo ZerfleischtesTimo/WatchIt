@@ -82,7 +82,7 @@ public partial class SelfTest
     {
         var db = GameData.Db;
         foreach (var path in new[] { "build.garden.grow_days", "build.garden.yield", "build.garden.seedling_scale", "build.string_lights.max_m", "build.string_lights.per_mast", "build.string_lights.sag_share",
-                     "build.string_lights.bulb_gap_m", "build.string_lights.energy", "build.string_lights.range_m", "build.function.light.bulb_glow", "build.function.light.shade_glow", "birds.house_weight" })
+                     "build.string_lights.bulb_gap_m", "build.string_lights.energy", "build.string_lights.range_m", "build.function.light.bulb_glow", "build.function.light.shade_glow", "birds.house_weight", "build.bare.alpha", "build.bare.core", "build.bare.max_above_m" })
             Check(t.Has(path) && t.F(path) > 0f, $"tuning '{path}' vorhanden und positiv");
         Check(t.FArr("build.flag.size_m").Length == 2 && t.FArr("build.flag.color_a").Length == 3 && t.FArr("build.flag.color_b").Length == 3 && t.FArr("build.string_lights.cable_color").Length == 3 &&
               ResourceLoader.Exists(t.S("build.flag.shader")), "Fahne und Lichterkette: Masse, Farben und Shader vorhanden");
@@ -101,6 +101,7 @@ public partial class SelfTest
             var top = f.Boxes!.Max(b => b.At[1] + b.Size[1] / 2f);
             Check(Mathf.Abs(top - (f.HeightM ?? 0f)) < 0.21f, $"{f.Id}: Hoehe {f.HeightM} passt zur Gestalt ({top:0.00})");
             Check(f.Boxes!.Where(b => b.Solid).All(b => Mathf.Abs(b.At[0]) + b.Size[0] / 2f <= f.Footprint[0] / 2f + 0.03f && Mathf.Abs(b.At[2]) + b.Size[2] / 2f <= f.Footprint[1] / 2f + 0.03f), $"{f.Id}: Festes bleibt in der Grundflaeche");
+            if (f.BareM is { } bare) Check(bare.Length == 4 && bare[2] >= f.Footprint[0] && bare[3] >= f.Footprint[1], $"{f.Id}: festgetretene Erde reicht um das Moebel");
             foreach (var seat in f.Seats ?? new())
                 Check(seat.Length == 4 && Mathf.Abs(seat[0]) <= f.Footprint[0] / 2f && Mathf.Abs(seat[2]) <= f.Footprint[1] / 2f, $"{f.Id}: Sitzplatz liegt im Moebel");
         }
@@ -113,6 +114,17 @@ public partial class SelfTest
         // Hochbeet
         Check(FurnitureRules.Growth(3, 3, 2) == 0f && FurnitureRules.Growth(3, 4, 2) == 0.5f && FurnitureRules.Growth(3, 9, 2) == 1f && FurnitureRules.Growth(5, 3, 2) == 0f, "Hochbeet waechst ueber die Tage");
         Check(FurnitureRules.CropStage(0f, 3) == 0 && FurnitureRules.CropStage(0.5f, 3) == 1 && FurnitureRules.CropStage(0.99f, 3) == 1 && FurnitureRules.CropStage(1f, 3) == 2, "Hochbeet: reife Stufe erst, wenn geerntet werden kann");
+
+        // Huehnerstall: jeden Tag Eier, hoechstens max; beim vollen Rucksack bleiben ganze Tage liegen
+        var (perDay, most) = (t.I("build.coop.per_day"), t.I("build.coop.max"));
+        Check(perDay > 0 && most >= perDay && t.Count("build.coop.nest_m") >= most && Enumerable.Range(0, t.Count("build.coop.nest_m")).All(i => t.FArr($"build.coop.nest_m.{i}").Length == 4) && ModelLib.Exists(t.S("build.coop.egg_model")),
+            "Huehnerstall: Tuning vollstaendig, ein Platz je Ei");
+        Check(FurnitureRules.Eggs(4, 4, 3, 6) == 0 && FurnitureRules.Eggs(4, 5, 3, 6) == 3 && FurnitureRules.Eggs(4, 9, 3, 6) == 6 && FurnitureRules.Eggs(6, 4, 3, 6) == 0, "Huehnerstall: Eier je Tag, hoechstens max");
+        Check(FurnitureRules.EggDay(0, 7, 3) == 7 && FurnitureRules.EggDay(4, 7, 3) == 6 && FurnitureRules.Eggs(FurnitureRules.EggDay(3, 7, 3), 7, 3, 6) == 3, "Huehnerstall: was nicht passt, bleibt liegen");
+        Check(FurnitureRules.UseOf(db, t, "chicken_coop") == FurnitureUse.Coop && FurnitureRules.Interactive(FurnitureUse.Coop) && db.FurnitureById["chicken_coop"].PointM is { Length: 3 }, "Huehnerstall: Funktion und Schlupfloch");
+        Check(db.Materials.Food.Any(f => f.Id == t.S("build.coop.food") && f.CookTo is not null), "Huehnerstall: Eier lassen sich braten");
+        foreach (var key in new[] { "COOP_TAKE", "COOP_TAKE_ONE", "COOP_EMPTY", "HUD_COOP_EMPTY", "HUD_COOP_TAKEN" }) Check(Tr(key) != key, $"Text {key} vorhanden");
+        TestHens(t);
 
         foreach (var model in new[] { "SM_Build_fence_gate_Leaf", "SM_Build_door_trap_Leaf", "SM_Prop_GardenStage1", "SM_Prop_GardenStage2", "SM_Prop_GardenStage3", "SM_Prop_Flag", "SM_Prop_StringBulb" })
             Check(ModelLib.Exists(model), $"Modell {model} vorhanden");

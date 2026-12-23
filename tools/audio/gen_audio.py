@@ -789,6 +789,27 @@ def radio_3(rng):
                       ((1, .5, .5, 1, 1), (1.5, .5, 1, 1), (.5, .5, 1, 2), (1, 1, 1.5, .5)), 60, 78)
 
 
+def hen_cluck(rng):
+    """Henne: zwei bis vier kurze, naeselnde Laute, jeder faellt in der Tonhoehe; der letzte manchmal lang und fragend nach oben."""
+    count = int(rng.integers(2, 5))
+    out = np.zeros(int(1.5 * SR))
+    at, f0 = 0.02, rng.uniform(400, 470)
+    for i in range(count):
+        long = i == count - 1 and rng.random() < 0.6
+        d = rng.uniform(0.26, 0.36) if long else rng.uniform(0.06, 0.10)
+        m = int(d * SR)
+        t = np.linspace(0, 1, m)
+        bend = 0.92 + 0.42 * t ** 1.6 - 0.10 * t ** 6 if long else 1.12 - 0.30 * t
+        freq = f0 * rng.uniform(0.94, 1.06) * bend * (1 + 0.012 * slow(m, rng, 40, 0.5))
+        voice = tone(freq, ((1, 0.55), (2, 1.0), (3, 0.80), (4, 0.42), (5, 0.22), (6, 0.10)))
+        throat = unit(band(rng.standard_normal(m), 700, 2600, 1.0)) * 0.10
+        shape = np.minimum(1, t * d / 0.008) * (np.sin(np.pi * np.clip(t, 0, 1) ** 0.6) ** 0.8 if long else np.exp(-3.2 * t)) * np.minimum(1, (1 - t) * d / 0.012)
+        place(out, at * SR, (voice + throat) * shape, 1.0 if long else rng.uniform(0.6, 0.9), wrap=False)
+        at += d + rng.uniform(0.05, 0.16)
+    out = band(out, 240, 4200, 1.0)[: int(min(1.5, at + 0.06) * SR)]
+    return normalize(fade_ends(out), -9.0)
+
+
 SOUNDS = [
     # Name, Funktion, Loop
     ("amb_wind_forest_loop", amb_wind_forest_loop, True),
@@ -814,6 +835,7 @@ SOUNDS = [
     *[(f"door_move_{i}", door_move, False) for i in range(1, 3)],
     *[(f"paint_stroke_{i}", paint_stroke, False) for i in range(1, 4)],
     ("bell_ring", bell_ring, False),
+    *[(f"hen_cluck_{i}", hen_cluck, False) for i in range(1, 5)],
     *[(f"axe_chop_{i}", axe_chop, False) for i in range(1, 4)],
     *[(f"pick_stone_{i}", pick_stone, False) for i in range(1, 3)],
     ("tree_crack", tree_crack, False),

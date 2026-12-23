@@ -34,6 +34,7 @@ public partial class GameWorld : Node3D
 
         AddChild(new Birds { Name = "Birds" });   // Voegel: reine Deko, nur lokal
         AddChild(new Wildlife { Name = "Wildlife" }); // Rehe und Hasen: ebenso
+        AddChild(new Hens { Name = "Hens" }); // Hennen der gebauten Huehnerstaelle: ebenso
 
         // Reine Darstellung, haengt sich selbst an die Kamera: dichtes Gras, fallendes Laub, Schwebeteilchen, Nebel, Schmetterlinge.
         AddChild(new GrassField { Name = "GrassField" });

@@ -9,6 +9,18 @@ namespace SmokeSpotters.Debug;
 /// <summary>Selbsttest fuer die Spielfigur (<see cref="PlayerAvatar"/>): Tuning-Pfade, Spielerfarben, Gang als reine Funktionen.</summary>
 public partial class SelfTest
 {
+    private void TestHens(Tuning t)
+    {
+        foreach (var path in new[] { "count", "scale", "check_s", "far_m", "shift_h", "rain_in", "climb_share", "roam_m", "tries", "step_m", "apart_m", "shy_m", "dodge_m", "give_up_s", "walk_mps", "run_mps",
+                     "accel_mps2", "turn_deg_s", "walk_chance", "swing_deg", "stride_m", "peck_deg" })
+            Check(t.F($"hens.{path}") > 0f, $"tuning 'hens.{path}' positiv");
+        foreach (var path in new[] { "out_h", "ramp_m", "chest_m", "peck_s", "look_s", "voice_gap_s" }) Check(t.FArr($"hens.{path}").Length == 2, $"tuning 'hens.{path}' hat zwei Werte");
+        for (var i = 0; i < t.Count("hens.models"); i++) Check(ModelLib.Exists(t.S($"hens.models.{i}")), $"Modell {t.S($"hens.models.{i}")} vorhanden");
+        Check(Hens.Outside(t, 12f, 0f, 0f) && !Hens.Outside(t, 23f, 0f, 0f) && !Hens.Outside(t, 3f, 0f, 0f) && !Hens.Outside(t, 12f, 1f, 0f), "Hennen: am Tag draussen, nachts und bei Regen im Stall");
+        var first = t.FArr("hens.out_h")[0] + 0.01f;
+        Check(Hens.Outside(t, first, 0f, 0f) && !Hens.Outside(t, first, 0f, t.F("hens.shift_h")), "Hennen: eine nach der anderen");
+    }
+
     private void TestWildlife(Tuning t)
     {
         foreach (var path in new[] { "check_s", "spawn_tries", "seen_spawn_m", "max_slope", "probe_m", "avoid_m", "give_up_s", "debug_wait_s", "debug_distance_m" })

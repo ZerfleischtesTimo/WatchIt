@@ -162,6 +162,7 @@ COOK_PROGRESS,{0} is cooking … {1} s left,{0} kocht … noch {1} s
 COOK_TAKE,Take {0},{0} nehmen
 CRAFT_COOK_FISH_RAW,Fry fish,Fisch braten
 CRAFT_COOK_MUSHROOM_PAN,Fry mushrooms,Pilze braten
+CRAFT_COOK_FRIED_EGGS,Fry eggs,Spiegeleier braten
 HUD_ATE,Ate {0}: +{1},{0} gegessen: +{1}
 HUD_MOUSE_LEFT,Left click,Linksklick
 HUD_HUNGER_HUNGRY,You are getting hungry,Du bekommst Hunger
@@ -381,6 +382,11 @@ RADIO_NEXT,next station,nächster Sender
 RADIO_OFF,switch off,ausschalten
 HUD_BUILD_UPGRADE,upgrade ({0}),aufwerten ({0})
 HUD_BUILD_FREE,free,kostenlos
+COOP_TAKE,take {0} eggs,{0} Eier nehmen
+COOP_TAKE_ONE,take 1 egg,1 Ei nehmen
+COOP_EMPTY,no eggs yet,noch keine Eier
+HUD_COOP_EMPTY,The hens have not laid yet,Die Hennen haben noch nicht gelegt
+HUD_COOP_TAKEN,Eggs collected,Eier geholt
 GARDEN_PICK,harvest,ernten
 GARDEN_WAIT,ripe in {0} days,reif in {0} Tagen
 GARDEN_WAIT_ONE,ripe in {0} day,reif in {0} Tag

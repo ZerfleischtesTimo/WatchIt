@@ -21,11 +21,11 @@ public partial class BuildService
             ? BuildRules.Shear(BuildRules.Slope(Grid.Cell, piece.Pos, piece.YawDeg, GroundY))
             : Basis.Identity;
 
-    /// <summary>Stand, mit dem ein neues Teil beginnt: Tueren, Tore und Falltueren sind zu, ein Hochbeet ist heute bepflanzt.</summary>
+    /// <summary>Stand, mit dem ein neues Teil beginnt: Tueren, Tore und Falltueren sind zu, ein Hochbeet ist heute bepflanzt, ein Huehnerstall heute bezogen.</summary>
     private static int StartFlag(BuildEntry entry) => FurnitureRules.UseOf(GameData.Db, GameData.Tuning, entry.Id) switch
     {
         FurnitureUse.Door => PartFlag.Closed,
-        FurnitureUse.Garden => TimeService.Instance.Day,
+        FurnitureUse.Garden or FurnitureUse.Coop => TimeService.Instance.Day,
         _ => PartFlag.Open,
     };
 
@@ -213,6 +213,7 @@ public partial class BuildService
                 GD.Print($"[Bau] Peer {peer} {(node.Closed ? "schliesst" : "oeffnet")} {node.Data.Id} (Teil {uid})");
                 break;
             case FurnitureUse.Garden: Harvest(peer, node.Data); break;
+            case FurnitureUse.Coop: CollectEggs(peer, node.Data); break;
             case FurnitureUse.Radio:
                 var station = FurnitureRules.NextStation(node.Data.Flag, GameData.Tuning.Count("audio.sources.table_radio.stations"));
                 PublishFlag(uid, station);

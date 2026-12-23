@@ -63,6 +63,29 @@ public partial class BuildService
         _inventory.Tell(peer, "HUD_GARDEN_PICKED");
     }
 
+    // ------------------------------------------------------------------ Huehnerstall (Host)
+
+    private void CollectEggs(long peer, Placed piece)
+    {
+        var t = GameData.Tuning;
+        var (today, perDay) = (TimeService.Instance.Day, t.I("build.coop.per_day"));
+        var eggs = FurnitureRules.Eggs(piece.Flag, today, perDay, t.I("build.coop.max"));
+        if (eggs <= 0)
+        {
+            _inventory.Tell(peer, "HUD_COOP_EMPTY");
+            return;
+        }
+        var got = _inventory.Give(peer, t.S("build.coop.food"), eggs);
+        if (got <= 0)
+        {
+            _inventory.Tell(peer, "HUD_INV_FULL");
+            return;
+        }
+        GD.Print($"[Stall] Peer {peer} nimmt {t.S("build.coop.food")} x{got} von {eggs} (Teil {piece.Uid})");
+        PublishFlag(piece.Uid, FurnitureRules.EggDay(eggs - got, today, perDay));
+        _inventory.Tell(peer, "HUD_COOP_TAKEN");
+    }
+
     // ------------------------------------------------------------------ Punkte der Moebel
 
     /// <summary>Besondere Punkte (<c>point_m</c>) aller gesetzten Moebel mit dieser Funktion, in der Welt; <c>Out</c> = vorne.</summary>
@@ -199,13 +222,40 @@ public partial class BuildService
 
     private void Cover(Placed piece, int step)
     {
+        if (GameData.Db.FurnitureById.TryGetValue(piece.Id, out var furniture))
+        {
+            if (furniture.BareM is { } bare) CoverBare(piece, bare, step);
+            return;
+        }
         if (!GameData.Db.PartById.TryGetValue(piece.Id, out var part) || !(part.Slot == BuildCatalog.SlotPath || BuildCatalog.FloorLike(part.Slot))) return;
         if (piece.Pos.Y - GroundY(piece.Pos.X, piece.Pos.Z) > GameData.Tuning.F("build.ground.clear_m")) return;
-        var cell = Grid.CellOf(piece.Pos);
+        CoverCell(Grid.CellOf(piece.Pos), piece.Pos, step);
+    }
+
+    /// <summary>Festgetretene Erde um ein Moebel im Freien: alle Zellen, deren Mitte im Kern des Flecks liegt (<c>build.bare.core</c>).</summary>
+    private void CoverBare(Placed piece, float[] bare, int step)
+    {
+        if (Mathf.Abs(piece.Pos.Y - GroundY(piece.Pos.X, piece.Pos.Z)) > GameData.Tuning.F("build.bare.max_above_m")) return; // steht auf einem Boden
+        var turn = new Basis(Vector3.Up, Mathf.DegToRad(piece.YawDeg));
+        var center = piece.Pos + turn * new Vector3(bare[0], 0f, bare[1]);
+        var core = GameData.Tuning.F("build.bare.core") * 0.5f;
+        var reach = Mathf.CeilToInt(Mathf.Max(bare[2], bare[3]) / 2f) + 1;
+        for (var dx = -reach; dx <= reach; dx++)
+            for (var dz = -reach; dz <= reach; dz++)
+            {
+                var cell = Grid.CellOf(center + new Vector3(dx, 0f, dz));
+                var at = Grid.World(2 * cell.X, 2 * cell.Z, 0) with { Y = piece.Pos.Y };
+                var local = turn.Inverse() * (at - center);
+                if (new Vector2(local.X / (bare[2] * core), local.Z / (bare[3] * core)).Length() <= 1f) CoverCell(cell, at, step);
+            }
+    }
+
+    private void CoverCell((int X, int Z) cell, Vector3 at, int step)
+    {
         var before = _covered.GetValueOrDefault(cell);
         var now = before + step;
         if (now > 0) _covered[cell] = now;
         else _covered.Remove(cell);
-        if (before > 0 != now > 0) CoverChanged?.Invoke(piece.Pos);
+        if (before > 0 != now > 0) CoverChanged?.Invoke(at);
     }
 }

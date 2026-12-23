@@ -680,11 +680,15 @@ for p in pathlib.Path(sys.argv[1]).rglob("*.json"):
     d = json.loads(p.read_text(encoding="utf-8"))
     for b in d.get("built", []):
         if b["id"] == "raised_bed": b["flag"] = -5; beds += 1
+        if b["id"] == "chicken_coop": b["flag"] = -5
     p.write_text(json.dumps(d), encoding="utf-8")
 if beds < 3: sys.exit(f"FEHLER {beds} Hochbeete im Spielstand, erwartet mindestens 3")
 PY
   brun load --load --no-save --save-dir="$BASE_SAVE" --bot-use=raised_bed --quit-after=8
   grep -E "\[Garten\] Peer 1 erntet berries" "$LOG/base_load.log" | head -1 || { echo "Reifes Hochbeet nach dem Laden nicht geerntet, Log: $LOG/base_load.log"; exit 1; }
+  # Huehnerstall: die Eier der letzten Tage liegen nach dem Laden im Nest
+  brun coop --load --no-save --save-dir="$BASE_SAVE" --tp=-4.4,32.4,-7,90 --bot-use=chicken_coop --quit-after=8
+  grep -E "\[Stall\] Peer 1 nimmt eggs x[1-9]" "$LOG/base_coop.log" | head -1 || { echo "Eier im Huehnerstall nach dem Laden nicht genommen, Log: $LOG/base_coop.log"; exit 1; }
   A="$(grep -o -E "cozy=\S+ built=\S+ felled=[1-9]\S* painted=[1-9]\S*" "$LOG/base_demo.log" | tail -1)"; B="$(grep -o -E "cozy=\S+ built=\S+ felled=[1-9]\S* painted=[1-9]\S*" "$LOG/base_load.log" | tail -1)"
   [[ -n "$A" && "$A" == "$B" ]] || { echo "Nach dem Laden anders: '$A' -> '$B', Logs: $LOG/base_demo.log, base_load.log"; exit 1; }
   echo "BASEBUILDING OK  $B"

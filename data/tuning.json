@@ -489,6 +489,15 @@
       "yield": 5,
       "seedling_scale": 0.25
     },
+    "bare": {
+      "_doc": "Festgetretene Erde um Moebel im Freien (furniture bare_m [Mitte x, z, Breite, Tiefe]): alpha = Deckkraft des Aufklebers (Bild und Farbe: camp.ground), core = in diesem Anteil des Flecks waechst kein Gras, max_above_m = hoeher ueber dem Gelaende steht das Moebel auf einem Boden.",
+      "alpha": 0.85, "core": 0.95, "max_above_m": 0.3
+    },
+    "coop": {
+      "_doc": "Huehnerstall (function coop): food = Nahrung, per_day = Eier je Tag seit dem letzten Leeren, max = so viele liegen hoechstens im Nest. nest_m = Lage der Eier im Legekasten [x, y, z, Drehung Grad], in der Reihenfolge, in der sie dazukommen; egg_model = Modell eines Eis. Die Hennen selbst: hens.",
+      "food": "eggs", "per_day": 3, "max": 6, "egg_model": "SM_Prop_Egg",
+      "nest_m": [[0.59, 0.575, -0.36, 20], [0.545, 0.575, -0.4, 80], [0.64, 0.575, -0.405, 140], [0.59, 0.575, -0.43, 200], [0.55, 0.578, -0.345, 300], [0.635, 0.578, -0.35, 60]]
+    },
     "string_lights": {
       "_doc": "Lichterketten zwischen Masten (function string_lights): die kuerzesten Paare zuerst, hoechstens max_m weit und per_mast Ketten je Mast. sag_share = Durchhang als Anteil der Laenge, bulb_gap_m = Abstand der Birnen, energy / range_m = ein Licht in der Mitte jeder Kette, cable_color RGB.",
       "max_m": 8.0,
@@ -1593,7 +1602,7 @@
       "_doc": "Klaenge des Bausystems (AudioService.Build.cs), am Ort des Teils. material = erstes Material der Kosten -> Klanggruppe (fehlt es: wood). volume_db + gain_db je Gruppe. voices = so viele klingen gleichzeitig (Reihen).",
       "voices": 5, "volume_db": -7.0, "unit_size_m": 3.5, "max_distance_m": 45.0, "pitch_jitter": 0.06,
       "material": { "wood": "wood", "stone": "stone", "scrap": "metal", "small_parts": "metal", "glass": "metal", "cloth": "wood" },
-      "gain_db": { "wood": 0.0, "stone": 0.0, "metal": -3.0, "remove": 2.0, "door": 0.0, "chop": 1.0, "pick": -1.0, "crack": 4.0, "thud": 6.0, "paint": -5.0 },
+      "gain_db": { "wood": 0.0, "stone": 0.0, "metal": -3.0, "remove": 2.0, "door": 0.0, "chop": 1.0, "pick": -1.0, "crack": 4.0, "thud": 6.0, "paint": -5.0, "cluck": -9.0 },
       "sounds": {
         "wood": ["res://assets/audio/build_wood_1.wav", "res://assets/audio/build_wood_2.wav", "res://assets/audio/build_wood_3.wav", "res://assets/audio/build_wood_4.wav"],
         "stone": ["res://assets/audio/build_stone_1.wav", "res://assets/audio/build_stone_2.wav", "res://assets/audio/build_stone_3.wav"],
@@ -1604,7 +1613,8 @@
         "crack": ["res://assets/audio/tree_crack.wav"],
         "thud": ["res://assets/audio/tree_thud.wav"],
         "door": ["res://assets/audio/door_move_1.wav", "res://assets/audio/door_move_2.wav"],
-        "paint": ["res://assets/audio/paint_stroke_1.wav", "res://assets/audio/paint_stroke_2.wav", "res://assets/audio/paint_stroke_3.wav"]
+        "paint": ["res://assets/audio/paint_stroke_1.wav", "res://assets/audio/paint_stroke_2.wav", "res://assets/audio/paint_stroke_3.wav"],
+        "cluck": ["res://assets/audio/hen_cluck_1.wav", "res://assets/audio/hen_cluck_2.wav", "res://assets/audio/hen_cluck_3.wav", "res://assets/audio/hen_cluck_4.wav"]
       }
     },
     "steps": {
@@ -1730,6 +1740,14 @@
     "duty_trust": [0, 0, 0, 1, 1, 2],
     "birds_mult": [1.0, 1.05, 1.1, 1.2, 1.35, 1.5],
     "tips": 3
+  },
+  "hens": {
+    "_doc": "Hennen der gebauten Huehnerstaelle (World/Hens.cs, Modelle tools/blender/assets_wildlife.py): nur lokal, keine Kollision; die Eier zaehlt build.coop. out_h = von/bis draussen, jede weitere Henne shift_h spaeter, bei Regen ab rain_in im Stall. ramp_m = [waagrecht, Hoehe] vom Schlupfloch (point_m) bis vor die Leiter, climb_share = Tempo auf der Leiter. roam_m = Umkreis zum Scharren, step_m = hoechste Stufe, chest_m = Hoehen der Strahlen fuer freien Weg (die obere trifft den Riegel des Zauns: ein Hof haelt sie drin), apart_m = Abstand zueinander, shy_m / dodge_m = weicht Spielern aus / so weit. peck_s, look_s = Dauer, walk_chance = geht danach weiter. swing_deg, stride_m, peck_deg = Bewegung. voice_gap_s = Gackern (audio.build.sounds.cluck), far_m = weiter weg stehen sie still.",
+    "models": ["SM_Fauna_HenBrown", "SM_Fauna_HenWhite", "SM_Fauna_HenDark"], "count": 3, "scale": 1.12, "check_s": 1.5, "far_m": 70.0,
+    "out_h": [6.0, 19.7], "shift_h": 0.12, "rain_in": 0.35, "ramp_m": [1.05, 0.56], "climb_share": 0.7,
+    "roam_m": 4.5, "tries": 10, "step_m": 0.3, "chest_m": [0.16, 0.42], "apart_m": 0.55, "shy_m": 1.1, "dodge_m": 1.8, "give_up_s": 14.0,
+    "walk_mps": 0.45, "run_mps": 2.4, "accel_mps2": 6.0, "turn_deg_s": 260.0, "walk_chance": 0.45,
+    "peck_s": [2.5, 7.0], "look_s": [0.8, 2.6], "swing_deg": 30.0, "stride_m": 0.24, "peck_deg": 105.0, "voice_gap_s": [9.0, 30.0]
   },
   "wildlife": {
     "_doc": "Rehe und Hasen als reine Deko (World/Wildlife.cs, Modelle tools/blender/assets_wildlife.py): nur lokal, keine Kollision, kein Einfluss aufs Spiel. kinds: groups = hoechstens so viele Gruppen, hours = Anteil je Uhrzeit [[Stunde, Wert], ...], rain_cut = so viel weniger bei Regen, size = Tiere je Gruppe, male_share = Anteil der Gruppen mit Bock, spawn_m = Abstand vom Spieler beim Erscheinen (im Blickfeld erst ab seen_spawn_m), notice_m = ab da schaut es auf, flee_m = ab da flieht die Gruppe flee_run_m weit. clearance_m = Platz um ein Tier. Gang: stride_* = Weg je Schrittzyklus, swing_*/knee_* = Ausschlag, hop_m und rock_deg = Sprung auf der Flucht, neck_*/head_* = Hals und Kopf beim Aesen und Rennen. probe_m = so hoch wird auf Gebautes geprueft, avoid_m = so weit voraus wird Baeumen ausgewichen. debug_* = Startargument --wildlife-debug.",

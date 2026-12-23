@@ -152,6 +152,30 @@
       }
     },
     {
+      "id": "eggs",
+      "name_key": "FOOD_EGGS",
+      "label_de": "Eier",
+      "label_en": "Eggs",
+      "weight": 1,
+      "stack": 12,
+      "satiety": 4,
+      "spoil_days": 5,
+      "cook_to": "fried_eggs"
+    },
+    {
+      "id": "fried_eggs",
+      "name_key": "FOOD_FRIED_EGGS",
+      "label_de": "Spiegeleier",
+      "label_en": "Fried eggs",
+      "weight": 1,
+      "stack": 10,
+      "satiety": 24,
+      "spoil_days": 1,
+      "recipe": {
+        "eggs": 3
+      }
+    },
+    {
       "id": "ration",
       "name_key": "FOOD_RATION",
       "label_de": "Ration (Dose)",

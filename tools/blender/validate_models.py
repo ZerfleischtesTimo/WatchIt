@@ -48,7 +48,7 @@ BUDGET = [("Bld_TowerFrame", 24000), ("Bld_Roof", 6000), ("Veh_", 12000), ("Bld_
 # Antenne, Feldbett, Lampe, Grasbueschel), ist das Mass des Modells vom 21.12.2026 die Mitte: Das faengt Ausreisser beim Umbau.
 SIZE = [("Furn_flagpole", (4.8, 5.6)), ("Furn_sun_sail", (2.9, 3.5)), ("Furn_signpost", (2.2, 2.7)), ("Furn_birdhouse", (2.2, 2.7)), ("Furn_lamp_post", (2.5, 3.2)), ("Furn_lamp_mast", (2.8, 3.5)), ("Res_Boulder", (1.0, 1.7)), ("Res_FallenTree", (1.9, 3.0)), ("Env_ReedClump", (1.2, 2.7)), ("Env_ShoreStones", (0.7, 1.7)),
         ("Env_MushroomRing", (0.6, 1.3)),
-        ("Fauna_Deer", (1.0, 1.4)), ("Fauna_Hare", (0.3, 0.6)), ("Char_Ranger", (1.6, 1.9)), ("Env_FirYoungA", (1.2, 2.0)), ("Env_FirYoungB", (2.2, 3.4)), ("Env_Flowers", (0.4, 0.8)), ("Env_BranchPile", (1.4, 2.3)),
+        ("Fauna_Deer", (1.0, 1.4)), ("Fauna_Hare", (0.3, 0.6)), ("Fauna_Hen", (0.35, 0.5)), ("Furn_chicken_coop", (1.9, 2.1)), ("Char_Ranger", (1.6, 1.9)), ("Env_FirYoungA", (1.2, 2.0)), ("Env_FirYoungB", (2.2, 3.4)), ("Env_Flowers", (0.4, 0.8)), ("Env_BranchPile", (1.4, 2.3)),
         ("Env_MossRock", (1.1, 1.8)), ("Env_BerryBush", (0.7, 1.15)),
         ("Env_Reeds", (1.2, 2.7)), ("Env_LilyPads", (1.0, 1.7)), ("Env_PondStones", (1.5, 2.6)), ("Res_FishingSpot", (2.1, 3.3)),
         ("Env_FirFar", (8, 14)), ("Env_Fir", (2, 20)), ("Env_Pine", (9.5, 14.5)), ("Env_Oak", (7.5, 11.5)), ("Env_BirchFar", (8, 13)), ("Env_Jetty", (4, 6)), ("Env_Rowboat", (2.8, 4)), ("Env_LakeHut", (7, 11)), ("Env_Footbridge", (4.5, 6)), ("Env_Birch", (5.5, 8.5)),
@@ -132,6 +132,7 @@ JOINTED = {
     "SM_Char_Ranger": ("Hips", "Torso", "Head", "Hat", "ArmL", "ArmR", "ForearmL", "ForearmR", "LegL", "LegR", "ShinL", "ShinR", "Backpack"),
     "SM_Fauna_Deer": ("Body", "Neck", "Head", "Antlers", "LegFL", "LegFR", "LegBL", "LegBR", "ShinFL", "ShinFR", "ShinBL", "ShinBR"),
     "SM_Fauna_Hare": ("Body", "Head", "Front", "Hind"),
+    **{f"SM_Fauna_Hen{k}": ("Body", "Head", "LegL", "LegR") for k in ("Brown", "White", "Dark")},
 }
 # Einzelne Regel fuer ein Modell aussetzen: {"SM_Kat_Name": {"T6": "Grund"}}. Im Report als "–" mit dem Grund.
 EXCEPTIONS = {

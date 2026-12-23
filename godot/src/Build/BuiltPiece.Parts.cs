@@ -63,6 +63,7 @@ public partial class BuiltPiece
         if (Data.Flag == flag) return;
         Data = Data with { Flag = flag };
         if (Function == FurnitureUse.Radio) TuneRadio();
+        UpdateEggs();
         if (_leafDef is not { } leaf) return;
         foreach (var (node, at) in _leafShapes) node.Transform = leaf.Pose(Closed) * at;
         CollisionLayer = Closed ? WorldLayer | Interactor.InteractLayer : Interactor.InteractLayer;

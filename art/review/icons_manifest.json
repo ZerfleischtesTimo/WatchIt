@@ -104,6 +104,22 @@
   "fallback": false
  },
  {
+  "id": "eggs",
+  "group": "food",
+  "kind": "model",
+  "source": "SM_Item_Eggs",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "fried_eggs",
+  "group": "food",
+  "kind": "model",
+  "source": "SM_Item_FriedEggs",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
   "id": "ration",
   "group": "food",
   "kind": "model",
@@ -716,6 +732,14 @@
   "group": "furniture",
   "kind": "model",
   "source": "SM_Furn_sun_sail",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "chicken_coop",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_chicken_coop",
   "alias_of": null,
   "fallback": false
  },

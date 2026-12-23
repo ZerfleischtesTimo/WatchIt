@@ -299,7 +299,11 @@ public partial class BuildService
         for (var k = 3; k <= 9; k++) Put("fence_wood", -4.5f, k, 90f);
         for (var k = 3; k <= 9; k++) Put("fence_wood", 9.5f, k, 270f);
         Put("lamp_post", 1, 8, 0f); Put("lamp_mast", 3, 4, 0f); Put("lamp_mast", 8, 4, 0f); Put("lamp_mast", 8, 8, 0f); Put("lamp_mast", 3, 8, 0f);
-        Put("sun_sail", 6, 8, 0f); Put("picnic_table", 6, 8, 0f); Put("vase_flowers", 6, 8, 0f); Put("bench_wood", -2, 4, 0f); Put("raised_bed", -3, 6, 90f); Put("raised_bed", -3, 8, 90f);
+        Put("sun_sail", 6, 8, 0f); Put("picnic_table", 6, 8, 0f); Put("vase_flowers", 6, 8, 0f); Put("bench_wood", -2, 4, 0f); Put("raised_bed", -3, 6, 90f); Put("raised_bed", -3, 8, 90f); 
+        // Huehnerhof neben dem Garten: Stall und ein Zaun, der die Hennen drin haelt
+        Put("chicken_coop", -8, 6, 90f);
+        for (var i = -9; i <= -5; i++) { Put("fence_wood", i, 9.5f, 180f); Put(i == -6 ? "fence_gate" : "fence_wood", i, 3.5f, 0f); }
+        for (var k = 4; k <= 9; k++) Put("fence_wood", -9.5f, k, 90f);
         Put("wood_stack", -3.5f, 1, 90f); Put("signpost", 1, 10.5f, 0f); Put("flagpole", -1.5f, 8.5f, 0f);
         Put("birdhouse", 9, 6, 270f); Put("mailbox", 1, 9.0f, 0f); Put("planter", 1.5f, 2.5f, 0f); Put("grill_stone", 8.5f, 5.5f, 270f);
 

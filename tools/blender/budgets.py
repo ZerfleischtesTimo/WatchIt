@@ -42,4 +42,5 @@ BUDGET = {
     "SM_Furn_birdhouse": 5000, "SM_Furn_mailbox": 5000, "SM_Furn_planter": 5000, "SM_Furn_grill_stone": 5000,
     "SM_Prop_FootingA": 1600, "SM_Prop_FootingB": 1600, "SM_Prop_FootingPier": 900, "SM_Prop_FluePipe": 500, "SM_Prop_FlueCap": 1400,
     "SM_Prop_GardenStage1": 1800, "SM_Prop_GardenStage2": 1800, "SM_Prop_GardenStage3": 1800, "SM_Prop_Flag": 3000,
+    "SM_Furn_chicken_coop": 11500, "SM_Prop_Egg": 300, "SM_Item_Eggs": 3300, "SM_Item_FriedEggs": 3600,
 }

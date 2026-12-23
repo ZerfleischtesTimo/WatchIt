@@ -51,6 +51,14 @@ Wie die Vögel ohne Einfluss aufs Spiel: keine Jagd, keine Kollision, nicht sync
 - **Hasen:** einzeln oder zu zweit nahe an der Lichtung, sie hoppeln und lassen den Spieler bis auf 7 m heran.
 - **Tageslauf:** am meisten in der Dämmerung, mittags halb so viele, bei Regen halb so viele. Sie erscheinen und verschwinden nur ausserhalb des Blickfelds oder weit weg.
 
+## Hennen am Hühnerstall (nur Bild und Ton)
+
+Jeder gebaute Hühnerstall (Kap. 05) bringt drei Hennen mit (braun, weiss, dunkel). Umsetzung: `World/Hens.cs`, Werte in `tuning.json` → `hens`, nur lokal wie Rehe und Vögel.
+
+- **Tageslauf:** Ab 6 Uhr kommen sie nacheinander über die Leiter heraus, scharren und picken bis 4.5 m um den Stall und gehen ab 19:40 Uhr oder bei Regen wieder hinein.
+- **Zaun:** Ein Hof aus Holzzaun und Gartentor hält sie drin (der freie Weg wird auf der Höhe des unteren Riegels geprüft).
+- **Verhalten:** Wer ihnen zu nahe kommt, vor dem laufen sie ein Stück davon. Ab und zu gackern sie (`audio.build.sounds.cluck`, vier eigene Laute; nur über Zahlen geprüft).
+
 ## Forstwege & Abes Pickup
 
 **Wegenetz** (`world.terrain.roads`, Breite 4.6 m inkl. Bankett, Catmull-Rom-Spline, **max. 11 % Steigung**, in den Hang eingeschnitten): Fahrspuren dunkel, grasiger Mittelstreifen, weicher Rand ins Gelände. Umgesetzt ist bisher die Serpentine (544 m, 6 Kehren) bis in den Talgrund. Weitere Äste: Von der Kuppe führen Äste zu Wiese/Landeplatz-Abwurf, Bach, Holzfällerlager, Lasterwrack → Steinbruch, Zeltplatz. Zum Alten Hain führt nur ein **Fusspfad**, das Mysterium bleibt zu Fuss.
