@@ -6,6 +6,7 @@ extends SceneTree
 ##   --scene:          wie --env, dazu scenes/world/KettleRidge.tscn neu aufbauen
 ##   --only-far:       nur das Fern-Gelaende (terrain_far.res) aus heights_land.bin, nach tools/world/shape_far.py
 ##   --core-meadow:    nur die Tannen der Uferwiese (tuning.json -> far_land.core_meadow) aus den gebackenen forest_*.res nehmen
+##   --brook:          Bach nach tools/world/shape_brook.py: Kern-Gelaende neu, Pflanzen auf neue Hoehe, Tannen am Ufer weg, Wasserband
 ##   --force:          erst damit ueberschreiben --env/--scene die echten Dateien.
 ## SCHUTZ: Ohne --force sind --env/--scene ein VERGLEICHSLAUF. Er schreibt nichts nach res://, sondern legt
 ## evening.tres, mat_*.tres und KettleRidge.tscn nach user://bake_preview/ (Pfad steht in der Ausgabe). Diese Dateien
@@ -42,6 +43,8 @@ func _init() -> void:
 		_bake_terrain_far(); print("BAKE OK (Fern-Gelaende)"); quit(); return
 	if "--core-meadow" in args:
 		_clear_core_meadow(); print("BAKE OK (Uferwiese)"); quit(); return
+	if "--brook" in args:
+		_bake_brook(); print("BAKE OK (Bach)"); quit(); return
 	if preview:
 		# Vergleichslauf: nichts in res:// anfassen, auch die gebackenen Ressourcen nicht.
 		env_dir = PREVIEW_DIR; scene_dir = PREVIEW_DIR
@@ -228,6 +231,63 @@ func _bake_multimeshes() -> void:
 		ResourceSaver.save(_mm(_mesh_from_glb("res://assets/models/SM_Env_%s.glb" % rk), items, "kxyzrs"), MAP + "rocks_%s.res" % rk)
 
 ## Tannen in der Uferwiese weglassen. Arbeitet auf dem Rohpuffer, alle anderen Instanzen bleiben auf das Bit gleich.
+func _height_at(h: PackedFloat32Array, n: int, size: float, x: float, z: float) -> float:
+	var u := clampf((x / size + 0.5) * (n - 1), 0.0, n - 1.001); var v := clampf((z / size + 0.5) * (n - 1), 0.0, n - 1.001)
+	var i := int(u); var j := int(v); var a := u - i; var b := v - j
+	return lerpf(lerpf(h[j * n + i], h[j * n + i + 1], a), lerpf(h[(j + 1) * n + i], h[(j + 1) * n + i + 1], a), b)
+
+## Alle gebackenen Pflanzen und Felsen: am Bach entfernen, sonst um die Aenderung des Gelaendes verschieben.
+func _bake_brook() -> void:
+	var cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../data/tuning.json")))["brook"]
+	var line: Array = JSON.parse_string(FileAccess.get_file_as_string(MAP + "brook.json"))["line"]
+	var n: int = meta["core_n"]; var size: float = meta["core_size"]
+	var before: PackedFloat32Array = (load(MAP + "terrain_core_collision.res") as HeightMapShape3D).map_data
+	var after := _heights("heights_core.bin", n)
+	for file: String in ["forest_FirA", "forest_FirB", "forest_FirC", "bushes", "grass", "rocks_RockA", "rocks_RockB"]:
+		var path := MAP + file + ".res"
+		var mm: MultiMesh = load(path)
+		var buf := mm.buffer; var w := buf.size() / mm.instance_count; var clear: float = cfg["tree_clear_m"] if file.begins_with("forest") else 0.8
+		var kept := PackedFloat32Array(); var gone := 0; var moved := 0
+		for i in mm.instance_count:
+			var x := buf[i * w + 3]; var z := buf[i * w + 11]; var hit := false
+			for p in line:
+				var r: float = p[3] + clear
+				if absf(p[0] - x) < r and absf(p[1] - z) < r and Vector2(p[0] - x, p[1] - z).length() < r: hit = true; break
+			if hit: gone += 1; continue
+			var dy := _height_at(after, n, size, x, z) - _height_at(before, n, size, x, z)
+			var one := buf.slice(i * w, (i + 1) * w)
+			if absf(dy) > 0.005: one[7] += dy; moved += 1
+			kept.append_array(one)
+		if gone == 0 and moved == 0: continue
+		mm.instance_count = kept.size() / w
+		mm.buffer = kept
+		ResourceSaver.save(mm, path)
+		print("  %s: %d weg, %d auf neue Hoehe" % [file, gone, moved])
+	_bake_terrain_core()
+
+	var verts := PackedVector3Array(); var nrm := PackedVector3Array(); var tan := PackedFloat32Array(); var uv := PackedVector2Array(); var uv2 := PackedVector2Array(); var idx := PackedInt32Array()
+	var mid := PackedVector3Array(); var half := PackedFloat32Array(); var rush := PackedFloat32Array(); var cols := 7
+	for i in line.size():
+		var p: Array = line[i]; var a: Array = line[maxi(i - 2, 0)]; var b: Array = line[mini(i + 2, line.size() - 1)]
+		var dir := Vector3(b[0] - a[0], b[2] - a[2], b[1] - a[1]).normalized(); var side := Vector3(-dir.z, 0, dir.x).normalized(); var up := side.cross(dir).normalized()
+		if up.y < 0: up = -up
+		mid.append(Vector3(p[0], p[2], p[1])); half.append(p[3]); rush.append(p[4])
+		for k in cols:
+			var q := -1.0 + 2.0 * k / (cols - 1); var reach: float = p[3] + 0.45
+			verts.append(Vector3(p[0], p[2], p[1]) + side * q * reach); nrm.append(up); tan.append_array([dir.x, dir.y, dir.z, 1.0])
+			uv.append(Vector2(i * cfg["step_m"], q * reach / p[3])); uv2.append(Vector2(p[3], p[4]))
+	for i in line.size() - 1:
+		for k in cols - 1:
+			var a := i * cols + k; idx.append_array([a, a + cols, a + 1, a + 1, a + cols, a + cols + 1])
+	# Vorderseite nach oben
+	if (verts[idx[1]] - verts[idx[0]]).cross(verts[idx[2]] - verts[idx[0]]).y > 0.0:
+		for k in range(0, idx.size(), 3): var c := idx[k + 1]; idx[k + 1] = idx[k + 2]; idx[k + 2] = c
+	var arr := []; arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts; arr[Mesh.ARRAY_NORMAL] = nrm; arr[Mesh.ARRAY_TANGENT] = tan; arr[Mesh.ARRAY_TEX_UV] = uv; arr[Mesh.ARRAY_TEX_UV2] = uv2; arr[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	m.set_meta("line", mid); m.set_meta("half", half); m.set_meta("rush", rush)
+	ResourceSaver.save(m, MAP + "brook.res")
+
 func _clear_core_meadow() -> void:
 	var land: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../data/tuning.json")))["far_land"]
 	var m: Array = land["core_meadow"]

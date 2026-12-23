@@ -17,7 +17,7 @@ BUDGET = {
     "SM_Item_SmallParts": 2900, "SM_Item_Stone": 2900, "SM_Item_Wood": 2900,
     "SM_Prop_RangerTent": 17500, "SM_Prop_StoreShed": 9000, "SM_Prop_CampTable": 14000, "SM_Prop_ChopPlace": 12000, "SM_Prop_LanternPost": 6000, "SM_Prop_Backpack": 6000, "SM_Char_Ranger": 28000, "SM_Veh_Pickup": 30000,
     # Am Wasser (assets_lake.py): je einmal in der Welt
-    "SM_Env_Jetty": 15000, "SM_Env_Rowboat": 7500, "SM_Env_LakeHut": 11000,
+    "SM_Env_Jetty": 15000, "SM_Env_Rowboat": 7500, "SM_Env_LakeHut": 11000, "SM_Env_Footbridge": 9000,
     # Aussenteile (assets_yard.py): Zaun und Wege stehen in langen Reihen, die Birne haengt zu Dutzenden an der Kette
     "SM_Build_fence_wood": 1500, "SM_Build_fence_gate": 1500, "SM_Build_fence_gate_Leaf": 1500, "SM_Build_path_stones": 1500, "SM_Build_path_gravel": 1500,
     "SM_Furn_lamp_post": 5000, "SM_Furn_lamp_mast": 5000, "SM_Furn_bench_wood": 5000, "SM_Furn_picnic_table": 5000, "SM_Prop_StringBulb": 120,

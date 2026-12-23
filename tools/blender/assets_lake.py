@@ -131,6 +131,29 @@ def rowboat(name="SM_Env_Rowboat"):
     return ob
 
 
+def footbridge(name="SM_Env_Footbridge"):
+    """Steg ueber den Bach: zwei leicht gewoelbte Baumstaemme, Bretter quer, auf einer Seite Birkengelaender, Auflager aus Feldstein.
+    Laeuft in X, 5.2 m lang. Pivot = Wasserspiegel, das Ufer liegt 0.14 m hoeher."""
+    rng = random.Random(44); mb = MeshBuilder(); hl = 2.6; t = .042; z = lambda x: .24 + .30 * (1 - (x / hl) ** 2)     # Oberkante der Bretter
+    for y in (-.40, .40):
+        n = 8; pts = [V((-hl + .06 + (2 * hl - .12) * k / n, y + .012 * math.sin(k * 1.7 + y), z(-hl + .06 + (2 * hl - .12) * k / n) - t - .095)) for k in range(n + 1)]
+        tube(mb, pts, [.105 - .002 * k for k in range(n + 1)], "PAL_Bark", 12, cap=END)
+    x = -hl
+    while x < hl - .05:
+        w = min(rng.uniform(.13, .19), hl - x); c = x + w / 2; m = FRESH if rng.random() < .16 else DARK if rng.random() < .3 else OLD
+        plank(mb, (w - .014, 1.10 + rng.uniform(-.05, .05), t), (c, rng.uniform(-.02, .02), z(c) - t / 2 + rng.uniform(-.002, .002)), m, rng, ry(math.degrees(math.atan(.60 * c / hl ** 2))))
+        for y in (-.40, .40): K.stud(mb, (c, y + rng.uniform(-.015, .015), z(c) + .001), (0, 0, 1), .0065, .003, IRON)
+        x += w
+    posts = (-2.05, -.70, .70, 2.05)
+    for p in posts: K.log(mb, (p, .60, z(p) - .30), (p + rng.uniform(-.02, .02), .63, z(p) + .92), .040, .034, rng, "PAL_BirchBark", segs=10); _wrap(mb, p, .625, z(p) + .83, .040, 3, rng); cyl(mb, (p, .50, z(p) - .13), (p, .66, z(p) - .13), .010, .010, IRON, 8)
+    rail = [V((-2.30 + 4.6 * k / 8, .575 + .008 * math.sin(k * 2.3), z(-2.30 + 4.6 * k / 8) + .87)) for k in range(9)]; tube(mb, rail, [.036 - .0012 * k for k in range(9)], "PAL_BirchBark", 10, cap=END)
+    low = [V((-2.15 + 4.3 * k / 8, .580, z(-2.15 + 4.3 * k / 8) + .45)) for k in range(9)]; tube(mb, low, .022, "PAL_BirchBark", 8, cap=END)
+    for sx in (-1, 1):
+        for y, r in ((-.62, .20), (-.30, .23), (.10, .21), (.45, .24), (.78, .17)): mb.lump(r, (1.1, 1, .70), (sx * (hl - .20 + rng.uniform(-.08, .08)), y, -.02), rng.choice(("PAL_Fieldstone", "PAL_FieldstoneLight", "PAL_FieldstoneDark")), 2, .14, rng)
+    K.lantern(mb, z(2.05) + .93 - .36 - .02, .95, at((2.05, .74, 0)), body="PAL_WoolOchre"); cyl(mb, (2.05, .63, z(2.05) + .92), (2.05, .76, z(2.05) + .92), .007, .006, IRON, 8)
+    return mb.build_object(name)
+
+
 def lake_hut(name="SM_Env_LakeHut"):
     """Fischerhaeuschen auf Pfaehlen am Seeufer: Stulpschalung in Ochsenblutrot, Schindeldach, Blechkamin, Veranda mit Steg, Bank, Netze, Reusen.
     Wird aus 400 m gesehen: grosse Formen zuerst. Front (Wasser) nach -Y, 5.2 m hoch."""
@@ -193,4 +216,4 @@ def lake_hut(name="SM_Env_LakeHut"):
     return ob
 
 
-ALL = [jetty, rowboat, lake_hut]
+ALL = [jetty, rowboat, footbridge, lake_hut]

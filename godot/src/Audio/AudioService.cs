@@ -52,7 +52,7 @@ public partial class AudioService : Node3D
     private AudioEffectLowPassFilter? _roofFilter;
     private float _roof, _roofCheck;
     private bool _underRoof;
-    private AudioStreamPlayer3D _owl = null!, _campfire = null!, _lamp = null!, _radio = null!;
+    private AudioStreamPlayer3D _owl = null!, _campfire = null!, _brook = null!, _lamp = null!, _radio = null!;
     private AudioStreamPlayer[] _stepsGrass = Array.Empty<AudioStreamPlayer>(), _stepsWood = Array.Empty<AudioStreamPlayer>();
     private AudioStreamPlayer _gather = null!, _mark = null!, _notice = null!, _wake = null!;
 
@@ -60,7 +60,8 @@ public partial class AudioService : Node3D
     private float _fadeS, _silentDb, _windHeightGainDb, _windHeightFullM;
     private float _birdsFrom, _birdsTo, _birdsBlend, _cricketsFrom, _cricketsTo, _cricketsBlend;
     private float _owlMinGap, _owlMaxGap, _owlDistance, _owlMinNight, _owlPitchJitter;
-    private float _campfireDb, _lampDb;
+    private float _campfireDb, _lampDb, _brookDb, _brookLift, _brookFollow;
+    private bool _brookNear;
     private float _stepDb, _stepDbJitter, _stepPitchJitter, _walkStride, _sprintStride, _sprintFromSpeed, _woodAbove, _teleport;
     private float _noticeDelay, _noticeQuiet, _wakeWindowH;
 
@@ -100,6 +101,10 @@ public partial class AudioService : Node3D
         var fireXz = t.FArr("camp.fire_position_xz");
         _campfire = Source("Campfire", "audio.sources.campfire", srcBus, loop: true);
         _campfire.Position = new Vector3(fireXz[0], Ground(fireXz[0], fireXz[1]) + t.F("audio.sources.campfire.height_m"), fireXz[1]);
+        _brook = Source("Brook", "audio.sources.brook", srcBus, loop: true);
+        _brookDb = t.F("audio.sources.brook.volume_db");
+        _brookLift = t.F("audio.sources.brook.height_m");
+        _brookFollow = t.F("audio.sources.brook.follow_mps");
         _lamp = Source("Lamp", "audio.sources.lamp", srcBus, loop: true);
         _lamp.Position = new Vector3(d.Lamp.Position[0], d.Lamp.Position[1], d.Lamp.Position[2]);
         _radio = Source("Radio", "audio.sources.radio", srcBus, loop: false);
@@ -313,6 +318,7 @@ public partial class AudioService : Node3D
         }
 
         // 3D-Quellen
+        FollowBrook(dt);
         Burn(_campfire, _campfireDb, _camp is not null && IsInstanceValid(_camp) ? _camp.Burning : 0f);
         Burn(_lamp, _lampDb, DayLight.LampNow());
 
@@ -499,6 +505,22 @@ public partial class AudioService : Node3D
         var player = new AudioStreamPlayer { Name = name, Stream = Load(file, loop: false), Bus = bus };
         AddChild(player);
         return player;
+    }
+
+    /// <summary>Der Bach klingt von der Stelle her, die dem Zuhoerer am naechsten liegt; die Quelle gleitet mit, statt zu springen.</summary>
+    private void FollowBrook(float delta)
+    {
+        if (GetViewport().GetCamera3D() is not { } camera) { Burn(_brook, _brookDb, 0f); return; }
+        var ear = camera.GlobalPosition;
+        var hit = Brook.Nearest(ear.X, ear.Z);
+        var near = hit.Index >= 0;
+        Burn(_brook, _brookDb, near ? 1f : 0f);
+        if (near)
+        {
+            var goal = Brook.Line[hit.Index] + Vector3.Up * _brookLift;
+            _brook.Position = _brookNear ? _brook.Position.MoveToward(goal, _brookFollow * delta) : goal;
+        }
+        _brookNear = near;
     }
 
     private AudioStreamPlayer3D Source(string name, string path, string bus, bool loop)

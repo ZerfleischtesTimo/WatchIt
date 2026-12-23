@@ -36,7 +36,8 @@ Schlanker, nach oben verjüngter Holzturm mit X-Streben pro Etage. Darauf eine q
 - **Rauch und Tageslicht:** `DayLight` setzt die globalen Shader-Werte `day_tint`, `day_haze`, `day_sun_dir`; der Rauch-Shader färbt sich damit nachts bläulich-dunkel (`daylight.json → unlit_night_tint`).
 - **Wind:** Tannen, Kiefer, Eiche, Birke, Busch, Gras, Farne, Jungtannen, Blumen, Beerenstrauch und Schilf wiegen sich (`World/Wind.cs`, Shader `vegetation_wind.gdshader`, Werte `tuning.json → wind`). Der Fuss steht, die Auslenkung wächst zur Spitze; Böen wandern in Windrichtung. Felsen, Stümpfe und Pilze bleiben still. Stärke und Tempo sind geschätzt und nur über zwei Standbilder geprüft.
 - **Weiher:** kleine Wasserfläche in der Mulde der Strassenkehre (`World/Pond.cs`, Shader `pond_water.gdshader`, Werte `tuning.json → pond`): Farbe nach Tiefe, heller Ufersaum, Glanzflecken; Schilf, Seerosen und Ufersteine am Rand. Ohne Kollision und ohne Wasserton.
-- Offen: Bach und See aus Kap. 06, Tiere, Wolkenschatten, Wasserton, Abnahme der Klänge durch den User (siehe `NEXT_TODO.md`).
+- Bach und See aus Kap. 06 stehen (`World/Brook.cs`, `World/FarLand.cs`), der Bach hat einen eigenen Ton.
+- Offen: Tiere, Wolkenschatten, Abnahme der Klänge durch den User (siehe `NEXT_TODO.md`).
 
 ### Eigenständigkeit
 Wir lassen uns von der klassischen Feuerturm-Bildsprache inspirieren, die viele Illustrationen und Spiele teilen. Wir übernehmen aber **keine bestehende Key-Art, Komposition oder Markenpalette**. Eigene Palette: Scheunenrot und Creme am Turm, Tannengrün, Apricot-Himmel, Lavendel. Das ist wichtig für die Rechte und für die Wiedererkennung auf Social Media.

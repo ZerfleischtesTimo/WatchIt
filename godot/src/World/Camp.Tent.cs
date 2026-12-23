@@ -83,6 +83,7 @@ public partial class Camp
             var xz = t.FArr($"camp.gear.{i}.position_xz");
             var at = ground(xz[0], xz[1]);
             if (t.Has($"camp.gear.{i}.water") && t.B($"camp.gear.{i}.water")) at.Y = Pond.Level(t, terrain);
+            if (t.Has($"camp.gear.{i}.brook") && t.B($"camp.gear.{i}.brook")) at.Y = Brook.LevelAt(xz[0], xz[1]);
             var (_, visual) = Place(t, $"camp.gear.{i}", $"Gear{i}", at);
             if (t.Has($"camp.gear.{i}.bob")) _bobbing.Add((visual, t.FArr($"camp.gear.{i}.bob")));
         }

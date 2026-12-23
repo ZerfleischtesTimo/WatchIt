@@ -294,6 +294,13 @@ def render(w: dict, size_m: float, px: int, ss: int, seed: int) -> tuple[Image.I
     sea = (np.abs(X - lx0) <= lhx + lmx) & (np.abs(Z - lz0) <= lhz + lmz) & (H < lake["level_y"])
     wet = ((rect & (H < level)) | sea).astype(np.float64)
     water = smoothstep(0.3, 0.7, blur(wet, 0.5 * ss))
+    # Bach als feine Linie, zur Muendung hin breiter
+    brook = json.loads((MAP_DIR / "brook.json").read_text(encoding="utf-8"))["line"][::6]
+    k = 4; thread = Image.new("L", (n * k, n * k), 0); pen = ImageDraw.Draw(thread)
+    pts = [(u * k, v * k) for u, v in to_px(np.array([p[0] for p in brook]), np.array([p[1] for p in brook]))]
+    for i, (a, b) in enumerate(zip(pts, pts[1:])):
+        pen.line([a, b], fill=255, width=max(1, round((0.9 + 1.1 * i / len(pts)) * ss * k)))
+    water = np.maximum(water, np.asarray(thread.resize((n, n), Image.Resampling.BOX)).astype(np.float64) / 255.0 * 0.9)
     # Uferlinie: dunkler Saum von WATER_SHORE_M Breite ausserhalb der Wasserflaeche (die Flaeche ist klein,
     # so bleibt der Weiher auf der Karte als Punkt mit Rand lesbar)
     shore = smoothstep(0.04, 0.2, blur(wet, max(0.6, WATER_SHORE_M / mpp)))

@@ -285,6 +285,24 @@ def fire_crackle_loop(rng):
     return normalize(band(out, 45, 7000, 1.0), -6.0)
 
 
+def amb_brook_loop(rng):
+    """Bach: weiches Rauschen und viele kleine Blasen, deren Ton beim Platzen kurz steigt (das macht das Plaetschern)."""
+    n = 14 * SR
+    wash = unit(band(rng.standard_normal(n), 350, 2600, 1.2)) * (0.75 + 0.25 * slow(n, rng, 40, 0.5))
+    body = unit(band(rng.standard_normal(n), 110, 420, 1.0)) * (0.7 + 0.3 * slow(n, rng, 22, 0.5))
+    out = 0.050 * wash + 0.040 * body
+    for _ in range(1500):
+        f = 320 * 2 ** rng.uniform(0, 2.6)
+        tau = 2.6 / f * rng.uniform(1.5, 4.0)
+        m = int(min(tau * 6, 0.12) * SR)
+        t = np.arange(m) / SR
+        b = np.sin(2 * np.pi * f * (t + rng.uniform(1.0, 5.0) * t * t)) * np.exp(-t / tau)
+        b[:12] *= np.linspace(0, 1, 12)
+        place(out, rng.uniform(0, n), b, 0.02 + 0.16 * rng.random() ** 3 * (420 / f) ** 0.4)
+    out = np.tanh(out * 1.3)
+    return normalize(band(out, 90, 6000, 1.2), -9.0)
+
+
 def lamp_hiss_loop(rng):
     """Petrollampe: ganz leises, gleichmaessiges Zischen mit einem Hauch Atmen."""
     n = 8 * SR
@@ -800,6 +818,7 @@ SOUNDS = [
     *[(f"pick_stone_{i}", pick_stone, False) for i in range(1, 3)],
     ("tree_crack", tree_crack, False),
     ("tree_thud", tree_thud, False),
+    ("amb_brook_loop", amb_brook_loop, True),
     ("radio_1", radio_1, True),
     ("radio_2", radio_2, True),
     ("radio_3", radio_3, True),

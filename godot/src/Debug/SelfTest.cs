@@ -127,7 +127,7 @@ public partial class SelfTest : Node
         string[] floats =
         {
             "world_collision.tree_radius_m", "world_collision.tree_refresh_move_m", "world_collision.tree_cell_m",
-            "scatter.node_clear_m", "scatter.rock_clear_share", "scatter.build_reach", "tint.chunks.size_m", "tint.chunks.lod_begin_m", "tint.chunks.mid_begin_m", "tint.chunks.lod_margin_m", "tint.chunks.shadow_m", "tint.chunks.shadow_check_s", "wind.dir_deg", "wind.speed", "wind.gust_len_m", "wind.gust_speed", "wind.flutter", "pond.depth_m", "pond.clear_radius_m", "pond.deep_m", "pond.foam_m", "pond.shore_m", "pond.depth_cell_m", "far_land.hut.yaw_deg", "far_land.hut.clear_m", "far_land.hut.glow", "far_land.hut.streak", "far_land.hut.lamp_y", "far_land.hut.check_s", "pond.ripple_m", "pond.ripple_speed", "pond.ripple_strength", "pond.alpha_shallow", "pond.alpha_deep", "pond.wave_m", "pond.wave_strength", "pond.fresnel_power", "pond.sky_mix", "pond.roughness", "pond.specular", "world_collision.tree_trunk_radius_m", "world_collision.tree_trunk_height_m", "world_collision.tree_max_shapes",
+            "scatter.node_clear_m", "scatter.rock_clear_share", "scatter.build_reach", "tint.chunks.size_m", "tint.chunks.lod_begin_m", "tint.chunks.mid_begin_m", "tint.chunks.lod_margin_m", "tint.chunks.shadow_m", "tint.chunks.shadow_check_s", "wind.dir_deg", "wind.speed", "wind.gust_len_m", "wind.gust_speed", "wind.flutter", "pond.depth_m", "pond.clear_radius_m", "pond.deep_m", "pond.foam_m", "pond.shore_m", "brook.step_m", "brook.alpha_shallow", "brook.alpha_deep", "brook.flow_mps", "brook.rush_mps", "brook.wave_strength", "brook.foam_bank", "brook.roughness", "brook.specular", "brook.chunk_m", "brook.visibility_m", "audio.sources.brook.volume_db", "audio.sources.brook.height_m", "audio.sources.brook.follow_mps", "pond.depth_cell_m", "far_land.hut.yaw_deg", "far_land.hut.clear_m", "far_land.hut.glow", "far_land.hut.streak", "far_land.hut.lamp_y", "far_land.hut.check_s", "pond.ripple_m", "pond.ripple_speed", "pond.ripple_strength", "pond.alpha_shallow", "pond.alpha_deep", "pond.wave_m", "pond.wave_strength", "pond.fresnel_power", "pond.sky_mix", "pond.roughness", "pond.specular", "world_collision.tree_trunk_radius_m", "world_collision.tree_trunk_height_m", "world_collision.tree_max_shapes",
             "interact.range_m", "interact.host_range_slack_m", "interact.notice_s", "interact.node_area_radius_m",
             "interact.node_tower_clear_m", "interact.node_min_spacing_m", "interact.node_trunk_clear_m", "carry.base_capacity",
             "player.walk_speed_mps", "player.sprint_speed_mps", "player.jump_height_m", "player.eye_height_m",
@@ -188,7 +188,7 @@ public partial class SelfTest : Node
         Check(t.FArr("camp.tent.light.at").Length == 3 && t.FArr("camp.tent.light.color").Length == 3 && t.F("camp.tent.light.energy") > 0f && t.F("camp.tent.light.range_m") > 0f && t.F("camp.tent.light.attenuation") > 0f &&
               t.Count("camp.tent.glow.cloth") > 0 && t.FArr("camp.tent.glow.color").Length == 3 && t.F("camp.tent.glow.energy") >= 0f, "Laterne und Glut des Zelttuchs plausibel");
         Check(t.Count("camp.gear") > 0 && Enumerable.Range(0, t.Count("camp.gear")).All(i => ModelLib.Exists(t.S($"camp.gear.{i}.model")) && t.FArr($"camp.gear.{i}.position_xz").Length == 2 && t.F($"camp.gear.{i}.yaw_deg") >= 0f &&
-              Enumerable.Range(0, t.Count($"camp.gear.{i}.solid")).All(k => t.FArr($"camp.gear.{i}.solid.{k}").Length == 6) &&
+              Enumerable.Range(0, t.Count($"camp.gear.{i}.solid")).All(k => t.FArr($"camp.gear.{i}.solid.{k}").Length is 6 or 7) &&
               (!t.Has($"camp.gear.{i}.light") || t.FArr($"camp.gear.{i}.light.at").Length == 3 && t.FArr($"camp.gear.{i}.light.color").Length == 3 && t.F($"camp.gear.{i}.light.energy") > 0f && t.F($"camp.gear.{i}.light.range_m") > 0f && t.F($"camp.gear.{i}.light.attenuation") > 0f)),
             "Lagerstuecke haben Modell, Lage, Kollision und Licht");
         Check(ResourceLoader.Exists(t.S("camp.ground.texture")) && t.FArr("camp.ground.tint").Length == 3 && t.F("camp.ground.alpha") is > 0f and <= 1f && t.F("camp.ground.height_m") > 0f && Enumerable.Range(0, t.Count("camp.ground.spots")).All(i => t.FArr($"camp.ground.spots.{i}").Length == 5), "Erdflecken am Lager plausibel");
@@ -268,7 +268,7 @@ public partial class SelfTest : Node
               && t.F("audio.steps.teleport_m") > t.F("audio.steps.sprint_distance_m"), "Schrittabstaende plausibel");
         Check(t.F("audio.ambience.fade_s") > 0f && t.F("audio.ambience.silent_db") < 0f
               && t.F("audio.ambience.owl.min_gap_s") > 0f && t.F("audio.ambience.owl.max_gap_s") >= t.F("audio.ambience.owl.min_gap_s"), "Ambiente: Blendzeit und Eulen-Abstand plausibel");
-        foreach (var src in new[] { "campfire", "lamp", "radio" })
+        foreach (var src in new[] { "campfire", "lamp", "radio", "brook" })
             Check(t.F($"audio.sources.{src}.unit_size_m") > 0f && t.F($"audio.sources.{src}.max_distance_m") > t.F($"audio.sources.{src}.unit_size_m"), $"3D-Quelle {src}: Reichweite plausibel");
 
         float Birds(float h) => Audio.AudioService.Window(h, d.SunriseHour + t.F("audio.ambience.birds.from_sunrise_offset_h"),

@@ -51,6 +51,21 @@ public partial class SelfTest
         Check(wet.Length >= 2 && wet.All(i => new Vector2(t.FArr($"camp.gear.{i}.position_xz")[0] - pond[0], t.FArr($"camp.gear.{i}.position_xz")[1] - pond[1]).Length() < t.FArr("pond.size_m")[0] * 0.5f), "Steg und Boot liegen am Weiher");
         Check(wet.Where(i => t.Has($"camp.gear.{i}.bob")).All(i => t.FArr($"camp.gear.{i}.bob") is { Length: 3 } b && b[2] > 0f), "Schaukeln: Hub, Neigung, Dauer");
 
+        // Bach: faellt immer, liegt im Kern in seinem Bett, muendet auf Hoehe des Sees, kein Baum im Wasser
+        var line = Brook.Line;
+        Check(line.Length > 100 && Brook.Half.Length == line.Length, $"Bach gebacken ({line.Length} Punkte, sonst shape_brook.py und bake_world.gd -- --brook)");
+        Check(line.Zip(line.Skip(1)).All(p => p.Second.Y <= p.First.Y + 0.001f), "Der Bach fliesst nirgends bergauf");
+        float Smooth(float x, float z)
+        {
+            var (u, v) = ((x + half) / (2f * half) * (cn - 1), (z + half) / (2f * half) * (cn - 1));
+            var (i, j) = (Mathf.FloorToInt(u), Mathf.FloorToInt(v));
+            return Mathf.Lerp(Mathf.Lerp(core[j * cn + i], core[j * cn + i + 1], u - i), Mathf.Lerp(core[(j + 1) * cn + i], core[(j + 1) * cn + i + 1], u - i), v - j);
+        }
+        Check(line.Where(p => p.X < half - 2f).All(p => Smooth(p.X, p.Z) < p.Y - 0.05f), "Das Bachbett liegt ueberall unter dem Wasserspiegel");
+        Check(Mathf.Abs(line[^1].Y - level) < 0.1f && line[^1].X > half, "Der Bach muendet auf Hoehe des Sees");
+        Check(Brook.InBed(line[50].X, line[50].Z, 0f) && !Brook.InBed(0f, 0f, 5f), "Lage im Bach wird erkannt");
+        foreach (var i in Enumerable.Range(0, t.Count("brook.props"))) Check(ModelLib.Exists(t.S($"brook.props.{i}.model")) && t.F($"brook.props.{i}.every_m") > 0f, $"Uferbewuchs {i} vorhanden");
+
         // Uferwiese: fast keine Tannen, sonst sieht man vom Turm aus kein Wasser
         var m = t.FArr("far_land.core_meadow");
         var trees = 0;

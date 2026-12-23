@@ -5,6 +5,7 @@ Liest heights_core.bin, heights_far.bin und tuning.json -> far_land, schreibt go
 (float32 LE, far_n x far_n, gleiche Ordnung wie heights_far.bin). Daraus backt bake_world.gd das Mesh terrain_far.res,
 und gen_map_image.py zeichnet dieselben Hoehen auf die Papierkarte. Drei Schritte:
   1. See (far_land.lake): Ellipse mit gewelltem Rand, flaches Ufer, Inseln.
+     Die Bucht bei der Muendung des Bachs kommt aus tuning.json -> brook.inlet.
   2. Naht: am Kernquadrat gleich hoch wie der Kern, ueber feather_m weich auf die Rohhoehe. Die Rohdaten liegen dort
      bis 25 m zu hoch und begruben den Wald in den Ecken des Kerns.
   3. Innerhalb des Kerns inner_drop_m unter dem Boden, nichts sticht durch.
@@ -87,6 +88,16 @@ def build():
     edge = sample(blur(core, d["edge_smooth_m"] / (2 * half / (cn - 1))), 2 * half, cx2, cz2)
     dist = np.hypot(X - cx2, Z - cz2)
     h = edge + (h - edge) * smooth(dist / d["feather_m"])
+
+    # Bucht bis zur Muendung des Bachs; daneben bleibt das Land am Kernrand ueber dem Seespiegel
+    inlet = json.loads((ROOT / "data/tuning.json").read_text(encoding="utf-8"))["brook"]["inlet"]
+    near = np.full(h.shape, 99.0)
+    for (ax_, az_, ar), (bx_, bz_, br) in zip(inlet, inlet[1:]):
+        t = np.clip(((X - ax_) * (bx_ - ax_) + (Z - az_) * (bz_ - az_)) / ((bx_ - ax_) ** 2 + (bz_ - az_) ** 2), 0, 1)
+        near = np.minimum(near, np.hypot(X - ax_ - t * (bx_ - ax_), Z - az_ - t * (bz_ - az_)) - (ar + t * (br - ar)))
+    dry = (X > half) & (X < cx - ax - k["margin_m"][0] + 40) & (near > 0)
+    h = np.where(dry, np.maximum(h, level + 0.4), h)
+    h = np.where((X > half) & (near <= 0), np.minimum(h, level - 0.9), h)
 
     # 3. unter dem Kern verschwinden
     inside = (np.abs(X) < half) & (np.abs(Z) < half)

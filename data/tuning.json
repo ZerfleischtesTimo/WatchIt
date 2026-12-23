@@ -1042,7 +1042,7 @@
       "center_xz": [705.0, 70.0], "half_m": [280.0, 400.0], "level_y": -5.0, "depth_m": 6.0, "bed_slope": 0.05,
       "shore_slope": 0.018, "shore_m": 260.0, "wobble": 0.24, "wobble_m": 190.0,
       "islands": [[525.0, -45.0, 36.0, 3.0], [660.0, -150.0, 42.0, 3.5], [760.0, 210.0, 60.0, 5.0], [700.0, 250.0, 26.0, 2.0]],
-      "shader": "res://assets/shaders/lake_water.gdshader", "margin_m": [72.0, 130.0],
+      "shader": "res://assets/shaders/lake_water.gdshader", "margin_m": [99.0, 130.0],
       "color_deep": [0.035, 0.10, 0.12], "color_tree": [0.11, 0.18, 0.13], "treeline_m": 6.0,
       "wave_m": 7.0, "wave_strength": 0.05, "gust_m": 95.0, "roughness_calm": 0.05, "roughness_gust": 0.2, "speed": 0.35
     },
@@ -1053,6 +1053,28 @@
       "shore_clear_m": 1.2, "meadows": [[355.0, 60.0, 90.0, 235.0]],
       "stand_m": 150.0, "stand_cool": [0.72, 0.86, 0.90], "stand_warm": [1.22, 1.16, 0.80], "per_tree": 0.14
     }
+  },
+  "brook": {
+    "_doc": "Bach im Osten (World/Brook.cs, Gelaende tools/world/shape_brook.py). points: Stuetzpunkte [x, z] von der Quelle zur Muendung, width_m an Quelle und Muendung, meander_*: seitliches Schwingen, step_height_m: Hoehe der Stufen an steilen Stellen, lip_m: Ufer ueber dem Spiegel, bank_m: Boeschung, mouth_y: Spiegel an der Muendung, green_m: Grasstreifen, tree_clear_m: keine Tannen naeher am Wasser. Alles bis hier gilt fuers Backen (Befehle im Kopf von shape_brook.py), der Rest zur Laufzeit. props: Uferbewuchs, im Schnitt alle every_m eines, off_m = Abstand vom Wasserrand, span = Anteil des Laufs, rush = so viel haeufiger an Stufen. keep_clear [x, z, Radius] bleibt frei (Bruecke). inlet: Bucht des Sees bis zur Muendung [x, z, halbe Breite] (shape_far.py).",
+    "points": [[90, -25], [104, -15], [118, -10], [131, -1], [146, 8], [160, 24], [177, 36], [196, 33], [214, 41], [232, 46], [247, 40], [255, 22], [263, 4], [277, -7], [297, -5], [312, -12], [326, -14]],
+    "step_m": 0.5, "meander_m": 26.0, "meander_amp_m": 1.6, "width_m": [1.5, 3.4], "depth_m": 0.45, "lip_m": 0.14, "bank_m": 3.2, "step_height_m": 0.42, "mouth_y": -4.97, "green_m": 3.5, "tree_clear_m": 4.0,
+    "inlet": [[326, -14, 9], [352, -8, 13], [390, 4, 22], [440, 20, 34]],
+    "shader": "res://assets/shaders/brook_water.gdshader",
+    "color_shallow": [0.24, 0.42, 0.36], "color_deep": [0.03, 0.17, 0.2], "color_foam": [0.86, 0.93, 0.92],
+    "alpha_shallow": 0.35, "alpha_deep": 0.82, "flow_mps": 0.7, "rush_mps": 1.8, "wave_strength": 0.16, "foam_bank": 0.35, "roughness": 0.12, "specular": 0.5,
+    "chunk_m": 24.0, "visibility_m": 110.0,
+    "keep_clear": [[231.4, 47.9, 3.0]],
+    "props": [
+      { "model": "SM_Env_ShoreStonesA", "every_m": 2.5, "off_m": [-0.35, 0.3], "scale": [0.6, 1.25], "sink_m": 0.04, "rush": 3.0, "shadow": true },
+      { "model": "SM_Env_ShoreStonesB", "every_m": 2.8, "off_m": [-0.4, 0.35], "scale": [0.6, 1.2], "sink_m": 0.04, "rush": 3.0, "shadow": true },
+      { "model": "SM_Env_MossRock", "every_m": 5.5, "off_m": [0.1, 1.2], "scale": [0.45, 0.95], "sink_m": 0.1, "rush": 2.0, "shadow": true },
+      { "model": "SM_Env_FernA", "every_m": 1.3, "off_m": [0.5, 2.6], "scale": [0.7, 1.2], "sink_m": 0.02, "span": [0.0, 0.62], "shadow": false },
+      { "model": "SM_Env_FernB", "every_m": 1.7, "off_m": [0.6, 3.0], "scale": [0.7, 1.15], "sink_m": 0.02, "span": [0.0, 0.7], "shadow": false },
+      { "model": "SM_Env_ReedClump", "every_m": 3.0, "off_m": [-0.1, 0.5], "scale": [0.6, 0.95], "sink_m": 0.05, "span": [0.4, 1.0], "shadow": false },
+      { "model": "SM_Env_FlowerPatchA", "every_m": 3.0, "off_m": [0.8, 3.0], "scale": [0.8, 1.2], "sink_m": 0.02, "shadow": false },
+      { "model": "SM_Env_FlowerPatchC", "every_m": 3.5, "off_m": [0.8, 3.2], "scale": [0.8, 1.2], "sink_m": 0.02, "shadow": false },
+      { "model": "SM_Env_BushA", "every_m": 6.0, "off_m": [1.8, 3.6], "scale": [0.6, 1.0], "sink_m": 0.05, "shadow": true }
+    ]
   },
   "pond": {
     "_doc": "Weiher in der Mulde der Strassenkehre (Pond.cs). Pegel = Gelaendehoehe bei deepest_xz + depth_m; die Wasserflaeche (size_m) ist ein Rechteck um center_xz, das Gelaende schneidet das Ufer aus. Im Umkreis clear_radius_m um center_xz stehen keine Tannen und keine Streuung. props: Ufermodelle mit Standorten [x, z, Drehung Grad, Skala], Hoehe = Pegel. Wasser (pond_water.gdshader): Farbe und Deckkraft nach Tiefe (alpha_shallow bis alpha_deep, hoch genug, dass der kantige Grund nicht durchscheint), flach angeschaut spiegelt es color_sky (fresnel_power, sky_mix), sanfte Wellen wave_m/wave_strength biegen den Glanz, roughness/specular gegen grelle Sonnenflecken.",
@@ -1367,7 +1389,7 @@
     "cloud_hours_per_s": 0.012
   },
   "camp": {
-    "_doc": "Lagerplatz beim Turm (Camp.cs): Feuerstelle und Sitzstaemme, reine Stimmung. Feuer brennt, solange die Kabinenlampe brennt (daylight.lamp). seats: x, z, Drehung in Grad. flicker_share = Anteil der Helligkeit, der flackert. flame_tongues: x, z, Hoehe, Radius, Phase je Flammenzunge (Shader fire_flame). gear: water true = Hoehe ist der Spiegel des Weihers (Steg, Boot), bob [Hub m, Neigung Grad, Dauer s] = schaukelt auf dem Wasser.",
+    "_doc": "Lagerplatz beim Turm (Camp.cs): Feuerstelle und Sitzstaemme, reine Stimmung. Feuer brennt, solange die Kabinenlampe brennt (daylight.lamp). seats: x, z, Drehung in Grad. flicker_share = Anteil der Helligkeit, der flackert. flame_tongues: x, z, Hoehe, Radius, Phase je Flammenzunge (Shader fire_flame). gear: water true = Hoehe ist der Spiegel des Weihers (Steg, Boot), brook true = Hoehe ist der Spiegel des Bachs (Bruecke). bob [Hub m, Neigung Grad, Dauer s] = schaukelt auf dem Wasser.",
     "fire_position_xz": [
       -1.2,
       9.0
@@ -1386,7 +1408,8 @@
       { "model": "SM_Prop_ChopPlace", "position_xz": [-4.4, 11.6], "yaw_deg": 140.0, "solid": [[0.0, 0.5, -0.52, 1.85, 1.0, 0.5], [-0.18, 0.21, 0.36, 0.36, 0.42, 0.36]] },
       { "model": "SM_Prop_LanternPost", "position_xz": [2.6, 11.2], "yaw_deg": 215.0, "solid": [[0.0, 1.0, 0.0, 0.14, 2.1, 0.14]], "light": { "at": [0.0, 1.78, 0.46], "color": [1.0, 0.68, 0.36], "energy": 1.3, "range_m": 6.0, "attenuation": 1.2 } },
       { "model": "SM_Env_Jetty", "position_xz": [-36.6, 47.0], "yaw_deg": 262.0, "water": true, "solid": [[0.0, 0.40, -0.69, 1.14, 0.30, 3.42], [0.0, 0.40, 1.71, 2.16, 0.30, 1.38], [-0.45, 0.75, 1.32, 1.12, 0.40, 0.30], [1.13, 1.2, 1.2, 0.14, 2.2, 0.14]], "light": { "at": [0.70, 1.83, 1.29], "color": [1.0, 0.68, 0.36], "energy": 1.5, "range_m": 7.5, "attenuation": 1.1 } },
-      { "model": "SM_Env_Rowboat", "position_xz": [-37.86, 48.79], "yaw_deg": 168.0, "water": true, "bob": [0.018, 1.1, 4.6], "solid": [[0.0, 0.12, 0.0, 2.9, 0.5, 1.1]] }
+      { "model": "SM_Env_Rowboat", "position_xz": [-37.86, 48.79], "yaw_deg": 168.0, "water": true, "bob": [0.018, 1.1, 4.6], "solid": [[0.0, 0.12, 0.0, 2.9, 0.5, 1.1]] },
+      { "model": "SM_Env_Footbridge", "position_xz": [231.4, 47.9], "yaw_deg": 90.0, "brook": true, "solid": [[0.0, 0.39, 0.0, 2.4, 0.2, 1.1], [1.97, 0.24, 0.0, 1.6, 0.2, 1.1, -10.0], [-1.97, 0.24, 0.0, 1.6, 0.2, 1.1, 10.0], [0.0, 0.9, -0.61, 4.3, 1.0, 0.06]], "light": { "at": [2.05, 1.05, -0.74], "color": [1.0, 0.68, 0.36], "energy": 1.1, "range_m": 5.5, "attenuation": 1.2 } }
     ],
     "ground": {
       "_doc": "Festgetretene Erde als Aufkleber auf dem Gelaende: spots = [x, z, Breite, Tiefe, Drehung Grad]; tint und alpha faerben ihn, height_m = Hoehe des Projektionskastens. Trifft nur die Gelaende-Ebene render.ground_layer.",
@@ -1523,6 +1546,14 @@
     },
     "sources": {
       "bus": "SFX",
+      "brook": {
+        "path": "res://assets/audio/amb_brook_loop.wav",
+        "volume_db": -9.0,
+        "unit_size_m": 3.5,
+        "max_distance_m": 38.0,
+        "height_m": 0.2,
+        "follow_mps": 14.0
+      },
       "campfire": {
         "path": "res://assets/audio/fire_crackle_loop.wav",
         "volume_db": -5.0,
