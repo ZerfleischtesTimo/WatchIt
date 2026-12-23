@@ -21,6 +21,8 @@ public partial class SelfTest
                   && look.Rain is >= 0f and <= 1f && look.Flash >= 0f && look.Wind > 0f, $"Wetter '{w}': Aussehen vollstaendig");
             Check(HasText(WorldWeather.Key(w)), $"Wetter '{w}': Text vorhanden");
         }
+        Check(t.F("menu_world.hour") is >= 0f and < 24f && t.F("menu_world.cloud_hours_per_s") >= 0f && t.Has($"weather_look.types.{t.S("menu_world.weather")}"),
+            "Hauptmenue: Uhrzeit, Wetter und Wolkenzug der Kulisse");
         Check(t.F("weather_look.sat_drop") is >= 0f and <= 1f && t.F("weather_look.blend_h") is >= 0f and < 24f && t.FArr("weather_look.grey").Length == 3, "Wetter: Uebergang und Grau");
         foreach (var path in new[] { "amount", "radius_m", "height_m", "speed_mps", "spread_deg" })
             Check(t.F($"weather_look.rain.{path}") > 0f, $"tuning 'weather_look.rain.{path}' positiv");

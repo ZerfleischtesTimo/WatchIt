@@ -223,7 +223,7 @@ public static class HudTheme
     public static Theme Build()
     {
         var theme = new Theme { DefaultFontSize = FontPx };
-        if (ResourceLoader.Exists(MenuThemePath) && GD.Load<Theme>(MenuThemePath)?.DefaultFont is { } font) theme.DefaultFont = font;
+        if (ResourceLoader.Exists(MenuThemePath) && Res.Load<Theme>(MenuThemePath)?.DefaultFont is { } font) theme.DefaultFont = font;
 
         theme.SetColor("font_color", "Label", Ink);
         theme.SetColor("font_shadow_color", "Label", Shadow);

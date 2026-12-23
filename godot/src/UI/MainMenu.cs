@@ -3,6 +3,7 @@ using Godot;
 using SmokeSpotters.Core;
 using SmokeSpotters.Net;
 using SmokeSpotters.Net.Lobby;
+using SmokeSpotters.World;
 
 namespace SmokeSpotters.UI;
 
@@ -43,6 +44,7 @@ public partial class MainMenu : Node3D
 
     public override void _Ready()
     {
+        BuildBackdrop();
         _cam = GetNode<Camera3D>("MenuCam");
         _home = _cam.GlobalTransform;
         _mainButtons = GetNode<Control>("UI/Root/Menu");
@@ -87,6 +89,18 @@ public partial class MainMenu : Node3D
     public override void _UnhandledInput(InputEvent e)
     {
         if (e.IsActionPressed("ui_cancel") && _back.Visible) FlyHome();
+    }
+
+    /// <summary>Dieselbe Welt wie im Spiel: aktuelle Baeume, Gras, Weiher, Abendlicht, Nebel und Lagerfeuer (die Szene traegt nur das Gebackene).</summary>
+    private void BuildBackdrop()
+    {
+        TimeService.Instance.ShowHour(GameData.Tuning.F("menu_world.hour"));
+        foreach (var node in new Node[]
+                 {
+                     new VegetationTint { Name = "VegetationTint" }, new Pond { Name = "Pond" }, new DayLight { Name = "DayLight", Backdrop = true },
+                     new Camp { Name = "Camp" }, new GrassField { Name = "GrassField" }, new LeafFall { Name = "LeafFall" }, new Ambience { Name = "Ambience" },
+                 })
+            AddChild(node);
     }
 
     // ---------- Kamerafahrten ----------
@@ -200,8 +214,13 @@ public partial class MainMenu : Node3D
         list.AddChild(Row("SET_NAME", name));
         // Ein Spielstand (Save.SaveService): Fortsetzen laedt ihn, ein neues Spiel behaelt ihn einmal als save_prev.json.
         var saved = Save.SaveService.Peek();
+        // Die Karte auf der Tafel zeigt den Stand als Stecknadel; ohne Spielstand bleibt sie leer.
+        var card = GetNode<Label3D>("SaveBoard/Card0");
+        card.Visible = GetNode<Node3D>("SaveBoard/Pin0").Visible = saved is not null;
         if (saved is not null)
         {
+            card.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
+            card.Text = $"{string.Format(Tr("HUD_DAY"), saved.World.Day)}\n{(int)saved.World.Hour:00}:{(int)(saved.World.Hour % 1f * 60f):00}";
             var resume = MenuButton("", () => { Save.SaveService.LoadRequested = true; NetSession.Instance.StartSolo(); });
             resume.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
             resume.Text = string.Format(Tr("MENU_CONTINUE"), saved.World.Day, $"{(int)saved.World.Hour:00}:{(int)(saved.World.Hour % 1f * 60f):00}");

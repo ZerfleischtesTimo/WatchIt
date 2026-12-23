@@ -129,7 +129,7 @@ public partial class PlayerAvatar : Node3D
             GD.PushWarning($"[Avatar] Modell '{name}' fehlt, es bleibt beim Platzhalter");
             return;
         }
-        var model = GD.Load<PackedScene>(World.ModelLib.Path(name)).Instantiate<Node3D>();
+        var model = Res.Load<PackedScene>(World.ModelLib.Path(name)).Instantiate<Node3D>();
         model.Name = "Model";
         model.RotationDegrees = new Vector3(0, t.F("avatar.model_yaw_deg"), 0);
         AddChild(model);

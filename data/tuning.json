@@ -841,7 +841,8 @@
       [-6.5, 5.5, 1.4],
       [4.5, 4.0, 1.2],
       [9.0, 2.0, 1.2],
-      [-7.5, -1.5, 1.4]
+      [-7.5, -1.5, 1.4],
+      [-7.6, 2.4, 1.9]
     ]
   },
   "pond": {
@@ -1123,6 +1124,12 @@
     "drop_model": "SM_Prop_DropCrate",
     "drop_hold_time_s": 2.0
   },
+  "menu_world": {
+    "_doc": "Kulisse des Hauptmenues (UI/MainMenu.cs): feste Uhrzeit und Wetter (weather_look.types) der Welt hinter dem Menue, cloud_hours_per_s = so viele Spielstunden ziehen die Wolken je Sekunde weiter.",
+    "hour": 19.0,
+    "weather": "clear",
+    "cloud_hours_per_s": 0.012
+  },
   "camp": {
     "_doc": "Lagerplatz beim Turm (Camp.cs): Feuerstelle und Sitzstaemme, reine Stimmung. Feuer brennt, solange die Kabinenlampe brennt (daylight.lamp). seats: x, z, Drehung in Grad. flicker_share = Anteil der Helligkeit, der flackert. flame_tongues: x, z, Hoehe, Radius, Phase je Flammenzunge (Shader fire_flame).",
     "fire_position_xz": [
@@ -1133,7 +1140,9 @@
     "seat_model": "SM_Prop_LogSeat",
     "props": [
       { "model": "SM_Prop_CookTripod", "offset_xz": [0.0, 0.0], "yaw_deg": 0.0 },
-      { "model": "SM_Prop_GrillGrate", "offset_xz": [-0.7, -0.65], "yaw_deg": 227.0 }
+      { "model": "SM_Prop_GrillGrate", "offset_xz": [-0.7, -0.65], "yaw_deg": 227.0 },
+      { "model": "SM_Prop_Backpack", "offset_xz": [-1.72, 1.1], "yaw_deg": 135.0 },
+      { "model": "SM_Prop_WashLine", "offset_xz": [-6.4, -6.6], "yaw_deg": 60.0 }
     ],
     "seats": [
       [-2.5, 9.7, 20.0],

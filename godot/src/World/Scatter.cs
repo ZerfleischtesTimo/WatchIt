@@ -54,7 +54,7 @@ public partial class Scatter : Node3D
         if (terrain is null) { GD.PushWarning("[Welt] Streuung: kein Gelaende gefunden"); return; }
         var forest = world.GetParent()?.GetNodeOrNull<ForestCollision>("ForestCollision");
         var nodes = world.GetParent()?.GetNodeOrNull<ResourceNodes>("ResourceNodes");
-        var splat = GD.Load<Texture2D>(t.S("scatter.splat")).GetImage();
+        var splat = Res.Load<Texture2D>(t.S("scatter.splat")).GetImage();
         if (splat.IsCompressed()) splat.Decompress();
         var half = t.F("scatter.core_half_m");
         var roadMax = t.F("scatter.road_max");
@@ -161,7 +161,7 @@ public partial class Scatter : Node3D
     {
         var path = $"res://assets/models/{model}.glb";
         if (!ResourceLoader.Exists(path)) return (null, Transform3D.Identity);
-        var root = GD.Load<PackedScene>(path).Instantiate();
+        var root = Res.Load<PackedScene>(path).Instantiate();
         var mi = root.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>().FirstOrDefault();
         var local = Transform3D.Identity;
         for (Node? n = mi; n is Node3D n3 && n != root; n = n.GetParent()) local = n3.Transform * local;

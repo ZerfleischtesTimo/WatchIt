@@ -70,7 +70,7 @@ public partial class SelfTest
             GD.Print($"[SelfTest] Avatar: Modell '{model}' noch nicht importiert, Knoten nicht geprueft");
             return;
         }
-        var scene = GD.Load<PackedScene>(ModelLib.Path(model)).Instantiate<Node3D>();
+        var scene = Res.Load<PackedScene>(ModelLib.Path(model)).Instantiate<Node3D>();
         foreach (var part in new[] { "Hips", "Torso", "Head", "Hat", "ArmL", "ArmR", "LegL", "LegR", "Backpack", "HandR" })
             Check(scene.FindChild(part, true, false) is Node3D, $"Modell '{model}' hat den Knoten {part}");
         var paints = scene.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>()

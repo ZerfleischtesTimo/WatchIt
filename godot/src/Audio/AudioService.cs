@@ -515,7 +515,7 @@ public partial class AudioService : Node3D
             GD.PushWarning($"[Audio] Datei fehlt: {file}");
             return null;
         }
-        var stream = GD.Load<AudioStream>(file);
+        var stream = Res.Load<AudioStream>(file);
         // Die Loops tragen ihre Schleife in der WAV-Datei (smpl-Block). Hat der Import sie nicht uebernommen, hier nachholen.
         if (loop && stream is AudioStreamWav { LoopMode: AudioStreamWav.LoopModeEnum.Disabled } wav)
         {

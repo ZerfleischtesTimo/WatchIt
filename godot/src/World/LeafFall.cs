@@ -35,7 +35,7 @@ public partial class LeafFall : Node3D
         var gradient = new Gradient { InterpolationMode = Gradient.InterpolationModeEnum.Constant };
         gradient.Offsets = Enumerable.Range(0, colors.Length).Select(i => i / (float)colors.Length).ToArray();
         gradient.Colors = colors;
-        var leafMaterial = new ShaderMaterial { Shader = GD.Load<Shader>(t.S("leaves.shader")) };
+        var leafMaterial = new ShaderMaterial { Shader = Res.Load<Shader>(t.S("leaves.shader")) };
         foreach (var key in new[] { "spin", "swing_m", "swing_speed", "backlight" }) leafMaterial.SetShaderParameter(key, t.F($"leaves.{key}"));
         var size = t.FArr("leaves.size_m");
         var leaf = LeafMesh(size[0], size[1], t.F("leaves.fold_m"));
@@ -64,7 +64,7 @@ public partial class LeafFall : Node3D
         if (!t.B("leaves.dust.enabled")) return;
         var dustLife = t.F("leaves.dust.lifetime_s");
         var dustBox = t.FArr("leaves.dust.box_m");
-        var dustMaterial = new ShaderMaterial { Shader = GD.Load<Shader>(t.S("leaves.dust.shader")) };
+        var dustMaterial = new ShaderMaterial { Shader = Res.Load<Shader>(t.S("leaves.dust.shader")) };
         var tint = t.FArr("leaves.dust.color");
         dustMaterial.SetShaderParameter("tint", new Color(tint[0], tint[1], tint[2]));
         foreach (var key in new[] { "opacity", "sun_boost", "sun_power", "drift_m" }) dustMaterial.SetShaderParameter(key, t.F($"leaves.dust.{key}"));

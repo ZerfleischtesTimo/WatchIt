@@ -22,7 +22,7 @@ public partial class PauseMenu : CanvasLayer
     public override void _Ready()
     {
         Layer = PauseLayer;
-        _root = new Control { Visible = false, Theme = GD.Load<Theme>(ThemePath) };
+        _root = new Control { Visible = false, Theme = Res.Load<Theme>(ThemePath) };
         _root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(_root);
 

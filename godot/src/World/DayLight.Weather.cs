@@ -57,6 +57,7 @@ public partial class DayLight
     {
         var t = GameData.Tuning;
         var time = TimeService.Instance;
+        if (!time.Running) return Look.Of(t, t.S("menu_world.weather"));   // Kulisse im Hauptmenue
         var (from, to, mix) = WorldWeather.Now(time.Day, time.Hour);
         return Look.Lerp(Look.Of(t, from), Look.Of(t, to), mix);
     }
@@ -98,7 +99,7 @@ public partial class DayLight
             _sky.SetShaderParameter("cloud_cover", _look.Clouds);
         }
         RenderingServer.GlobalShaderParameterSet("day_wind", _look.Wind);
-        RenderingServer.GlobalShaderParameterSet("day_wet", WorldWeather.Wetness(TimeService.Instance.Day, TimeService.Instance.Hour));
+        RenderingServer.GlobalShaderParameterSet("day_wet", TimeService.Instance.Running ? WorldWeather.Wetness(TimeService.Instance.Day, TimeService.Instance.Hour) : 0f);
         if (_rain is not null)
         {
             _rain.AmountRatio = Mathf.Clamp(_look.Rain, 0f, 1f);

@@ -30,8 +30,8 @@ public partial class Ambience : Node3D
     private void BuildMist(Tuning t, TerrainSampler ground, RandomNumberGenerator rng)
     {
         var wind = Vector2.FromAngle(Mathf.DegToRad(t.F("wind.dir_deg")));
-        _mist = new ShaderMaterial { Shader = GD.Load<Shader>(t.S("ambience.mist.shader")) };
-        _mist.SetShaderParameter("noise_tex", GD.Load<Texture2D>(t.S("ambience.mist.noise")));
+        _mist = new ShaderMaterial { Shader = Res.Load<Shader>(t.S("ambience.mist.shader")) };
+        _mist.SetShaderParameter("noise_tex", Res.Load<Texture2D>(t.S("ambience.mist.noise")));
         _mist.SetShaderParameter("wind_dir", wind);
         foreach (var key in new[] { "opacity", "drift_mps", "wander_m", "soft_m", "near_m", "far_m" }) _mist.SetShaderParameter(key, t.F($"ambience.mist.{key}"));
         var (width, height) = (t.FArr("ambience.mist.width_m"), t.FArr("ambience.mist.height_m"));
@@ -52,7 +52,7 @@ public partial class Ambience : Node3D
     private void BuildButterflies(Tuning t, TerrainSampler ground, RandomNumberGenerator rng)
     {
         const string p = "ambience.butterflies";
-        _wings = new ShaderMaterial { Shader = GD.Load<Shader>(t.S($"{p}.shader")) };
+        _wings = new ShaderMaterial { Shader = Res.Load<Shader>(t.S($"{p}.shader")) };
         foreach (var key in new[] { "flap_speed", "fly_speed" }) _wings.SetShaderParameter(key, t.F($"{p}.{key}"));
         var points = Spots(t, p, ground, rng);
         var colors = Enumerable.Range(0, t.Count($"{p}.colors")).Select(i => new Color(t.S($"{p}.colors.{i}"))).ToArray();

@@ -9,5 +9,5 @@ from export_cozy import run, named
 
 # validate_models.py liest diese Tabelle als Text (laengster Praefix gilt); einzelne Ausnahmen stehen in budgets.py
 BUDGET = {"SM_Prop_Sawhorse": 3000, "SM_Prop_StorageCrate": 3000, "SM_Prop_StorageCrateFull": 3000, "SM_Prop_Workbench": 3000,
-          "SM_Prop_DropCrate": 3000, "SM_Prop_RepairMarker": 3000, "SM_Prop_NoticeBoard": 3000, "SM_Prop_WashLine": 3000}
+          "SM_Prop_DropCrate": 3000, "SM_Prop_RepairMarker": 3000, "SM_Prop_NoticeBoard": 3000, "SM_Prop_WashLine": 3000, "SM_Prop_TrailBoard": 3000}
 run(named(AW.ALL), "WORK")

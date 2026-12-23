@@ -236,11 +236,11 @@ public partial class Birds : Node3D
 
         if (ModelLib.Exists(_c.ModelBody) && ModelLib.Exists(_c.ModelWing) && ModelLib.Exists(_c.ModelPerch))
         {
-            _body = GD.Load<PackedScene>(ModelLib.Path(_c.ModelBody));
-            _wing = GD.Load<PackedScene>(ModelLib.Path(_c.ModelWing));
-            _perchModel = GD.Load<PackedScene>(ModelLib.Path(_c.ModelPerch));
+            _body = Res.Load<PackedScene>(ModelLib.Path(_c.ModelBody));
+            _wing = Res.Load<PackedScene>(ModelLib.Path(_c.ModelWing));
+            _perchModel = Res.Load<PackedScene>(ModelLib.Path(_c.ModelPerch));
         }
-        if (ModelLib.Exists(_c.HawkModel)) _hawkModel = GD.Load<PackedScene>(ModelLib.Path(_c.HawkModel));
+        if (ModelLib.Exists(_c.HawkModel)) _hawkModel = Res.Load<PackedScene>(ModelLib.Path(_c.HawkModel));
         if (_body is null || _hawkModel is null)
             GD.Print($"[Voegel] Modelle fehlen (Singvogel {(_body is null ? "nein" : "ja")}, Greifvogel {(_hawkModel is null ? "nein" : "ja")}): diese Art entfaellt");
 

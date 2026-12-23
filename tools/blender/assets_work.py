@@ -262,6 +262,49 @@ def notice_board(name="SM_Prop_NoticeBoard"):
     K.lantern(mb, 1.395, .80, at((-.445, -.135, 0)), True, False, "PAL_EnamelRed", BRASS, .27, 12); tube(mb, [(-.445, -.135, 1.660), (-.445, -.135, 1.682), (-.445, -.130, 1.70), (-.445, -.110, 1.752)], .0035, IRON, 5)
     return mb.build_object(name)
 
+def trail_board(name="SM_Prop_TrailBoard"):
+    """Kartentafel im Hauptmenue (ca. 2.75 x 0.7 x 2.62 m): Rundpfosten mit Streben und Steinen, Bretterwand mit tiefem Rahmen um ein Feld von 1.95 x 1.30 m (Mitte 1.55 m, dort liegt
+    die Karte des Spiels), Schindeldach, Laterne, Ablage mit Kartenrollen, Fernglasriemen und Becher, Blumen am Fuss. Der Anschlag bleibt frei: dort stehen Texte."""
+    from assets_stone import chip_stone
+    mb = MeshBuilder(); rng = random.Random(41); px = 1.165; ph = 2.40; yp = -.022
+    for s in (-1, 1):
+        K.log(mb, (s * px, .03, 0), (s * px, .03, ph), .072, .062, rng, "PAL_Bark", segs=14, wob=.05); mb.beam((s * px, .07, .75), (s * px, .30, .012), .060, .060, mat=DARK, bevel=.005, up=(1, 0, 0))
+        for y1, z1 in ((-.245, 2.34), (.285, 2.33)): mb.beam((s * px, .03, 2.12), (s * px, y1, z1), .050, .055, mat=DARK, bevel=.005, up=(1, 0, 0))
+        for x, y, sz in ((-.12, -.08, .17), (.11, -.075, .15), (.03, .13, .15), (-.09, .10, .11), (.02, -.15, .09)): chip_stone(mb, rng, (s * px + x, .03 + y), (sz, sz * .8, sz * .6), cuts=6, dark=.3)
+        for k in range(9):
+            a = .72 * k + s; d = polar(a); c = V((s * px, .03, 0)) + d * (.17 + .03 * (k % 3)); mb.strip([c, c + d * .02 + UP * .13, c + d * .08 + UP * .24], (-d.y, d.x, 0), .16, k % 4, "PAL_GrassBlades", (.5, 1.1), (d * .5 + UP).normalized())
+        tube(mb, [V((s * px, .03, 0)) + polar(a * .45 + s, .073, 1.80 + .0016 * a) for a in range(70)], .0095, "PAL_Rope", 5)             # Seilwicklung
+    for i in range(11): plank(mb, (2.20, .026, .1335), (0, yp, .885 + i * .1365), (FRESH, OLD, FRESH, FRESH, OLD)[i % 5], rng, wild=.7)
+    bit(mb, (2.18, .008, 1.48), (0, yp + .0185, 1.565), DARK)
+    for z, h in ((.860, .085), (2.243, .085)): plank(mb, (2.30, .062, h), (0, yp - .020, z), RED if z > 2 else DARK, rng)                                                    # Rahmen, steht 3 cm vor
+    for s in (-1, 1):
+        plank(mb, (1.30, .056, .116), (s * 1.042, yp - .018, 1.5515), DARK, rng, rot=Matrix.Rotation(math.pi / 2, 3, "Y"))
+        for z in (.862, 2.240): [stud(mb, (s * (1.026 + dx), yp - .051, z), (0, -1, 0), .011, .007, IRON) for dx in (-.03, .03)]
+        for z in (.905, 2.197):                                                                                  # Eckwinkel aus Eisen
+            t = 1 if z < 1.5 else -1; mb.box((.20, .004, .032), loc=(s * .965, yp - .0535, z - t * .043), mat=IRON, bevel=.001); mb.box((.032, .004, .20), loc=(s * 1.049, yp - .049, z + t * .055), mat=IRON, bevel=.001)
+    apex = 2.600; pitch = 27; L = .375 / math.cos(math.radians(pitch)); mb.box((2.62, .070, .070), loc=(0, .03, apex - .055), mat=DARK, bevel=.005)                             # Dach
+    for s in (-1, 1):
+        u = V((0, s * math.cos(math.radians(pitch)), -math.sin(math.radians(pitch)))); nn = V((0, s * math.sin(math.radians(pitch)), math.cos(math.radians(pitch)))); o = V((0, .03, apex - .016))
+        for r in range(3): plank(mb, (2.66, L / 3 - .004, .018), o + u * (L * (r + .5) / 3), OLD, rng, rot=rx(-s * pitch))
+        for r in range(5):
+            x = -1.37
+            while x < 1.365: w_ = min(rng.uniform(.10, .17), 1.37 - x); mb.box((w_ - .005, L / 5 + .040, .013), loc=o + u * (L * (r + .54) / 5) + nn * (.022 + .004 * rng.random()) + V((x + w_ / 2, 0, 0)), mat=("PAL_Shingle", OLD, "PAL_Shingle", DARK, "PAL_Shingle")[rng.randrange(5)], bevel=0, rot=rx(-s * (pitch - 5))); x += w_
+    mb.box((2.74, .085, .020), loc=(0, .03, apex + .016), mat=DARK, bevel=.004)
+    for x, y, z, r in ((-.95, -.12, 2.565, .06), (-.80, -.20, 2.520, .045), (.55, .16, 2.545, .05), (1.02, -.10, 2.575, .055), (.20, -.25, 2.500, .04), (-.35, .06, 2.625, .04)): K.moss(mb, rng, (x, y, z), r, .35)
+    mb.box((1.55, .130, .022), loc=(-.18, yp - .078, .795), mat=FRESH, bevel=.004)                                                                                              # Ablage unter der Karte
+    for x in (-.80, -.18, .44): mb.beam((x, yp - .015, .690), (x, yp - .115, .785), .030, .030, mat=DARK, bevel=.003, up=(1, 0, 0))
+    for k, (x, r_, m) in enumerate(((-.70, .022, "PAL_Paper"), (-.62, .019, "PAL_WoolCream"), (-.55, .024, "PAL_Paper"))):                                                       # Kartenrollen
+        cyl(mb, (x - .10, yp - .085 - .012 * (k % 2), .806 + r_), (x + .33, yp - .095 + .010 * k, .806 + r_), r_, None, m, 12); cyl(mb, (x + .10, yp - .088 - .002 * k, .806 + r_), (x + .125, yp - .0885 - .002 * k, .806 + r_), r_ + .0025, None, "PAL_WoolRed", 12)
+    K.mug(mb, (.10, yp - .085, .806), "PAL_Enamel", "PAL_EnamelBlue", .6); K.candle(mb, (.30, yp - .082, .806)); K.pencil(mb, (.20, yp - .115, .810), .3)
+    K.lantern(mb, 1.62, 1.15, at((-1.245, -.175, 0)), True, False, "PAL_EnamelRed", BRASS, .40, 14); tube(mb, [(-1.245, -.175, 2.02), (-1.245, -.175, 2.12), (-1.225, -.14, 2.20), (-1.18, -.09, 2.24)], .0055, IRON, 6)
+    for k, (x, y) in enumerate(((-1.42, -.10), (-.98, -.20), (1.40, -.05), (.95, -.19), (1.28, -.24))):                                                                        # Blumen
+        for j in range(4): a = j * 1.57 + k; d = polar(a, .03); c = V((x, y, 0)) + d; mb.strip([c, c + d * .6 + UP * .15, c + d * 1.4 + UP * .30], (-d.y, d.x, 0), .15, j % 4, "PAL_GrassBlades", (.5, 1.1), (d.normalized() * .5 + UP).normalized())
+        for j in range(5):
+            c = V((x, y, 0)) + polar(j * 1.26 + k, .055); t = c + polar(j * 1.26 + k, .03, rng.uniform(.20, .34)); tube(mb, [c, c.lerp(t, .5) + UP * .01, t], .0028, "PAL_Leaf", 4); m = ("PAL_FlowerYellow", "PAL_FlowerWhite", "PAL_FlowerViolet")[k % 3]
+            for q in range(5): K.ball(mb, t + polar(q * TAU / 5, .014), .010, m, 6, 3, .5)
+            K.ball(mb, t + UP * .003, .008, "PAL_WoolOchre", 6, 4, .7)
+    return mb.build_object(name)
+
 # --- Waescheleine ---------------------------------------------------------------------------------------------
 def wash_line(name="SM_Prop_WashLine", seed=9):
     """Waescheleine (ca. 2.95 x 0.55 x 1.82 m): zwei Astgabel-Pfosten mit Spannschnur und Hering, durchhaengende Leine; daran Karohemd, gestreiftes Tuch, zwei Socken und
@@ -305,4 +348,4 @@ def wash_line(name="SM_Prop_WashLine", seed=9):
     M = at((-.14, -.17, 0), rz(28)); [K.bit_m(mb, (.018, .20, .060), M @ at((s * .13, 0, .05)), OLD) for s in (-1, 1)]; [K.bit_m(mb, (.275, .046, .012), M @ at((0, -.076 + .051 * k, .086)), FRESH) for k in range(4)]; [K.bit_m(mb, (.275, .012, .045), M @ at((0, s * .094, .055)), FRESH) for s in (-1, 1)]; K.tin(mb, M @ V((.05, .01, .092)), .036, .10, GREY, "PAL_EnamelBlue")
     return mb.build_object(name)
 
-ALL = [sawhorse, storage_crate, storage_crate_full, workbench, drop_crate, repair_marker, notice_board, wash_line]
+ALL = [sawhorse, storage_crate, storage_crate_full, workbench, drop_crate, repair_marker, notice_board, wash_line, trail_board]

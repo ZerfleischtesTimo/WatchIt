@@ -23,7 +23,7 @@ public partial class GameWorld : Node3D
     {
         _players = GetNode<Node3D>("Players");
         _spawner = GetNode<MultiplayerSpawner>("Spawner");
-        _playerScene = GD.Load<PackedScene>(PlayerScene);
+        _playerScene = Res.Load<PackedScene>(PlayerScene);
         _spawner.SpawnFunction = Callable.From<Variant, Node>(CreatePlayer);
 
         // Die Schau-Kameras der Welt gehoeren zum Menue und zu Screenshots, nicht ins Spiel.

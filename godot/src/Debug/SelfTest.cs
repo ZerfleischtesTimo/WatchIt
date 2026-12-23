@@ -437,8 +437,8 @@ public partial class SelfTest : Node
         var ids = spots.Select(s => s.Id).ToHashSet();
         Check(spots.Count >= 2 && ids.Count == spots.Count, "Reparaturstellen vorhanden, Ids eindeutig");
         Check(ids.Contains("stair_2") && ids.Contains("stair_3"), "Beide kaputten Treppenlaeufe sind Reparaturstellen");
-        var restored = GD.Load<PackedScene>(ModelLib.Path(t.S("repair.restored_model"))).Instantiate();
-        var ruin = GD.Load<PackedScene>("res://scenes/tower/Tower_Ruin.tscn").Instantiate();
+        var restored = Res.Load<PackedScene>(ModelLib.Path(t.S("repair.restored_model"))).Instantiate();
+        var ruin = Res.Load<PackedScene>("res://scenes/tower/Tower_Ruin.tscn").Instantiate();
         foreach (var s in spots)
         {
             var known = Build.TowerRules.PartCost(db, s) is not null;
@@ -595,7 +595,7 @@ public partial class SelfTest : Node
     {
         foreach (var path in new[] { NetSession.MenuScene, NetSession.GameScene, "res://scenes/player/Player.tscn" })
         {
-            var scene = GD.Load<PackedScene>(path);
+            var scene = Res.Load<PackedScene>(path);
             Check(scene is not null && scene.CanInstantiate(), $"{path} ist ladbar");
         }
     }

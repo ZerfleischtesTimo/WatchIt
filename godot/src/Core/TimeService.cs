@@ -57,6 +57,14 @@ public partial class TimeService : Node
         Broadcast();
     }
 
+    /// <summary>Kulisse ohne Sitzung (Hauptmenue): feste Uhrzeit am ersten Tag, die Uhr steht. Eine Sitzung setzt beides neu.</summary>
+    public void ShowHour(float hour)
+    {
+        if (Running) return;
+        Day = 1;
+        Hour = Mathf.PosMod(hour, HoursPerDay);
+    }
+
     /// <summary>Host: Tag und Uhrzeit aus einem Spielstand uebernehmen.</summary>
     public void Restore(int day, float hour)
     {

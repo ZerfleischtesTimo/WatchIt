@@ -257,6 +257,8 @@ In `godot/scenes/world/KettleRidge.tscn` unter `Cameras`:
 
 In `godot/scenes/ui/MainMenu.tscn`: `MenuCam` und die Ziele `Cam_Saves`, `Cam_Settings`, `Cam_Credits` unter `Targets`.
 
+Das Hauptmenü zeigt dieselbe Welt wie das Spiel: `MainMenu.BuildBackdrop` hängt Baumtausch, Weiher, Tageslicht, Lager, Gras, Laub und Nebel an die Szene. Uhrzeit, Wetter und Wolkenzug stehen in `tuning.menu_world`. Wer der Spielszene neue Ambiente-Knoten gibt (`GameWorld._Ready`, `Game.tscn`), ergänzt sie dort. Die Kartentafel ist `SM_Prop_TrailBoard` (`assets_work.py`); die Stecknadel darauf zeigt den echten Spielstand.
+
 Im Spiel schaltet `GameWorld` die Welt-Kameras ab (aktiv ist die Kamera der Figur). `--cams` schaltet sie für die Aufnahme wieder ein; so sind `art/engine/g_Cam_*.png` entstanden (Spielszene mit Tageslicht), `art/engine/Cam_*.png` zeigen die Welt-Szene.
 
 ### Rezepte

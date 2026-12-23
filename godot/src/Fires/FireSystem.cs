@@ -66,7 +66,7 @@ public partial class FireSystem : Node3D
 
     public override void _Ready()
     {
-        _smoke = SmokeScenes.Select(p => GD.Load<PackedScene>(p)).ToArray();
+        _smoke = SmokeScenes.Select(p => Res.Load<PackedScene>(p)).ToArray();
         _terrain = TerrainSampler.Find(GetNode(WorldPath));
         _inventory = GetNode<InventoryService>(InventoryPath);
         _economy = GetNode<EconomyService>(EconomyPath);

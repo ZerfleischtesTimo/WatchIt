@@ -26,7 +26,7 @@ public static class Wind
         if (sway <= 0f || DisplayServer.GetName() == "headless") return mesh;
         if (Cache.TryGetValue(model, out var done) && GodotObject.IsInstanceValid(done)) return done;
 
-        _back ??= GD.Load<Shader>(t.S("wind.shader"));
+        _back ??= Res.Load<Shader>(t.S("wind.shader"));
         // Blaetter und Halme sind oft beidseitig sichtbar: gleiche Shader-Quelle, nur ohne Rueckseiten-Culling.
         _both ??= new Shader { Code = _back.Code.Replace("cull_back", "cull_disabled").Replace("//CARDS ", "") };
         var dir = Vector2.FromAngle(Mathf.DegToRad(t.F("wind.dir_deg")));

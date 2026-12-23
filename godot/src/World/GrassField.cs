@@ -134,7 +134,7 @@ public partial class GrassField : Node3D
         _terrain = TerrainSampler.Find(world);
         if (_terrain is null) { GD.PushWarning("[Welt] Gras: kein Gelaende gefunden"); return; }
 
-        var image = GD.Load<Texture2D>(t.S("scatter.splat")).GetImage();
+        var image = Res.Load<Texture2D>(t.S("scatter.splat")).GetImage();
         if (image.IsCompressed()) image.Decompress();
         image.Convert(Image.Format.Rgba8);
         (_splat, _splatW, _splatH) = (image.GetData(), image.GetWidth(), image.GetHeight());
@@ -182,7 +182,7 @@ public partial class GrassField : Node3D
     /// <summary>Gras-Material: Bodenfarben vom Gelaende-Material, Wind aus <c>tuning.wind</c>, der Rest aus <c>tuning.grass</c>.</summary>
     private static ShaderMaterial BuildMaterial(Tuning t, Node world)
     {
-        var material = new ShaderMaterial { Shader = GD.Load<Shader>(t.S("grass.shader")) };
+        var material = new ShaderMaterial { Shader = Res.Load<Shader>(t.S("grass.shader")) };
         // Nur gesetzte Werte uebernehmen: die Vorgaben stehen in der gemeinsamen Shader-Datei und sind damit schon gleich.
         if (world.GetNodeOrNull<MeshInstance3D>(t.S("grass.terrain_node")) is { MaterialOverride: ShaderMaterial ground })
             foreach (var name in SharedGround)

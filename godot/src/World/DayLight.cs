@@ -24,6 +24,10 @@ public partial class DayLight : Node
     private StandardMaterial3D _lampGlass = null!;
     private CpuParticles3D _fireflies = null!;
     private double _timer;
+    private float _driftHours;
+
+    /// <summary>Kulisse im Hauptmenue: die Uhr steht (<see cref="TimeService.ShowHour"/>), das Licht gilt trotzdem und die Wolken ziehen.</summary>
+    public bool Backdrop { get; init; }
 
     private bool _hazeInScene;
 
@@ -62,7 +66,8 @@ public partial class DayLight : Node
 
     public override void _Process(double delta)
     {
-        if (!TimeService.Instance.Running) return;
+        if (!TimeService.Instance.Running && !Backdrop) return;
+        if (Backdrop) _driftHours += (float)delta * GameData.Tuning.F("menu_world.cloud_hours_per_s");
         ProcessWeather(delta);
         _timer -= delta;
         if (_timer > 0) return;
@@ -96,7 +101,7 @@ public partial class DayLight : Node
             _sky.SetShaderParameter("glow", Mathf.Lerp(a.Glow, b.Glow, t));
             _sky.SetShaderParameter("stars", Mathf.Lerp(a.Stars, b.Stars, t));
             // Wolken ziehen mit der Spielzeit (auch im Zeitraffer), nicht mit der Echtzeit.
-            var hours = (TimeService.Instance.Day - 1) * 24f + hour;
+            var hours = (TimeService.Instance.Day - 1) * 24f + hour + _driftHours;
             _sky.SetShaderParameter("cloud_offset", new Vector2(d.Clouds.DriftPerHour[0], d.Clouds.DriftPerHour[1]) * hours);
         }
         _ridge = Mix(a.RidgeColor, b.RidgeColor, t);
@@ -182,7 +187,7 @@ public partial class DayLight : Node
         if (ModelLib.Exists(l.Model))
         {
             // Modell haengt am Aufhaengepunkt (Pivot oben); der Glaskoerper bekommt das leuchtende Material.
-            var model = GD.Load<PackedScene>(ModelLib.Path(l.Model)).Instantiate<Node3D>();
+            var model = Res.Load<PackedScene>(ModelLib.Path(l.Model)).Instantiate<Node3D>();
             foreach (var mi in model.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>().Append(model as MeshInstance3D).OfType<MeshInstance3D>())
             {
                 mi.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;

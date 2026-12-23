@@ -1,4 +1,5 @@
 using Godot;
+using SmokeSpotters.Core;
 
 namespace SmokeSpotters.World;
 
@@ -12,7 +13,7 @@ public static class ModelLib
     /// <summary>Pivot des Ergebnisses liegt am Boden in der Mitte (wie die Modelle), der Quader wird dafuer angehoben.</summary>
     public static Node3D Visual(string model, Vector3 size, Color color, float roughness = 0.9f)
     {
-        if (Exists(model)) return GD.Load<PackedScene>(Path(model)).Instantiate<Node3D>();
+        if (Exists(model)) return Res.Load<PackedScene>(Path(model)).Instantiate<Node3D>();
         return new MeshInstance3D
         {
             Mesh = new BoxMesh { Size = size },

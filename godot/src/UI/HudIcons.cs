@@ -24,7 +24,7 @@ public static class HudIcons
         var size = px ?? HudTheme.SlotPx - HudTheme.IconPad * 2;
         var min = new Vector2(size, size);
         var path = PathOf(id);
-        if (ResourceLoader.Exists(path) && GD.Load<Texture2D>(path) is { } texture)
+        if (ResourceLoader.Exists(path) && Res.Load<Texture2D>(path) is { } texture)
             return new TextureRect
             {
                 Texture = texture, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
@@ -46,7 +46,7 @@ public static class HudIcons
 
     /// <summary>Icon-Datei als Textur (fuer Knoepfe mit Bild); null, wenn es keine gibt.</summary>
     public static Texture2D? TextureOf(string id) =>
-        ResourceLoader.Exists(PathOf(id)) ? GD.Load<Texture2D>(PathOf(id)) : null;
+        ResourceLoader.Exists(PathOf(id)) ? Res.Load<Texture2D>(PathOf(id)) : null;
 
     /// <summary>Uebersetzter Name eines Werkzeugs, Materials oder einer Nahrung; Unbekanntes behaelt die Kennung.</summary>
     public static string NameOf(GameDb db, string id)

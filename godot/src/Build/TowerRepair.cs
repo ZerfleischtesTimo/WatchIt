@@ -144,7 +144,7 @@ public partial class TowerRepair : Node3D
         var t = GameData.Tuning;
         _tower = GetNodeOrNull<TowerCollision>(TowerPath);
         _model = _tower?.GetNodeOrNull<Node3D>(ModelPath);
-        var scene = ModelLib.Exists(t.S("repair.restored_model")) ? GD.Load<PackedScene>(ModelLib.Path(t.S("repair.restored_model"))) : null;
+        var scene = ModelLib.Exists(t.S("repair.restored_model")) ? Res.Load<PackedScene>(ModelLib.Path(t.S("repair.restored_model"))) : null;
         if (_tower is null || _model is null || scene is null)
         {
             GD.PushError("[Reparatur] Turm oder ausgebautes Modell fehlt, keine Reparaturstellen");
@@ -533,7 +533,7 @@ public partial class TowerRepair : Node3D
         }
         var def = spot.Def;
         if (!ModelLib.Exists(def.Model)) return; // vom Selbsttest abgefangen
-        var visual = GD.Load<PackedScene>(ModelLib.Path(def.Model)).Instantiate<Node3D>();
+        var visual = Res.Load<PackedScene>(ModelLib.Path(def.Model)).Instantiate<Node3D>();
         visual.Name = $"{def.Id}_placed";
         AddChild(visual);
         var anchor = spot.GlobalTransform * new Transform3D(Basis.Identity, -def.BoxCenter);

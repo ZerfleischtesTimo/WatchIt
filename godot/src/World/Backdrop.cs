@@ -18,7 +18,7 @@ public partial class Backdrop : MeshInstance3D
     {
         var d = GameData.Db.Daylight;
         var b = d.Backdrop;
-        _mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shaders/backdrop.gdshader") };
+        _mat = new ShaderMaterial { Shader = Res.Load<Shader>("res://assets/shaders/backdrop.gdshader") };
         _mat.SetShaderParameter("foot_haze", b.FootHaze);
 
         var noise = new FastNoiseLite { Seed = b.Seed, NoiseType = FastNoiseLite.NoiseTypeEnum.Simplex, Frequency = 1f };

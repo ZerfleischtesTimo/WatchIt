@@ -59,7 +59,7 @@ public partial class SelfTest
             Check(BuildVisual.ModelName(db, e) == $"SM_Build_{e.Id}", $"Setzbares Bauteil {e.Id}: Modell SM_Build_{e.Id} vorhanden (Quader nur als Rueckfall)");
         Check(BuildCatalog.Find(entries, "stove_wood") is { } stove && BuildVisual.ModelName(db, stove) == "SM_Furn_stove_wood", "Moebel zeigen SM_Furn_<id>, wenn es das Modell gibt");
         Check(ModelLib.Exists("Tower_Core_Ruin") && ModelLib.Exists(t.S("repair.restored_model")) && t.S("repair.restored_model").Contains("Core"), "Kernmodelle vorhanden, repariert wird aus dem ausgebauten Kern");
-        var scene = GD.Load<PackedScene>("res://scenes/tower/Tower_Ruin.tscn").Instantiate();
+        var scene = Res.Load<PackedScene>("res://scenes/tower/Tower_Ruin.tscn").Instantiate();
         Check(scene is TowerCollision && scene.FindChild("TowerFrame", true, false) is Node3D && scene.FindChild("Roof", true, false) is Node3D,
             "Die Turmszene zeigt den Kern (Geruest, Dach) mit Kern-Kollision");
         Check(ruin.All(p => scene.FindChild(p.Node, true, false) is null), "Kein Teil der Huelle steckt noch im Kernmodell (sonst stuende es doppelt)");
@@ -110,7 +110,7 @@ public partial class SelfTest
         Check(core.Select(s => s.Id).OrderBy(i => i).SequenceEqual(new[] { "brace_1", "radio_station", "roof" }), "Kern-Stellen bleiben: Strebe, Dach, Funkstation");
         Check(spots.First(s => s.Id == "radio_station") is var radio && TowerRules.AnchorPart(ruin, radio) is not null && TowerRules.ShellPart(ruin, radio) is null,
             "Die Funkstation steht auf einer Diele der Huelle, ist aber keine Stelle der Huelle");
-        var restored = GD.Load<PackedScene>(ModelLib.Path(t.S("repair.restored_model"))).Instantiate();
+        var restored = Res.Load<PackedScene>(ModelLib.Path(t.S("repair.restored_model"))).Instantiate();
         Check(core.Where(s => s.Mode != TowerRules.ModePlace).All(s => s.Nodes.All(n => restored.FindChild(n, true, false) is Node3D)), "Knoten der Kern-Stellen stehen im ausgebauten Kern");
         restored.Free();
 

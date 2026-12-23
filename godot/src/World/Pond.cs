@@ -39,7 +39,7 @@ public partial class Pond : Node3D
         var level = Level(t, terrain);
         Position = new Vector3(c[0], level, c[1]);
 
-        var material = new ShaderMaterial { Shader = GD.Load<Shader>(t.S("pond.shader")) };
+        var material = new ShaderMaterial { Shader = Res.Load<Shader>(t.S("pond.shader")) };
         foreach (var key in new[] { "color_shallow", "color_deep", "color_foam", "color_sky" })
         {
             var v = t.FArr($"pond.{key}");
@@ -61,7 +61,7 @@ public partial class Pond : Node3D
             if (!ModelLib.Exists(model)) continue;
             foreach (var at in Enumerable.Range(0, t.Count($"pond.props.{i}.at")).Select(k => t.FArr($"pond.props.{i}.at.{k}")))
             {
-                var node = GD.Load<PackedScene>(ModelLib.Path(model)).Instantiate<Node3D>();
+                var node = Res.Load<PackedScene>(ModelLib.Path(model)).Instantiate<Node3D>();
                 node.Position = new Vector3(at[0] - c[0], 0f, at[1] - c[1]);
                 node.Rotation = new Vector3(0, Mathf.DegToRad(at[2]), 0);
                 node.Scale = Vector3.One * at[3];

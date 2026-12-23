@@ -148,7 +148,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
         var t = GameData.Tuning;
         const string p = "audio.sources.clock";
         if (AudioServer.GetDriverName() == "Dummy" || !ResourceLoader.Exists(t.S($"{p}.path"))) return;
-        var stream = GD.Load<AudioStream>(t.S($"{p}.path"));
+        var stream = Res.Load<AudioStream>(t.S($"{p}.path"));
         if (stream is AudioStreamWav { LoopMode: AudioStreamWav.LoopModeEnum.Disabled } wav)
         {
             wav = (AudioStreamWav)wav.Duplicate();
@@ -234,7 +234,7 @@ public static class BuildVisual
         var root = new Node3D { Name = "Visual" };
         if (ModelName(db, entry, state) is { Length: > 0 } model)
         {
-            var node = GD.Load<PackedScene>(ModelLib.Path(model)).Instantiate<Node3D>();
+            var node = Res.Load<PackedScene>(ModelLib.Path(model)).Instantiate<Node3D>();
             root.AddChild(node);
             if (ghost is not null) Tint(node, ghost);
             else if (startPart && entry.Kind == BuildKind.Part)

@@ -35,7 +35,7 @@ public sealed partial class MapTab : IHudTab
         row.Resized += () => frame.CustomMinimumSize = new Vector2(row.Size.Y, 0f);
         var paper = new TextureRect
         {
-            Texture = ResourceLoader.Exists(t.S("map.image")) ? GD.Load<Texture2D>(t.S("map.image")) : null,
+            Texture = ResourceLoader.Exists(t.S("map.image")) ? Res.Load<Texture2D>(t.S("map.image")) : null,
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.Scale,
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };

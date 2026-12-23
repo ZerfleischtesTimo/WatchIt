@@ -79,7 +79,7 @@ public partial class Camp : Node3D
         RenderLayers.SkipBulkShadows(_light);
         fire.AddChild(_light);
 
-        _flameMat = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shaders/fire_flame.gdshader") };
+        _flameMat = new ShaderMaterial { Shader = Res.Load<Shader>("res://assets/shaders/fire_flame.gdshader") };
         Color Rgb(string path) { var c = t.FArr(path); return new Color(c[0], c[1], c[2]); }
         _flameMat.SetShaderParameter("color_core", Rgb("camp.flame_color_core"));
         _flameMat.SetShaderParameter("color_mid", Rgb("camp.flame_color_mid"));

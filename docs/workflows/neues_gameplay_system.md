@@ -27,6 +27,7 @@ Alle Werte kommen aus `data/*.json`. Zwei Fälle:
 
 - `tuning.json` wird als freier Baum geladen (`Tuning`, Punkt-Pfade). Kein Record in `Defs.cs` nötig.
 - Zugriff: `GameData.Tuning.F("pfad")`, `.I`, `.B`, `.S`, `.FArr`, `.Count("liste")`, `.Has`. Listen-Elemente per Index im Pfad: `time.phases.0.id`.
+- Szenen, Bilder, Klänge, Shader immer mit `Res.Load<T>(pfad)` laden (`Core/Res.cs`), nie mit `GD.Load`: Sonst räumt .NET die Hülle weg, während Godot sie noch benutzt («Handle is not initialized», selten und zufällig).
 - Ein fehlender Pfad wirft `KeyNotFoundException`. Darum **jeden Pfad, den der Code liest, in `godot/src/Debug/SelfTest.cs` eintragen** (siehe Schritt 8).
 
 **b) Eigene Datei oder neue Felder in einer anderen Datei** (`fires.json`, `world.json`, `daylight.json`, …). Diese Dateien werden streng in Records geladen: Ein unbekanntes Feld ist ein Ladefehler (`UnmappedMemberHandling.Disallow` in `godot/src/Core/GameDb.cs`).
