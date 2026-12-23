@@ -40,10 +40,16 @@ public partial class Camp
     /// <summary>Einzelstueck am Lager: Bild, Kollision (<c>solid</c>: Mitte x, y, z, Breite, Hoehe, Tiefe, Neigung um Z) und Laterne (<c>light</c>).</summary>
     private (StaticBody3D Body, Node3D Visual) Place(Tuning t, string p, string name, Vector3 at)
     {
-        var body = new StaticBody3D
+        // Mit stock true ist es der Schuppen des Lagers: bedienbar und mit den Stapeln des Bestands
+        var shed = t.Has($"{p}.stock") && t.B($"{p}.stock");
+        var body = shed ? new Items.StoreShed() : new StaticBody3D();
+        (body.Name, body.Position, body.Rotation) = (name, at, new Vector3(0, Mathf.DegToRad(t.F($"{p}.yaw_deg")), 0));
+        (body.CollisionLayer, body.CollisionMask) = (shed ? WorldLayer | Player.Interactor.InteractLayer : WorldLayer, 0);
+        if (shed)
         {
-            Name = name, Position = at, Rotation = new Vector3(0, Mathf.DegToRad(t.F($"{p}.yaw_deg")), 0), CollisionLayer = WorldLayer, CollisionMask = 0,
-        };
+            body.AddChild(new Items.StockPiles { Name = "Piles" });
+            body.AddChild(Items.StoreShed.Front(t));
+        }
         for (var i = 0; i < t.Count($"{p}.solid"); i++)
         {
             var s = t.FArr($"{p}.solid.{i}");

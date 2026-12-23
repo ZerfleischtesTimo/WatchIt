@@ -1,4 +1,5 @@
 using Godot;
+using SmokeSpotters.Core;
 using SmokeSpotters.Player;
 using SmokeSpotters.World;
 
@@ -24,8 +25,8 @@ public partial class StorageCrate : StaticBody3D, IInteractable
 
     /// <summary>Mitte der Kiste: Zielpunkt fuer Reichweite und Test-Bot.</summary>
     public Vector3 AimPoint => GlobalPosition + Vector3.Up * (_size.Y / 2f);
-    /// <summary>Halbe Diagonale der Grundflaeche: so weit kann die getroffene Flaeche von der Mitte weg sein.</summary>
-    public float Reach => new Vector2(_size.X, _size.Z).Length() / 2f;
+    /// <summary>So weit kann die getroffene Flaeche von der Mitte weg sein: halbe Diagonale der Kiste, dazu der Schuppen darum (<c>storage.shed_reach_m</c>).</summary>
+    public float Reach => Mathf.Max(new Vector2(_size.X, _size.Z).Length() / 2f, GameData.Tuning.F("storage.shed_reach_m"));
 
     public void Setup(Stockpile owner, string furnitureId, Vector3 size, Color color, string model, string modelFull)
     {

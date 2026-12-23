@@ -519,6 +519,14 @@ public partial class SelfTest : Node
         foreach (var other in new[] { "camp.fire_position_xz", "sleep.start_cot_position_xz" })
             Check(new Vector2(store[0] - t.FArr(other)[0], store[1] - t.FArr(other)[1]).Length() > 2f, $"Das Lager steht nicht auf {other}");
 
+        // Sichtbarer Bestand: jedes Material hat Stapel, und sie wachsen mit der Menge
+        var piles = Enumerable.Range(0, t.Count("storage.piles")).Select(i => $"storage.piles.{i}").ToArray();
+        Check(piles.Select(p => t.S($"{p}.material")).OrderBy(m => m).SequenceEqual(db.MaterialById.Keys.OrderBy(m => m)), "Jedes Material hat genau einen Stapel im Schuppen");
+        Check(piles.All(p => ModelLib.Exists(t.S($"{p}.model")) && t.I($"{p}.per") > 0 && t.Count($"{p}.at") > 0 && Enumerable.Range(0, t.Count($"{p}.at")).All(k => t.FArr($"{p}.at.{k}").Length == 4)), "Stapel haben Modell, Menge und Plaetze");
+        Check(StockPiles.ShownCount(0, 12, 5) == 0 && StockPiles.ShownCount(1, 12, 5) == 1 && StockPiles.ShownCount(13, 12, 5) == 2 && StockPiles.ShownCount(999, 12, 5) == 5, "Stapel wachsen mit dem Bestand bis zum letzten Platz");
+        Check(t.F("storage.shed_reach_m") > 0f && t.FArr("storage.shed_size_m") is { Length: 3 } shed && shed.All(v => v > 0f), "Reichweite am Schuppen plausibel");
+        Check(Enumerable.Range(0, t.Count("camp.gear")).Count(i => t.Has($"camp.gear.{i}.stock") && t.B($"camp.gear.{i}.stock")) == 1, "Genau ein Lagerstueck zeigt den Bestand");
+
         // Stationsgelaende: waagrechter Kreis um den Turm, dort zaehlt das Lager ueberall mit, egal wie weit die Kiste weg ist
         var tower = db.World.TowerPosition;
         var radius = t.F("build.station_radius_m");
