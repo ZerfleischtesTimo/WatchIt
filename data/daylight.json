@@ -1,5 +1,5 @@
 {
-  "_doc": "Tageslicht-Verlauf (GDD Kap. 02/11). keys: Stuetzstellen ueber die Uhrzeit (0-24 h), dazwischen linear, ueber Mitternacht zyklisch. Farben als RGB 0..1. Zwischen sunrise_hour und sunset_hour folgt das Licht der Sonnenbahn (Ost -> Sued -> West), sonst steht der Mond fest; an den Uebergaengen ist sun_energy fast 0, damit der Richtungswechsel unsichtbar bleibt. Himmel: assets/shaders/sky_stylized.gdshader (clouds = Wolkendecke, Massstab, Drift je Spielstunde in Texturkoordinaten). backdrop = ferne Bergketten als Ringe (Backdrop.cs), haze = Anteil Horizontfarbe je Kette. lamp = Petrollampe in der Kabine, blendet abends ein und morgens aus (attenuation = Abfall des Lichts zum Rand der Reichweite, Godot omni_attenuation). Je Stuetzstelle: cloud_color, ridge_color (Farbe der vordersten Kette), stars (0..1). Dunst: Tiefen-Nebel (Environment fog_mode Depth, Beginn/Ende in evening.tres); fog_density ist die groesste Deckkraft 0..1 am Ende der Sichtweite, damit ferne Ketten ihre Farbe behalten. fireflies = Gluehwuermchen ueber der Lichtung, an solange die Lampe brennt. unlit_night_tint: Faerbung unbeleuchteter Effekte (Rauch) bei Nacht; tagsueber weiss, dazwischen nach Sonnenstaerke. glow_color / glow (0..1) = Glutband am Horizont auf der Sonnenseite, faerbt auch die Wolkenraender. mist = Faktor auf den Lichtdunst (volumetrisch, evening.tres): morgens und abends dichter, dann stehen Lichtstrahlen zwischen den Baeumen. ambient_cool = so stark faerbt der Himmel oben (statt der Sonne) das Umgebungslicht: Schatten kuehl gegen warmes Sonnenlicht.",
+  "_doc": "Tageslicht-Verlauf (GDD Kap. 02/11). keys: Stuetzstellen ueber die Uhrzeit (0-24 h), dazwischen linear, ueber Mitternacht zyklisch. Farben als RGB 0..1. Zwischen sunrise_hour und sunset_hour folgt das Licht der Sonnenbahn (Ost -> Sued -> West), sonst steht der Mond fest; an den Uebergaengen ist sun_energy fast 0, damit der Richtungswechsel unsichtbar bleibt. Himmel: assets/shaders/sky_stylized.gdshader (clouds = Wolkendecke, Massstab, Drift je Spielstunde in Texturkoordinaten). backdrop = ferne Bergketten als Ringe mit Relief (Backdrop.cs, backdrop.gdshader): segments x rows = Aufloesung, depth = Tiefe des Hangs, rib_freq / rib_share = Rippen im Hang, relief = Staerke von Sonnen- und Schattenflanke, tree_line / snow_line = Waldgrenze und Schnee als Anteil der hoechsten Spitze, haze = Anteil Horizontfarbe je Kette. lamp = Petrollampe in der Kabine, blendet abends ein und morgens aus (attenuation = Abfall des Lichts zum Rand der Reichweite, Godot omni_attenuation). Je Stuetzstelle: cloud_color, ridge_color (Farbe der vordersten Kette), stars (0..1). Dunst: Tiefen-Nebel (Environment fog_mode Depth, Beginn/Ende in evening.tres); fog_density ist die groesste Deckkraft 0..1 am Ende der Sichtweite, damit ferne Ketten ihre Farbe behalten. fireflies = Gluehwuermchen ueber der Lichtung, an solange die Lampe brennt. unlit_night_tint: Faerbung unbeleuchteter Effekte (Rauch) bei Nacht; tagsueber weiss, dazwischen nach Sonnenstaerke. glow_color / glow (0..1) = Glutband am Horizont auf der Sonnenseite, faerbt auch die Wolkenraender. mist = Faktor auf den Lichtdunst (volumetrisch, evening.tres): morgens und abends dichter, dann stehen Lichtstrahlen zwischen den Baeumen. ambient_cool = so stark faerbt der Himmel oben (statt der Sonne) das Umgebungslicht: Schatten kuehl gegen warmes Sonnenlicht.",
   "sunrise_hour": 6.0,
   "sunset_hour": 21.0,
   "sun_max_elevation_deg": 58.0,
@@ -505,29 +505,38 @@
   },
   "backdrop": {
     "seed": 77,
-    "segments": 160,
+    "segments": 720,
+    "rows": 18,
+    "rib_freq": 17.0,
+    "rib_share": 0.3,
+    "relief": 0.9,
+    "tree_line": 0.4,
+    "snow_line": 0.7,
     "base_y": -200.0,
-    "foot_haze": 0.25,
+    "foot_haze": 0.4,
     "default_hour": 19.0,
-    "broad_freq": 1.7,
-    "peak_freq": 6.0,
-    "peak_share": 0.55,
-    "min_height_factor": 0.12,
+    "broad_freq": 2.3,
+    "peak_freq": 3.4,
+    "peak_share": 0.6,
+    "min_height_factor": 0.0,
     "layers": [
       {
         "radius": 4400.0,
-        "height": 520.0,
-        "haze": 0.55
+        "height": 760.0,
+        "depth": 900.0,
+        "haze": 0.34
       },
       {
         "radius": 5200.0,
-        "height": 820.0,
-        "haze": 0.7
+        "height": 1180.0,
+        "depth": 1300.0,
+        "haze": 0.52
       },
       {
         "radius": 6200.0,
-        "height": 1180.0,
-        "haze": 0.84
+        "height": 1750.0,
+        "depth": 1700.0,
+        "haze": 0.68
       }
     ]
   },

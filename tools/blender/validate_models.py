@@ -126,6 +126,9 @@ JOINTED = {
 }
 # Einzelne Regel fuer ein Modell aussetzen: {"SM_Kat_Name": {"T6": "Grund"}}. Im Report als "–" mit dem Grund.
 EXCEPTIONS = {
+    "SM_Prop_FootingA": {"T3": "Sockelmauer: Pivot ist die Oberkante (Unterseite des Bodens darueber), das Modell reicht 0.9 m nach unten ins Gelaende."},
+    "SM_Prop_FootingB": {"T3": "Sockelmauer: Pivot ist die Oberkante (Unterseite des Bodens darueber), das Modell reicht 0.9 m nach unten ins Gelaende."},
+    "SM_Prop_FootingPier": {"T3": "Sockelmauer: Pivot ist die Oberkante (Unterseite des Bodens darueber), das Modell reicht 0.9 m nach unten ins Gelaende."},
     "SM_Prop_CookTripod": {"T3": "Dreibein: Pivot ist die Feuermitte (Schwerpunkt der drei Fuesse, Unterkante bei 0); die Bounding-Box "
                                  "eines Dreiecks liegt um ein Viertel des Fussradius (0.17 m) neben dem Pivot"},
 }

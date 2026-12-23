@@ -16,7 +16,7 @@ public enum BuildState { Ok, Missing, Locked }
 /// </summary>
 public sealed record BuildEntry(
     string Id, BuildKind Kind, string Category, string NameKey, IReadOnlyDictionary<string, int> Cost,
-    UnlockDef? Unlock, bool Later, string Slot);
+    UnlockDef? Unlock, bool Later, string Slot, bool OnWall = false);
 
 /// <summary>Grund einer Sperre: Textschluessel mit <c>{0}</c> und dessen Einsatz (<see cref="ArgIsKey"/> = selbst ein Textschluessel). Leerer Schluessel = frei.</summary>
 public readonly record struct BuildLock(string Key, string Arg = "", bool ArgIsKey = false)
@@ -123,7 +123,7 @@ public static partial class BuildCatalog
             // Gefundenes, Geraete aus der Ausruestung und Reparierbares baut man nicht.
             if (f.Found || f.FromEquipment is not null || f.RepairFrom is not null) continue;
             list.Add(new BuildEntry(f.Id, BuildKind.Furniture, GroupOf(db, f.Tags.Prepend(f.Yard ? CatYard : "").Prepend(f.Id).Append(CatFurniture)), $"FURNITURE_{f.Id}".ToUpperInvariant(),
-                f.Cost, f.Unlock, f.Later || f.WallMounted || f.RequiresPower, ""));
+                f.Cost, f.Unlock, f.Later || f.RequiresPower, "", f.WallMounted));
         }
 
         var slots = Strings(t, "build.place.slots");

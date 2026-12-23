@@ -193,7 +193,7 @@ public partial class BuildService
         // Bauteile: wie der Host sie annimmt (Raster, Hoehe vom Nachbarn uebernommen), damit Vorschau und Ergebnis gleich liegen.
         if (entry.Kind == BuildKind.Part && upgrade is null) (pos, yaw) = Normalize(entry, pos, yaw);
         (_ghostPos, _ghostYaw) = (pos, yaw);
-        _ghostProblem = upgrade is { } up ? up.Problem : aimed ? Problem(entry, pos, yaw, _movedUid) : "BUILD_BAD_GROUND";
+        _ghostProblem = upgrade is { } up ? up.Problem : aimed ? Problem(entry, pos, yaw, _movedUid) : entry.OnWall ? "BUILD_BAD_WALL" : "BUILD_BAD_GROUND";
         var cost = upgrade?.Pay ?? entry.Cost;
         var missing = _movedUid != 0 ? new Dictionary<string, int>() : BuildCatalog.Missing(cost, LocalHave);
         ShowUpgrade(upgrade?.Pay);
@@ -230,6 +230,7 @@ public partial class BuildService
         var normal = hasHit ? hit["normal"].AsVector3() : Vector3.Up;
         var piece = hasHit ? hit["collider"].AsGodotObject() as BuiltPiece : null;
 
+        if (entry.Kind == BuildKind.Furniture && GameData.Db.FurnitureById[entry.Id] is { WallMounted: true } hung) return AimWall(hung, hasHit, point, normal, piece, playerYaw);
         if (entry.Kind == BuildKind.Furniture)
         {
             var yaw = BuildCatalog.SnapYaw(playerYaw, t.F("build.furniture_rot_snap_deg")) + _yawSteps * t.F("build.furniture_rot_snap_deg");
@@ -253,6 +254,7 @@ public partial class BuildService
         var db = GameData.Db;
         var part = db.PartById[entry.Id];
         var quarter = _dragging ? _dragQuarter : BuildGrid.Quarter(playerYaw) + _yawSteps;
+        _aimQuarter = Mathf.PosMod(quarter, 4);
         var (fx, fz) = BuildGrid.Forward(quarter);
         if (AimExtra(me, part, from, dir, flat, hasHit, point, normal, piece) is { } special) return special;
         var hitPart = piece is not null && db.PartById.TryGetValue(piece.Data.Id, out var found) ? found : null;

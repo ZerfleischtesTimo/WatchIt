@@ -222,6 +222,17 @@
   },
   "build": {
     "grid_cell_m": 1.0,
+    "footing": {
+      "_doc": "Sockelmauer unter bodennahen Boeden (Build/BuildService.Footings.cs): max_drop_m = bis zu dieser Luft unter dem Boden, height_m = Hoehe einer Reihe (Modell 0.9 m, etwas ueberlappt), sink_m = so tief ins Gelaende, inset_m = Mauermitte innerhalb der Bodenkante.",
+      "wall_a": "SM_Prop_FootingA",
+      "wall_b": "SM_Prop_FootingB",
+      "pier": "SM_Prop_FootingPier",
+      "max_drop_m": 2.6,
+      "height_m": 0.86,
+      "sink_m": 0.12,
+      "inset_m": 0.05,
+      "max_rows": 4
+    },
     "corner_post": {
       "_doc": "Eckleisten an gebauten Wandecken (Build/WallCorners.cs): fuellen die Kerbe aussen, wo zwei Waende rechtwinklig enden. width_m Kantenlaenge (halbe Wanddicke: buendig mit beiden Wandflaechen, nichts steht vor), top_inset_m: so viel tiefer als die Wandkrone (deren Fase), sonst sieht man oben einen Zacken. Material = Hauptmaterial einer der beiden Waende. tower_skip: an den Ecken der Turmkabine (lokal +-corner_m, Hoehe y_min..y_max) sitzen die Leisten schon im Turmmodell.",
       "width_m": 0.025,
@@ -234,6 +245,8 @@
     "max_levels": 4,
     "deconstruct_refund": 1.0,
     "station_radius_m": 16.0,
+    "station_reach_m": 7.0,
+    "station_max_m": 60.0,
     "furniture_snap_m": 0.25,
     "furniture_rot_snap_deg": 15,
     "paint_units_per_m2": 0.5,
@@ -285,6 +298,17 @@
       "_doc": "Rueckmeldung beim Setzen und Abbauen (BuildService.Feedback.cs), reine Darstellung: Das Bild des Teils faellt drop_m in drop_s an seinen Platz, am Fuss staubt es (amount Flocken, size_m, speed_mps nach aussen, lifetime_s, color und alpha). range_m: weiter weg kein Staub.",
       "drop_m": 0.09, "drop_s": 0.28, "range_m": 30.0, "min_reach_m": 0.25,
       "amount": 22, "size_m": 0.28, "speed_mps": 0.9, "lifetime_s": 0.9, "color": [0.78, 0.7, 0.56], "alpha": 0.34
+    },
+    "wall_items": {
+      "_doc": "Wandmoebel (Build/BuildService.Wall.cs): Raster entlang der Wand und in der Hoehe (snap_m), Luft zur Wand (gap_m), gesucht wird Wand hinter den oberen Ecken (corner_inset_m eingerueckt, reach_m ueber die Rueckseite hinaus). normal_y_max / facing_min = wie senkrecht und eben die Flaeche sein muss. search_m = Umkreis beim Abbauen (haengt oder steht noch etwas dran?). slide_m = so weit rutscht die Vorschau an die naechste freie Stelle.",
+      "snap_m": 0.1,
+      "gap_m": 0.005,
+      "corner_inset_m": 0.06,
+      "reach_m": 0.12,
+      "slide_m": 0.6,
+      "normal_y_max": 0.25,
+      "facing_min": 0.96,
+      "search_m": 3.0
     },
     "place": {
       "_doc": "Freies Bausystem (Build/BuildService.cs, GDD Kap. 05, docs/plan_bausystem.md). Das Baumenue ist ein Reiter im Inventar; Auswahl = Bauplanphase mit Vorschau. deconstruct_refund (oben) = Anteil der Kosten, der beim Abbauen zurueckkommt (User-Entscheid 21.12.2026: alles). range_m = so weit reicht der Blickstrahl der Vorschau, distance_m = Abstand der Vorschau ohne Treffer, host_slack_m = Zugabe bei der Reichweitenpruefung des Hosts. Raster der Bauteile: grid_cell_m (Zellen, Mitte auf ganzen Metern ab Turmmitte), height_snap_m (Hoehenstufen ab Turmfuss), Drehung part_rot_snap_deg; Moebel: furniture_snap_m / furniture_rot_snap_deg. ground_tolerance_m = so tief darf Boden/Gelaende unter einem Bauteil liegen, damit es als aufliegend gilt; support_tolerance_m = Toleranz beim Andocken an fremde Geometrie (Turm); occupied_tolerance_m = liegt fremde Geometrie so knapp unter der Oberkante, ist der Platz belegt; furniture_overhang_m = so tief darf der Grund unter den vier Ecken eines Moebels liegen (sonst «haengt ueber», z. B. Bett auf der Gelaenderkante); probe_up_m = Starthoehe der Tastrays ueber dem Teil. floor_thickness_m / wall_thickness_m / railing_height_m / furniture_height_m (Moebel ohne height_m) = Masse der Platzhalter-Quader und der Kollision. door_* / window_* = Oeffnungen in Wandteilen (Breite, Hoehe, Bruestung). stair_* = Rampe der Treppe (wie World/TowerCollision.cs): Lauf = footprint[1] Zellen, Steigung level_height_m. slots = Bauteil-Slots, die das System heute setzen kann; stair_parts = Treppen, die es heute gibt; hidden = Moebel, die nicht im Katalog stehen (alte Stationen); alles andere bleibt sichtbar mit Schloss «kommt spaeter». dismantle_hold_s / pickup_hold_s = Haltezeit zum Abbauen (Taste dismantle) bzw. Aufheben (Interagieren). max_pieces = Obergrenze gesetzter Teile (Netz, Spielstand). colors = Platzhalterfarbe je Material der Kosten (erstes Material zaehlt), glass = Scheiben; ghost_ok / ghost_bad / ghost_alpha = Vorschau. bot_distance_m = Abstand, in dem der Test-Bot setzt (--bot-build). Turm als Startteile (data/tower_parts.json): dock_cells = ein neues Bauteil uebernimmt die Hoehe des naechsten gesetzten Teils derselben Hoehenstufe, wenn eines hoechstens so viele Zellen entfernt liegt (Podeste 3.045 / 6.045 statt 3.0 / 6.0); start_paint = Anstrich der Startteile (PAINT_A / PAINT_B der Modelle; Waende und Fenster wall_a / wall_b, Boeden und Treppen floor_a). Modelle: SM_Build_<id>[_Broken|_Boarded] bzw. SM_Furn_<id>, Quader nur als Rueckfall. join_steps: Ein neuer Boden oder eine Wand uebernimmt die Hoehe des Bodens daneben, wenn er hoechstens so viele Stufen (height_snap_m) abweicht.",

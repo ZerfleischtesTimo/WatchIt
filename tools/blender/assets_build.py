@@ -733,10 +733,22 @@ def _plate(mb, x, z, w, h, k=2, mat=IRON):
     for i in range(k): mb.bolt((x, -.008, z + (i / (k - 1) - .5) * h * .76), (0, -1, 0), .010, .007, TIN, washer=False)
 
 
+WALL_GAP = .06        # Anbauteile beginnen 6 cm vor der Wandachse: vor der 10-cm-Wand, Blockbohlen buendig
+POST_T = .09; POST_FRONT = WALL_GAP + POST_T
+SOLAR = "PAL_EnamelBlue"
+
+
+def _wall_post(mb, h, lift):
+    """Pfosten vor der Wand (Rueckseite y = +POST_T, Vorderseite y = 0), Fuss bei z = -lift, mit Eisenschuh. Traegt Glocke und Seilzug auch ueber einem Gelaender."""
+    mb.plank((h - .02, .11, POST_T), (0, POST_T / 2, h / 2 + .01 - lift), WOOD, "post", edges="all", end=END)
+    mb.box((.13, POST_T + .016, .012), (0, POST_T / 2, .006 - lift), IRON, 0.0)
+    for sx in (-1, 1): mb.box((.008, .06, .16), (sx * .059, POST_T / 2, .092 - lift), IRON, 0.0); mb.bolt((sx * .063, POST_T / 2, .12 - lift), (sx, 0, 0), .011, .007, TIN, washer=False)
+
+
 def util_pulley(name):
     """Seilzug: Kragarm 1.1 m aus Kantholz mit Strebe, eiserner Kloben mit Holzrolle, Tau mit Haken und Lastkorb aus Segeltuch, Klampe mit
-    Restseil. Pivot = Unterkante Arm an der Wand."""
-    mb = Kit(); y0 = -1.0
+    Restseil, alles an einem Pfosten vor der Wand. Pivot = Fuss der Wandkante."""
+    mb = Kit(); y0 = -1.0; _wall_post(mb, 2.35, 2.20)
     mb.plank((.42, .16, .05), (0, -.025, -.10), WOOD, "post", edges="all"); mb.plank((1.10, .10, .10), (0, -.55, .05), WOOD, "side", edges="all", ch=.008, end=END); mb.stick((0, -.05, -.27), (0, -.70, .002), .08, .07, WOOD, (0, -.4, -1), edges="all", end=END)
     for z in (-.25, .06): mb.bolt((.045, -.05, z - .02), (0, -1, 0), .012, .008, IRON); mb.bolt((-.045, -.05, z - .02), (0, -1, 0), .012, .008, IRON)
     for sx in (-1, 1): mb.box((.005, .05, .22), (sx * .0525, y0, .0), IRON, 0.0); mb.box((.005, .045, .10), (sx * .036, y0, -.155), IRON, 0.0); mb.stick((sx * .0525, y0, -.108), (sx * .036, y0, -.112), .045, .006, IRON, (0, 0, 1), edges="none")
@@ -749,24 +761,28 @@ def util_pulley(name):
     n = 16; ring = lambda R, z, wob=0: [c + Vector((math.cos(math.tau * i / n) * R * (1 + wob * math.cos(i * 2.6)), math.sin(math.tau * i / n) * R * (1 + wob * math.sin(i * 1.9)), z)) for i in range(n)]
     mb.loft([ring(.13, zb - .56), ring(.17, zb - .53, .03), ring(.19, zb - .38, .03), ring(.18, zb - .22, .02), ring(.185, zb - .20), ring(.165, zb - .20), ring(.16, zb - .24)], "PAL_Canvas", "PAL_CrateStencil", True); mb.coil(c + Vector((0, 0, zb - .21)), (0, 0, 1), .184, .010, "PAL_Rope", 18, 5)
     for a in (.4, .4 + math.tau / 3, .4 + 2 * math.tau / 3): d = Vector((math.cos(a), math.sin(a), 0)); mb.tube([c + d * .181 + Vector((0, 0, zb - .205)), c + d * .09 + Vector((0, 0, zb - .06)), c + Vector((d.x * .008, d.y * .008, zb + .035))], .007, "PAL_Rope", 5)
-    return mb.build_object(name)
+    return moved(mb.build_object(name), Matrix.Translation((0, -POST_FRONT, 2.20)))
 
 
 def util_lightning_rod(name):
-    """Blitzableiter: 2.6 m Stange an zwei Mauerhaltern, Porzellankugel, Messingspitze mit Krone, Ableiter mit Klemmen nach unten."""
-    mb = Kit(); y = -.10
-    for z in (.15, .85): _plate(mb, 0, z, .10, .16); mb.box((.03, .10, .03), (0, -.055, z), IRON, 0.0); mb.lathe([(.030, -.022), (.034, -.018), (.034, .018), (.030, .022)], (0, y, z), IRON, 12)
-    mb.rod((0, y, -.02), (0, y, 2.25), .018, .012, TIN, 10); mb.lathe([(.012, 1.60), (.045, 1.63), (.062, 1.675), (.045, 1.72), (.012, 1.75)], (0, y, 0), "PAL_CrateStencil", 16)
-    mb.lathe([(.013, 2.22), (.022, 2.24), (.022, 2.28), (.012, 2.30), (.010, 2.50), (.001, 2.60)], (0, y, 0), BRASS, 10)
-    for k in range(3): a = math.tau * k / 3 + .5; d = Vector((math.cos(a), math.sin(a), 0)); mb.tube([Vector((0, y, 2.26)) + d * .015, Vector((0, y, 2.29)) + d * .075, Vector((0, y, 2.39)) + d * .105], [.007, .006, .0015], BRASS, 6)
-    mb.tube([(.0, y, .0), (.0, y + .015, -.05), (.0, -.028, -.12), (0, -.022, -.40), (0, -.022, -.80)], .007, "PAL_MetalRust", 6)
-    for z in (-.30, -.65): mb.box((.05, .030, .020), (0, -.015, z), IRON, 0.0)
+    """Blitzableiter fuers Dach: 2.6 m Stange auf einer verschraubten Fussplatte mit drei Streben, Porzellankugel, Messingspitze mit Krone,
+    Ableiter mit Klemme. Pivot = Fussplatte Mitte."""
+    mb = Kit(); mb.box((.28, .28, .014), (0, 0, .007), IRON, .003); mb.lathe([(.055, .014), (.055, .030), (.032, .040), (.032, .110), (.020, .120)], (0, 0, 0), IRON, 14)
+    for sx in (-1, 1):
+        for sy in (-1, 1): mb.bolt((sx * .11, sy * .11, .014), (0, 0, 1), .012, .008, TIN)
+    for k in range(3):
+        d = Vector((math.cos(math.tau * k / 3 + .5), math.sin(math.tau * k / 3 + .5), 0)); mb.tube([d * .112 + Vector((0, 0, .012)), d * .085 + Vector((0, 0, .14)), d * .030 + Vector((0, 0, .46)), d * .016 + Vector((0, 0, .52))], .008, IRON, 6)
+    mb.lathe([(.016, .47), (.030, .475), (.030, .525), (.016, .53)], (0, 0, 0), IRON, 12); mb.rod((0, 0, .10), (0, 0, 2.25), .018, .012, TIN, 10)
+    mb.lathe([(.012, 1.60), (.045, 1.63), (.062, 1.675), (.045, 1.72), (.012, 1.75)], (0, 0, 0), "PAL_CrateStencil", 16); mb.lathe([(.013, 2.22), (.022, 2.24), (.022, 2.28), (.012, 2.30), (.010, 2.50), (.001, 2.60)], (0, 0, 0), BRASS, 10)
+    for k in range(3): a = math.tau * k / 3 + .5; d = Vector((math.cos(a), math.sin(a), 0)); mb.tube([Vector((0, 0, 2.26)) + d * .015, Vector((0, 0, 2.29)) + d * .075, Vector((0, 0, 2.39)) + d * .105], [.007, .006, .0015], BRASS, 6)
+    mb.lathe([(.014, .70), (.026, .705), (.026, .745), (.014, .75)], (0, 0, 0), BRASS, 10); mb.tube([(.024, 0, .725), (.05, .01, .66), (.055, .02, .30), (.075, .03, .06), (.10, .035, .022), (.135, .04, .022)], .006, "PAL_MetalRust", 6)
     return mb.build_object(name)
 
 
 def util_bell(name):
-    """Alarmglocke: geschwungener Schmiedearm, Messingglocke mit Wulst, Kloeppel, Zugseil mit Knoten und Holzgriff. Pivot = Mitte Wandplatte."""
-    mb = Kit(); y = -.30; mb.plank((.42, .15, .03), (0, -.015, .02), WOOD, "post", edges="all"); mb.box((.06, .008, .32), (0, -.034, .02), IRON, 0.0)
+    """Alarmglocke: geschwungener Schmiedearm, Messingglocke mit Wulst, Kloeppel, Zugseil mit Knoten und Holzgriff, an einem Pfosten vor der
+    Wand. Pivot = Fuss der Wandkante."""
+    mb = Kit(); y = -.30; _wall_post(mb, 2.10, 1.75); mb.plank((.42, .15, .03), (0, -.015, .02), WOOD, "post", edges="all"); mb.box((.06, .008, .32), (0, -.034, .02), IRON, 0.0)
     for z in (-.10, .14): mb.bolt((0, -.038, z), (0, -1, 0), .011, .007, TIN, washer=False)
     mb.tube([(0, -.036, .12), (0, -.14, .175), (0, -.25, .18), (0, -.34, .155), (0, -.37, .12)], [.013, .013, .012, .010, .006], IRON, 8); mb.tube([(0, -.036, -.08), (0, -.10, -.02), (0, -.16, .08), (0, -.20, .172)], .008, IRON, 6)
     mb.tube([(0, y, .172), (0, y, .10)], .008, IRON, 8); mb.lathe([(.012, .0), (.030, .008), (.030, .024), (.012, .034)], (0, y, .078), BRASS, 14)
@@ -775,12 +791,12 @@ def util_bell(name):
     mb.isle(vs, [(tuple(range(n)), BRASS, False), (tuple(range((m - 1) * n, m * n)), BRASS, False)] + [((r * n + k, r * n + (k + 1) % n, r * n + n + (k + 1) % n, r * n + n + k), BRASS, r != len(i) - 1) for r in range(m - 1) for k in range(n)])
     mb.tube([(0, y, .056), (0, y, -.13)], .005, IRON, 6); mb.lathe([(.006, -.185), (.022, -.175), (.026, -.155), (.012, -.130)], (0, y, 0), IRON, 12)
     mb.tube([(0, y, -.18), (.004, y + .004, -.32), (-.003, y, -.50), (0, y, -.62)], .008, "PAL_Rope", 6); mb.lathe([(.008, -.40), (.017, -.385), (.008, -.37)], (0, y, 0), "PAL_Rope", 8); mb.lathe([(.010, -.74), (.020, -.72), (.017, -.67), (.020, -.63), (.010, -.61)], (0, y, 0), "PAL_SignalRed", 12)
-    return mb.build_object(name)
+    return moved(mb.build_object(name), Matrix.Translation((0, -POST_FRONT, 1.75)))
 
 
 def util_solar_mount(name):
-    """Solarhalterung: Gestell 35 Grad geneigt aus zwei Wandkonsolen, zwei Schienen mit Klemmen, Kabelrohr und Anschlusskasten. Das Panel ist eine
-    eigene Ausruestung (solar_panel) und liegt auf den Schienen. Pivot = Mitte unten an der Wand."""
+    """Solarhalterung: Gestell 35 Grad geneigt aus zwei Wandkonsolen, zwei Schienen mit Klemmen, Kabelrohr und Anschlusskasten. Darauf ein
+    kleines Panel mit 4 x 4 Zellen. Steht frei auf Dach oder Boden. Pivot = Boden Mitte."""
     mb = Kit(); a = math.radians(35); top = Vector((0, -.07, .66)); d = Vector((0, -math.cos(a), -math.sin(a))); nr = Vector((0, -math.sin(a), math.cos(a))); L = .84
     for x in (-.36, .36):
         X = Vector((x, 0, 0)); _plate(mb, x, .36, .07, .72, 3); mb.stick(X + top, X + top + d * L, .04, .05, "PAINT_A", nr, edges="all", ch=.004); e = X + top + d * (L - .10)
@@ -790,12 +806,16 @@ def util_solar_mount(name):
         for x in (-.44, .44): mb.stick(c + Vector((x, 0, 0)) + nr * .015, c + Vector((x, 0, 0)) + nr * .055, .03, .008, IRON, (1, 0, 0), edges="none"); mb.stick(c + Vector((x, 0, 0)) + nr * .055 - d * .02, c + Vector((x, 0, 0)) + nr * .055 + d * .02, .03, .006, IRON, nr, edges="none")
     mb.box((.16, .07, .20), (0, -.035, .24), "PAINT_B", .005); mb.box((.10, .004, .06), (0, -.071, .28), "PAL_SignalRed", 0.0); mb.nail((0, -.0725, .20), (0, -1, 0), .008, .003, IRON, 6)
     mb.tube([(.03, -.035, .335), (.03, -.05, .42), (.05, -.12, .50), (.06, -.18, .555)], .009, IRON, 6); mb.tube([(-.03, -.025, .145), (-.03, -.020, .07), (-.03, -.018, .0)], .009, IRON, 6)
-    return mb.build_object(name)
+    mid = top + d * .42 + nr * .072; mb.stick(mid - d * .39, mid + d * .39, .84, .032, TIN, nr, edges="all", ch=.004)
+    for i in range(4):
+        for k in range(4): c = mid + Vector((-.300 + .200 * i, 0, 0)) + d * (-.279 + .186 * k) + nr * .0175; mb.stick(c - d * .088, c + d * .088, .188, .004, SOLAR, nr, edges="none")
+    for x in (-.36, .36): mb.box((.10, .10, .012), (x, -.05, .006), IRON, 0.0)
+    return moved(mb.build_object(name), Matrix.Translation((0, .385, 0)))
 
 
 def util_flower_box(name):
     """Blumenkasten 0.9 m: Bretterkasten (PAINT_A) mit Leisten (PAINT_B) auf zwei Eisenkonsolen, Erde, Blattwerk und Bluehendes in drei Farben,
-    haengende Ranken. Pivot = Mitte Oberkante Konsole an der Wand."""
+    haengende Ranken. Pivot = Fuss der Wandkante, der Kasten haengt auf Bruesthoehe."""
     mb = Kit(); rng = random.Random(77); y0, y1 = -.255, -.030; h = .20; yc = (y0 + y1) / 2
     for x in (-.30, .30): _plate(mb, x, -.09, .035, .20); mb.box((.03, .235, .008), (x, -.1215, -.004), IRON, 0.0); mb.tube([(x, -.008, -.17), (x, -.07, -.14), (x, -.16, -.06), (x, -.225, -.008)], .007, IRON, 6); mb.box((.03, .008, .05), (x, -.259, .017), IRON, 0.0)
     mb.box((.86, y1 - y0 - .03, .02), (0, yc, .012), WOOD, 0.0)
@@ -815,7 +835,7 @@ def util_flower_box(name):
         c = Vector((-.40 + i * .038, rng.uniform(y0 + .03, y1 - .05), h + rng.uniform(.10, .19))); m = cols[(i * 7 + i // 3) % 4]; r = rng.uniform(.020, .028); mb.tube([(c.x, c.y, zs), c], .003, "PAL_Leaf", 3); t = rng.uniform(0, 1)
         n = Vector((rng.uniform(-.3, .3), -.6, .8)).normalized(); x, u, v = Kit.frame(n); P = [c + u * math.cos(t + math.tau * k / 10) * (r if k % 2 else r * .55) + v * math.sin(t + math.tau * k / 10) * (r if k % 2 else r * .55) + n * (.004 if k % 2 else 0) for k in range(10)]
         mb.isle(P + [c - n * .004, c + n * .003], [((k, (k + 1) % 10, 11), m, False) for k in range(10)] + [(((k + 1) % 10, k, 10), m, False) for k in range(10)]); mb.nail(c + n * .003, n, .007, .004, "PAL_FlowerYellow" if m != "PAL_FlowerYellow" else "PAL_Bark", 5)
-    return mb.build_object(name)
+    return moved(mb.build_object(name), Matrix.Translation((0, -WALL_GAP, .80)))
 
 
 def util_balcony_cell(name):

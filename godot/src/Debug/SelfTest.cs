@@ -488,7 +488,7 @@ public partial class SelfTest : Node
     {
         var db = GameData.Db;
         var t = GameData.Tuning;
-        foreach (var path in new[] { "storage.yaw_deg", "storage.hud_radius_m", "build.station_radius_m" })
+        foreach (var path in new[] { "storage.yaw_deg", "storage.hud_radius_m", "build.station_radius_m", "build.station_reach_m", "build.station_max_m" })
             Check(t.Has(path) && t.F(path) is var _, $"tuning '{path}' vorhanden");
         foreach (var path in new[] { "storage.size_m", "storage.color" })
             Check(t.Has(path) && t.FArr(path).Length == 3, $"tuning '{path}' hat 3 Werte");

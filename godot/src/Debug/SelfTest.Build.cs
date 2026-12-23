@@ -209,6 +209,17 @@ public partial class SelfTest
         Check(Try("floor_planks", 0, 0, ceiling, 0f, new[] { floorA }, air) == BuildRules.BadFloor && Try("floor_planks", 0, 0, ceiling + 1, 0f, new[] { floorA, wallA }, air) == BuildRules.BadFloor,
             "Decke ohne Wand oder auf falscher Hoehe: keine Auflage");
 
+        // Waende drehen ihre Vorderseite vom Boden weg; ohne Boden oder mit Boden auf beiden Seiten entscheidet der Spieler.
+        float Out(int x2, int z2, float yaw, params Placed[] around) => BuildRules.FaceOut(db, grid, grid.World(x2, z2, 1), yaw, around);
+        Check(Out(0, -1, 0f, floorA) == 180f && Out(0, 1, 0f, floorA) == 0f && Out(1, 0, 0f, floorA) == 90f && Out(-1, 0, 0f, floorA) == 270f, "Wand: Vorderseite schaut vom Boden weg");
+        Check(Out(0, -1, 0f) == 0f && Out(1, 0, 270f, floorA, Put(6, "floor_planks", 2, 0, 1)) == 270f, "Wand: ohne Boden und zwischen zwei Boeden bleibt die Drehung");
+
+        foreach (var path in new[] { "max_drop_m", "height_m", "sink_m", "inset_m", "max_rows" }) Check(t.Has($"build.footing.{path}") && t.F($"build.footing.{path}") > 0f, $"tuning 'build.footing.{path}' vorhanden und positiv");
+        foreach (var path in new[] { "wall_a", "wall_b", "pier" }) Check(World.ModelLib.Exists(t.S($"build.footing.{path}")), $"Sockel: Modell '{path}' da");
+        var one = Footings.Around(new HashSet<(int, int, int)> { (0, 0, 1) });
+        var row = Footings.Around(new HashSet<(int, int, int)> { (0, 0, 1), (2, 0, 1) });
+        Check(one.Count(s => !s.Pier) == 4 && one.Count(s => s.Pier) == 4 && row.Count(s => !s.Pier) == 6 && row.Count(s => s.Pier) == 4, "Sockel: Mauer nur unter Aussenraendern, Pfeiler nur an Ecken");
+
         var frame = Put(3, "wall_door_frame", 0, -1, 1);
         var door = Put(4, "door_plank", 0, -1, 1);
         Check(Try("door_plank", 0, -1, 1, 0f, new[] { floorA, frame }, air) == "", "Tuer in einen Tuerrahmen");

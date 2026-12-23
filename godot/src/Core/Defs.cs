@@ -60,6 +60,8 @@ public sealed record BuildPartDef
     public string? Mount { get; init; }
     /// <summary>Bedienung: <c>door</c> (auf/zu), <c>deposit</c> (einlagern), <c>bell</c> (laeuten).</summary>
     public string? Function { get; init; }
+    /// <summary>So weit woelbt sich das Wandmodell auf seiner Vorderseite ueber die Wandstaerke hinaus (Blockbohlen, Fensterfutter): Wandmoebel haengen davor.</summary>
+    public float? BulgeM { get; init; }
     /// <summary>Gemuetlichkeit eines Stuecks (fehlt = Wert der Kategorie aus <c>cozy.part_points</c>).</summary>
     public int? Comfort { get; init; }
     /// <summary>Quader des Teils (Rueckfall, Kollision, Vorgabe fuers Modell).</summary>
@@ -577,6 +579,8 @@ public sealed record CloudsDef
 public sealed record BackdropLayerDef
 {
     public required float Radius { get; init; }
+    /// <summary>Tiefe des Hangs vom Fuss bis zum Grat (m).</summary>
+    public required float Depth { get; init; }
     public required float Height { get; init; }
     public required float Haze { get; init; }
 }
@@ -592,6 +596,12 @@ public sealed record BackdropDef
     public required float PeakFreq { get; init; }
     public required float PeakShare { get; init; }
     public required float MinHeightFactor { get; init; }
+    public required int Rows { get; init; }
+    public required float RibFreq { get; init; }
+    public required float RibShare { get; init; }
+    public required float Relief { get; init; }
+    public required float TreeLine { get; init; }
+    public required float SnowLine { get; init; }
     public required List<BackdropLayerDef> Layers { get; init; }
 }
 

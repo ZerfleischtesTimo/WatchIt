@@ -212,6 +212,8 @@ BUILD_BAD_GROUND,Needs solid ground,Braucht festen Grund
 BUILD_OVERHANG,Hangs over the edge,Hängt über die Kante
 SEAT_SIT,Sit down,Hinsetzen
 BUILD_BAD_BLOCKED,No room here,Hier ist kein Platz
+BUILD_BAD_WALL,Hang it on a wall,Gehört an eine Wand
+BUILD_BAD_FURNISHED,Furniture is still standing or hanging here,Da steht oder hängt noch ein Möbel
 BUILD_PROMPT_FURNITURE,{0} · hold [{1}] pick up,{0} · [{1}] halten: aufheben
 BUILD_PROMPT_USE,{0} · hold [{1}] pick up,{0} · [{1}] halten: aufheben
 BUILD_PROMPT_PART,{0} · hold [{2}] dismantle,{0} · [{2}] halten: abbauen

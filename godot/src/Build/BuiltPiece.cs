@@ -107,7 +107,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
         Position = data.Pos;
         Rotation = new Vector3(0, Mathf.DegToRad(data.YawDeg), 0);
         CollisionMask = 0;
-        CollisionLayer = WorldLayer | Interactor.InteractLayer;
+        CollisionLayer = entry.OnWall ? Interactor.InteractLayer : WorldLayer | Interactor.InteractLayer; // Wandmoebel stehen niemandem im Weg
 
         var visual = BuildVisual.Create(GameData.Db, GameData.Tuning, entry, shape, ghost: null, data.State, startPart: data.Tag.Length > 0, closed: Closed);
         var shear = owner.ShearOf(data);

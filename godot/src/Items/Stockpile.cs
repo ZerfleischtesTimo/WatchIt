@@ -274,7 +274,10 @@ public partial class Stockpile : Node3D
     public static bool OnStation(Vector3 at)
     {
         var tower = GameData.Db.World.TowerPosition;
-        return Flat(at, new Vector3(tower[0], 0f, tower[2])) <= GameData.Tuning.F("build.station_radius_m");
+        var away = Flat(at, new Vector3(tower[0], 0f, tower[2]));
+        if (away <= GameData.Tuning.F("build.station_radius_m")) return true;
+        // Die Station waechst mit: auch rund um eigene Boeden und Lagermoebel, solange sie nicht im tiefen Wald stehen.
+        return away <= GameData.Tuning.F("build.station_max_m") && Build.BuildService.Current?.NearBase(at) == true;
     }
 
     /// <summary>Was ein Spieler an der Stelle <paramref name="at"/> ausgeben kann: Rucksack plus Lager, wenn sie auf dem Stationsgelaende liegt.</summary>

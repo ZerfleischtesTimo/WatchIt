@@ -114,11 +114,34 @@ public partial class BuildService
             return h;
         }
 
+        // An die Innenseite einer Wandkante haengen (yaw = wohin die Front schaut)
+        void Hang(string id, float px, float pz, float yaw, int h, float up)
+        {
+            if (BuildCatalog.Find(_entries, id) is not { } entry) return;
+            var edge = Grid.World(Mathf.RoundToInt(2 * (cx + px)), Mathf.RoundToInt(2 * (cz + pz)), h);
+            var front = new Basis(Vector3.Up, Mathf.DegToRad(yaw)).Z;
+            var bulge = _pieces.Values.Where(p => new Vector2(p.Pos.X - edge.X, p.Pos.Z - edge.Z).Length() < 1.1f && Mathf.Abs(p.Pos.Y - edge.Y) < 0.1f).Select(p => Bulge(p, front)).DefaultIfEmpty(0f).Max();
+            var pos = edge + Vector3.Up * up + front * ((GameData.Tuning.F("build.place.wall_thickness_m") + SizeOf(GameData.Db.FurnitureById[id]).Z) / 2f + GameData.Tuning.F("build.wall_items.gap_m") + bulge);
+            if (Problem(entry, pos, yaw, 0) is { Length: > 0 } why)
+            {
+                refused++;
+                GD.Print($"[Beispiel] {id} bei {px},{pz} abgelehnt: {why}");
+                return;
+            }
+            Publish(0, new Placed(_nextUid++, id, pos, yaw, Flag: StartFlag(entry)));
+            placed++;
+        }
+
         var a = Room(0, 0, "wall_logs", "roof_gable");
-        Put("util_bell", 1, 1.5f, 180f, a);
-        Put("util_flower_box", -1, 1.5f, 180f, a);
+        Hang("curtains", 0, -1.5f, 0f, a, 1.4f); Hang("curtains", -1.5f, 0, 90f, a, 1.4f);
+        Hang("shelf_wall", 1.5f, -0.5f, 270f, a, 1.2f); Hang("wall_clock", 1.5f, 1, 270f, a, 1.3f);
+        Hang("photo_frame", -1, -1.5f, 0f, a, 1.2f);
+        Hang("lamp_string", -1, 1.5f, 180f, a, 1.5f); Hang("lamp_string", 1, 1.5f, 180f, a, 1.5f);
+        Put("util_bell", 1, 1.5f, 0f, a);
+        Put("util_flower_box", -1, 1.5f, 0f, a);
 
         var b = Room(6, 0, "wall_planks", "roof_deck");
+        Hang("trophy_shelf", 7.5f, 0, 270f, b, 1.2f); Hang("curtains", 6, -1.5f, 0f, b, 1.4f); Hang("curtains", 4.5f, 0, 90f, b, 1.4f);
         for (var i = -1; i <= 1; i++)
         {
             Put("railing_wood", 6 + i, -1.5f, 0f, b, ceiling);
@@ -126,10 +149,10 @@ public partial class BuildService
             if (i != 1) Put("railing_wood", 6 + i, 1.5f, 180f, b, ceiling);
         }
         Put("stair_ladder", 7, 1.5f, 0f, b);
-        Put("util_flower_box", 5, 1.5f, 180f, b, ceiling);
+        Put("util_flower_box", 5, 1.5f, 0f, b, ceiling);
         Put("util_solar_mount", 7, -1, 0f, b, ceiling);
         Put("util_balcony_cell", 4, 0, 0f, b, ceiling);
-        Put("util_pulley", 6, 1.5f, 180f, b, ceiling);
+        Put("util_pulley", 6, 1.5f, 0f, b, ceiling);
 
         Room(0, -6, "wall_shingles", "roof_pyramid");
         Room(6, -6, "wall_metal", "roof_corrugated");

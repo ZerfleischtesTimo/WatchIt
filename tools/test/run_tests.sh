@@ -633,6 +633,9 @@ if step basebuild "Basebuilding (Solo, headless): setzen, aufwerten, abbauen, be
   BASE_SAVE="$(cygpath -m "$LOG" 2>/dev/null || echo "$LOG")/base_save"; rm -rf "$BASE_SAVE"
   brun demo --base-demo --tp=-12,32.6,-8,180 --give=wood:6,stone:2 --bot-build=raised_bed --bot-use=raised_bed --save-dir="$BASE_SAVE" --quit-after=14
   grep -E "\[Beispiel\] Station .* 0 abgelehnt" "$LOG/base_demo.log" || { echo "Beispiel-Station: Teile abgelehnt, Log: $LOG/base_demo.log"; exit 1; }
+  # Sockel: unter den Haeusern steht Mauer (Wandmoebel prueft die Zeile oben mit: 0 abgelehnt)
+  brun hang --base-demo --no-save --list-corners --tp=-12,32.6,-8,180 --quit-after=6
+  grep -qE "\[Bau\] Sockel: [1-9][0-9]+ Zellen, [1-9][0-9]+ Stuecke" "$LOG/base_hang.log" || { echo "Kein Sockel unter den Boeden, Log: $LOG/base_hang.log"; exit 1; }
   grep -E "\[Gemuetlich\] Stufe [3-5] " "$LOG/base_demo.log" | tail -1 || { echo "Beispiel-Station ist nicht gemuetlich, Log: $LOG/base_demo.log"; exit 1; }
   if grep -q -F "[Garten] Peer 1 erntet" "$LOG/base_demo.log"; then echo "Frisches Hochbeet liess sich ernten, Log: $LOG/base_demo.log"; exit 1; fi
   # Haustreppe zu Fuss: vom Podest auf die eigene Decke (+2.5 m), hinunter und wieder hinauf.

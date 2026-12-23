@@ -34,13 +34,28 @@ public partial class SelfTest
         foreach (var path in new[] { "interact.range_m", "interact.host_range_slack_m", "storage.hud_radius_m", "build.station_radius_m", "cook.menu_radius_m" })
             Check(t.Has(path) && t.F(path) > 0f, $"tuning '{path}' vorhanden und positiv");
 
+        // Wandmoebel: haengen an der Wand, Front in den Raum, setzbar im Baumenue
+        const string wall = "build.wall_items";
+        foreach (var path in new[] { "snap_m", "gap_m", "corner_inset_m", "reach_m", "slide_m", "normal_y_max", "facing_min", "search_m" })
+            Check(t.Has($"{wall}.{path}") && t.F($"{wall}.{path}") > 0f, $"tuning '{wall}.{path}' vorhanden und positiv");
+        Check(WallRules.YawOf(Vector3.Back) == 0f && WallRules.YawOf(Vector3.Right) == 90f && WallRules.YawOf(Vector3.Left) == 270f, "Wandmoebel: Front schaut entlang der Wandnormale");
+        var hung = WallRules.Snap(new Vector3(1.23f, 33.98f, -4.95f), 0f, 0.8f, 0.3f, 0.005f, 0.1f, 32.5f);
+        Check(hung.IsEqualApprox(new Vector3(1.2f, 33.6f, -4.795f)), $"Wandmoebel: Raster entlang der Wand und in der Hoehe ({hung})");
+        var near = WallRules.Around(2).ToList();
+        Check(near.Count == 12 && near.Take(4).All(s => Mathf.Abs(s.U) + Mathf.Abs(s.V) == 1), "Wandmoebel: naechste freie Stelle zuerst");
+        var shelf = new Vector3(1.2f, 0.8f, 0.3f);
+        Check(WallRules.Overlap(Vector3.Zero, 0f, shelf, new Vector3(0.5f, 0.2f, 0f), 0f, shelf, 0.03f) && !WallRules.Overlap(Vector3.Zero, 0f, shelf, new Vector3(1.2f, 0f, 0f), 0f, shelf, 0.03f)
+              && !WallRules.Overlap(Vector3.Zero, 0f, shelf, new Vector3(0f, 0.8f, 0f), 0f, shelf, 0.03f), "Wandmoebel: Kante an Kante geht, uebereinander nicht");
+        foreach (var f in db.FurnitureById.Values.Where(f => f.WallMounted))
+            Check(BuildCatalog.Find(BuildCatalog.Entries(db, t), f.Id) is null or { OnWall: true, Later: false }, $"Wandmoebel '{f.Id}' ist setzbar");
+
         // Wer kann was: allein aus furniture.json
         var expect = new Dictionary<string, FurnitureUse>
         {
             ["crate_storage"] = FurnitureUse.Storage, ["fireproof_chest"] = FurnitureUse.Storage, ["shelf_wall"] = FurnitureUse.Storage,
             ["bed_cot"] = FurnitureUse.Sleep, ["bed_wood"] = FurnitureUse.Sleep, ["hammock"] = FurnitureUse.Sleep,
             ["stove_wood"] = FurnitureUse.Cook, ["lamp_oil"] = FurnitureUse.Light,
-            ["lamp_string"] = FurnitureUse.None, ["chair_wood"] = FurnitureUse.Sit, ["map_table"] = FurnitureUse.Map, ["weather_station"] = FurnitureUse.Forecast, ["wall_clock"] = FurnitureUse.Clock, ["armchair"] = FurnitureUse.Sit, ["table_small"] = FurnitureUse.None,
+            ["lamp_string"] = FurnitureUse.Light, ["monitor_desk"] = FurnitureUse.None, ["chair_wood"] = FurnitureUse.Sit, ["map_table"] = FurnitureUse.Map, ["weather_station"] = FurnitureUse.Forecast, ["wall_clock"] = FurnitureUse.Clock, ["armchair"] = FurnitureUse.Sit, ["table_small"] = FurnitureUse.None,
         };
         foreach (var (id, use) in expect)
             Check(db.FurnitureById.ContainsKey(id) && FurnitureRules.UseOf(db, t, id) == use, $"Moebel '{id}': Funktion {use}");

@@ -4,7 +4,7 @@
 # Umgebung: SIZE=BxH (Vorgabe 1280x720), TIMEOUT Sekunden (Vorgabe 180). Nie zwei Laeufe gleichzeitig.
 set -euo pipefail
 source "$(dirname "$0")/godot_env.sh"
-SCRIPT="$(cygpath -m "$(realpath "$1")")"; OUT="$(cygpath -m "$(realpath "$2")")"; shift 2
+SCRIPT="$(cygpath -m "$(realpath "$1")")"; mkdir -p "$2"; OUT="$(cygpath -m "$(realpath "$2")")"; shift 2
 SIZE="${SIZE:-1280x720}"
 LOGFILE="$(cygpath -m "$(mktemp)")"
 "$PYTHON" "$ROOT/tools/test/hidden_run.py" --timeout="${TIMEOUT:-180}" "$(cygpath -w "$GODOT")" \

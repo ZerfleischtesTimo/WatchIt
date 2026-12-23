@@ -40,6 +40,13 @@ func _ready() -> void:
 		if line == "" or line.begins_with("#"):
 			continue
 		var p := line.split(" ", false)
+		# Zu kurze Zeile: melden und beenden. Ein Skriptfehler liesse das unsichtbare Spiel bis zum Timeout weiterlaufen.
+		if p[0] in ["click", "mdown", "mup"] and p.size() < 2:
+			p.append("left")
+		if p.size() < {"wait": 2, "down": 2, "up": 2, "tap": 2, "hold": 3, "look": 3, "move": 3, "wheel": 2, "shot": 2}.get(p[0], 1):
+			print("PLAY FEHLER Angabe fehlt: ", line)
+			get_tree().quit(2)
+			return
 		match p[0]:
 			"wait":
 				await get_tree().create_timer(float(p[1])).timeout

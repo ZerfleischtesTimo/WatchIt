@@ -213,6 +213,7 @@
     },
     {
       "id": "wall_logs",
+      "bulge_m": 0.065,
       "category": "wall",
       "slot": "wall",
       "cost": {
@@ -270,6 +271,7 @@
     },
     {
       "id": "wall_window_small",
+      "bulge_m": 0.03,
       "category": "wall",
       "slot": "wall",
       "cost": {
@@ -285,6 +287,7 @@
     },
     {
       "id": "wall_window_large",
+      "bulge_m": 0.03,
       "category": "wall",
       "slot": "wall",
       "cost": {
@@ -705,11 +708,11 @@
       "mount": "edge",
       "function": "deposit",
       "boxes": [
-        {"at": [0, 1.15, -0.11], "size": [0.12, 2.3, 0.12], "mat": "wood"},
-        {"at": [0, 2.25, -0.55], "size": [0.1, 0.1, 0.8], "mat": "wood"},
-        {"at": [0, 2.08, -0.85], "size": [0.08, 0.24, 0.24], "mat": "scrap"},
-        {"at": [0, 1.1, -0.85], "size": [0.03, 1.8, 0.03], "mat": "cloth"},
-        {"at": [0, 0.25, -0.85], "size": [0.4, 0.3, 0.4], "mat": "wood"}
+        {"at": [0, 1.175, 0.105], "size": [0.13, 2.35, 0.1], "mat": "wood"},
+        {"at": [0, 2.25, 0.7], "size": [0.1, 0.1, 1.1], "mat": "wood"},
+        {"at": [0, 2.04, 1.15], "size": [0.14, 0.3, 0.16], "mat": "scrap"},
+        {"at": [0, 1.45, 1.217], "size": [0.03, 1.1, 0.03], "mat": "cloth"},
+        {"at": [0, 0.68, 1.217], "size": [0.38, 0.44, 0.38], "mat": "cloth"}
       ],
       "effects": {
         "lift_materials": true
@@ -727,9 +730,9 @@
       "label_en": "Lightning rod",
       "mount": "top",
       "boxes": [
-        {"at": [0, 0.04, 0], "size": [0.3, 0.08, 0.3], "mat": "scrap"},
-        {"at": [0, 1.25, 0], "size": [0.04, 2.4, 0.04], "mat": "scrap"},
-        {"at": [0, 2.5, 0], "size": [0.1, 0.1, 0.1], "mat": "glass"}
+        {"at": [0, 0.02, 0], "size": [0.28, 0.04, 0.28], "mat": "scrap"},
+        {"at": [0, 1.25, 0], "size": [0.04, 2.46, 0.04], "mat": "scrap"},
+        {"at": [0, 2.42, 0], "size": [0.18, 0.36, 0.18], "mat": "glass"}
       ],
       "unlock": {
         "tower_stage": 3
@@ -751,9 +754,10 @@
       "mount": "edge",
       "function": "bell",
       "boxes": [
-        {"at": [0, 1.05, -0.11], "size": [0.12, 2.1, 0.12], "mat": "wood"},
-        {"at": [0, 2.05, -0.32], "size": [0.1, 0.1, 0.42], "mat": "wood"},
-        {"at": [0, 1.82, -0.4], "size": [0.3, 0.32, 0.3], "mat": "scrap"}
+        {"at": [0, 1.05, 0.105], "size": [0.14, 2.1, 0.1], "mat": "wood"},
+        {"at": [0, 1.9, 0.33], "size": [0.04, 0.1, 0.36], "mat": "scrap"},
+        {"at": [0, 1.71, 0.45], "size": [0.25, 0.3, 0.25], "mat": "scrap"},
+        {"at": [0, 1.28, 0.45], "size": [0.04, 0.56, 0.04], "mat": "cloth"}
       ],
       "effects": {
         "coop_ping_radius_m": 600
@@ -771,8 +775,9 @@
       "label_en": "Solar mount",
       "mount": "top",
       "boxes": [
-        {"at": [0, 0.2, 0], "size": [0.6, 0.4, 0.06], "mat": "scrap"},
-        {"at": [0, 0.42, 0], "size": [0.94, 0.05, 0.64], "mat": "glass"}
+        {"at": [0, 0.36, -0.35], "size": [0.8, 0.72, 0.07], "mat": "scrap"},
+        {"at": [0, 0.2, 0.1], "size": [0.98, 0.06, 0.56], "mat": "scrap"},
+        {"at": [0, 0.42, -0.03], "size": [0.84, 0.04, 0.7], "mat": "glass"}
       ],
       "unlock": {
         "tower_stage": 4
@@ -790,9 +795,10 @@
       "label_en": "Flower box",
       "mount": "edge",
       "boxes": [
-        {"at": [0, 0.82, -0.18], "size": [0.9, 0.2, 0.24], "mat": "wood"},
-        {"at": [0, 0.98, -0.18], "size": [0.82, 0.14, 0.18], "mat": "leaf"},
-        {"at": [0, 1.07, -0.18], "size": [0.6, 0.08, 0.1], "mat": "bloom"}
+        {"at": [0, 0.9, 0.2], "size": [0.9, 0.2, 0.24], "mat": "wood"},
+        {"at": [0, 0.71, 0.09], "size": [0.64, 0.18, 0.06], "mat": "scrap"},
+        {"at": [0, 1.08, 0.2], "size": [0.86, 0.16, 0.2], "mat": "leaf"},
+        {"at": [0, 1.16, 0.2], "size": [0.7, 0.1, 0.14], "mat": "bloom"}
       ]
     },
     {

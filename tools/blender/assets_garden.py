@@ -539,4 +539,30 @@ def grill_stone(name="SM_Furn_grill_stone"):
     for q in ((-.53, -.30, 0), (-.30, -.42, 0), (.53, -.36, 0), (.28, -.43, 0), (.54, .25, 0), (-.54, .20, 0)): grass(mb, rng, q, 5, .14, .10)
     return mb.build_object(name)
 
-ALL = [raised_bed, garden_stage1, garden_stage2, garden_stage3, wood_stack, signpost, flagpole, flag, sun_sail, birdhouse, mailbox, planter, grill_stone]
+def _footing(name, seed):
+    """Sockelmauer unter einem Bodenrand: 1 m lang, 0.9 m hoch (Oberkante = Unterseite des Bodens), vier Lagen Feldstein im Verband, Moertel zurueckgesetzt."""
+    mb = MeshBuilder(); rng = random.Random(seed); bit(mb, (1.0, .125, .895), (0, 0, -.450), "PAL_RockDark")
+    zs = [0, -.185, -.420, -.640, -.900]
+    for i, (hi, lo) in enumerate(zip(zs, zs[1:])): _course(mb, rng, 0, -.5, .5, 0, .165 + .012 * i, lo, hi, 3 + (i + seed) % 2, 0)
+    return mb.build_object(name)
+
+
+def footing_a(name="SM_Prop_FootingA"): return _footing(name, 7)
+
+
+def footing_b(name="SM_Prop_FootingB"): return _footing(name, 20)
+
+
+def footing_pier(name="SM_Prop_FootingPier"):
+    """Eckpfeiler zur Sockelmauer: Laeufer und Binder im Wechsel, etwas breiter als die Mauer."""
+    mb = MeshBuilder(); rng = random.Random(33); zs = [0, -.16, -.34, -.53, -.71, -.90]; bit(mb, (.19, .19, .895), (0, 0, -.450), "PAL_RockDark")
+    for i, (hi, lo) in enumerate(zip(zs, zs[1:])):
+        w = .125 + .004 * i; m = ("PAL_Rock", "PAL_Ash", "PAL_RockDark")
+        if i % 3 == 0: block(mb, rng, (-w, -w, lo + .003), (w, w, hi - .004), m[i % 3], .008, .010); continue
+        c = rng.uniform(-.03, .03)
+        for a, b in ((-w, c - .004), (c + .004, w)):
+            lo3, hi3 = ((a, -w, lo + .003), (b, w, hi - .004)) if i % 2 else ((-w, a, lo + .003), (w, b, hi - .004)); block(mb, rng, lo3, hi3, m[rng.randrange(3)], .007, .009)
+    return mb.build_object(name)
+
+
+ALL = [footing_a, footing_b, footing_pier, raised_bed, garden_stage1, garden_stage2, garden_stage3, wood_stack, signpost, flagpole, flag, sun_sail, birdhouse, mailbox, planter, grill_stone]

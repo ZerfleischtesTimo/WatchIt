@@ -279,7 +279,7 @@ place = tuning["build"]["place"]
 def menu_later(e, is_part):
     if e.get("later"): return True
     if is_part: return e.get("slot") not in place["slots"] or (e.get("slot") == "stair" and e["id"] not in place["stair_parts"])
-    return bool(e.get("wall_mounted") or e.get("requires_power"))
+    return bool(e.get("requires_power"))
 menu = {}  # id -> (Eintrag, kommt spaeter)
 for p in parts["parts"]:
     if not p.get("core"): menu[p["id"]] = (p, menu_later(p, True))

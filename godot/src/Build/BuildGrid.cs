@@ -352,6 +352,28 @@ public static partial class BuildRules
         return before.Any(uid => uid != piece.Uid && !after.Contains(uid)) ? BadCarries : "";
     }
 
+    /// <summary>
+    /// Drehung einer Wand: Ihre Vorderseite (+Z, runde Bohlen, Schindeln) schaut nach aussen, also weg von dem Boden, an dem sie steht. Liegt
+    /// auf beiden Seiten Boden oder auf keiner, bleibt die Drehung des Spielers (Vorderseite zu ihm).
+    /// </summary>
+    public static float FaceOut(GameDb db, BuildGrid g, Vector3 pos, float yawDeg, IEnumerable<Placed> pieces)
+    {
+        var (x2, z2, h) = g.Key(pos);
+        if (!BuildGrid.IsEdge(x2, z2)) return yawDeg;
+        var alongZ = (x2 & 1) != 0;
+        var (plus, minus) = alongZ ? ((x2 + 1, z2, h), (x2 - 1, z2, h)) : ((x2, z2 + 1, h), (x2, z2 - 1, h));
+        var (onPlus, onMinus) = (false, false);
+        foreach (var p in pieces)
+        {
+            if (!db.PartById.TryGetValue(p.Id, out var part) || !BuildCatalog.FloorLike(part.Slot)) continue;
+            var key = g.Key(p.Pos);
+            onPlus |= key == plus;
+            onMinus |= key == minus;
+        }
+        if (onPlus == onMinus) return yawDeg;
+        return alongZ ? (onPlus ? 270f : 90f) : onPlus ? 180f : 0f;
+    }
+
     /// <summary>Die Wand mit passender Oeffnung auf dieser Kante (ein Einsatz uebernimmt ihre Drehung).</summary>
     public static Placed? FrameFor(GameDb db, BuildGrid g, BuildPartDef insert, Vector3 pos, IEnumerable<Placed> pieces)
     {

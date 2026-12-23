@@ -195,6 +195,7 @@ public partial class BuildService : Node3D
     public (Vector3 Pos, float YawDeg) Normalize(BuildEntry entry, Vector3 pos, float yawDeg)
     {
         var t = GameData.Tuning;
+        if (entry.OnWall) return (pos, Mathf.PosMod(Mathf.Round(yawDeg), 360f)); // Wandmoebel folgen der Wand, nicht dem Winkelraster
         if (entry.Kind != BuildKind.Part) return (pos, BuildCatalog.SnapYaw(yawDeg, t.F("build.furniture_rot_snap_deg")));
         if (NormalizeExtra(GameData.Db.PartById[entry.Id], pos, yawDeg) is { } extra) return extra;
         var snapped = Grid.Snap(pos);
@@ -202,7 +203,10 @@ public partial class BuildService : Node3D
         var docked = entry.Slot != BuildCatalog.SlotStair && BuildRules.CoreHeight(t, Grid, snapped) is { } core
             ? snapped with { Y = core }
             : BuildRules.Dock(GameData.Db, Grid, snapped, _pieces.Values, t.I("build.place.dock_cells"));
-        return (docked, BuildCatalog.SnapYaw(yawDeg, t.F("build.place.part_rot_snap_deg")));
+        var yaw = BuildCatalog.SnapYaw(yawDeg, t.F("build.place.part_rot_snap_deg"));
+        if (entry.Slot == BuildCatalog.SlotWall) yaw = BuildRules.FaceOut(GameData.Db, Grid, docked, yaw, _pieces.Values);
+        else if (entry.Slot == BuildCatalog.SlotInsert && BuildRules.FrameFor(GameData.Db, Grid, GameData.Db.PartById[entry.Id], docked, _pieces.Values) is { } frame) yaw = frame.YawDeg;
+        return (docked, yaw);
     }
 
     /// <summary>Taststrahl nach unten, der gesetzte Teile uebergeht: trifft nur Kern, Gelaende und andere feste Welt.</summary>
@@ -277,6 +281,8 @@ public partial class BuildService : Node3D
             return ProblemExtra(db.PartById[entry.Id], pos, yawDeg) ??
                    BuildRules.PartProblem(db, t, Grid, db.PartById[entry.Id], pos, yawDeg, _pieces.Values, (from, length) => ProbeDown(from, length));
         if (entry.Kind != BuildKind.Furniture) return BuildCatalog.LockLater;
+
+        if (db.FurnitureById[entry.Id] is { WallMounted: true } hung) return WallProblem(hung, pos, yawDeg, ignoreUid);
 
         // Moebel: braucht festen Grund direkt darunter und einen freien Raum in seiner Groesse.
         var up = t.F("build.place.probe_up_m");
@@ -519,6 +525,11 @@ public partial class BuildService : Node3D
             _inventory.Tell(peer, carries);
             return;
         }
+        if (BearsFurniture(uid))
+        {
+            _inventory.Tell(peer, "BUILD_BAD_FURNISHED");
+            return;
+        }
         // Lagermoebel: Seine Plaetze gehen dem gemeinsamen Lager verloren. Nur abbauen, wenn der Bestand danach noch Platz hat.
         var storage = Stockpile.Current;
         var lostSlots = FurnitureRules.StorageSlots(GameData.Db, piece.Id);
@@ -687,6 +698,7 @@ public partial class BuildService : Node3D
         if (_corners is null) AddChild(_corners = new Node3D { Name = "WallCorners" });
         foreach (var child in _corners.GetChildren()) child.QueueFree();
 
+        RebuildFootings();
         var walls = new List<(Vector3 Pos, float Height, int Uid)>();
         foreach (var piece in _pieces.Values)
             if (GameData.Db.PartById.TryGetValue(piece.Id, out var part) && part.Slot == BuildCatalog.SlotWall)

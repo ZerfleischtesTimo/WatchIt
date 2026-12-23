@@ -19,7 +19,7 @@ public partial class BuildService
     private readonly HashSet<(int, int, int)> _dragKeys = new();
     private bool _dragging, _dragUpgrade;
     private float _dragWait;
-    private int _dragQuarter;
+    private int _dragQuarter, _aimQuarter;
     private (int X2, int Z2, int H) _dragStart;
     private int _upgradeUid;
     private BuiltPiece? _hiddenByGhost;
@@ -43,7 +43,7 @@ public partial class BuildService
         if (!RowSlot(entry)) return;
         _dragging = true;
         _dragUpgrade = _upgradeUid != 0;
-        _dragQuarter = BuildGrid.Quarter(_ghostYaw);
+        _dragQuarter = _aimQuarter; // nicht aus der Vorschau: eine Wand dreht sich selbst nach aussen
         _dragStart = Grid.Key(_ghostPos);
         _dragWait = GameData.Tuning.F("build.place.repeat_s");
         _dragKeys.Clear();

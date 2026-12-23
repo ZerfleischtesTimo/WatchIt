@@ -17,7 +17,7 @@ Koordinaten hier: Blender (Meter, Z oben, Front -Y). Godot = (x, z, -y). Der Qua
   Kabinendach      Pivot Mitte auf Kopfschwelle     Traufe +-3.3 m (Rinnen bis 3.5 m), Kabinenwand aussen 2.525 m
   Vordach-Zelle    Pivot Unterkante Mitte           Wand bei y = +0.5, faellt nach -Y, in X reihbar
   Dachflicken      Pivot Unterseite Mitte           flach in XY, 1.0 x 0.8 m
-  util_*           Pivot auf der Wandflaeche y = 0  ragt nach -Y; util_balcony_cell wie Boden, Wand bei y = +0.5
+  util_*           Pivot = Fuss der Wandkante, ragt nach -Y (Dachteile: Boden Mitte); util_balcony_cell wie Boden, Wand bei y = +0.5
   Moebel           Pivot Boden Mitte                footprint[0] entlang X, footprint[1] entlang Z, Hoehe height_m
 
 Abweichungen der Modelle vom Quader stehen in `expect()` je Slot bzw. Id, mit Grund. Der Validator prueft genau das (T3)."""
@@ -127,9 +127,7 @@ PLANNED_BOX = {
     "roof_pyramid": ((-3.55, -3.55, -2.3), (3.55, 3.55, 2.8)), "roof_gable": ((-3.55, -3.55, 0.0), (3.55, 3.55, 3.1)),
     "roof_corrugated": ((-3.55, -3.55, -0.1), (3.55, 3.55, 2.4)), "roof_deck": ((-3.55, -3.55, 0.0), (3.55, 3.55, 3.1)),
     "roof_cell_flat": ((-0.5, -0.55, -0.1), (0.5, 0.5, 0.45)), "roof_patch": ((-0.51, -0.41, 0.0), (0.51, 0.41, 0.08)),
-    "util_pulley": ((-0.3, -1.35, -1.85), (0.3, 0.0, 0.2)), "util_lightning_rod": ((-0.12, -0.22, -0.85), (0.12, 0.0, 2.65)),
-    "util_bell": ((-0.15, -0.45, -0.8), (0.15, 0.0, 0.3)), "util_solar_mount": ((-0.55, -0.85, -0.2), (0.55, 0.0, 0.92)),
-    "util_flower_box": ((-0.5, -0.45, -0.25), (0.5, 0.05, 0.5)), "util_balcony_cell": ((-0.5, -0.5, -0.85), (0.5, 0.5, 0.0)),
+    "util_balcony_cell": ((-0.5, -0.5, -0.85), (0.5, 0.5, 0.0)),
 }
 
 

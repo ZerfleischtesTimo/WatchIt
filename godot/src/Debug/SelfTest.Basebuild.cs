@@ -268,6 +268,9 @@ public partial class SelfTest
 
         // Anbauteile
         var railed = new[] { Put(1, "floor_logs", 0, 0, 1), Put(2, "railing_wood", 0, -1, 1) };
+        // Anbauteile haengen vor der Wandflaeche auf der Seite, zu der das Teil schaut (+Z), nie in der Wand oder dahinter
+        foreach (var p in db.PartById.Values.Where(p => p.Slot == BuildCatalog.SlotDeco && p.Mount == BuildCatalog.MountEdge))
+            Check(p.Boxes!.All(b => b.At[2] - b.Size[2] / 2f > 0.04f && b.At[1] - b.Size[1] / 2f > -0.01f), $"{p.Id}: Quader liegen vor der Wand und ueber dem Fuss");
         Check(Try("util_flower_box", 0, -1, 1, railed) == "" && Try("util_bell", 0, 1, 1, railed) == BuildRules.BadMount, "Blumenkasten am Gelaender; Glocke ohne Wand oder Gelaender geht nicht");
         Check(Try("util_flower_box", 0, -1, 1, railed.Append(Put(3, "util_bell", 0, -1, 1))) == BuildRules.BadOccupied, "Zwei Anbauteile auf derselben Seite: belegt");
         Check(!BuildRules.Supported(db, t, g, railed.Take(1).Append(Put(3, "util_bell", 0, -1, 1)), p => p.Id.StartsWith("floor")).Contains(3) && BuildRules.SupportProblem(db, t, g, railed[1], railed.Append(Put(3, "util_bell", 0, -1, 1)).ToList(), p => p.Id.StartsWith("floor")) == BuildRules.BadCarries,

@@ -372,9 +372,11 @@
       "paint_m2": 0.0,
       "label_de": "Lichterkette",
       "label_en": "String lights",
-      "requires_power": true,
+      "wall_mounted": true,
+      "light_m": [0.0, 0.4, 0.35],
+      "light_range_m": 4.0,
       "unlock": {
-        "tower_stage": 4
+        "tower_stage": 2
       }
     },
     {
