@@ -742,6 +742,7 @@ public partial class BuildService : Node3D
         RebuildFootings();
         RebuildCladding(GameData.Tuning);
         RebuildRoofs(GameData.Tuning);
+        RebuildSheen();
         QueueHearths();
         RebuildPosts();
     }

@@ -73,6 +73,7 @@ Auftrag des Users: «überarbeite alle 3d modelle nochmals, es ist noch zu low p
 | Flammen (Lagerfeuer, Feuerschale, Kamin, Grill): züngelnde Zungen mit Verlauf statt kantiger Klötze | fertig (`fire_flame.gdshader`, `camp.flame_*`) |
 | Türstufen: Haustüren über der Wiese bekommen von selbst Steinstufen, Spieler und Katze gehen ohne Sprung hinein | fertig (`BuildService.DoorSteps.cs`, `build.door_step`) |
 | Katze geht über Stufen und durch die offene Tür hinein und hinaus | fertig (`Cats.ThroughDoor`, Test `cat3`) |
+| Dächer, Aussenwände, Zäune, Wege, Stufen und Turmgerüst werden bei Regen dunkel und glänzen, innen bleibt es trocken | fertig (`World/WetSheen.cs`, `weather_look.sheen`), rund 2 ms GPU bei Regen über der Siedlung |
 | Leistung im Wald | 12–17 ms → 9–13 ms GPU bei 1280×720 (RTX 2070): Kacheln 32 statt 64 m, einfaches Tannenmodell ab 50 m |
 | «Handle is not initialized» beim Laden (selten) | behoben: Ressourcen immer über `Res.Load`, nie `GD.Load` |
 
@@ -89,7 +90,7 @@ Auftrag des Users: «überarbeite alle 3d modelle nochmals, es ist noch zu low p
 3. Nach jeder Änderung: `tools/test/run_tests.sh` (nach neuen Texten zuerst `python tools/data/gen_strings.py` und Godot headless mit `--import`, sonst fehlen die Übersetzungen) → committen → pushen → `tools/build/export_build.sh`.
 4. **Der User darf nie ein Godot- oder Blender-Fenster sehen.** Tests, Import und Export laufen headless. Bilder: `tools/test/capture.sh` (startet Godot über `tools/test/hidden_run.py` auf einem unsichtbaren Windows-Desktop; echter Renderer, geprüft am 21.12.2026). Blender: `--background` über `hidden_run.py`.
 5. Linux-Workspace (frühere Sessions): `pip install bpy numpy pillow scipy`, Godot 4.8 Linux, `xvfb-run` für Screenshots. Bake immer mit Fenster/Xvfb, nicht `--headless`.
-6. Letzter Commit am Spiel: siehe `git log`. Letzter Build: `builds/latest/`. Stand 23.12.2026: volle Tests OK, Selbsttest 5351 Prüfungen, Lint 0/0, Sim OK, Modelle 356 / FAILS 0 / 36 Warnungen.
+6. Letzter Commit am Spiel: siehe `git log`. Letzter Build: `builds/latest/`. Stand 23.12.2026: volle Tests OK, Selbsttest 5352 Prüfungen, Lint 0/0, Sim OK, Modelle 356 / FAILS 0 / 36 Warnungen.
 
 ## Playtest-Feedback 21./22.12.2026 (Richtung: «Tower-Spiel, kein Survival»)
 Volltext, Ursachen und Entscheide: `docs/feedback/2026-12-21_playtest.md`. Pläne: `docs/plan_bausystem.md`, `docs/plan_intro_freischalten.md`.
@@ -275,14 +276,14 @@ Von Hand spielen ohne Fenster: `tools/test/play.sh <eingabe.txt> <bildordner>` s
 - Kartentafel: ein Spielstand-Platz (`slot1`), keine mehreren Pins.
 - Tests laufen über einen eigenen Selbsttest statt GdUnit4. Die CI-Vorlage ist noch nicht aktiv und startet die Engine nicht.
 - Performance: 9–13 ms GPU je Bild auf RTX 2070 bei 1280×720 (23.12.2026). Auf Zielhardware (GTX 1060 / Steam Deck) nicht gemessen.
-- Grafik: Kartenzoom fehlt; Turmholz und Gebautes werden bei Regen nicht nass; Hauptmenü zeigt den Turm noch ohne neue Einfassung (`Tower_Restored.glb`).
+- Grafik: Kartenzoom fehlt; Hauptmenü zeigt den Turm noch ohne neue Einfassung (`Tower_Restored.glb`).
 - Credits im Menü verschwinden teils hinter Baumkronen.
 
 ## Nächste Arbeitspakete
 0b. **Werkzeuge, Rest:** `bake_world.gd` reproduziert laut Umbau den heutigen Stand (Himmel-Shader, Tiefen-Nebel, Backdrop, Scatter) und schreibt ohne `--force` nur nach `user://bake_preview/`: **nie gelaufen**, vor dem ersten echten Bake den Vergleichslauf machen (Ablauf in `docs/workflows/ambiente_und_bilder.md`). `capture_series.sh` (Zeitraffer, Kamerafahrt, MP4 über ffmpeg) ist nur im Trockenlauf geprüft. Turntables im Validator brauchen Pillow in Blenders Python; `evening.tres` und Stützstelle 19.0 weichen leicht ab. Erledigt: `capture.sh --portrait --hide-hud` (1080×1920 in voller Auflösung über eigenen Viewport, ohne 2D), blankes `--solo`, `run_tests.sh --only=<schritt>` und `--list`, Budgets und Grössen im Validator.
 0d. **Kochen, Rest** (Kochstelle am Lagerfeuer steht): Pfannkuchen mit Freischaltung, Holzofen, Modelle für Nahrung in der Hand (`net-food` und `net-cook` stehen). (Die Angelstelle ist unerschöpflich, `interact.node_endless`.) Netz-Test für Ohnmacht und für ein wartendes Gericht fehlt. Die Sim rechnet Hunger noch anders (isst automatisch, Ohnmacht sofort, kennt weder Kochen noch Fisch).
 0c. **Modelle nachziehen:** kleine Kandidaten: junge Tanne scheinbar im Fels nahe der Bachquelle, Birken nahe der Bachmündung blassgelb.
-0a. **Ambiente weiter:** Turmholz bei Regen nass, Fotomodus.
+0a. **Ambiente weiter:** Fotomodus.
 1. **Steam-Lobby live prüfen** (User, 2 Accounts) und Fehler daraus beheben. Danach Overlay-Einladungen (`join_requested`), Freunde-Lobbys.
 2. **M1 Zeit & Tag, Rest:** Tageslicht vom User abnehmen lassen und Werte in `data/daylight.json` nachziehen, Nachtlicht im Turm (Lampe).
 3. **M1 Interaktion & Inventar, Rest:** (Werkzeuge mit ihren Sammelstellen samt Angelstelle stehen, Lager am Turmfuss ebenfalls.) Tragen von 2-Hand-Objekten, Ablegen, Lager im Turm, Modelle für die Sammelstellen (Blender-Pipeline), Haltedauer beim Host prüfen, Rucksack-Ansicht im Logbuch.

@@ -105,7 +105,9 @@ public partial class DayLight
             _sky.SetShaderParameter("cloud_veil", _look.Veil);
         }
         RenderingServer.GlobalShaderParameterSet("day_wind", _look.Wind);
-        RenderingServer.GlobalShaderParameterSet("day_wet", TimeService.Instance.Running ? WorldWeather.Wetness(TimeService.Instance.Day, TimeService.Instance.Hour) : 0f);
+        var wet = TimeService.Instance.Running ? WorldWeather.Wetness(TimeService.Instance.Day, TimeService.Instance.Hour) : 0f;
+        RenderingServer.GlobalShaderParameterSet("day_wet", wet);
+        WetSheen.Update(GetTree(), wet);
         if (_rain is not null)
         {
             _rain.AmountRatio = Mathf.Clamp(_look.Rain, 0f, 1f);

@@ -71,6 +71,10 @@ public partial class TowerCollision : Node3D
         // Nach einem Tausch durch die Reparatur ist der Knoten neu: Sichtbarkeit jedes Mal setzen
         var well = FindChild(StairWellNode, true, false) as Node3D;
         if (well is not null) well.Visible = _stairWell;
+        // Beine, Streben und Podeste unter der Kabine stehen im Regen
+        if (IsInsideTree() && GetNodeOrNull<Node3D>("Points/CabinFloor") is { } cabin)
+            foreach (var mesh in FindChildren("*", nameof(MeshInstance3D), true, false).Cast<MeshInstance3D>())
+                if ((mesh.GlobalTransform * mesh.GetAabb()).End.Y < cabin.GlobalPosition.Y + 0.1f) WetSheen.Mark(mesh, WetSheen.Face.All);
         foreach (var mesh in FindChildren("*", nameof(MeshInstance3D), true, false).Cast<MeshInstance3D>())
         {
             if (mesh.Mesh is null || (!_stairWell && well is not null && (mesh == well || well.IsAncestorOf(mesh)))) continue;

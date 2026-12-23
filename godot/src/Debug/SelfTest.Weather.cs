@@ -41,6 +41,7 @@ public partial class SelfTest
               && t.FArr($"{splash}.visible_m") is { Length: 2 } seen && seen[0] < seen[1], "Regen: Aufschlag am Boden vollstaendig");
         var near = t.FArr("weather_look.rain.near_fade_m");
         Check(near.Length == 2 && near[0] > 0f && near[1] > near[0], "Regen: Ausblenden vor der Kamera");
+        Check(new[] { "from", "dark", "side", "rough" }.All(k => t.F($"weather_look.sheen.{k}") is > 0f and < 1f) && ResourceLoader.Exists("res://assets/shaders/wet_sheen.gdshader"), "Nasser Glanz: Tuning und Shader da");
         // Blitze: Weg laeuft von der Wolke zum Einschlag, Ableiter gibt es als Bauteil
         const string bolt = "weather_look.bolt";
         var way = Lightning.Path(new Vector3(0, 300, 0), new Vector3(40, 0, 10), t.I($"{bolt}.splits"), t.F($"{bolt}.rough"), new RandomNumberGenerator { Seed = 3 });

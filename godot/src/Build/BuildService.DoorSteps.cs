@@ -95,6 +95,7 @@ public partial class BuildService
         for (var k = 0; k < places.Count; k++) multi.SetInstanceTransform(k, places[k]);
         _doorSteps.AddChild(new MultiMeshInstance3D { Name = "Steps", Multimesh = multi });
         RenderLayers.MarkShelter(_doorSteps);
+        WetSheen.Mark(_doorSteps, WetSheen.Face.All);
     }
 
     /// <summary>Steht hier schon ein Moebel oder eine eigene Treppe? Dann laesst die Tuer den Platz, wie er ist.</summary>
