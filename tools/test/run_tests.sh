@@ -697,6 +697,12 @@ PY
   # Geschlossene Tuer: die Katze setzt sich davor und geht nicht hindurch
   brun cat2 --base-demo --no-save --hour=23 --tp=1.1,32.6,-19.8,-153 --bot-cat=2,-18.8,2,-16 --quit-after=9
   grep -E "\[Katze\] .* wartet vor der Tuer" "$LOG/base_cat2.log" && ! grep -E "\[Katze\] .* geht weiter" "$LOG/base_cat2.log" || { echo "Katze wartet nicht vor der Tuer, Log: $LOG/base_cat2.log"; exit 1; }
+  # Tuerstufen: von der Wiese (31.9) ohne Sprung vor die Haustuer (Boden 32.5), der Spieler wie die Katze
+  brun steps --base-demo --no-save --tp=1.9,33,-14.5,0 "--bot-path=2,-15.5;2,-17.35" --quit-after=7
+  grep -E "Pfad Punkt 1 erreicht y=32\.[34]" "$LOG/base_steps.log" || { echo "Spieler kommt die Tuerstufen nicht hinauf, Log: $LOG/base_steps.log"; exit 1; }
+  brun cat3 --base-demo --no-save --hour=23 --tp=6,33,-14,45 --bot-cat=2,-15.5,2,-18.8 --base-doors=6 --quit-after=15
+  grep -E "\[Katze\] .* wartet vor der Tuer y=32\.[1-4]" "$LOG/base_cat3.log" || { echo "Katze kommt die Tuerstufen nicht hinauf, Log: $LOG/base_cat3.log"; exit 1; }
+  grep -E "\[Katze\] Spur [0-9.]+,32\.5[0-9]*,-18\." "$LOG/base_cat3.log" | head -1 | grep . || { echo "Katze geht nicht durch die offene Tuer, Log: $LOG/base_cat3.log"; exit 1; }
   # Fotokamera: Foto ins Album, in den Rahmen, uebersteht Speichern und Laden (Bilddatei neben save.json)
   brun photo --base-demo --save-dir="$BASE_SAVE/foto" --tp=6.4,32.4,-12.7,90 --tools=camera_photo --bot-photo=1 --bot-use=photo_large --quit-after=9
   grep -F "[Foto] Peer 1 haengt Foto 1 in den Rahmen" "$LOG/base_photo.log" | head -1 && ls "$BASE_SAVE"/foto/photos/*_1.jpg >/dev/null \

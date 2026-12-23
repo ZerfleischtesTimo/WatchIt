@@ -141,22 +141,32 @@ public partial class Cats : Node3D
         return new Vector3(p.X, hit.Count > 0 ? Mathf.Max(((Vector3)hit["position"]).Y, land) : land, p.Z);
     }
 
-    /// <summary>Kommt die Katze geradeaus von a nach b? Nichts im Weg (zwei Hoehen, links und rechts) und nirgends eine hohe Stufe oder ein Loch.</summary>
+    /// <summary>Wie <paramref name="ignore"/>, dazu die Tuerstufen: ueber die steigt sie, sie sind kein Hindernis.</summary>
+    private static Godot.Collections.Array<Rid> Past(Godot.Collections.Array<Rid> ignore)
+    {
+        if (BuildService.Current?.DoorStepBody is not { } steps) return ignore;
+        return new Godot.Collections.Array<Rid>(ignore) { steps };
+    }
+
+    /// <summary>Kommt die Katze geradeaus von a nach b? Dem Boden nach nirgends eine hohe Stufe oder ein Loch und nichts im Weg (zwei Hoehen, links und rechts).</summary>
     private bool Clear(Tuning t, Vector3 a, Vector3 b, Godot.Collections.Array<Rid> ignore)
     {
         var flat = new Vector3(b.X - a.X, 0f, b.Z - a.Z);
         if (flat.Length() < 0.05f) return true;
         var side = flat.Normalized().Cross(Vector3.Up) * t.F($"{P}.half_width_m");
         var space = GetWorld3D().DirectSpaceState;
-        foreach (var h in t.FArr($"{P}.chest_m"))
-            foreach (var s in new[] { -1f, 1f })
-                if (space.IntersectRay(PhysicsRayQueryParameters3D.Create(a + side * s + Vector3.Up * h, b + side * s + Vector3.Up * h, Solid, ignore)).Count > 0) return false;
+        var (chest, past) = (t.FArr($"{P}.chest_m"), Past(ignore));
         var steps = Mathf.CeilToInt(flat.Length() / t.F($"{P}.probe_m"));
         var last = a.Y;
         for (var i = 1; i <= steps; i++)
         {
-            var y = Grounded((a + flat * (i / (float)steps)) with { Y = last }, t.F($"{P}.step_m"), ignore).Y;
+            var (p, q) = (a + flat * ((i - 1) / (float)steps), a + flat * (i / (float)steps));
+            var y = Grounded(q with { Y = last }, t.F($"{P}.step_m"), ignore).Y;
             if (Mathf.Abs(y - last) > t.F($"{P}.step_m")) return false;
+            var high = Mathf.Max(y, last); // die Stufe selbst steht nicht im Weg
+            foreach (var h in chest)
+                foreach (var s in new[] { -1f, 1f })
+                    if (space.IntersectRay(PhysicsRayQueryParameters3D.Create(p with { Y = high + h } + side * s, q with { Y = high + h } + side * s, Solid, past)).Count > 0) return false;
             last = y;
         }
         return Mathf.Abs(last - b.Y) <= t.F($"{P}.step_m");
@@ -234,18 +244,48 @@ public partial class Cats : Node3D
             from = cat.Goal.Foot;
         }
         var ignore = Ignore(cat.Uid, goal.Uid, cat.Goal.Uid);
-        if (!Clear(t, from, goal.Foot, ignore)) cat.Way.Enqueue((Basket(t, cat).Foot, false)); // ueber den Korb kommt sie ueberall hin
+        if (!Clear(t, from, goal.Foot, ignore))
+        {
+            var basket = Basket(t, cat).Foot; // ueber den Korb kommt sie ueberall hin, notfalls durch eine Tuer
+            if (!Clear(t, from, basket, ignore)) foreach (var p in ThroughDoor(t, cat, from, basket, ignore)) cat.Way.Enqueue((p, false));
+            cat.Way.Enqueue((basket, false));
+        }
         cat.Way.Enqueue((goal.Foot, false));
         if (!goal.Foot.IsEqualApprox(goal.At)) cat.Way.Enqueue((goal.At, true));
         cat.Goal = goal;
     }
 
+    /// <summary>
+    /// Punkte vor und hinter der Tuer, durch die sie von <paramref name="from"/> nach <paramref name="to"/> kommt (die naechste, bei der beide Seiten frei sind;
+    /// ob sie offen steht, zeigt sich unterwegs). Leer: keine solche Tuer.
+    /// </summary>
+    private IEnumerable<Vector3> ThroughDoor(Tuning t, Cat cat, Vector3 from, Vector3 to, Godot.Collections.Array<Rid> ignore)
+    {
+        var side = t.F($"{P}.door_side_m");
+        foreach (var piece in BuildService.Current!.Pieces.Where(p => p.Pos.DistanceTo(cat.Home) < t.F($"{P}.roam_m") && GameData.Db.PartById.TryGetValue(p.Id, out var part) && part.Opening == "door")
+                     .OrderBy(p => p.Pos.DistanceTo(from)).ThenBy(p => p.Uid))
+        {
+            var normal = new Basis(Vector3.Up, Mathf.DegToRad(piece.YawDeg)).Z * side;
+            if ((from - piece.Pos).Dot(normal) < 0f) normal = -normal;
+            var near = Grounded(piece.Pos + normal, t.F($"{P}.step_m"), ignore);
+            var far = Grounded(piece.Pos - normal, t.F($"{P}.step_m"), ignore);
+            if (Clear(t, from, near, ignore) && Clear(t, far, to, ignore)) return new[] { near, far };
+        }
+        return System.Array.Empty<Vector3>();
+    }
+
+    /// <summary>Wo sie wirklich steht: Ihre gezeichnete Hoehe hinkt auf Stufen nach, von dort gemessen kaeme sie unter den naechsten Tritt.</summary>
+    private Vector3 Stand(Tuning t, Cat cat, Godot.Collections.Array<Rid> ignore) =>
+        cat.Pos with { Y = Mathf.Max(cat.Pos.Y, Grounded(cat.Pos, t.F($"{P}.step_m"), ignore).Y) };
+
     /// <summary>Steht dicht vor ihr etwas Festes, das beim Planen offen war (geschlossene Tuer, neue Wand)?</summary>
     private bool Shut(Tuning t, Cat cat, Vector2 flat)
     {
-        var from = cat.Pos + Vector3.Up * t.FArr($"{P}.chest_m")[1];
-        var ahead = new Vector3(flat.X, 0f, flat.Y).Normalized() * Mathf.Min(flat.Length(), t.F($"{P}.door_stop_m"));
-        return GetWorld3D().DirectSpaceState.IntersectRay(PhysicsRayQueryParameters3D.Create(from, from + ahead, Solid, Ignore(cat.Uid, cat.Goal.Uid))).Count > 0;
+        var (chest, ignore) = (Vector3.Up * t.FArr($"{P}.chest_m")[1], Ignore(cat.Uid, cat.Goal.Uid));
+        var ahead = cat.Pos + new Vector3(flat.X, 0f, flat.Y).Normalized() * Mathf.Min(flat.Length(), t.F($"{P}.door_stop_m"));
+        // Auf der Treppe schaut sie den Stufen nach hinauf (auf dieser Laenge liegen hoechstens zwei)
+        var ground = Grounded(ahead, 2f * t.F($"{P}.step_m"), ignore);
+        return GetWorld3D().DirectSpaceState.IntersectRay(PhysicsRayQueryParameters3D.Create(Stand(t, cat, ignore) + chest, ground + chest, Solid, Past(ignore))).Count > 0;
     }
 
     private static void Arrive(Cat cat)
@@ -295,7 +335,7 @@ public partial class Cats : Node3D
         {
             cat.Waiting = shut;
             if (shut) cat.Voice = Mathf.Min(cat.Voice, 1f);
-            GD.Print($"[Katze] {cat.Name} {(shut ? "wartet vor der Tuer" : "geht weiter")}");
+            GD.Print($"[Katze] {cat.Name} {(shut ? "wartet vor der Tuer" : "geht weiter")} y={cat.Pos.Y:0.00}");
         }
         if (shut)
         {
@@ -311,8 +351,10 @@ public partial class Cats : Node3D
             return;
         }
         var ahead = cat.Pos + new Vector3(flat.X, 0f, flat.Y).Normalized() * step;
-        var y = Grounded(ahead, t.F($"{P}.step_m"), Ignore(cat.Uid, cat.Goal.Uid)).Y;
+        var ignore = Ignore(cat.Uid, cat.Goal.Uid);
+        var y = Grounded(ahead with { Y = Stand(t, cat, ignore).Y }, t.F($"{P}.step_m"), ignore).Y;
         cat.Pos = ahead with { Y = Mathf.Lerp(cat.Pos.Y, y, 1f - Mathf.Exp(-14f * dt)) };
+        if (CmdArgs.Has("bot-cat") && Engine.GetProcessFrames() % 30 == 0) GD.Print($"[Katze] Spur {cat.Pos.X:0.00},{cat.Pos.Y:0.00},{cat.Pos.Z:0.00} Boden {y:0.00}");
     }
 
     private void Animate(Tuning t, Cat cat, float dt, Vector3 person)

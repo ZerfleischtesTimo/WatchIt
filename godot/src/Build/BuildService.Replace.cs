@@ -104,7 +104,7 @@ public partial class BuildService
         // Die Statik tastet jedes Teil ab: nur rechnen, wenn sich Ziel, Drehung oder der Bestand aendert.
         if (_upgradeChecked is not { } seen || seen.Uid != _upgradeUid || seen.Id != entry.Id || seen.Yaw != yaw)
         {
-            var bodies = new Godot.Collections.Array<Rid>(_nodes.Values.Select(n => n.GetRid()));
+            var bodies = OwnBodies();
             _upgradeChecked = seen = (_upgradeUid, entry.Id, yaw, BuildRules.ReplaceProblem(db, GameData.Tuning, Grid, node.Data, fresh, _pieces.Values, p => Anchored(p, bodies)));
         }
         return (node.Data.Pos, yaw, seen.Problem, BuildRules.Difference(entry.Cost, RefundOf(node.Data)).Pay);
@@ -178,7 +178,7 @@ public partial class BuildService
         if (!InReach(peer, player, _nodes.TryGetValue(uid, out var node) ? node.AimPoint : old.Pos)) return;
         var usesDoor = FurnitureRules.UseOf(db, GameData.Tuning, old.Id) == FurnitureUse.Door;
         var fresh = new Placed(_nextUid, id, old.Pos, ReplaceYaw(part, yawDeg, old.YawDeg), Flag: usesDoor ? old.Flag : StartFlag(entry), Paint: old.Paint);
-        var bodies = new Godot.Collections.Array<Rid>(_nodes.Values.Select(n => n.GetRid()));
+        var bodies = OwnBodies();
         if (BuildRules.ReplaceProblem(db, GameData.Tuning, Grid, old, fresh, _pieces.Values, p => Anchored(p, bodies)) is { Length: > 0 } problem)
         {
             GD.Print($"[Bau] Peer {peer} kann {old.Id} nicht durch {id} ersetzen: {problem}");

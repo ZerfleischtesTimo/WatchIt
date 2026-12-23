@@ -231,6 +231,14 @@ public partial class SelfTest
         var row = Footings.Around(new HashSet<(int, int, int)> { (0, 0, 1), (2, 0, 1) });
         Check(one.Count(s => !s.Pier) == 4 && one.Count(s => s.Pier) == 4 && row.Count(s => !s.Pier) == 6 && row.Count(s => s.Pier) == 4, "Sockel: Mauer nur unter Aussenraendern, Pfeiler nur an Ecken");
 
+        foreach (var path in new[] { "rise_m", "depth_m", "start_m", "max", "width_m", "clear_up_m" }) Check(t.F($"build.door_step.{path}") > 0f, $"tuning 'build.door_step.{path}' positiv");
+        Check(t.FArr("build.door_step.size_m") is { Length: 3 } && World.ModelLib.Exists(t.S("build.door_step.model")) && t.F("build.door_step.rise_m") <= t.F("cats.step_m") && t.F("build.door_step.rise_m") < t.F("player.step_height_m"),
+            "Tuerstufen: Modell da, Spieler und Katze kommen hinauf");
+        var flight = DoorSteps.Flight(0.58f, _ => 0f, 0.24f, 0.3f, 0.2f, 6);
+        Check(flight.Count == 2 && Mathf.IsEqualApprox(flight[0].Top, 0.58f * 2f / 3f) && Mathf.IsEqualApprox(flight[1].Out, 0.5f), "Tuerstufen: zwei gleiche Stufen auf 58 cm");
+        Check(DoorSteps.Flight(0.2f, _ => 0f, 0.24f, 0.3f, 0.2f, 6).Count == 0 && DoorSteps.Flight(3f, _ => 0f, 0.24f, 0.3f, 0.2f, 6).Count == 0 && DoorSteps.Flight(0.58f, d => -0.3f * d, 0.24f, 0.3f, 0.2f, 6).Count > 2,
+            "Tuerstufen: keine auf Schritthoehe, keine statt einer Treppe, am Hang mehr");
+
         var frame = Put(3, "wall_door_frame", 0, -1, 1);
         var door = Put(4, "door_plank", 0, -1, 1);
         Check(Try("door_plank", 0, -1, 1, 0f, new[] { floorA, frame }, air) == "", "Tuer in einen Tuerrahmen");

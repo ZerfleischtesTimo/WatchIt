@@ -18,6 +18,7 @@ public partial class BuildService
     {
         if (!NetSession.Instance.IsHost || !OS.IsDebugBuild()) return;
         if (CmdArgs.Has("base-demo")) Callable.From(() => { BaseDemo(CmdArgs.Get("base-demo").Split(',')); }).CallDeferred();
+        if (CmdArgs.GetFloat("base-doors", 0f) is > 0f and var after) GetTree().CreateTimer(after).Timeout += () => GD.Print($"[Beispiel] offen: {BaseDemo(new[] { "open" })}"); // Test: --base-doors=<Sekunden>
     }
 
     private int _rowIndex;

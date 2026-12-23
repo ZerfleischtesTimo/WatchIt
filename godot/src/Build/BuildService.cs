@@ -541,7 +541,7 @@ public partial class BuildService : Node3D
             return;
         }
         // Statik: nichts darf danach ohne Auflage sein (Boden unter Wand oder Gelaender, Wand unter einer Decke ...).
-        var bodies = new Godot.Collections.Array<Rid>(_nodes.Values.Select(n => n.GetRid()));
+        var bodies = OwnBodies();
         if (BuildRules.SupportProblem(GameData.Db, GameData.Tuning, Grid, piece, _pieces.Values, p => Anchored(p, bodies)) is { Length: > 0 } carries)
         {
             _inventory.Tell(peer, carries);

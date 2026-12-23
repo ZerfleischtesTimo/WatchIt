@@ -1,6 +1,14 @@
 # NEXT_TODO · Watch It (vorher Smoke Spotters)
 
-**Stand:** 23.12.2026, nachts · Repo: github.com/ZerfleischtesTimo/WatchIt (Branch `main`) · GDD v0.2 · Meilenstein **M0 erledigt** bis auf den Steam-Test mit zwei Accounts, **M1 Kern-Loop spielbar** (sammeln, angeln, reparieren, herstellen, kochen, essen, schlafen, melden mit Fernglas, bestellen, Aufträge, speichern)
+**Stand:** 23.12.2026, mittags · Repo: github.com/ZerfleischtesTimo/WatchIt (Branch `main`) · GDD v0.2 · Meilenstein **M0 erledigt** bis auf den Steam-Test mit zwei Accounts, **M1 Kern-Loop spielbar** (sammeln, angeln, reparieren, herstellen, kochen, essen, schlafen, melden mit Fernglas, bestellen, Aufträge, speichern)
+
+## Zuerst ansehen (nach dem Durchgang vom 22./23.12.2026)
+
+1. `builds/latest/` starten, neues Spiel: Lagerplatz am Abend, Turm hinauf, Blick auf den See.
+2. Etwas bauen (Inventar, Reiter Bauen): Häuschen mit Tür und Fenster, streichen, Kamin hinein. Sockel, Türstufen, Rauch und Licht kommen von selbst.
+3. Eine fertige Siedlung zeigt die Konsole mit `base` (Beispiel-Station neben dem Lager).
+4. Anhören, denn alle neuen Klänge sind nur über Zahlen geprüft: Donner, Bach, Windspiel, Katze, Hennen, Kofferradio, Papier.
+5. Die Entscheide weiter unten («Entscheid des Users nötig» und «Offene Entscheide des Users»).
 
 ## Laufender Umbau seit 22.12.2026 abends: «reich und gemütlich», Basebuilding statt Crafting
 
@@ -39,7 +47,7 @@ Auftrag des Users: «überarbeite alle 3d modelle nochmals, es ist noch zu low p
 | **Startlager:** Wandzelt über dem Feldbett (Laterne, Webteppich, Nachtkiste), Tisch, Holzplatz, Laternenpfosten, festgetretene Erde; Büsche und Grasbüschel weichen dem Platz | fertig (GDD Kap. 11), im Bild geprüft, von Hand hineingegangen und geschlafen |
 | **Aussicht vom Turm:** See im Osten mit Inseln, begehbare Uferwiese, Naht zum Fern-Gelände geschlossen (vorher bis 25 m Stufe und kahler Hang), Fernwald mit Lichtungen und Birken, See auf der Papierkarte | fertig (GDD Kap. 06, `World/FarLand.cs`), Selbsttest, im Bild geprüft |
 | **Am Wasser:** Bootssteg mit Laterne, Bank und Rettungsring, schaukelndes Ruderboot, Fischerhäuschen auf der Insel mit Licht in der Nacht, Ufer des Weihers läuft weich aus | fertig (`assets_lake.py`, `camp.gear`, `far_land.hut`), im Bild geprüft und begangen |
-| **Bach im Osten:** 291 m vom Hügelfuss bis in den See, Stufen, dichtes Ufer, Holzbrücke mit Laterne, eigener Ton, auf der Papierkarte | fertig (`tools/world/shape_brook.py`, `World/Brook.cs`), Selbsttest, im Bild geprüft und begangen; Angelstellen am Bach offen |
+| **Bach im Osten:** 291 m vom Hügelfuss bis in den See, Stufen, dichtes Ufer, Holzbrücke mit Laterne, eigener Ton, auf der Papierkarte | fertig (`tools/world/shape_brook.py`, `World/Brook.cs`), Selbsttest, im Bild geprüft und begangen; zwei Angelstellen am Bach, dort noch nie von Hand geangelt |
 | **Felsen neu:** Klüfte, Schichtbänke, Bruchkanten, Moospolster und Flechten statt glatter Knollen; Büsche aus Laubballen mit Trieben, blühende Wildrose am Waldrand, Fliegenpilze mit Tupfen; Feuerring und Lesesteine aus denselben Steinen, Globus mit Kontinenten | fertig (`assets_forest.boulder`, `field_stone`, `assets_trees.bush`, `rose_bush`, `boulder.gdshader`), im Bild geprüft |
 | **Hühnerstall:** Bauteil für den Platz mit drei Hennen, die tagsüber scharren und abends heimgehen; täglich Eier, Spiegeleier; ein Zaun hält sie drin; festgetretene Erde um Möbel im Freien | fertig (GDD Kap. 05 und 06, `World/Hens.cs`), Selbsttest, Test `basebuild`, Heimkehr am Abend im Bild geprüft; Gackern nur über Zahlen geprüft |
 | **Eigene Fotos:** Fotokamera mit Sucher, Zoom und Polaroid; gemeinsames Album (24), zwei Bilderrahmen (klein, grosses Bild mit Leuchte), `E` blättert; leere Rahmen zeigen alte Abzüge aus Margits Zeit; Bilder liegen beim Spielstand und in voller Grösse in `user://photos` | fertig (GDD Kap. 05, `Photo/PhotoService.cs`), Selbsttest, Tests `basebuild` und `net-photo`, von Hand fotografiert und aufgehängt; Verschlusston nur über Zahlen geprüft. Freie Kamera und Filter (GDD Kap. 08) offen |
@@ -63,6 +71,8 @@ Auftrag des Users: «überarbeite alle 3d modelle nochmals, es ist noch zu low p
 | Regen: Ringe und Spritzer am Boden, dichter; regnete oberhalb von 32 m über null durch jedes Dach (Lichtung, Häuser, Turmkabine) | behoben (`DayLight.Weather.cs`, Höhenfeld folgt der Kamera jetzt auch in der Höhe) |
 | Katze setzt sich vor geschlossene Türen und miaut; Steingrill mit Flammen, Licht und Rauch | fertig (GDD Kap. 05/06), Test `basebuild` |
 | Flammen (Lagerfeuer, Feuerschale, Kamin, Grill): züngelnde Zungen mit Verlauf statt kantiger Klötze | fertig (`fire_flame.gdshader`, `camp.flame_*`) |
+| Türstufen: Haustüren über der Wiese bekommen von selbst Steinstufen, Spieler und Katze gehen ohne Sprung hinein | fertig (`BuildService.DoorSteps.cs`, `build.door_step`) |
+| Katze geht über Stufen und durch die offene Tür hinein und hinaus | fertig (`Cats.ThroughDoor`, Test `cat3`) |
 | Leistung im Wald | 12–17 ms → 9–13 ms GPU bei 1280×720 (RTX 2070): Kacheln 32 statt 64 m, einfaches Tannenmodell ab 50 m |
 | «Handle is not initialized» beim Laden (selten) | behoben: Ressourcen immer über `Res.Load`, nie `GD.Load` |
 
@@ -79,7 +89,7 @@ Auftrag des Users: «überarbeite alle 3d modelle nochmals, es ist noch zu low p
 3. Nach jeder Änderung: `tools/test/run_tests.sh` (nach neuen Texten zuerst `python tools/data/gen_strings.py` und Godot headless mit `--import`, sonst fehlen die Übersetzungen) → committen → pushen → `tools/build/export_build.sh`.
 4. **Der User darf nie ein Godot- oder Blender-Fenster sehen.** Tests, Import und Export laufen headless. Bilder: `tools/test/capture.sh` (startet Godot über `tools/test/hidden_run.py` auf einem unsichtbaren Windows-Desktop; echter Renderer, geprüft am 21.12.2026). Blender: `--background` über `hidden_run.py`.
 5. Linux-Workspace (frühere Sessions): `pip install bpy numpy pillow scipy`, Godot 4.8 Linux, `xvfb-run` für Screenshots. Bake immer mit Fenster/Xvfb, nicht `--headless`.
-6. Letzter Commit am Spiel: siehe `git log` (22.12.2026 nachmittags: Feuerpeiler, Kartentisch, sichtbares und hörbares Wetter mit Nässe und Wind, Wetterbericht, Ablegen in die Welt, Wanduhr, Trennen stummer Peers; vormittags Leistung/Schatten, Natur, Weiherwasser, Hauptmenü). Letzter Build: `builds/latest/`. Volle Tests OK (mit `furniture` und `net-furniture`), Lint 0/0, Sim OK, Modelle 149 / FAILS 0.
+6. Letzter Commit am Spiel: siehe `git log`. Letzter Build: `builds/latest/`. Stand 23.12.2026: volle Tests OK, Selbsttest 5351 Prüfungen, Lint 0/0, Sim OK, Modelle 356 / FAILS 0 / 36 Warnungen.
 
 ## Playtest-Feedback 21./22.12.2026 (Richtung: «Tower-Spiel, kein Survival»)
 Volltext, Ursachen und Entscheide: `docs/feedback/2026-12-21_playtest.md`. Pläne: `docs/plan_bausystem.md`, `docs/plan_intro_freischalten.md`.
@@ -213,8 +223,8 @@ Von Hand spielen ohne Fenster: `tools/test/play.sh <eingabe.txt> <bildordner>` s
 1. **Steam-Lobby testen:** Steam starten, Spiel starten (Lobby-Titel zeigt dann „Lobbys · Steam“), Lobby erstellen, mit zweitem Account/Rechner beitreten. Bisher nur gegen die API geprüft, nicht live (Steam lief nicht, und es braucht zwei Accounts).
 2. Endgültiger Titel („Watch It“ ist temporär). Danach Code-Namen, .exe und Spiel-Code umbenennen?
 3. Engine-Screenshots abnehmen (`art/engine/*.png`), insbesondere das neue Layout der Spielen-Ansicht und den Tagesverlauf (`Game_DayCycle.png`).
-4. Vegetations-Stil: facettiert (aktuell) beibehalten?
-5. 2–3 Referenzbilder für die Spielfigur (aktuell grüne Kapsel).
+4. Erledigt: Vegetation ist seit dem 22.12.2026 reich statt facettiert.
+5. Erledigt: Spielfigur `SM_Char_Ranger` steht.
 6. Pickup schadensfrei (aktuell) oder mit Pannen?
 7. Einstellungen als Panel (aktuell) oder diegetisch am Funkgerät?
 8. **Neu 22.12.:** Was kommt nach Turmstufe 5? Heute endet die Auftragskette dort. **Sim mit den heutigen Stufen-Bedingungen** (`python tools/balancing/sim.py --stages=now`, Abschnitt «Heutige Stufen-Bedingungen» im Report): Solo ist Stufe 5 schon an **Tag 11** fertig (alter Referenz-Bauweg: nie in Saison 1), Material gesamt 488 statt 978 Sammel-Einheiten, 112 statt 2451 Credits. Entscheid: Bedingungen der Stufen 4/5 verschärfen (mehr Komfort, Rang 3, Strom/Ausguck) oder das schnellere Tempo lassen und danach Saison-Ziele anbieten. Vorschlag: Saison-Ziele (Brände gemeldet, Tage ohne Waldbrand) oder Einrichtungs-Aufträge (Wohnlichkeit).
@@ -261,7 +271,7 @@ Von Hand spielen ohne Fenster: `tools/test/play.sh <eingabe.txt> <bildordner>` s
 - Schlafen, Lücken: nur per Bot geprüft. Ein Bett für alle (keine Belegung), keine Liege-Pose und keine Kamerafahrt, keine Tagesbilanz-Blende (die Tafel beim Aufwachen gibt es, siehe Fertig, Paket 3; gespeichert wird beim Aufwachen). Das Feldbett steht fest im Freien bei (6 / 9), bis das Bausystem Möbel setzen kann. Das Abdunkeln ist ein schwarzer Schleier im vorläufigen HUD.
 - Brände, Lücken: nie gesehen (nur headless per Bot und Log geprüft): Ob die Rauchsäulen an der richtigen Stelle stehen, auf dem Gelände aufsitzen und vom Turm aus lesbar sind, muss der User anschauen. Himmelsrichtung ist angenommen (Nord = −Z, Ost = +X). Höhe ausserhalb des Kerngebiets (±320 m) kommt vom groben Fern-Gelände. Markieren geht mit blossem Auge, sobald die Stufe im Ring laut `fires.json` überhaupt sichtbar ist, durchs Fernglas weiter (siehe Fertig); Sichtlinie, Wetter, Licht und die Entdeckungs-Formel fehlen. Gemeldet wird immer der älteste markierte Brand, ohne Peilung/Sektor-Eingabe, darum gibt es noch keine Fehlmeldungen und keinen Fehl-Rauch. Die Gefahrenstufe wechselt seit Paket 6 je Tag (Wetter nur als Zwischenwert, nicht sichtbar). Waldbrand kostet erst Vertrauen (keine Bauteil-Schäden, kein Lagerverlust, keine verbrannte Zone). Tagesdienst und Morgenmeldung stehen (Paket 3). Kein Funk-Dialog, kein Löschflugzeug. Feldfunkgerät und Feldbett sind Quader bei (3 / 9.5) und (6 / 9).
 - Aus den ersten Bildern der neuen Systeme (`art/engine/Game_Fire_Night.png`, `Game_Gather.png`): [Nachtrag 21.12.2026 abends: Das Nachtleuchten ist behoben (Rauch folgt dem Tageslicht). Der Versatz kommt vom Windversatz der Säule im Shader (`smoke_plume.gdshader`, `wind` 28 m / 8 m an der Spitze): bei 400 m rund 4°, bei 100 m rund 15°. Die Peilung selbst rechnet richtig (Nord = −Z, `FireRules.BearingDeg`). Geprüft mit `art/engine/Rauch_Peilung_2026-12-21.png`: Brand bei Peilung 90 / 900 m steht beim Blick nach Osten in der Bildmitte. Auf 900 m ist die Säule der Stufe 1–2 allerdings nur ein schmaler Strich.] Rauch leuchtete nachts hell und stand vom Turm aus rund 15° neben der gesetzten Peilung (Windversatz der Säule oder Himmelsrichtung, noch nicht geklärt). Der Haltebalken unter dem Hinweis ist kaum zu sehen. Im Tannen-Geäst ist die Sicht fast schwarz (Kamera steckt in den Ästen); Sammelstellen halten darum jetzt 3 m Abstand zu Stämmen.
-- Spieler: kein Ducken, keine Stufen-Logik (Schritthöhe 0.35 m aus Kap. 08 fehlt; Treppen gehen über Rampen), kein Gamepad, kein Rebinding-Menü, Figur ist eine Kapsel.
+- Spieler: kein Ducken, kein Gamepad, kein Rebinding-Menü.
 - Kartentafel: ein Spielstand-Platz (`slot1`), keine mehreren Pins.
 - Tests laufen über einen eigenen Selbsttest statt GdUnit4. Die CI-Vorlage ist noch nicht aktiv und startet die Engine nicht.
 - Performance: 9–13 ms GPU je Bild auf RTX 2070 bei 1280×720 (23.12.2026). Auf Zielhardware (GTX 1060 / Steam Deck) nicht gemessen.
@@ -279,6 +289,6 @@ Von Hand spielen ohne Fenster: `tools/test/play.sh <eingabe.txt> <bildordner>` s
 4. **M1 Bausystem:** Raster auf Ebene L3, Slots floor/wall/insert/stair, `BuildOp`-RPC, Host-Validierung, Reparatur der kaputten Treppenläufe.
 5. **M1 Brände, Rest:** (Fernglas, Tagesdienst und Gefahrenstufe stehen.) Entscheid «Markieren nur mit Fernglas», Sichtlinie und Entdeckungs-Formel (Aufmerksamkeits-Hilfe), Funkmeldung mit Sektor/Peilung und Fehlmeldungen, Waldbrand-Folgen, sichtbares Wetter, Löschflugzeug. **User: Rauch im Spiel anschauen** (Lage, Grösse, Himmelsrichtung).
 6. **Speichern, Rest:** Kartentafel-Pins = echte Spielstände (heute ein Platz `slot1`, Knopf «Solo fortsetzen» und Schalter «Mit Spielstand hosten»), mehrere Plätze, Kennung über Steam-ID statt Spielername, Steam Cloud, Migrationen, Schlafende und Zeitraffer werden nicht gespeichert (alle wachen beim Laden). Das Menü mit dem Fortsetzen-Knopf ist nicht im Bild geprüft.
-7. **Spieler-Feinschliff:** Stufen-Logik, Ducken, Gamepad, Rebinding, Kopfwippen (abschaltbar).
+7. **Spieler-Feinschliff:** Ducken, Gamepad, Rebinding, Kopfwippen (abschaltbar).
 8. **Grafik-Feedback:** Holzfarben für AgX, Fernwald-Impostors + 2. Kammschicht, See im Osten (Wind-Shader steht, Stärke abnehmen lassen), LOD/Chunks für die Tannen.
 9. **Technik:** GdUnit4 einbinden und Selbsttest migrieren, CI mit Godot-Export (Windows + Linux), Linux-Preset.

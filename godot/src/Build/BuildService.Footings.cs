@@ -60,6 +60,7 @@ public partial class BuildService
             var at = Grid.World(x2, z2, h);
             if (y - thick - _terrain.HeightAt(at.X, at.Z) <= max) cells.Add((x2, z2, h));
         }
+        RebuildDoorSteps(cells, lowest);
         if (cells.Count == 0) return;
 
         var models = new[] { t.S($"{p}.wall_a"), t.S($"{p}.wall_b"), t.S($"{p}.pier") };

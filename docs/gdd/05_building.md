@@ -99,6 +99,8 @@ Der Turm ist ein **Raster-Gerüst** mit festen Ebenen. Auf diesem Gerüst setzen
 
 **Sockel und Ausrichtung (23.12.2026, `BuildService.Footings.cs`, `BuildRules.FaceOut`):** Unter den Aussenrändern bodennaher Böden steht von selbst eine Feldsteinmauer bis ins Gelände. Wände drehen ihre Vorderseite (runde Bohlen, Schindeln, Blech) vom Boden weg nach aussen; ohne Boden oder mit Boden auf beiden Seiten entscheidet die Blickrichtung.
 
+**Türstufen (23.12.2026, `BuildService.DoorSteps.cs`, `build.door_step`):** Liegt der Boden hinter einer Haustür oder einem offenen Verandafeld höher als die Wiese, stehen davor von selbst so viele Steinstufen wie nötig (je höchstens 24 cm, bis sechs Stück). Man geht ohne Sprung hinein, die Katze auch. Steht dort schon ein Möbel oder eine eigene Treppe, bleibt der Platz, wie er ist. Bei grösseren Höhen baut man selbst eine Treppe.
+
 **Bewohnte Häuser (23.12.2026, `BuildService.Hearth.cs`, `tuning.build.hearth`):** Ein Ofen bekommt von selbst ein Rohr durch alle Decken bis übers Dach, mit Haube und Rauch, der mit dem Wind zieht. Fenster neben einer Lampe oder einem Ofen leuchten abends und bei trübem Wetter warm. Licht unter einem Dach wirft Schatten und bleibt darum im Haus. Alles ist reines Bild und folgt aus dem, was steht.
 
 **Einheitliche Wände (23.12.2026, `Build/WallCladding.cs`, `buildparts.json → cladding`):** Fenster- und Türwände übernehmen die Verkleidung der Nachbarwände (Rundholz, Schindeln, Blech, sonst Bretter), zuerst aus der gleichen Flucht, sonst über die Ecke. Es ist reine Darstellung: Teil, Kosten und Spielstand bleiben gleich, jeder Rechner wählt gleich. Modelle: `SM_Build_wall_{window_small,window_large,door_frame}_{Logs,Shingles,Metal}`. Schon die Vorschau zeigt die passende Verkleidung.
