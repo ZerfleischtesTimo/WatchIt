@@ -1,5 +1,5 @@
 {
-  "_doc": "Materialien + Nahrung. weight = Traglast-Einheiten (tuning.carry.base_capacity). stack = max. Stapel im Lagerplatz. source: gather | craft | order | found. food.satiety = Saettigung pro Verzehr. crafting: Rezepte je Station (Moebel aus furniture.json, aufgestellt ueber tuning.craft). in = Zutaten (nur materials), Ergebnis ist genau eines von out (Material) oder tool (tragbares Arbeitswerkzeug aus equipment.tools, geht ohne Platz an den Hersteller; solche Werkzeuge stehen nicht mehr im Bestellkatalog). time_s = Haltezeit, wenn die Station nur ein Rezept hat (Saegebock); Stationen mit mehreren Rezepten zeigen eine Liste und stellen sofort her.",
+  "_doc": "Materialien + Nahrung. weight = Traglast-Einheiten (tuning.carry.base_capacity). stack = max. Stapel im Lagerplatz. source: gather | order | found. Es gibt keine Zwischenprodukte und kein Herstellen (docs/plan_basebuilding.md): Was man sammelt, verbaut man direkt. food.satiety = Saettigung pro Verzehr; gekocht wird am Feuer und am Ofen (cook_to, recipe). legacy = Materialien aelterer Spielstaende: Beim Laden wird aus einem Stueck id so viel to, wie per sagt, je Fundort (Rucksack, Lager, Haufen, Lieferung) zusammengezaehlt und aufgerundet (Save/SaveMigration.cs).",
   "materials": [
     {
       "id": "wood",
@@ -10,18 +10,6 @@
       "stack": 99,
       "source": [
         "gather"
-      ]
-    },
-    {
-      "id": "plank",
-      "name_key": "MAT_PLANK",
-      "label_de": "Bretter",
-      "label_en": "Planks",
-      "weight": 1,
-      "stack": 99,
-      "source": [
-        "gather",
-        "craft"
       ]
     },
     {
@@ -47,30 +35,6 @@
       ]
     },
     {
-      "id": "metal_sheet",
-      "name_key": "MAT_METAL_SHEET",
-      "label_de": "Blech",
-      "label_en": "Sheet metal",
-      "weight": 2,
-      "stack": 30,
-      "source": [
-        "craft",
-        "order"
-      ]
-    },
-    {
-      "id": "small_parts",
-      "name_key": "MAT_SMALL_PARTS",
-      "label_de": "Kleinteile",
-      "label_en": "Small parts",
-      "weight": 1,
-      "stack": 99,
-      "source": [
-        "gather",
-        "order"
-      ]
-    },
-    {
       "id": "glass",
       "name_key": "MAT_GLASS",
       "label_de": "Glasscheibe",
@@ -78,6 +42,7 @@
       "weight": 2,
       "stack": 20,
       "source": [
+        "gather",
         "order",
         "found"
       ]
@@ -102,6 +67,7 @@
       "weight": 1,
       "stack": 50,
       "source": [
+        "gather",
         "order",
         "found"
       ]
@@ -211,94 +177,9 @@
       "unlock": "tape_04"
     }
   ],
-  "crafting": [
-    {
-      "id": "saw_planks",
-      "station": "sawhorse",
-      "in": {
-        "wood": 2
-      },
-      "out": {
-        "plank": 1
-      },
-      "time_s": 3
-    },
-    {
-      "id": "press_sheet",
-      "station": "workbench",
-      "in": {
-        "scrap": 3
-      },
-      "out": {
-        "metal_sheet": 1
-      },
-      "time_s": 6
-    },
-    {
-      "id": "salvage_parts",
-      "station": "workbench",
-      "in": {
-        "scrap": 1
-      },
-      "out": {
-        "small_parts": 1
-      },
-      "time_s": 3
-    },
-    {
-      "id": "make_axe",
-      "station": "workbench",
-      "in": {
-        "wood": 4,
-        "stone": 2,
-        "small_parts": 1
-      },
-      "tool": "axe",
-      "time_s": 4
-    },
-    {
-      "id": "make_pickaxe",
-      "station": "workbench",
-      "in": {
-        "wood": 3,
-        "stone": 4,
-        "small_parts": 1
-      },
-      "tool": "pickaxe",
-      "time_s": 4
-    },
-    {
-      "id": "make_saw_bow",
-      "station": "workbench",
-      "in": {
-        "wood": 3,
-        "scrap": 4,
-        "small_parts": 2
-      },
-      "tool": "saw_bow",
-      "time_s": 6
-    },
-    {
-      "id": "make_rod",
-      "station": "workbench",
-      "in": {
-        "wood": 2,
-        "cloth": 1,
-        "small_parts": 1
-      },
-      "tool": "rod",
-      "time_s": 3
-    },
-    {
-      "id": "make_paint_roller",
-      "station": "workbench",
-      "in": {
-        "wood": 1,
-        "cloth": 2,
-        "small_parts": 1
-      },
-      "tool": "paint_roller",
-      "time_s": 3
-    }
+  "legacy": [
+    {"id": "plank", "to": "wood", "per": 1},
+    {"id": "metal_sheet", "to": "scrap", "per": 2},
+    {"id": "small_parts", "to": "scrap", "per": 0.5}
   ]
 }

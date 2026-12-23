@@ -317,7 +317,7 @@ public static class TowerRules
                     if (ph != h || Math.Abs(x2) > 2 * _cabin.LimitHalfCells + 1 || Math.Abs(z2) > 2 * _cabin.LimitHalfCells + 1) continue;
                     switch (part.Slot)
                     {
-                        case BuildCatalog.SlotFloor when BuildGrid.IsCell(x2, z2):
+                        case BuildCatalog.SlotFloor or BuildCatalog.SlotTrap or BuildCatalog.SlotBalcony when BuildGrid.IsCell(x2, z2):
                             level.Floors.Add((x2 / 2, z2 / 2));
                             break;
                         case BuildCatalog.SlotWall or BuildCatalog.SlotRailing when BuildGrid.IsEdge(x2, z2):
@@ -343,7 +343,7 @@ public static class TowerRules
                 var list = new List<FurnitureDef>();
                 foreach (var p in _s.Pieces)
                 {
-                    if (!_db.FurnitureById.TryGetValue(p.Id, out var def)) continue;
+                    if (!_db.FurnitureById.TryGetValue(p.Id, out var def) || def.Yard) continue; // Platz ums Lager zaehlt nicht zur Turmstufe
                     var local = inverse * p.Pos;
                     if (Mathf.Abs(local.X) <= reach && Mathf.Abs(local.Z) <= reach && local.Y >= _cabin.YM - _cabin.HeightSlackM) list.Add(def);
                 }
@@ -497,7 +497,7 @@ public static class TowerRules
             // Ohne Moebel hinter Bestellung oder Fund: Die Stufe soll ohne Einkauf und ohne Glueck erreichbar sein.
             var allowed = entries.Where(e => e.Kind == BuildKind.Furniture && !e.Later && (e.Unlock?.TowerStage ?? 0) < s.Stage &&
                                              e.Unlock is not ({ Catalog: not null } or { Find: not null } or { Tape: not null }))
-                .Select(e => db.FurnitureById[e.Id]).ToList();
+                .Select(e => db.FurnitureById[e.Id]).Where(f => !f.Yard).ToList();
             foreach (var r in s.Requirements)
             {
                 if (!Text(r, "type", out var type) || !r.TryGetProperty("min", out var m)) continue;

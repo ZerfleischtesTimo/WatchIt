@@ -1,5 +1,5 @@
 {
-  "_doc": "Bauteile mit Varianten. slot: floor (Zelle), wall (Zellkante), stair (1x2 Zellen, verbindet Ebenen), roof (Ebenen-Abschluss pro Zelle oder ganze Kabine), railing (Kante, aussen), insert (in Wandoeffnung), deco_ext (frei an Wand/Kante). core=true: Turmkern, kann beschaedigt aber nie zerstoert/abgebaut werden. unlock: {tower_stage|rank|catalog|find} (alle genannten Bedingungen muessen erfuellt sein; catalog = Posten aus equipment.consumables_catalog mit unlocks, find = Fundstueck aus progression.unlocks.finds; Kurve in docs/plan_intro_freischalten.md, jede Sperre braucht einen Weg, den es heute gibt, sonst later: true). later: true = sichtbar, aber «kommt spaeter». paint_m2 -> Farbkosten = paint_m2 * tuning.build.paint_units_per_m2 pro Slot. effects: Gameplay-Wirkung. damaged-Zustand: Teil steht, Funktion eingeschraenkt (siehe tower.ruin_start.damage); Reparatur = repair_cost_share der Kosten. Freies Bausystem (Build/BuildService.cs, docs/plan_bausystem.md): setzbar sind heute die Slots aus tuning.build.place.slots (floor, wall, railing, insert, stair; Treppen nur tuning.build.place.stair_parts); core-Teile stehen nicht im Baumenue, alles andere ist dort sichtbar, aber gesperrt («kommt spaeter»). Raster: Zelle tuning.build.grid_cell_m, Hoehenstufe tuning.build.place.height_snap_m. height_m = Hoehe eines Wandteils, wenn es nicht tuning.build.wall_height_m hoch ist. insert braucht eine Wand mit passender opening auf derselben Kante.",
+  "_doc": "Bauteile mit Varianten. slot: floor (Zelle), wall (Zellkante), stair (1x2 Zellen, verbindet Ebenen), roof (Ebenen-Abschluss pro Zelle oder ganze Kabine), railing (Kante, aussen), insert (in Wandoeffnung), deco_ext (mount edge: aussen an Wand oder Gelaender derselben Kante; mount top: frei auf Dach, Boden oder Gelaende, darueber freier Himmel), floor_insert (Falltuer, Zelle), floor_ext (Balkonzelle), roof / roof_cabin / roof_patch (Dach ueber footprint Zellen: shape flat, deck, gable, pyramid, shed; height_m = Steigung ueber der Dachplatte), fence (Zaun auf einer Kante im Gelaende), path (Weg auf einer Zelle im Gelaende). shape bei Treppen: ladder, switch, spiral. function: door (auf und zu), deposit (einlagern), bell (laeuten). boxes = Quader (at = Mitte, size, in Metern; Godot: Y oben, vorn/aussen = -Z; mat = Farbe aus build.place.colors; leaf: true = beweglicher Fluegel um hinge_m): Rueckfall und Kollision, das Modell SM_Build_<id> muss genau diese Masse haben. core=true: Turmkern, kann beschaedigt aber nie zerstoert/abgebaut werden. unlock: {tower_stage|rank|catalog|find} (alle genannten Bedingungen muessen erfuellt sein; catalog = Posten aus equipment.consumables_catalog mit unlocks, find = Fundstueck aus progression.unlocks.finds; Kurve in docs/plan_intro_freischalten.md, jede Sperre braucht einen Weg, den es heute gibt, sonst later: true). later: true = sichtbar, aber «kommt spaeter». paint_m2 -> Farbkosten = paint_m2 * tuning.build.paint_units_per_m2 pro Slot. effects: Gameplay-Wirkung. damaged-Zustand: Teil steht, Funktion eingeschraenkt (siehe tower.ruin_start.damage); Reparatur = repair_cost_share der Kosten. Freies Bausystem (Build/BuildService.cs, docs/plan_bausystem.md): setzbar sind heute die Slots aus tuning.build.place.slots (floor, wall, railing, insert, stair; Treppen nur tuning.build.place.stair_parts); core-Teile stehen nicht im Baumenue, alles andere ist dort sichtbar, aber gesperrt («kommt spaeter»). Raster: Zelle tuning.build.grid_cell_m, Hoehenstufe tuning.build.place.height_snap_m. menu = Gruppen des Baumenues in dieser Reihenfolge; takes = was hineingehoert: Kennung, Slot, «yard» (Aussenmoebel), Tag, Kategorie oder «furniture», das Genauere zuerst (BuildCatalog.GroupOf). height_m = Hoehe eines Wandteils, wenn es nicht tuning.build.wall_height_m hoch ist. insert braucht eine Wand mit passender opening auf derselben Kante.",
   "categories": [
     {
       "id": "structure",
@@ -45,6 +45,11 @@
       "id": "utility",
       "label_de": "Technik",
       "label_en": "Utility"
+    },
+    {
+      "id": "yard",
+      "label_de": "Platz und Wege",
+      "label_en": "Yard and paths"
     }
   ],
   "parts": [
@@ -55,7 +60,7 @@
       "core": true,
       "cost": {
         "wood": 8,
-        "small_parts": 3
+        "scrap": 2
       },
       "paint_m2": 2,
       "label_de": "Stützstrebe",
@@ -67,8 +72,7 @@
       "slot": "stair",
       "core": true,
       "cost": {
-        "plank": 8,
-        "small_parts": 4
+        "wood": 8
       },
       "paint_m2": 3,
       "label_de": "Haupttreppe (Lauf)",
@@ -81,8 +85,7 @@
       "core": true,
       "cost": {
         "wood": 10,
-        "scrap": 2,
-        "small_parts": 3
+        "scrap": 4
       },
       "paint_m2": 2,
       "label_de": "Plattformträger",
@@ -94,8 +97,7 @@
       "slot": "beam",
       "core": true,
       "cost": {
-        "wood": 6,
-        "small_parts": 2
+        "wood": 6
       },
       "paint_m2": 1,
       "label_de": "Kabinenpfosten",
@@ -108,7 +110,7 @@
       "core": true,
       "cost": {
         "wood": 30,
-        "small_parts": 8
+        "scrap": 4
       },
       "paint_m2": 0,
       "label_de": "Dachstuhl",
@@ -120,8 +122,7 @@
       "slot": "beam",
       "core": true,
       "cost": {
-        "scrap": 8,
-        "small_parts": 6,
+        "scrap": 10,
         "electronics": 1
       },
       "paint_m2": 1,
@@ -136,8 +137,7 @@
       "category": "floor",
       "slot": "floor",
       "cost": {
-        "plank": 4,
-        "small_parts": 1
+        "wood": 3
       },
       "paint_m2": 1,
       "label_de": "Dielenboden",
@@ -148,7 +148,7 @@
       "category": "floor",
       "slot": "floor",
       "cost": {
-        "wood": 6
+        "wood": 4
       },
       "paint_m2": 1,
       "label_de": "Rundholzboden",
@@ -159,8 +159,7 @@
       "category": "floor",
       "slot": "floor",
       "cost": {
-        "metal_sheet": 2,
-        "small_parts": 1
+        "scrap": 4
       },
       "paint_m2": 1,
       "label_de": "Gitterrost",
@@ -174,7 +173,7 @@
       "category": "floor",
       "slot": "floor",
       "cost": {
-        "plank": 5,
+        "wood": 4,
         "paint": 1
       },
       "paint_m2": 1,
@@ -189,8 +188,7 @@
       "category": "floor",
       "slot": "floor",
       "cost": {
-        "stone": 4,
-        "small_parts": 1
+        "stone": 4
       },
       "paint_m2": 1,
       "label_de": "Steinplatten",
@@ -207,8 +205,7 @@
       "category": "wall",
       "slot": "wall",
       "cost": {
-        "plank": 5,
-        "small_parts": 1
+        "wood": 4
       },
       "paint_m2": 2.4,
       "label_de": "Bretterwand",
@@ -219,7 +216,7 @@
       "category": "wall",
       "slot": "wall",
       "cost": {
-        "wood": 8
+        "wood": 6
       },
       "paint_m2": 2.4,
       "label_de": "Blockbohlenwand",
@@ -230,8 +227,7 @@
       "category": "wall",
       "slot": "wall",
       "cost": {
-        "plank": 6,
-        "small_parts": 2
+        "wood": 5
       },
       "paint_m2": 2.4,
       "label_de": "Schindelwand",
@@ -245,8 +241,7 @@
       "category": "wall",
       "slot": "wall",
       "cost": {
-        "metal_sheet": 3,
-        "small_parts": 2
+        "scrap": 6
       },
       "paint_m2": 2.4,
       "label_de": "Blechwand",
@@ -264,8 +259,7 @@
       "category": "wall",
       "slot": "wall",
       "cost": {
-        "plank": 3,
-        "small_parts": 1
+        "wood": 2
       },
       "paint_m2": 1.0,
       "label_de": "Brüstungswand",
@@ -279,8 +273,7 @@
       "category": "wall",
       "slot": "wall",
       "cost": {
-        "plank": 4,
-        "small_parts": 1
+        "wood": 4
       },
       "paint_m2": 1.8,
       "label_de": "Wand mit kleiner Öffnung",
@@ -295,8 +288,7 @@
       "category": "wall",
       "slot": "wall",
       "cost": {
-        "plank": 3,
-        "small_parts": 2
+        "wood": 3
       },
       "paint_m2": 1.2,
       "label_de": "Wand mit grosser Öffnung",
@@ -311,8 +303,7 @@
       "category": "wall",
       "slot": "wall",
       "cost": {
-        "plank": 4,
-        "small_parts": 1
+        "wood": 3
       },
       "paint_m2": 1.4,
       "label_de": "Wand mit Türrahmen",
@@ -324,9 +315,8 @@
       "category": "wall",
       "slot": "wall",
       "cost": {
-        "plank": 2,
-        "glass": 3,
-        "small_parts": 3
+        "wood": 3,
+        "glass": 3
       },
       "paint_m2": 0.6,
       "label_de": "Panoramawand",
@@ -345,8 +335,7 @@
       "slot": "insert",
       "fits": "door",
       "cost": {
-        "plank": 4,
-        "small_parts": 2
+        "wood": 4
       },
       "paint_m2": 2,
       "label_de": "Brettertür",
@@ -358,8 +347,8 @@
       "slot": "insert",
       "fits": "door",
       "cost": {
-        "plank": 5,
-        "small_parts": 3
+        "wood": 5,
+        "scrap": 1
       },
       "paint_m2": 2,
       "label_de": "Stalltür (zweigeteilt)",
@@ -374,9 +363,8 @@
       "slot": "insert",
       "fits": "door",
       "cost": {
-        "plank": 3,
-        "glass": 2,
-        "small_parts": 2
+        "wood": 3,
+        "glass": 2
       },
       "paint_m2": 1,
       "label_de": "Glastür",
@@ -390,12 +378,13 @@
       "category": "door",
       "slot": "floor_insert",
       "cost": {
-        "plank": 4,
-        "small_parts": 3
+        "wood": 4,
+        "scrap": 2
       },
       "paint_m2": 1,
       "label_de": "Falltür",
-      "label_en": "Trapdoor"
+      "label_en": "Trapdoor",
+      "function": "door"
     },
     {
       "id": "window_shutters",
@@ -403,8 +392,7 @@
       "slot": "insert",
       "fits": "window_small",
       "cost": {
-        "plank": 2,
-        "small_parts": 1
+        "wood": 2
       },
       "paint_m2": 1,
       "label_de": "Fensterladen",
@@ -416,9 +404,8 @@
       "slot": "insert",
       "fits": "window_small",
       "cost": {
-        "plank": 1,
-        "glass": 1,
-        "small_parts": 1
+        "wood": 1,
+        "glass": 1
       },
       "paint_m2": 0.5,
       "label_de": "Einfachfenster",
@@ -430,7 +417,7 @@
       "slot": "insert",
       "fits": "window_small",
       "cost": {
-        "metal_sheet": 1,
+        "scrap": 2,
         "glass": 1
       },
       "paint_m2": 0.4,
@@ -446,9 +433,8 @@
       "slot": "insert",
       "fits": "window_large",
       "cost": {
-        "plank": 2,
-        "glass": 2,
-        "small_parts": 1
+        "wood": 2,
+        "glass": 2
       },
       "paint_m2": 0.8,
       "label_de": "Sprossenfenster",
@@ -460,9 +446,8 @@
       "slot": "insert",
       "fits": "window_large",
       "cost": {
-        "plank": 2,
-        "glass": 3,
-        "small_parts": 2
+        "wood": 2,
+        "glass": 3
       },
       "paint_m2": 0.6,
       "label_de": "Schiebefenster",
@@ -480,12 +465,12 @@
         1
       ],
       "cost": {
-        "wood": 6,
-        "small_parts": 1
+        "wood": 4
       },
       "paint_m2": 1,
       "label_de": "Leiter",
       "label_en": "Ladder",
+      "shape": "ladder",
       "effects": {
         "carry_time_mult": 1.6
       }
@@ -499,8 +484,7 @@
         3
       ],
       "cost": {
-        "plank": 10,
-        "small_parts": 3
+        "wood": 8
       },
       "paint_m2": 3,
       "label_de": "Gerade Treppe",
@@ -515,15 +499,16 @@
       "slot": "stair",
       "footprint": [
         2,
-        2
+        3
       ],
       "cost": {
-        "plank": 12,
-        "small_parts": 4
+        "wood": 12,
+        "scrap": 2
       },
       "paint_m2": 3,
       "label_de": "Podesttreppe",
       "label_en": "Switchback stairs",
+      "shape": "switch",
       "effects": {
         "carry_time_mult": 1.1
       }
@@ -532,18 +517,15 @@
       "id": "stair_spiral",
       "category": "stair",
       "slot": "stair",
-      "footprint": [
-        2,
-        2
-      ],
+      "footprint": [3, 3],
       "cost": {
-        "metal_sheet": 4,
-        "plank": 4,
-        "small_parts": 4
+        "scrap": 10,
+        "wood": 4
       },
       "paint_m2": 2,
       "label_de": "Wendeltreppe",
       "label_en": "Spiral stairs",
+      "shape": "spiral",
       "unlock": {
         "tower_stage": 3
       },
@@ -556,7 +538,7 @@
       "category": "railing",
       "slot": "railing",
       "cost": {
-        "wood": 3
+        "wood": 2
       },
       "paint_m2": 0.8,
       "label_de": "Holzgeländer",
@@ -582,8 +564,7 @@
       "category": "railing",
       "slot": "railing",
       "cost": {
-        "plank": 3,
-        "small_parts": 1
+        "wood": 3
       },
       "paint_m2": 1.0,
       "label_de": "Gittergeländer",
@@ -597,8 +578,7 @@
       "category": "railing",
       "slot": "railing",
       "cost": {
-        "metal_sheet": 1,
-        "small_parts": 1
+        "scrap": 2
       },
       "paint_m2": 0.6,
       "label_de": "Metallgeländer",
@@ -611,27 +591,31 @@
       "id": "roof_pyramid",
       "category": "roof",
       "slot": "roof_cabin",
-      "requires": "core_roof_frame",
       "cost": {
-        "plank": 24,
-        "small_parts": 6
+        "wood": 24,
+        "scrap": 3
       },
       "paint_m2": 30,
       "label_de": "Zeltdach (klassisch)",
-      "label_en": "Hip roof (classic)"
+      "label_en": "Hip roof (classic)",
+      "footprint": [3, 3],
+      "shape": "pyramid",
+      "height_m": 1.3
     },
     {
       "id": "roof_gable",
       "category": "roof",
       "slot": "roof_cabin",
-      "requires": "core_roof_frame",
       "cost": {
-        "plank": 28,
-        "small_parts": 6
+        "wood": 28,
+        "scrap": 3
       },
       "paint_m2": 32,
       "label_de": "Satteldach",
       "label_en": "Gable roof",
+      "footprint": [3, 3],
+      "shape": "gable",
+      "height_m": 1.4,
       "unlock": {
         "rank": 1
       }
@@ -640,14 +624,16 @@
       "id": "roof_corrugated",
       "category": "roof",
       "slot": "roof_cabin",
-      "requires": "core_roof_frame",
       "cost": {
-        "metal_sheet": 10,
-        "small_parts": 6
+        "scrap": 20,
+        "wood": 4
       },
       "paint_m2": 30,
       "label_de": "Wellblechdach",
       "label_en": "Corrugated roof",
+      "footprint": [3, 3],
+      "shape": "shed",
+      "height_m": 0.7,
       "effects": {
         "fireproof": true
       },
@@ -659,15 +645,15 @@
       "id": "roof_deck",
       "category": "roof",
       "slot": "roof_cabin",
-      "requires": "core_roof_frame",
       "cost": {
-        "plank": 30,
-        "small_parts": 8,
-        "metal_sheet": 2
+        "wood": 30,
+        "scrap": 8
       },
       "paint_m2": 20,
       "label_de": "Flachdach mit Ausguck",
       "label_en": "Flat roof with deck",
+      "footprint": [3, 3],
+      "shape": "deck",
       "unlock": {
         "tower_stage": 4
       },
@@ -680,12 +666,13 @@
       "category": "roof",
       "slot": "roof",
       "cost": {
-        "plank": 2,
-        "small_parts": 1
+        "wood": 3
       },
       "paint_m2": 1,
       "label_de": "Vordach (Zelle)",
-      "label_en": "Awning (cell)"
+      "label_en": "Awning (cell)",
+      "footprint": [1, 1],
+      "shape": "flat"
     },
     {
       "id": "util_pulley",
@@ -693,13 +680,21 @@
       "slot": "deco_ext",
       "cost": {
         "wood": 6,
-        "scrap": 4,
-        "cloth": 2,
-        "small_parts": 3
+        "scrap": 5,
+        "cloth": 2
       },
       "paint_m2": 0.5,
       "label_de": "Seilzug",
       "label_en": "Pulley",
+      "mount": "edge",
+      "function": "deposit",
+      "boxes": [
+        {"at": [0, 1.15, -0.11], "size": [0.12, 2.3, 0.12], "mat": "wood"},
+        {"at": [0, 2.25, -0.55], "size": [0.1, 0.1, 0.8], "mat": "wood"},
+        {"at": [0, 2.08, -0.85], "size": [0.08, 0.24, 0.24], "mat": "scrap"},
+        {"at": [0, 1.1, -0.85], "size": [0.03, 1.8, 0.03], "mat": "cloth"},
+        {"at": [0, 0.25, -0.85], "size": [0.4, 0.3, 0.4], "mat": "wood"}
+      ],
       "effects": {
         "lift_materials": true
       }
@@ -709,12 +704,17 @@
       "category": "utility",
       "slot": "deco_ext",
       "cost": {
-        "scrap": 6,
-        "small_parts": 2
+        "scrap": 6
       },
       "paint_m2": 0.2,
       "label_de": "Blitzableiter",
       "label_en": "Lightning rod",
+      "mount": "top",
+      "boxes": [
+        {"at": [0, 0.04, 0], "size": [0.3, 0.08, 0.3], "mat": "scrap"},
+        {"at": [0, 1.25, 0], "size": [0.04, 2.4, 0.04], "mat": "scrap"},
+        {"at": [0, 2.5, 0], "size": [0.1, 0.1, 0.1], "mat": "glass"}
+      ],
       "unlock": {
         "tower_stage": 3
       },
@@ -727,12 +727,18 @@
       "category": "utility",
       "slot": "deco_ext",
       "cost": {
-        "scrap": 4,
-        "small_parts": 2
+        "scrap": 4
       },
       "paint_m2": 0.3,
       "label_de": "Alarmglocke",
       "label_en": "Alarm bell",
+      "mount": "edge",
+      "function": "bell",
+      "boxes": [
+        {"at": [0, 1.05, -0.11], "size": [0.12, 2.1, 0.12], "mat": "wood"},
+        {"at": [0, 2.05, -0.32], "size": [0.1, 0.1, 0.42], "mat": "wood"},
+        {"at": [0, 1.82, -0.4], "size": [0.3, 0.32, 0.3], "mat": "scrap"}
+      ],
       "effects": {
         "coop_ping_radius_m": 600
       }
@@ -742,12 +748,16 @@
       "category": "utility",
       "slot": "deco_ext",
       "cost": {
-        "metal_sheet": 2,
-        "small_parts": 2
+        "scrap": 4
       },
       "paint_m2": 0.4,
       "label_de": "Solarhalterung",
       "label_en": "Solar mount",
+      "mount": "top",
+      "boxes": [
+        {"at": [0, 0.2, 0], "size": [0.6, 0.4, 0.06], "mat": "scrap"},
+        {"at": [0, 0.42, 0], "size": [0.94, 0.05, 0.64], "mat": "glass"}
+      ],
       "unlock": {
         "tower_stage": 4
       }
@@ -757,20 +767,24 @@
       "category": "utility",
       "slot": "deco_ext",
       "cost": {
-        "plank": 2
+        "wood": 2
       },
       "paint_m2": 0.4,
       "label_de": "Blumenkasten",
-      "label_en": "Flower box"
+      "label_en": "Flower box",
+      "mount": "edge",
+      "boxes": [
+        {"at": [0, 0.82, -0.18], "size": [0.9, 0.2, 0.24], "mat": "wood"},
+        {"at": [0, 0.98, -0.18], "size": [0.82, 0.14, 0.18], "mat": "leaf"},
+        {"at": [0, 1.07, -0.18], "size": [0.6, 0.08, 0.1], "mat": "bloom"}
+      ]
     },
     {
       "id": "util_balcony_cell",
       "category": "utility",
       "slot": "floor_ext",
       "cost": {
-        "wood": 4,
-        "plank": 2,
-        "small_parts": 2
+        "wood": 6
       },
       "paint_m2": 1,
       "label_de": "Balkonzelle (Auskragung)",
@@ -785,8 +799,7 @@
       "slot": "insert",
       "fits": "window_small",
       "cost": {
-        "plank": 1,
-        "small_parts": 1
+        "wood": 1
       },
       "paint_m2": 0.3,
       "label_de": "Vernagelte Bretter (klein)",
@@ -802,8 +815,7 @@
       "slot": "insert",
       "fits": "window_large",
       "cost": {
-        "plank": 2,
-        "small_parts": 1
+        "wood": 2
       },
       "paint_m2": 0.6,
       "label_de": "Vernagelte Bretter (gross)",
@@ -818,15 +830,95 @@
       "category": "roof",
       "slot": "roof_patch",
       "cost": {
-        "plank": 3,
-        "small_parts": 1
+        "wood": 3
       },
       "paint_m2": 1.0,
       "label_de": "Dachflicken",
       "label_en": "Roof patch",
+      "footprint": [1, 1],
+      "shape": "flat",
       "effects": {
         "closes": "roof_hole"
       }
+    },
+    {
+      "id": "fence_wood",
+      "category": "yard",
+      "slot": "fence",
+      "cost": {"wood": 2},
+      "paint_m2": 0.6,
+      "label_de": "Holzzaun",
+      "label_en": "Wooden fence",
+      "height_m": 1.0,
+      "comfort": 1,
+      "boxes": [
+        {"at": [0, 0.35, 0], "size": [0.1, 1.4, 0.1], "mat": "wood"},
+        {"at": [0, 0.42, 0.0], "size": [1.0, 0.1, 0.05], "mat": "wood"},
+        {"at": [0, 0.82, 0], "size": [1.0, 0.1, 0.05], "mat": "wood"}
+      ]
+    },
+    {
+      "id": "fence_gate",
+      "category": "yard",
+      "slot": "fence",
+      "cost": {"wood": 3, "scrap": 1},
+      "paint_m2": 0.6,
+      "label_de": "Gartentor",
+      "label_en": "Garden gate",
+      "height_m": 1.0,
+      "comfort": 1,
+      "function": "door",
+      "hinge_m": [-0.42, 0, -0.03],
+      "boxes": [
+        {"at": [-0.46, 0.4, 0], "size": [0.08, 1.5, 0.1], "mat": "wood"},
+        {"at": [0.46, 0.4, 0], "size": [0.08, 1.5, 0.1], "mat": "wood"},
+        {"at": [0, 0.35, 0], "size": [0.82, 0.1, 0.05], "mat": "wood", "leaf": true},
+        {"at": [0, 0.82, 0], "size": [0.82, 0.1, 0.05], "mat": "wood", "leaf": true},
+        {"at": [-0.36, 0.58, 0], "size": [0.08, 0.7, 0.06], "mat": "wood", "leaf": true},
+        {"at": [0, 0.58, 0], "size": [0.08, 0.7, 0.06], "mat": "wood", "leaf": true},
+        {"at": [0.36, 0.58, 0], "size": [0.08, 0.7, 0.06], "mat": "wood", "leaf": true}
+      ]
+    },
+    {
+      "id": "path_stones",
+      "category": "yard",
+      "slot": "path",
+      "cost": {"stone": 1},
+      "paint_m2": 0.0,
+      "label_de": "Trittsteine",
+      "label_en": "Stepping stones",
+      "comfort": 1,
+      "boxes": [
+        {"at": [-0.24, -0.02, -0.22], "size": [0.42, 0.12, 0.38], "mat": "stone", "solid": false},
+        {"at": [0.22, -0.02, -0.02], "size": [0.4, 0.12, 0.36], "mat": "stone", "solid": false},
+        {"at": [-0.16, -0.02, 0.28], "size": [0.44, 0.12, 0.34], "mat": "stone", "solid": false}
+      ]
+    },
+    {
+      "id": "path_gravel",
+      "category": "yard",
+      "slot": "path",
+      "cost": {"stone": 1},
+      "paint_m2": 0.0,
+      "label_de": "Kiesweg",
+      "label_en": "Gravel path",
+      "comfort": 1,
+      "boxes": [
+        {"at": [0, -0.03, 0], "size": [1.0, 0.12, 1.0], "mat": "stone", "solid": false}
+      ]
     }
+  ],
+  "menu": [
+    {"id": "menu_floor", "label_de": "Böden", "label_en": "Floors", "takes": ["floor", "floor_ext"]},
+    {"id": "menu_wall", "label_de": "Wände", "label_en": "Walls", "takes": ["wall"]},
+    {"id": "menu_roof", "label_de": "Dächer", "label_en": "Roofs", "takes": ["roof"]},
+    {"id": "menu_opening", "label_de": "Türen und Fenster", "label_en": "Doors and windows", "takes": ["door", "window"]},
+    {"id": "menu_stair", "label_de": "Treppen", "label_en": "Stairs", "takes": ["stair"]},
+    {"id": "menu_railing", "label_de": "Geländer und Zäune", "label_en": "Railings and fences", "takes": ["railing", "fence"]},
+    {"id": "menu_yard", "label_de": "Platz und Wege", "label_en": "Yard and paths", "takes": ["yard"]},
+    {"id": "menu_furniture", "label_de": "Möbel", "label_en": "Furniture", "takes": ["furniture"]},
+    {"id": "menu_light", "label_de": "Licht", "label_en": "Light", "takes": ["light", "lamp_post", "lamp_mast"]},
+    {"id": "menu_deco", "label_de": "Deko", "label_en": "Decoration", "takes": ["deco", "util_flower_box", "planter"]},
+    {"id": "menu_utility", "label_de": "Technik", "label_en": "Utility", "takes": ["utility", "tech", "radio"]}
   ]
 }

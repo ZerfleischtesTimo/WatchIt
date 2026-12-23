@@ -60,7 +60,7 @@ public partial class BuildService
     /// <summary>Auswahl im Baumenue: Bauplanphase fuer ein Moebel oder Bauteil beginnen. Gesperrtes sagt nur, warum nicht.</summary>
     public bool BeginPlace(string id)
     {
-        if (BuildCatalog.Find(_entries, id) is not { Kind: not BuildKind.Recipe } entry) return false;
+        if (BuildCatalog.Find(_entries, id) is not { } entry) return false;
         if (BuildCatalog.LockOf(GameData.Db, entry, Context()) is { Locked: true } block)
         {
             _inventory.ShowLocal(LockText(block));
@@ -111,6 +111,8 @@ public partial class BuildService
         _ghostEntry = null;
         _movedUid = 0;
         _ghostValid = false;
+        StopDrag();
+        EndUpgrade();
         Changed?.Invoke();
     }
 
@@ -138,7 +140,7 @@ public partial class BuildService
         GetViewport().SetInputAsHandled();
     }
 
-    /// <summary>Linksklick: setzen, wenn die Vorschau gruen ist; sonst sagen, was fehlt. Bauteile bleiben in der Hand (mehrere setzen).</summary>
+    /// <summary>Linksklick: setzen, wenn die Vorschau gruen ist; sonst sagen, was fehlt. Das Teil bleibt in der Hand (mehrere setzen); einmalige Moebel nicht.</summary>
     private void Confirm()
     {
         if (_ghostEntry is not { } entry) return;
@@ -153,8 +155,9 @@ public partial class BuildService
             RequestMove(_movedUid, _ghostPos, _ghostYaw);
             return;
         }
-        RequestPlace(entry.Id, _ghostPos, _ghostYaw);
-        if (entry.Kind == BuildKind.Furniture) EndPlacement(restore: false);
+        SendPlace(entry);
+        StartDrag(entry);
+        if (entry.Kind == BuildKind.Furniture && GameData.Db.FurnitureById[entry.Id].Unique) EndPlacement(restore: false);
     }
 
     // ------------------------------------------------------------------ Vorschau
@@ -163,8 +166,11 @@ public partial class BuildService
     {
         var dt = (float)delta;
         if (CmdArgs.Has("bot")) BotTick(dt);
+        UpdateChains(dt);
         if (LocalPlayer is not { } me) return;
+        if (CmdArgs.Has("bot-row")) BotRowTick(me, dt);
         if (Placing) UpdateGhost(me);
+        UpdateDrag(dt);
         UpdateDismantle(me, dt);
     }
 
@@ -178,12 +184,16 @@ public partial class BuildService
             return;
         }
         var t = GameData.Tuning;
-        var (pos, yaw, aimed) = Aim(me, entry);
+        EndUpgradeTarget();
+        var upgrade = AimUpgrade(me, entry);
+        var (pos, yaw, aimed) = upgrade is { } u ? (u.Pos, u.YawDeg, true) : Aim(me, entry);
         // Bauteile: wie der Host sie annimmt (Raster, Hoehe vom Nachbarn uebernommen), damit Vorschau und Ergebnis gleich liegen.
-        if (entry.Kind == BuildKind.Part) (pos, yaw) = Normalize(entry, pos, yaw);
+        if (entry.Kind == BuildKind.Part && upgrade is null) (pos, yaw) = Normalize(entry, pos, yaw);
         (_ghostPos, _ghostYaw) = (pos, yaw);
-        _ghostProblem = aimed ? Problem(entry, pos, yaw, _movedUid) : "BUILD_BAD_GROUND";
-        var missing = _movedUid != 0 ? new Dictionary<string, int>() : BuildCatalog.Missing(entry.Cost, LocalHave);
+        _ghostProblem = upgrade is { } up ? up.Problem : aimed ? Problem(entry, pos, yaw, _movedUid) : "BUILD_BAD_GROUND";
+        var cost = upgrade?.Pay ?? entry.Cost;
+        var missing = _movedUid != 0 ? new Dictionary<string, int>() : BuildCatalog.Missing(cost, LocalHave);
+        ShowUpgrade(upgrade?.Pay);
         var text = missing.Count > 0 ? string.Format(Tr("HUD_BUILD_MISSING"), MaterialList(missing)) : "";
         // Fehlendes Material meldet sich einmal von selbst, sobald es auffaellt (vor dem Klick, nicht danach).
         if (text.Length > 0 && text != _missingText) _inventory.ShowLocal(text);
@@ -192,7 +202,7 @@ public partial class BuildService
 
         _ghost.Visible = true;
         _ghost.GlobalPosition = pos;
-        _ghost.GlobalRotation = new Vector3(0, Mathf.DegToRad(yaw), 0);
+        _ghost.GlobalBasis = new Basis(Vector3.Up, Mathf.DegToRad(yaw)) * (entry.Kind == BuildKind.Part ? ShearOf(new Placed(0, entry.Id, pos, yaw)) : Basis.Identity);
         var color = BuildShapes.Rgb(t.FArr(_ghostValid ? "build.place.ghost_ok" : "build.place.ghost_bad"));
         _ghostMaterial.AlbedoColor = new Color(color, t.F("build.place.ghost_alpha"));
     }
@@ -222,7 +232,7 @@ public partial class BuildService
             if (!hasHit || normal.Y < UpNormal)
             {
                 // An eine Wand oder ins Leere geschaut: auf den Boden davor stellen, um die halbe Tiefe des Moebels zurueckgesetzt.
-                var size = BuildShapes.Furniture(t, GameData.Db.FurnitureById[entry.Id]).Solid[0].Size;
+                var size = GameData.Db.FurnitureById[entry.Id].Footprint is var f ? new Vector3(f[0], 0f, f[1]) : Vector3.Zero;
                 var local = new Basis(Vector3.Up, Mathf.DegToRad(yaw)).Inverse() * flat;
                 var back = hasHit ? point - flat * (Mathf.Abs(local.X) * size.X / 2f + Mathf.Abs(local.Z) * size.Z / 2f + Nudge) : point;
                 if (ProbeDown(back, t.F("build.place.range_m"), _movedUid) is not { } floor) return (point, yaw, false);
@@ -238,21 +248,22 @@ public partial class BuildService
 
         var db = GameData.Db;
         var part = db.PartById[entry.Id];
-        var quarter = BuildGrid.Quarter(playerYaw) + _yawSteps;
+        var quarter = _dragging ? _dragQuarter : BuildGrid.Quarter(playerYaw) + _yawSteps;
         var (fx, fz) = BuildGrid.Forward(quarter);
+        if (AimExtra(me, part, from, dir, flat, hasHit, point, normal, piece) is { } special) return special;
         var hitPart = piece is not null && db.PartById.TryGetValue(piece.Data.Id, out var found) ? found : null;
         var feet = Grid.HeightIndex(me.GlobalPosition.Y);
         var top = hasHit && normal.Y >= UpNormal;
         int h;
         Vector3 cellPoint;
 
-        if (part.Slot == BuildCatalog.SlotFloor)
+        if (BuildCatalog.FloorLike(part.Slot))
         {
             if (top)
             {
                 // Auf einem gebauten Boden: dessen Hoehe. Auf dem Gelaende: die Stufe klar ueber dem Grund in der Zellmitte.
                 // Auf fremder Geometrie (Turmplattform): die naechste Stufe, damit man buendig anbauen kann.
-                h = hitPart?.Slot == BuildCatalog.SlotFloor ? Grid.Key(piece!.Data.Pos).H
+                h = BuildCatalog.FloorLike(hitPart?.Slot) ? Grid.Key(piece!.Data.Pos).H
                     : OnTerrain(point) ? GroundIndex(Grid.CellOf(point))
                     : Grid.HeightIndex(point.Y);
                 cellPoint = point;
@@ -263,7 +274,7 @@ public partial class BuildService
                 h = Grid.HeightIndex(piece!.Data.Pos.Y + BuildRules.WallHeight(t, hitPart) + t.F("build.place.floor_thickness_m"));
                 cellPoint = point - flat * Nudge;
             }
-            else if (hitPart?.Slot == BuildCatalog.SlotFloor)
+            else if (BuildCatalog.FloorLike(hitPart?.Slot))
             {
                 h = Grid.Key(piece!.Data.Pos).H; // Kante oder Unterseite eines Bodens: auf seiner Hoehe weiterbauen
                 cellPoint = point + flat * Nudge;
@@ -277,7 +288,7 @@ public partial class BuildService
             var (cx, cz) = Grid.CellOf(cellPoint);
             // Belegt? Dann in Blickrichtung weiterruecken, bis eine freie Zelle kommt: so verlaengert man eine Plattform.
             var (lx, lz) = BuildGrid.Forward(BuildGrid.Quarter(playerYaw));
-            for (var i = 0; i < ExtendSteps && FloorTaken(cx, cz, h); i++) (cx, cz) = (cx + lx, cz + lz);
+            for (var i = 0; i < ExtendSteps && !_dragging && FloorTaken(cx, cz, h); i++) (cx, cz) = (cx + lx, cz + lz);
             return (Grid.World(2 * cx, 2 * cz, h), Mathf.PosMod(quarter, 4) * 90f, true);
         }
 
@@ -285,9 +296,9 @@ public partial class BuildService
         cellPoint = hasHit && !top ? point - flat * Nudge : point;
         var cell = Grid.CellOf(cellPoint);
         // Treppe: Antritt an der nahen Kante; alles andere an der Kante in Blickrichtung.
-        var side = part.Slot == BuildCatalog.SlotStair ? -1 : 1;
+        var side = part.Slot == BuildCatalog.SlotStair && part.Shape != "ladder" ? -1 : 1;
         var yawDeg = Mathf.PosMod(quarter, 4) * 90f;
-        if (top) h = hitPart?.Slot == BuildCatalog.SlotFloor ? Grid.Key(piece!.Data.Pos).H : Grid.HeightIndex(point.Y);
+        if (top) h = BuildCatalog.FloorLike(hitPart?.Slot) ? Grid.Key(piece!.Data.Pos).H : Grid.HeightIndex(point.Y);
         else if (hitPart is not null) h = Grid.Key(piece!.Data.Pos).H;
         else h = FreeLevel(entry, feet, level => Grid.World(2 * cell.X + side * fx, 2 * cell.Z + side * fz, level), yawDeg);
         var pos = Grid.World(2 * cell.X + side * fx, 2 * cell.Z + side * fz, h);
@@ -331,7 +342,7 @@ public partial class BuildService
     {
         var db = GameData.Db;
         var key = (2 * cx, 2 * cz, h);
-        if (_pieces.Values.Any(p => db.PartById.TryGetValue(p.Id, out var part) && part.Slot == BuildCatalog.SlotFloor && Grid.Key(p.Pos) == key)) return true;
+        if (_pieces.Values.Any(p => db.PartById.TryGetValue(p.Id, out var part) && BuildCatalog.FloorLike(part.Slot) && Grid.Key(p.Pos) == key)) return true;
         var t = GameData.Tuning;
         var up = t.F("build.place.probe_up_m");
         var at = Grid.World(2 * cx, 2 * cz, h);
@@ -398,14 +409,13 @@ public partial class BuildService
     // ------------------------------------------------------------------ Test-Bot
 
     private float _botTime, _botWait;
-    private int _botBuildIndex, _botTries, _botCountBefore = -1, _botDismantleTries, _botNodeTries;
-    private bool _botMade;
+    private int _botBuildIndex, _botTries, _botCountBefore = -1, _botDismantleTries, _botNodeTries, _botReplaceTries;
 
     /// <summary>
-    /// Test-Bot (Startargumente, nur mit <c>--bot</c>): <c>--bot-make=a,b</c> stellt jedes Rezept einmal her;
-    /// <c>--bot-craft=&lt;rezept&gt;</c> und <c>--bot-saw</c> (alte Namen) fragen alle 2 s erneut an;
+    /// Test-Bot (Startargumente, nur mit <c>--bot</c>):
     /// <c>--bot-build=a,b,c</c> setzt die Teile der Reihe nach <c>build.place.bot_distance_m</c> vor sich (Boden in die Zelle dort,
     /// Kantenteile an deren ferne Kante, Treppe an die nahe); <c>--bot-dismantle</c> baut danach das zuletzt gesetzte Teil ab;
+    /// <c>--bot-replace=alt:neu,…</c> wertet danach das zuletzt gesetzte Teil <c>alt</c> auf;
     /// <c>--bot-dismantle-node=Wall3,Win3</c> baut Startteile des Turms ueber ihren Knotennamen ab (der Reihe nach, je Durchgang
     /// alle noch stehenden; der Bot muss in Reichweite stehen); <c>--bot-repair-node=Win1</c> repariert kaputte Startteile ebenso;
     /// <c>--bot-use=&lt;moebel&gt;</c> und <c>--bot-cook=&lt;rezept&gt;</c> benutzen gesetzte Moebel (<see cref="BotUseTick"/>).
@@ -417,16 +427,6 @@ public partial class BuildService
         _botWait -= dt;
         if (_botWait > 0f || _botTime < 2f) return;
         _botWait = 2f;
-        var db = GameData.Db;
-
-        if (CmdArgs.Has("bot-make") && !_botMade)
-        {
-            _botMade = true;
-            foreach (var id in CmdArgs.Get("bot-make").Split(',', System.StringSplitOptions.RemoveEmptyEntries | System.StringSplitOptions.TrimEntries)) RequestMake(id);
-        }
-        // Alte Testargumente: Rezepte der frueheren Stationen laufen jetzt ueber das Baumenue (Kochrezepte bleiben bei der Kochstelle).
-        if (CmdArgs.Has("bot-craft") && FindRecipe(db, CmdArgs.Get("bot-craft")) is { } craft) RequestMake(craft.Id);
-        if (CmdArgs.Has("bot-saw") && CraftService.RecipeFor(db, GameData.Tuning.S("craft.station_furniture")) is { } saw) RequestMake(saw.Id);
 
         var builds = CmdArgs.Get("bot-build").Split(',', System.StringSplitOptions.RemoveEmptyEntries | System.StringSplitOptions.TrimEntries);
         if (_botBuildIndex < builds.Length)
@@ -438,7 +438,7 @@ public partial class BuildService
                 _botTries = 0;
                 _botCountBefore = -1;
             }
-            if (_botBuildIndex < builds.Length && BuildCatalog.Find(_entries, builds[_botBuildIndex]) is { Kind: not BuildKind.Recipe } entry)
+            if (_botBuildIndex < builds.Length && BuildCatalog.Find(_entries, builds[_botBuildIndex]) is { } entry)
             {
                 _botCountBefore = _pieces.Count;
                 _botTries++;
@@ -450,6 +450,14 @@ public partial class BuildService
                 GD.PushWarning($"[Bau] --bot-build: unbekanntes Teil '{builds[_botBuildIndex]}' uebergangen");
                 _botBuildIndex++;
             }
+            return;
+        }
+        if (CmdArgs.Has("bot-replace") && _botReplaceTries < 3)
+        {
+            // Je Paar das zuletzt selbst gesetzte Teil <alt> durch <neu> ersetzen
+            foreach (var pair in CmdArgs.Get("bot-replace").Split(',').Select(x => x.Split(':')).Where(x => x.Length == 2))
+                if (_pieces.Values.Where(p => p.Tag.Length == 0 && p.Id == pair[0]).OrderBy(p => p.Uid).LastOrDefault() is { } old) RequestReplace(old.Uid, pair[1], old.YawDeg);
+            _botReplaceTries++;
             return;
         }
         // Nur selbst Gesetztes: Startteile des Turms (mit Knotennamen) baut --bot-dismantle-node ab.
@@ -493,12 +501,13 @@ public partial class BuildService
         // Alle Teile eines Laufs auf derselben Hoehenstufe (klar ueber dem Grund in der Zellmitte), damit Wand und Tuer zum Boden passen.
         // Liegt dort schon ein gebauter Boden, gilt dessen Hoehe.
         var center = Grid.World(2 * cx, 2 * cz, 0);
-        var floor = _pieces.Values.FirstOrDefault(p => GameData.Db.PartById.TryGetValue(p.Id, out var f) && f.Slot == BuildCatalog.SlotFloor &&
+        var floor = _pieces.Values.FirstOrDefault(p => GameData.Db.PartById.TryGetValue(p.Id, out var f) && BuildCatalog.FloorLike(f.Slot) &&
                                                        Grid.Key(p.Pos) is var k && k.X2 == 2 * cx && k.Z2 == 2 * cz);
         var below = ProbeDown(new Vector3(center.X, me.GlobalPosition.Y + range / 2f, center.Z), range, floor?.Uid ?? 0) ?? me.GlobalPosition.Y;
         var h = floor is not null ? Grid.Key(floor.Pos).H : Grid.HeightIndexAbove(below, 2f * t.F("build.place.occupied_tolerance_m"));
-        if (part.Slot == BuildCatalog.SlotFloor) return (Grid.World(2 * cx, 2 * cz, h), quarter * 90f);
-        var side = part.Slot == BuildCatalog.SlotStair ? -1 : 1;
+        if (BuildCatalog.FloorLike(part.Slot)) return (Grid.World(2 * cx, 2 * cz, h), quarter * 90f);
+        if (BotTargetExtra(part, cx, cz, h, quarter) is { } special) return special;
+        var side = part.Slot == BuildCatalog.SlotStair && part.Shape != "ladder" ? -1 : 1;
         return (Grid.World(2 * cx + side * fx, 2 * cz + side * fz, h), quarter * 90f);
     }
 }

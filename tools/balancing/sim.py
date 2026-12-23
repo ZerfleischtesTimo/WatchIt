@@ -22,10 +22,11 @@ P = {p["id"]: p for p in load("buildparts.json")["parts"]}; TW = load("tower.jso
 FU = {f["id"]: f for f in load("furniture.json")["furniture"]}; EQ = load("equipment.json"); PR = load("progression.json")
 EQP = {e["id"]: e for e in EQ["tools"] + EQ["upgrades"] + EQ["tech"]}
 CAT = {c["id"]: c for c in EQ["consumables_catalog"]}
+QUESTS = load("quests.json")["quests"]
 
 DT = 5  # gmin pro Schritt
 # --- Umrechnung Kosten -> Sammel-Einheiten (SE) bzw. Gutschriften (CR) -------------------
-SE_W = {"wood": 1.0, "plank": 2.0, "stone": 1.5, "scrap": 2.0, "small_parts": 2.5, "metal_sheet": 6.0}
+SE_W = {"wood": 1.0, "stone": 1.5, "scrap": 2.0}
 CR_W = {"glass": CAT["glass_crate"]["price"] / 4, "paint": CAT["paint_can"]["price"] / 10,
         "cloth": CAT["cloth_bale"]["price"] / 6, "electronics": CAT["electronics_kit"]["price"] / 3}
 
@@ -59,7 +60,7 @@ STAGE_BUNDLES = {
                ("furn", "bed_cot", 1), ("furn", "crate_storage", 2)]),
     3: bundle([rep("core_antenna_mast", 1), ("buy", "firefinder_kit", 1), ("furn", "map_table", 1), ("furn", "firefinder_stand", 1),
                ("part", "window_cross", 10 - (DMG["broken_windows"]["of"] - DMG["broken_windows"]["count"])),
-               ("furn", "stove_wood", 1), ("furn", "workbench", 1), ("furn", "sawhorse", 1)]),
+               ("furn", "stove_wood", 1)]),
     4: bundle([("part", "util_balcony_cell", DMG["missing_balcony"]["count"]), ("part", "railing_wood", DMG["missing_railing"]["count"]),
                ("part", "util_pulley", 1), ("part", "window_cross", DMG["broken_windows"]["count"] - 7),
                ("part", "wall_panorama", 4), ("furn", "chair_wood", 1), ("furn", "armchair", 1), ("furn", "rug_round", 1),
@@ -84,10 +85,10 @@ STAGE_RANK_REQ = {s["stage"]: max(r["min"] for r in s["requirements"] if r["type
 #   * Moebel nur aus dem Baumenue, vor der Stufe freigeschaltet (Turmstufe darunter, Rang der Stufe), ohne Katalog,
 #     Fundstueck oder Tonband (wie TowerRules.DemoPieces). Komfort: guenstigste Kombination, je Art hoechstens
 #     cabin.comfort_max_per_kind, unique hoechstens einmal.
-#   * «Guenstig» = SE + CR / CR_PER_SE; Kurs aus dem Katalog (parts_box: Gutschriften je SE an Kleinteilen).
+#   * «Guenstig» = SE + CR / CR_PER_SE; Kurs aus dem Katalog (scrap_bundle: Gutschriften je SE an Altmetall).
 #   * Was eine fruehere Stufe schon gebaut hat, zaehlt spaeter nicht noch einmal.
 TP = load("tower_parts.json"); CAB = TW["cabin"]
-CR_PER_SE = CAT["parts_box"]["price"] / (CAT["parts_box"]["gives"]["small_parts"] * SE_W["small_parts"])
+CR_PER_SE = CAT["scrap_bundle"]["price"] / (CAT["scrap_bundle"]["gives"]["scrap"] * SE_W["scrap"])
 _PLACE = T["build"]["place"]
 _EDGE_SLOTS = ("wall", "railing", "insert")
 _SIDES = ((0, -1), (-1, 0), (0, 1), (1, 0))
@@ -127,7 +128,7 @@ def _parts(slot, stage, rank):
 
 def _furniture(stage, rank):
     return sorted((f for f in FU.values() if not (f.get("found") or f.get("from_equipment") or f.get("repair_from")
-                   or f["id"] in _PLACE["hidden"] or f.get("later") or f.get("wall_mounted") or f.get("requires_power"))
+                   or f.get("later") or f.get("yard") or f.get("wall_mounted") or f.get("requires_power"))
                    and _unlocked(f.get("unlock"), stage, rank)), key=lambda f: (_value(f["cost"]), f["id"]))
 
 def _comfort(furn):
@@ -319,7 +320,7 @@ def plan_now():
 STAGE_BUNDLES_NOW, STAGE_CONTENTS_NOW = plan_now()
 # Kaufpriorität (Werkzeuge), Bedingung = Rang
 PICKUP = None  # wird unten aus equipment.vehicle berechnet
-SHOP = [("axe", 0), ("binoculars_8x", 1), ("backpack_large", 1), ("handheld_radio", 1), ("saw_bow", 1), ("pack_frame", 2), ("alarm_clock", 1)]
+SHOP = [("binoculars_8x", 1), ("backpack_large", 1), ("handheld_radio", 1), ("saw_bow", 1), ("pack_frame", 2), ("alarm_clock", 1)]
 
 _v = EQ["vehicle"]
 _pse = _pcr = 0.0
@@ -364,7 +365,7 @@ STRATS = {
     "coop_2":       dict(n=2, gather_until=14.0, watch_attention=0.72, coop_gather_until=18.0),
     "coop_4":       dict(n=4, gather_until=14.0, watch_attention=0.72, coop_gather_until=18.0),
 }
-BASE_GATHER_SE_PER_MIN = 11.0   # SE pro Echtzeit-Minute, Start (Haende, 40er Rucksack)
+BASE_GATHER_SE_PER_MIN = 9.5    # SE pro Echtzeit-Minute, Start (Haende, 40er Rucksack). 11.0 x 0.86: Eine Stelle gibt im Schnitt 3.9 statt 4.5 SE, seit Holzstapel Holz statt Bretter und Kisten gemischte Beute geben
 DECO_SHARE = 0.25               # Anteil gesammelter SE, der in freie Gestaltung fliesst (Farbe, Varianten)
 FORAGE_SAT_PER_MIN = 24.0       # Saettigung pro Minute Sammeln von Beeren/Pilzen
 
@@ -376,6 +377,7 @@ def run(strat, rng, days, bundles=STAGE_BUNDLES, extras=True):
     trust = 0.0; rank = 0; credits = float(T["economy"]["credits_start"]); tower_stage = 0
     se_stock = 0.0; se_need = bundles[1][0]; cr_need = bundles[1][1]
     owned = {"hands", "binoculars_old", "hammer", "paint_brush", "flashlight"}
+    owned |= {q["reward"]["tool"] for q in QUESTS if "tool" in q["reward"]}  # Axt und Spitzhacke kommen am ersten Tag aus der Einfuehrung
     rations = 4 * n; sat = [T["survival"]["satiety_start"]] * n
     weather = "clear"; fires = []; stats = dict(wildfires=0, reported=0, patrol=0, faints=0, false=0, burned_extra=0)
     stage_day = {}; rank_day = {}; real_s = 0.0; end_day = None; end_real_h = None
@@ -542,7 +544,7 @@ def stage_compare(a, out):
          "Alter Weg = `STAGE_BUNDLES` (Referenz-Bauweg mit Seilzug, Balkon, Panorama, Strom und Kameras; daran haengt die Zielpruefung). "
          "Heutiger Weg = `STAGE_BUNDLES_NOW`: guenstigster plausibler Weg, der genau `tower.json` `stages[].requirements` erfuellt, "
          "ab der Ruine aus `tower_parts.json` und den Reparaturstellen (`tuning.repair.spots`); Annahmen bei `NowPlan` in `sim.py`. "
-         f"Vergleichskurs fuer «guenstig»: 1 SE = {CR_PER_SE:.2f} CR (Katalog `parts_box`).", "",
+         f"Vergleichskurs fuer «guenstig»: 1 SE = {CR_PER_SE:.2f} CR (Katalog `scrap_bundle`).", "",
          "| Stufe | alt SE | alt CR | heute SE | heute CR | Inhalt heute |", "|---|---|---|---|---|---|"]
     for k in sorted(now):
         what = ", ".join(f"{n}x {lab}" if n > 1 else lab for lab, n in STAGE_CONTENTS_NOW[k].items())

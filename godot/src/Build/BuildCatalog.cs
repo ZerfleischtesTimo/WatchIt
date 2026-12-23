@@ -5,19 +5,18 @@ using SmokeSpotters.Core;
 
 namespace SmokeSpotters.Build;
 
-/// <summary>Was ein Eintrag des Baumenues ist: sofort hergestellt, frei gestellt oder ins Raster gesetzt.</summary>
-public enum BuildKind { Recipe, Furniture, Part }
+/// <summary>Was ein Eintrag des Baumenues ist: frei gestellt oder ins Raster gesetzt.</summary>
+public enum BuildKind { Furniture, Part }
 
 /// <summary>Zustand einer Kachel: geht, Material fehlt (rot), gesperrt (Schloss mit Grund).</summary>
 public enum BuildState { Ok, Missing, Locked }
 
 /// <summary>
-/// Ein Eintrag des Baumenues. <see cref="Cost"/> = Zutaten bzw. Baukosten, <see cref="Outputs"/> / <see cref="Tool"/> nur bei
-/// Rezepten. <see cref="Later"/> = das System kann den Eintrag noch nicht setzen (sichtbar mit Schloss «kommt spaeter»).
+/// Ein Eintrag des Baumenues. <see cref="Cost"/> = Baukosten. <see cref="Later"/> = das System kann den Eintrag noch nicht setzen (sichtbar mit Schloss «kommt spaeter»).
 /// </summary>
 public sealed record BuildEntry(
     string Id, BuildKind Kind, string Category, string NameKey, IReadOnlyDictionary<string, int> Cost,
-    IReadOnlyDictionary<string, int> Outputs, string? Tool, UnlockDef? Unlock, bool Later, string Slot);
+    UnlockDef? Unlock, bool Later, string Slot);
 
 /// <summary>Grund einer Sperre: Textschluessel mit <c>{0}</c> und dessen Einsatz (<see cref="ArgIsKey"/> = selbst ein Textschluessel). Leerer Schluessel = frei.</summary>
 public readonly record struct BuildLock(string Key, string Arg = "", bool ArgIsKey = false)
@@ -35,16 +34,17 @@ public sealed record UnlockContext(int Rank, int TowerStage, Func<string, bool> 
 
 /// <summary>
 /// Reine Regeln des Baumenues (GDD Kap. 05, docs/plan_bausystem.md), ohne Szenenbaum und damit im Selbsttest pruefbar:
-/// der Katalog aus <c>materials.crafting</c>, <c>furniture.json</c> und <c>buildparts.json</c>, die Sperren aus den
+/// der Katalog aus <c>furniture.json</c> und <c>buildparts.json</c>, die Sperren aus den
 /// <c>unlock</c>-Feldern, fehlendes Material und die Rueckgabe beim Abbauen.
 /// <para><b>Freigeschaltetes</b> (Kurve in docs/plan_intro_freischalten.md): Rang und Turmstufe kommen ueber den
 /// <see cref="UnlockContext"/>; gelieferte Musterbuecher, Fundstuecke und die Dev-Freigaben fuehrt der <see cref="UnlockService"/>
 /// (Host rechnet, alle Peers bekommen den Stand) und legt sie hier ab (<see cref="SetUnlockState"/>), damit <see cref="LockOf"/>
 /// auf jedem Peer dasselbe sagt. <see cref="RecentUnlocks"/> ist die Liste fuer die «Neu»-Markierung im Baumenue.</para>
 /// </summary>
-public static class BuildCatalog
+public static partial class BuildCatalog
 {
-    public const string CatMake = "make", CatFurniture = "furniture";
+    /// <summary>Kennwoerter in <c>menu.takes</c>: alle Moebel, Aussenmoebel.</summary>
+    public const string CatFurniture = "furniture", CatYard = "yard";
     public const string SlotFloor = "floor", SlotWall = "wall", SlotRailing = "railing", SlotInsert = "insert", SlotStair = "stair";
     public const string LockLater = "BUILD_LOCK_LATER";
     public const string LockRank = "BUILD_LOCK_RANK", LockStage = "BUILD_LOCK_STAGE", LockCatalog = "BUILD_LOCK_CATALOG",
@@ -114,23 +114,16 @@ public static class BuildCatalog
         SetUnlockState(Array.Empty<string>(), Array.Empty<string>(), false);
     }
 
-    /// <summary>Alle Eintraege: erst die Rezepte (Werkzeuge zuerst), dann die Moebel, dann die Bauteile in der Reihenfolge der Daten.</summary>
+    /// <summary>Alle Eintraege: erst die Moebel, dann die Bauteile in der Reihenfolge der Daten.</summary>
     public static IReadOnlyList<BuildEntry> Entries(GameDb db, Tuning t)
     {
-        var none = new Dictionary<string, int>();
         var list = new List<BuildEntry>();
-        foreach (var r in db.Materials.Crafting.OrderBy(r => r.Tool is null))
-            list.Add(new BuildEntry(r.Id, BuildKind.Recipe, CatMake,
-                r.Tool is { } tool ? $"EQUIPMENT_{tool}".ToUpperInvariant() : $"CRAFT_{r.Id}".ToUpperInvariant(),
-                r.Inputs, r.Outputs, r.Tool, null, false, ""));
-
-        var hidden = Strings(t, "build.place.hidden");
         foreach (var f in db.FurnitureData.Furniture)
         {
-            // Gefundenes, Geraete aus der Ausruestung und Reparierbares baut man nicht; alte Stationen sind ausgeblendet.
-            if (f.Found || f.FromEquipment is not null || f.RepairFrom is not null || hidden.Contains(f.Id)) continue;
-            list.Add(new BuildEntry(f.Id, BuildKind.Furniture, CatFurniture, $"FURNITURE_{f.Id}".ToUpperInvariant(),
-                f.Cost, none, null, f.Unlock, f.Later || f.WallMounted || f.RequiresPower, ""));
+            // Gefundenes, Geraete aus der Ausruestung und Reparierbares baut man nicht.
+            if (f.Found || f.FromEquipment is not null || f.RepairFrom is not null) continue;
+            list.Add(new BuildEntry(f.Id, BuildKind.Furniture, GroupOf(db, f.Tags.Prepend(f.Yard ? CatYard : "").Prepend(f.Id).Append(CatFurniture)), $"FURNITURE_{f.Id}".ToUpperInvariant(),
+                f.Cost, f.Unlock, f.Later || f.WallMounted || f.RequiresPower, ""));
         }
 
         var slots = Strings(t, "build.place.slots");
@@ -139,8 +132,8 @@ public static class BuildCatalog
         {
             if (p.Core) continue; // Turmkern: wird repariert, nie frei gebaut
             var later = p.Later || !slots.Contains(p.Slot) || (p.Slot == SlotStair && !stairs.Contains(p.Id));
-            list.Add(new BuildEntry(p.Id, BuildKind.Part, p.Category, $"BUILDPARTS_{p.Id}".ToUpperInvariant(),
-                p.Cost, none, null, p.Unlock, later, p.Slot));
+            list.Add(new BuildEntry(p.Id, BuildKind.Part, GroupOf(db, new[] { p.Id, p.Slot, p.Category }), $"BUILDPARTS_{p.Id}".ToUpperInvariant(),
+                p.Cost, p.Unlock, later, p.Slot));
         }
         return list;
     }
@@ -150,20 +143,19 @@ public static class BuildCatalog
 
     public static BuildEntry? Find(IReadOnlyList<BuildEntry> entries, string id) => entries.FirstOrDefault(e => e.Id == id);
 
-    /// <summary>Kategorien in der Reihenfolge des Menues: Herstellen, Moebel, dann die der Bauteile wie in den Daten (nur belegte).</summary>
+    /// <summary>Menuegruppe (<c>buildparts.menu</c>): die erste, die eines der Merkmale nimmt, das genaueste Merkmal zuerst.</summary>
+    public static string GroupOf(GameDb db, IEnumerable<string> traits) =>
+        traits.Where(trait => trait.Length > 0).Select(trait => db.BuildParts.Menu.FirstOrDefault(m => m.Takes.Contains(trait))?.Id).FirstOrDefault(id => id is not null) ?? "";
+
+    /// <summary>Gruppen in der Reihenfolge des Menues (nur belegte).</summary>
     public static IReadOnlyList<string> Categories(GameDb db, IReadOnlyList<BuildEntry> entries)
     {
         var used = entries.Select(e => e.Category).ToHashSet();
-        return new[] { CatMake, CatFurniture }.Concat(db.BuildParts.Categories.Select(c => c.Id)).Where(used.Contains).ToList();
+        return db.BuildParts.Menu.Select(m => m.Id).Where(used.Contains).ToList();
     }
 
-    /// <summary>Textschluessel einer Kategorie.</summary>
-    public static string CategoryKey(string category) => category switch
-    {
-        CatMake => "BUILD_CAT_MAKE",
-        CatFurniture => "BUILD_CAT_FURNITURE",
-        _ => $"BUILDPARTS_{category}".ToUpperInvariant(),
-    };
+    /// <summary>Textschluessel einer Gruppe.</summary>
+    public static string CategoryKey(string category) => $"BUILDPARTS_{category}".ToUpperInvariant();
 
     /// <summary>
     /// Sperre eines Eintrags: «kommt spaeter» (das System kann ihn noch nicht), sonst das erste nicht erfuellte <c>unlock</c>-Feld
@@ -186,9 +178,9 @@ public static class BuildCatalog
         return default;
     }
 
-    /// <summary>Ids aller Eintraege, die mit diesem Stand baubar sind (weder «kommt spaeter» noch gesperrt). Rezepte zaehlen nicht.</summary>
+    /// <summary>Ids aller Eintraege, die mit diesem Stand baubar sind (weder «kommt spaeter» noch gesperrt).</summary>
     public static HashSet<string> Open(GameDb db, IReadOnlyList<BuildEntry> entries, UnlockContext ctx) =>
-        entries.Where(e => e.Kind != BuildKind.Recipe && !LockOf(db, e, ctx).Locked).Select(e => e.Id).ToHashSet();
+        entries.Where(e => !LockOf(db, e, ctx).Locked).Select(e => e.Id).ToHashSet();
 
     /// <summary>Was von den Kosten fehlt (Material -> fehlende Menge); leer = reicht.</summary>
     public static Dictionary<string, int> Missing(IReadOnlyDictionary<string, int> cost, Func<string, int> have)
@@ -228,7 +220,7 @@ public static class BuildCatalog
     /// <paramref name="pull"/>). Falsch = es fiele etwas weg, der Abbau wird verweigert.
     /// </summary>
     public static bool RefundFits(GameDb db, IReadOnlyDictionary<string, int> refund, Items.Inventory bag, float capacity,
-        IReadOnlyDictionary<string, int> stock, int slots, bool pull)
+        IReadOnlyDictionary<string, int> stock, int slots, bool pull, IReadOnlyDictionary<string, int>? only = null)
     {
         var simBag = new Items.Inventory();
         simBag.Replace(bag.Items);
@@ -236,7 +228,7 @@ public static class BuildCatalog
         foreach (var (id, count) in refund)
         {
             var rest = count - simBag.Add(db, id, count, capacity);
-            if (rest > 0 && pull) rest -= Items.Stockpile.AddTo(db, simStock, slots, id, rest);
+            if (rest > 0 && pull) rest -= Items.Stockpile.AddTo(db, simStock, slots, id, rest, only);
             if (rest > 0) return false;
         }
         return true;

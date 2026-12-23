@@ -27,12 +27,19 @@ public enum FurnitureUse
     Forecast,
     /// <summary><c>function: clock</c>: tickt leise (<c>audio.sources.clock</c>), der Hinweis zeigt die Uhrzeit. E hebt sie wie Deko auf.</summary>
     Clock,
+    /// <summary>Tuer, Gartentor, Falltuer: E oeffnet und schliesst (<see cref="Placed.Flag"/>).</summary>
+    Door,
+    /// <summary>Alarmglocke: E laeutet, alle hoeren es.</summary>
+    Bell,
+    /// <summary><c>function: garden</c>: waechst ueber Tage (<see cref="Placed.Flag"/> = Tag der Pflanzung), E erntet.</summary>
+    Garden,
 }
 
 /// <summary>Reine Regeln fuer Moebel mit Funktion (im Selbsttest geprueft).</summary>
 public static class FurnitureRules
 {
-    public const string FunctionSleep = "sleep", FunctionCook = "cook", FunctionMap = "map", FunctionForecast = "forecast", FunctionClock = "clock";
+    public const string FunctionSleep = "sleep", FunctionCook = "cook", FunctionMap = "map", FunctionForecast = "forecast", FunctionClock = "clock", FunctionGarden = "garden",
+        FunctionStringLights = "string_lights", FunctionFlag = "flag", FunctionBirdhouse = "birdhouse";
 
     public static FurnitureUse UseOf(Tuning t, FurnitureDef def) =>
         (def.StorageSlots ?? 0) > 0 ? FurnitureUse.Storage
@@ -41,18 +48,36 @@ public static class FurnitureRules
         : def.Function == FunctionMap ? FurnitureUse.Map
         : def.Function == FunctionForecast ? FurnitureUse.Forecast
         : def.Function == FunctionClock ? FurnitureUse.Clock
+        : def.Function == FunctionGarden ? FurnitureUse.Garden
         : !def.RequiresPower && def.Tags.Contains(t.S("build.function.light.tag")) ? FurnitureUse.Light
         : def.Tags.Contains(t.S("build.function.sit.tag")) ? FurnitureUse.Sit
         : FurnitureUse.None;
 
     public static FurnitureUse UseOf(GameDb db, Tuning t, string id) =>
-        db.FurnitureById.TryGetValue(id, out var def) ? UseOf(t, def) : FurnitureUse.None;
+        db.FurnitureById.TryGetValue(id, out var def) ? UseOf(t, def) : db.PartById.TryGetValue(id, out var part) ? UseOf(part) : FurnitureUse.None;
+
+    /// <summary>Bauteile mit Bedienung: jeder Einsatz fuer eine Tueroeffnung, sonst nach <c>function</c>.</summary>
+    public static FurnitureUse UseOf(BuildPartDef part) =>
+        part.Slot == BuildCatalog.SlotInsert && part.Fits == "door" ? FurnitureUse.Door
+        : part.Function switch { "door" => FurnitureUse.Door, "bell" => FurnitureUse.Bell, "deposit" => FurnitureUse.Storage, _ => FurnitureUse.None };
 
     /// <summary>Die Interaktionstaste benutzt das Moebel (statt es aufzuheben).</summary>
-    public static bool Interactive(FurnitureUse use) => use is FurnitureUse.Storage or FurnitureUse.Sleep or FurnitureUse.Cook or FurnitureUse.Sit or FurnitureUse.Map or FurnitureUse.Forecast;
+    public static bool Interactive(FurnitureUse use) => use is FurnitureUse.Storage or FurnitureUse.Sleep or FurnitureUse.Cook or FurnitureUse.Sit or FurnitureUse.Map or FurnitureUse.Forecast
+        or FurnitureUse.Door or FurnitureUse.Bell or FurnitureUse.Garden;
 
     /// <summary>Lagerplaetze, die ein gesetztes Teil mitbringt (0 = keine, auch fuer Bauteile und Unbekanntes).</summary>
-    public static int StorageSlots(GameDb db, string id) => db.FurnitureById.TryGetValue(id, out var def) ? def.StorageSlots ?? 0 : 0;
+    public static int StorageSlots(GameDb db, string id) => db.FurnitureById.TryGetValue(id, out var def) && def.StorageOnly is null ? def.StorageSlots ?? 0 : 0;
+
+    /// <summary>Lagerplaetze gesetzter Teile, die nur ein Material fassen (Holzstapel): Material -> Plaetze.</summary>
+    public static Dictionary<string, int> StorageOnly(GameDb db, IEnumerable<string> placedIds) =>
+        placedIds.Select(id => db.FurnitureById.GetValueOrDefault(id)).Where(f => f is { StorageOnly: not null, StorageSlots: > 0 })
+            .GroupBy(f => f!.StorageOnly!).ToDictionary(g => g.Key, g => g.Sum(f => f!.StorageSlots!.Value));
+
+    /// <summary>Hochbeet: Reife 0 bis 1 nach den Tagen seit der Pflanzung.</summary>
+    public static float Growth(int plantedDay, int today, int days) => days <= 0 ? 1f : System.Math.Clamp((today - plantedDay) / (float)days, 0f, 1f);
+
+    /// <summary>Sichtbare Stufe (0 bis <paramref name="stages"/> - 1); die letzte zeigt sich erst, wenn geerntet werden kann.</summary>
+    public static int CropStage(float growth, int stages) => growth >= 1f ? stages - 1 : System.Math.Clamp((int)(growth * (stages - 1)), 0, stages - 2);
 }
 
 /// <summary>
@@ -123,7 +148,7 @@ public partial class BuildService
             if (!_botCookSeen && PiecesWith(FurnitureUse.Cook).OrderBy(n => n.Data.Uid).LastOrDefault() is { } stove)
             {
                 _botCookTries++;
-                craft.RequestCraft(CmdArgs.Get("bot-cook"), stove.Data.Uid);
+                craft.RequestCook(CmdArgs.Get("bot-cook"), stove.Data.Uid);
             }
         }
     }

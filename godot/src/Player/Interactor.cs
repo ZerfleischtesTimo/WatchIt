@@ -73,7 +73,7 @@ public partial class Interactor : Node
         }
 
         var holding = bot
-            ? CmdArgs.Has("bot-gather") || CmdArgs.Has("bot-sleep") || CmdArgs.Has("bot-repair") || CmdArgs.Has("bot-store") || CmdArgs.Has("bot-saw") || CmdArgs.Has("bot-craft") || CmdArgs.Has("bot-checkin") || CmdArgs.Has("bot-order") || CmdArgs.Has("bot-open-drop") || (CmdArgs.Has("bot-report") && fires is not null && fires.Fires.Any(f => f.Marked && !f.Reported))
+            ? CmdArgs.Has("bot-gather") || CmdArgs.Has("bot-sleep") || CmdArgs.Has("bot-repair") || CmdArgs.Has("bot-store") || CmdArgs.Has("bot-campfire") || CmdArgs.Has("bot-checkin") || CmdArgs.Has("bot-order") || CmdArgs.Has("bot-open-drop") || (CmdArgs.Has("bot-report") && fires is not null && fires.Fires.Any(f => f.Marked && !f.Reported))
             : captured && Input.IsActionPressed(InputSetup.Interact);
         if (Target is null || !holding)
         {

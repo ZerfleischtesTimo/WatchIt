@@ -140,6 +140,7 @@ public partial class Scatter : Node3D
                 {
                     mm.SetInstanceTransform(i, list[i]);
                     if (tinted) mm.SetInstanceColor(i, new Color(tint![0], tint[1], tint[2]));
+                    if (!far && collide is null) Remember(mm, i, list[i]);
                 }
                 var node = new MultiMeshInstance3D
                 {

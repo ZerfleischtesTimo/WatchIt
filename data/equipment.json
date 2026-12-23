@@ -1,5 +1,5 @@
 {
-  "_doc": "Ausruestung + Bestellkatalog. Werkzeuge belegen Hotbar-Slots (6). optic_mult multipliziert die Entdeckungsrate (tuning.detection). price = Gutschriften im Funkkatalog, min_rank = Rang-Freischaltung. consumables_catalog.unlocks = Musterbuch/Set: schaltet beim Eintreffen der Lieferung diese Moebel/Bauteile im Baumenue frei (Build/UnlockService.cs; das Teil nennt den Posten in unlock.catalog, tools/data/lint_data.py prueft beide Richtungen); einmalig bestellbar. unlocks_palette = Farbmuster, noch nicht im Katalog (kein Farbsystem). Lieferung beim naechsten Helikopter-Termin.",
+  "_doc": "Ausruestung + Bestellkatalog. Werkzeuge belegen Hotbar-Slots (6). optic_mult multipliziert die Entdeckungsrate (tuning.detection). price = Gutschriften im Funkkatalog, min_rank = Rang-Freischaltung. Tragbare Werkzeuge ohne price und ohne start kommen aus Auftraegen (quests.json, reward.tool). consumables_catalog.replaces = fruehere Posten, die in aelteren Spielstaenden als dieser gelten. consumables_catalog.unlocks = Musterbuch/Set: schaltet beim Eintreffen der Lieferung diese Moebel/Bauteile im Baumenue frei (Build/UnlockService.cs; das Teil nennt den Posten in unlock.catalog, tools/data/lint_data.py prueft beide Richtungen); einmalig bestellbar. unlocks_palette = Farbmuster, noch nicht im Katalog (kein Farbsystem). Lieferung beim naechsten Helikopter-Termin.",
   "tools": [
     {
       "id": "hands",
@@ -46,8 +46,6 @@
       "gather_mult": {
         "wood": 1.0
       },
-      "price": 50,
-      "min_rank": 0,
       "found_alt": "old_cabin"
     },
     {
@@ -56,9 +54,7 @@
       "label_en": "Pickaxe",
       "gather_mult": {
         "stone": 1.0
-      },
-      "price": 60,
-      "min_rank": 0
+      }
     },
     {
       "id": "saw_bow",
@@ -313,23 +309,17 @@
       }
     },
     {
-      "id": "parts_box",
-      "label_de": "Kleinteilbox (12)",
-      "label_en": "Parts box (12)",
-      "price": 30,
+      "id": "scrap_bundle",
+      "label_de": "Altmetallbündel (8)",
+      "label_en": "Scrap metal bundle (8)",
+      "price": 35,
       "gives": {
-        "small_parts": 12
-      }
-    },
-    {
-      "id": "sheet_bundle",
-      "label_de": "Blechbündel (5)",
-      "label_en": "Sheet bundle (5)",
-      "price": 45,
-      "gives": {
-        "metal_sheet": 5
+        "scrap": 8
       },
-      "min_rank": 1
+      "replaces": [
+        "parts_box",
+        "sheet_bundle"
+      ]
     },
     {
       "id": "electronics_kit",
@@ -422,7 +412,7 @@
         "id": "tires",
         "label_de": "4 Reifen flicken",
         "cost": {
-          "small_parts": 8,
+          "scrap": 4,
           "cloth": 2
         }
       },
@@ -438,9 +428,7 @@
         "id": "engine",
         "label_de": "Motor-Teile",
         "cost": {
-          "scrap": 10,
-          "small_parts": 10,
-          "metal_sheet": 2
+          "scrap": 18
         },
         "requires_catalog": "engine_parts"
       },

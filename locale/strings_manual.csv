@@ -117,22 +117,10 @@ HUD_STORAGE_EMPTY,empty,leer
 HUD_STORED,Stored,Eingelagert
 HUD_STORE_NOTHING,Nothing to store,Nichts zum Einlagern
 HUD_STORAGE_FULL,The storage is full,Das Lager ist voll
-CRAFT_SETUP,Set up {0} · {1},{0} aufstellen · {1}
-CRAFT_PROMPT,{0}: {1} → {2},{0}: {1} → {2}
-CRAFT_SAW_PLANKS,Saw planks,Bretter sägen
-HUD_CRAFT_BUILT,Set up,Aufgestellt
 HUD_CRAFT_NO_ROOM,No room for the result,Kein Platz für das Ergebnis
-HUD_CRAFT_TO_STORAGE,Backpack full: put into storage,Rucksack voll: ins Lager gelegt
-HUD_CRAFT_DONE,Made,Hergestellt
-CRAFT_PRESS_SHEET,Press sheet metal,Blech pressen
-CRAFT_SALVAGE_PARTS,Strip scrap,Altmetall zerlegen
-CRAFT_BENCH_PROMPT,Craft,Herstellen
-CRAFT_ROW,{0} {1},{0} {1}
-CRAFT_ROW_LOCKED,{0} {1} · {2},{0} {1} · {2}
 CRAFT_BLOCK_MISSING,material missing,Material fehlt
 CRAFT_BLOCK_ROOM,no room,kein Platz
-CRAFT_BLOCK_OWNED,already owned,schon vorhanden
-CRAFT_HINT,[1–{0}] or wheel + [{1}] craft · [{2}] close,[1–{0}] oder Mausrad + [{1}] herstellen · [{2}] schliessen
+CRAFT_HINT,[1–{0}] or wheel + [{1}] cook · [{2}] close,[1–{0}] oder Mausrad + [{1}] kochen · [{2}] schliessen
 ORDER_BOARD_PROMPT,Order supplies,Bestellen
 ORDER_DROP_PROMPT,Open delivery,Lieferung öffnen
 ORDER_TITLE,Supply catalog · {0} credits,Bestellkatalog · {0} Gutschriften
@@ -192,8 +180,6 @@ HUD_INV_QUEST_ALL_DONE,All tasks completed,Alle Aufträge erledigt
 HUD_INV_QUEST_NONE_DONE,Nothing completed yet,Noch nichts erledigt
 HUD_TOWER_SHORT,Tower {0}/{1},Turm {0}/{1}
 HUD_TAB_BUILD,Build,Bauen
-BUILD_CAT_MAKE,Craft,Herstellen
-BUILD_CAT_FURNITURE,Furniture,Möbel
 BUILD_LOCK_RANK,from rank {0},ab Rang {0}
 BUILD_LOCK_STAGE,from tower stage {0},ab Turmstufe {0}
 BUILD_LOCK_CATALOG,order at the board: {0},am Brett bestellen: {0}
@@ -208,8 +194,7 @@ UNLOCK_HINT_MORE,{0} and {1} more,{0} und {1} weitere
 BUILD_LOCK_TAPE,find the tape first,erst Tonband finden
 BUILD_LOCK_LATER,coming later,kommt später
 BUILD_TILE_COST,{2}/{0} {1},{2}/{0} {1}
-BUILD_TILE_RESULT,→ {0},→ {0}
-BUILD_TAB_HINT,Click: craft or start the blueprint · red = material missing · lock = not available yet,Klick: herstellen oder Bauplan beginnen · Rot = Material fehlt · Schloss = noch nicht verfügbar
+BUILD_TAB_HINT,Click: start the blueprint · red = material missing · lock = not available yet,Klick: Bauplan beginnen · Rot = Material fehlt · Schloss = noch nicht verfügbar
 HUD_BUILD_MISSING,Missing: {0},Es fehlt: {0}
 HUD_BUILD_LOCKED,Not unlocked yet,Noch nicht freigeschaltet
 HUD_BUILD_LIMIT,Too many built parts,Zu viele gebaute Teile
@@ -240,9 +225,10 @@ RADIO_INTRO_2,"Margit, the last lookout, painted it red and cream. Not much of t
 RADIO_INTRO_3,"Settle in. Once you are up top, call in on the radio.","Richte dich ein. Wenn du oben bist, melde dich über Funk."
 RADIO_Q_REACH_TOWER,The tower is up on the knoll. Go take a look.,Der Turm steht auf der Kuppe. Schau ihn dir an.
 RADIO_Q_GATHER_WOOD,"There is wood everywhere. Take what you can carry.","Holz liegt überall. Nimm mit, was du tragen kannst."
-RADIO_Q_SAW_PLANKS,You make your own planks.,Bretter machst du dir selbst.
-RADIO_Q_FIND_PARTS,The stairs need small parts. Check the old crates in the woods.,Für die Treppe brauchst du Kleinteile. Schau in die alten Kisten im Wald.
 RADIO_Q_REPAIR_STAIR,"No stairs, no way up.",Ohne Treppe kommst du nicht hoch.
+RADIO_Q_REPAIR_STAIR_DONE,That holds. The axe is from us. It gets you wood out of fallen trees.,Das hält. Die Axt ist von uns. Damit holst du Holz aus umgestürzten Bäumen.
+RADIO_Q_BUILD_FLOOR,"Now something of your own. Three plank floors next to the tower, for a start.","Jetzt etwas Eigenes. Drei Dielenböden neben dem Turm, für den Anfang."
+RADIO_Q_BUILD_WALL,"Put a wall on it. The wind up here is no joke.","Stell eine Wand dazu. Der Wind hier oben ist kein Spass."
 RADIO_Q_BUILD_CRATE,Put it wherever you like. It is your post.,"Stell sie hin, wo du willst. Es ist dein Posten."
 RADIO_Q_REPAIR_STAIR_3,"One more flight, then you are up.","Noch ein Lauf, dann bist du oben."
 RADIO_Q_REACH_CABIN,Up top you will see what you are here for.,"Oben siehst du, wofür du hier bist."
@@ -250,11 +236,10 @@ RADIO_Q_FIRST_REPORT,"If you see smoke: take a bearing, call it in.","Wenn du Ra
 RADIO_Q_FIRST_REPORT_DONE,"Copy, Kettle Ridge. We are sending someone.","Verstanden, Kettle Ridge. Wir schicken jemanden."
 RADIO_Q_SLEEP,Get some sleep. I want to hear from you at eight tomorrow.,Leg dich hin. Morgen um acht will ich dich hören.
 RADIO_Q_CHECKIN,Every morning between eight and ten: check in on the radio.,Jeden Morgen zwischen acht und zehn: Meldung am Funkgerät.
-RADIO_Q_CHECKIN_DONE,Dispatch copies.,Zentrale hört.
-RADIO_Q_AXE,An axe gets you wood out of fallen trees.,Mit einer Axt holst du Holz aus umgestürzten Bäumen.
+RADIO_Q_CHECKIN_DONE,Dispatch copies. The pickaxe is for you. It splits the big rocks.,Zentrale hört. Die Spitzhacke ist für dich. Damit gehen die grossen Brocken auf.
 RADIO_Q_BUILD_CHAIR,A chair will not hurt. You will be sitting here a while.,Ein Stuhl schadet nicht. Du sitzt hier noch lange.
 RADIO_Q_STORE_WOOD,"Build up a stock. What is in storage, you do not have to carry.","Leg dir einen Vorrat an. Was im Lager liegt, musst du nicht tragen."
-RADIO_Q_RADIO_STATION,The field radio is a stopgap. The radio station belongs in the tower.,Das Feldfunkgerät ist ein Notbehelf. Die Funkstation gehört in den Turm.
+RADIO_Q_RADIO_STATION,The field radio is a stopgap. The radio station belongs in the tower. You will find scrap metal in the old crates in the woods.,Das Feldfunkgerät ist ein Notbehelf. Die Funkstation gehört in den Turm. Altmetall findest du in den alten Kisten im Wald.
 RADIO_Q_TOWER_STAGE_1,"Braces, floorboards, radio. Then the tower counts as walkable.","Streben, Dielen, Funk. Dann gilt der Turm als begehbar."
 RADIO_Q_TOWER_STAGE_2,"Next the cabin has to keep the weather out: roof patched, walls closed, a bed up there.","Als Nächstes muss die Kabine dicht sein: Dach geflickt, Wände zu, oben ein Bett."
 RADIO_Q_TOWER_STAGE_3,"For a proper watch station you need a map table, a fire finder stand and glass in the windows.","Für eine richtige Wachstation brauchst du Kartentisch, Feuerpeiler-Sockel und Glas in den Fenstern."
@@ -262,7 +247,6 @@ RADIO_Q_TOWER_STAGE_4,"Make it a place to stay: full floor, railing all round, s
 RADIO_Q_TOWER_STAGE_5,"Stove, storage, glass all round. Then it is the main lookout of the district.","Ofen, Lager, rundum Glas. Dann ist es die Hauptwache im Bezirk."
 HINT_TOWER_NEEDS,"[{0}] Tasks: shows what the tower still needs","[{0}] Aufträge: dort steht, was dem Turm noch fehlt"
 HINT_PICKUP,[{0}] pick up,[{0}] aufheben
-HINT_INVENTORY,"[{0}] inventory, tab Build","[{0}] Inventar, Reiter Bauen"
 HINT_REPAIR,[{0}] hold: repair,[{0}] halten: reparieren
 HINT_BUILD,[{0}] build · [{1}] rotate · [{2}] take down,[{0}] bauen · [{1}] drehen · [{2}] abbauen
 HINT_MARK,"[{0}] mark smoke, then report it at the radio","[{0}] Rauch markieren, dann am Funkgerät melden"
@@ -276,6 +260,7 @@ HUD_DETAIL_TOOL_ZOOM,{0}x magnification,{0}-fache Vergrösserung
 HUD_DETAIL_TOOL_HAND,Handheld · pick it in the hotbar,Handgerät · in der Hotbar wählen
 HUD_DETAIL_TOOL_WORK,Work tool · used automatically,Arbeitswerkzeug · wird von selbst benutzt
 HUD_PLACE_SET,place,setzen
+HUD_PLACE_ROW,"place, hold for a row","setzen, halten: Reihe"
 HUD_PLACE_ROTATE,rotate,drehen
 HUD_PLACE_CANCEL,cancel,abbrechen
 PAUSE_ADMIN,Admin,Admin
@@ -361,3 +346,38 @@ FORECAST_READ,Read the forecast,Wetterbericht lesen
 "GROUND_PICKUP","Pick up {0} ×{1}","{0} ×{1} aufheben"
 HUD_DROPPED,Put down,Abgelegt
 "HUD_DETAIL_DROP","[{0}] put it down","[{0}] ablegen"
+BUILD_PROMPT_USE_PART,{0} · hold [{1}] dismantle,{0} · [{1}] halten: abbauen
+BUILD_BAD_SUPPORT_ROOF,A roof needs a wall below its edge or a roof next to it,Ein Dach braucht eine Wand unter der Kante oder ein Dach daneben
+BUILD_BAD_SUPPORT_ROOF_WIDE,A large roof needs walls on two sides,Ein grosses Dach braucht Wände auf zwei Seiten
+BUILD_BAD_TERRAIN,Only on the ground outside,Nur draussen im Gelände
+BUILD_BAD_STEEP,Too steep here,Hier ist es zu steil
+BUILD_BAD_MOUNT,Needs a wall or a railing,Braucht eine Wand oder ein Geländer
+BUILD_BAD_SKY,Needs open sky above,Braucht freien Himmel darüber
+DOOR_OPEN,open,öffnen
+DOOR_CLOSE,close,schliessen
+BELL_RING,ring,läuten
+HUD_BUILD_UPGRADE,upgrade ({0}),aufwerten ({0})
+HUD_BUILD_FREE,free,kostenlos
+GARDEN_PICK,harvest,ernten
+GARDEN_WAIT,ripe in {0} days,reif in {0} Tagen
+GARDEN_WAIT_ONE,ripe in {0} day,reif in {0} Tag
+HUD_GARDEN_WAIT,The plants still need time,Die Pflanzen brauchen noch Zeit
+HUD_GARDEN_PICKED,Harvested,Geerntet
+COZY_STAGE_0,Bare,Karg
+COZY_STAGE_1,Settled in,Eingerichtet
+COZY_STAGE_2,Homely,Wohnlich
+COZY_STAGE_3,Snug,Behaglich
+COZY_STAGE_4,Cosy,Gemütlich
+COZY_STAGE_5,A real home,Ein Zuhause
+COZY_NOW,Cosiness: {0} ({1} points),Gemütlichkeit: {0} ({1} Punkte)
+COZY_NEXT,{0} more for “{1}”,noch {0} bis «{1}»
+COZY_TOP,highest stage reached,höchste Stufe erreicht
+COZY_TIPS,Helps most: {0},Bringt am meisten: {0}
+COZY_TILE,Cosiness +{0},Gemütlichkeit +{0}
+COZY_TILE_FULL,Cosiness: enough of these,Gemütlichkeit: davon steht genug
+COZY_EFFECT_NONE,No effect yet,Noch keine Wirkung
+COZY_EFFECT_HUNGER,hunger −{0} %,Hunger −{0} %
+COZY_EFFECT_REST,stamina after sleeping +{0} %,Ausdauer nach dem Schlafen +{0} %
+COZY_EFFECT_TRUST,dispatch +{0} trust a day,Zentrale +{0} Vertrauen am Tag
+HUD_COZY_REACHED,The station is now: {0} ({1}),Die Station ist jetzt: {0} ({1})
+HUD_BELL,{0} rings the alarm bell,{0} läutet die Alarmglocke

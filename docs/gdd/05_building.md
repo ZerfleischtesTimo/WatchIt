@@ -1,12 +1,12 @@
 # 05 · Kernmechanik: Bauen, Anmalen, Einrichten
 
-Werte: `data/buildparts.json`, `data/furniture.json`, `data/tower.json`, `tuning.build`, `tuning.repair`, `tuning.craft`, `tuning.cook`, `tuning.storage`, `materials.json → crafting, food`, `palette.paint_sets`.
+Werte: `data/buildparts.json`, `data/furniture.json`, `data/tower.json`, `tuning.build`, `tuning.repair`, `tuning.cook`, `tuning.storage`, `materials.json → food`, `palette.paint_sets`.
 
 **Stand der Umsetzung (21.12.2026):** Das freie Bausystem (Raster, Baubuch, Varianten, Anmalen, Möbel, Gemütlichkeit) ist nicht umgesetzt. Bis dahin laufen **feste Stellen** am Turm:
 
-- **Reparatur** (`Build/TowerRepair.cs`, `RepairSpot.cs`, `TowerRules.cs`, Knoten `Repair`): elf Stellen aus `tuning.repair.spots` (Treppenläufe 2 und 3, Strebe, 3 Böden, 3 Wände, Dach, Funkstation in der Kabine). E halten; der Hammer muss im Besitz sein (Startwerkzeug). Bezahlt wird aus dem Rucksack, dann aus dem Lager im Umkreis `build.storage_pull_radius_m`. Eine erledigte Stelle tauscht die Bauteile gegen die des ausgebauten Turms und baut die Kollision neu. Turmstufe 1 ist erreichbar (`tower=1:7/11`), höhere Stufen noch nicht.
+- **Reparatur** (`Build/TowerRepair.cs`, `RepairSpot.cs`, `TowerRules.cs`, Knoten `Repair`): elf Stellen aus `tuning.repair.spots` (Treppenläufe 2 und 3, Strebe, 3 Böden, 3 Wände, Dach, Funkstation in der Kabine). E halten; der Hammer muss im Besitz sein (Startwerkzeug). Bezahlt wird aus dem Rucksack, dann aus dem Lager, überall auf dem Stationsgelände (waagrecht höchstens `build.station_radius_m` = 16 m vom Turm), egal wie weit die Kiste weg ist. Eine erledigte Stelle tauscht die Bauteile gegen die des ausgebauten Turms und baut die Kollision neu. Turmstufe 1 ist erreichbar (`tower=1:7/11`), höhere Stufen noch nicht.
 - **Lager** (`Items/Stockpile.cs`, `StorageCrate.cs`, Knoten `Storage`): eine gemeinsame Lagerkiste am Turmfuss, 8 Plätze; «[E] Einlagern» legt alles ausser Nahrung ab.
-- **Werkplatz und Kochstelle** (`Build/CraftService.cs`, `CraftStation.cs`, Knoten `Craft`): Abschnitt «Werkplatz» unten.
+- **Kochstelle** (`Build/CraftService.cs`, `CookSpot.cs`, Knoten `Craft`): Abschnitt «Material, Werkzeuge, Kochstelle» unten.
 
 ## Startzustand: heruntergekommen, nicht zerstört
 
@@ -37,7 +37,7 @@ Der Turm ist ein **Raster-Gerüst** mit festen Ebenen. Auf diesem Gerüst setzen
 
 | Ebene | Höhe | Startraster | Ausbaubar bis | Zweck |
 |---|---|---|---|---|
-| L0 Boden | 0 m | 9×9 | – | Sägebock, Aussenlager, Garten, Seilzug-Fuss |
+| L0 Boden | 0 m | 9×9 | – | Aussenlager, Garten, Seilzug-Fuss |
 | L1 Unteres Podest | 3 m | 3×3 | 5×5 | Werkstatt, Lager |
 | L2 Oberes Podest | 6 m | 3×3 | 5×5 | Lager, Hängematte, Zwischenbalkon |
 | L3 Kabine | 9 m | 5×5 innen | 9×9 mit Balkonring | Wache, Wohnen, Funk, Peiler |
@@ -58,11 +58,11 @@ Der Turm ist ein **Raster-Gerüst** mit festen Ebenen. Auf diesem Gerüst setzen
 7. **Kollision mit Spielern:** Platzieren wird blockiert, wenn ein Spieler im Volumen steht (Hinweis „Platz machen“).
 
 **Baufluss (Stand, User-Entscheid 21.12.2026: «Baumenü im Inventar, nicht über eine Station»):**
-`Inventar (Tab/I)` → Reiter **Bauen** → Kategorie links (Herstellen, Möbel, dann die Kategorien aus `buildparts.json`) → Kachel mit Icon, Name und Kosten (`vorhanden/nötig`, fehlendes Material rot). Gesperrtes bleibt sichtbar, blass mit **Schloss** und Grund («ab Rang …», «ab Turmstufe …», «am Brett bestellen: …», «Bauplan finden (Alte Kiste)», «kommt später»).
+`Inventar (Tab/I)` → Reiter **Bauen** → Kategorie links (Möbel, dann die Kategorien aus `buildparts.json`) → Kachel mit Icon, Name und Kosten (`vorhanden/nötig`, fehlendes Material rot). Gesperrtes bleibt sichtbar, blass mit **Schloss** und Grund («ab Rang …», «ab Turmstufe …», «am Brett bestellen: …», «Bauplan finden (Alte Kiste)», «kommt später»).
 
 **Freischalten (Stand 22.12.2026, `Build/UnlockService.cs`, Kurve in `docs/plan_intro_freischalten.md`):** Frei sind von Anfang an die Grundteile aus Holz (Dielen, Bretter- und Blockwand, Tür, einfache Fenster, Holzgeländer, gerade Treppe, Feldbett, Lagerkiste, Stuhl, Tisch). Alles andere geht über einen von vier Wegen auf, der am Teil steht (`unlock`): Rang (Schindeln, Holzbett und Holzofen, dann Gitterrost, dann Steinplatten), Turmstufe (1: Seilgeländer und erste Deko, 2: Blechwand und Metallgeländer, 3: Glastür, 4: Ohrensessel, 5: feuerfeste Truhe; es zählt die höchste je erreichte Stufe), Musterbücher vom Anschlagbrett (Fischgratparkett, Bullauge, Panoramawand, Schiebefenster, Hängematte) und vier alte Baupläne aus alten Kisten (Teppich, Stalltür, Gittergeländer, Blitzhocker). Der Host entscheidet, alle sehen dasselbe; beim Freischalten kommt eine Hinweis-Einblendung, und `BuildCatalog.RecentUnlocks` führt die Liste für eine «Neu»-Markierung (im HUD noch nicht gezeigt). Regel für die Daten: keine Sperre ohne Weg, den es heute gibt, sonst `later: true` («kommt später»); Lint und Selbsttest prüfen das. Alle fünf Turmstufen sind erreichbar (Abschnitt «Turmstufen»); keine verlangt ein Teil, das erst sie selbst öffnet.
 
-- **Herstellen:** Klick stellt sofort her, ohne Station und ohne Ladebalken. Zutaten erst aus dem Rucksack, dann aus dem Lager (in Reichweite `build.storage_pull_radius_m`). Was nicht geht, steht vorher auf der Kachel und als Meldung beim Klick.
+- **Kein Herstellen:** Man baut direkt mit dem Material, das man findet. Bezahlt wird erst aus dem Rucksack, dann aus dem Lager, überall auf dem Stationsgelände (`build.station_radius_m`). Was fehlt, steht vorher auf der Kachel und als Meldung beim Klick.
 - **Bauplanphase:** Klick auf ein Möbel oder Bauteil schliesst das Inventar. Halbtransparente Vorschau am Blickpunkt, grün = setzbar, rot = nicht (Meldung nennt den Grund, auch fehlendes Material). `Mausrad` oder `R` dreht (Möbel 15°, Bauteile 90°), `Linksklick` setzt und zieht das Material sofort ab, `Rechtsklick` oder `Esc` bricht ab. Bei Bauteilen bleibt die Vorschau für das nächste gleiche Teil stehen (Wand an Wand), bei Möbeln endet sie nach dem Setzen.
 - **Abbauen:** Teil ansehen, `X` 0.6 s halten. 100 % des Materials zurück (Rucksack, Rest ins Lager in Reichweite). Kein Platz = es wird nichts abgebaut. Eine Wand mit Tür oder Fenster: zuerst den Einsatz ausbauen. Trägt das Teil noch andere (Boden unter Wand oder Geländer, Wand unter einer Decke, Boden in einer Auskragung), bleibt es stehen, mit Meldung. Ein kaputtes Teil gibt nur zurück, was die Reparatur nicht gekostet hätte.
 - **Turm umbauen (User-Vorgabe 21.12.2026: «Wände, Böden, Türen, Fenster selber wegmachen oder ergänzen, die Treppe woanders bauen»):** Die Hülle des Turms (Dielen, Kabinenwände, Fenster, Geländer, Treppenläufe) besteht aus gewöhnlichen Bauteilen, die beim Start schon stehen (`data/tower_parts.json`), teils kaputt oder vernagelt. Alles davon lässt sich abbauen und woanders neu setzen. Fest bleibt nur der Kern: Stützgerüst mit Podesten, Kabinenpfosten, Dachstuhl und Dach.
@@ -103,48 +103,33 @@ Noch nicht umgesetzt aus den Regeln oben: Dächer, Falltüren, Deko, Wandmöbel,
 - Verwitterung: Unbemalte Holzteile verblassen langsam von WoodFresh zu WoodWeathered (Shader-Parameter, 20 Tage). Ein Anstrich stoppt das. Das gibt einen sichtbaren Grund zum Streichen.
 - Verkohlte Teile zeigen den Shader-Zustand „charred“ (Farbe → WoodCharred, Risse) bis zur Reparatur.
 
-## Werkplatz: Sägebock, Werkbank, Kochstelle (Stand)
+## Material, Werkzeuge, Kochstelle (Stand 23.12.2026)
 
-> **Stand 21.12.2026:** Sägebock und Werkbank sind als Stationen **abgeschaltet** (`craft.stations_enabled: false`). Alle Rezepte aus `materials.json → crafting` stellt man im Baumenü unter «Herstellen» her (siehe Baufluss oben), die Spalte «Station» der Tabelle gilt nur noch, falls der Schalter wieder an ist. Die **Kochstelle am Lagerfeuer bleibt** wie beschrieben. Der Holzofen (`stove_wood`) ist ein setzbares, tragbares Möbel und ein zweiter Zugang zur selben Kochstelle (Stand 22.12.2026, siehe «Möbel mit Funktion» im Baufluss).
+Herstellen gibt es nicht mehr (`docs/plan_basebuilding.md`): keine Zwischenprodukte, keine Rezepte, kein Sägebock, keine Werkbank.
 
-`CraftService` führt feste Stationen, bis Möbel frei platziert werden können. Host-autoritativ: Der Client fragt an, der Host prüft die Reichweite, nimmt die Zutaten erst aus dem Rucksack, dann aus dem Lager (`Stockpile.TakeCombined`) und gibt Material in den Rucksack, sonst ins Lager. Werkzeuge gehen über `ToolService.Grant` an den Hersteller und belegen keinen Platz. Welche Stationen stehen, geht an alle, an Nachzügler und in den Spielstand; NETSTATE `craft=`.
+**Material:** Holz, Stein, Altmetall, Glas, Farbe, Stoff, Elektronik. Grundteile kosten nur Holz und wenig davon, sonst höchstens zwei Materialien, ausnahmsweise drei. Der Bretterstapel im Wald gibt Holz, die alte Kiste Altmetall, Stoff und Glas (`world.resource_nodes[].loot`: jeder Eintrag einzeln gewürfelt, mindestens etwas) und weiterhin die alten Baupläne.
 
-| Station | Lage (x / z) | Aufstellen | Bedienung |
-|---|---|---|---|
-| Sägebock (`sawhorse`) | −6.5 / 5.5 | 6 Holz, E halten 2 s | ein Rezept: E halten 3 s |
-| Werkbank (`workbench`) | −7.5 / −1.5 (westlich des Turms) | 4 Bretter, 2 Kleinteile, E halten 2 s | E öffnet die Liste, Zifferntaste oder Mausrad wählt, stellt sofort her |
-| Kochstelle (`campfire`) | Lagerfeuer, −1.2 / 9.0 | steht immer, kostet nichts | «[E] Kochen» öffnet die Liste; ein Gericht braucht `cook.time_s` (3 s) |
+**Werkzeuge** kommen auf drei Wegen, jedes nur auf einem: Start (Hammer, Pinsel, Taschenlampe), Aufträge (`quests.json → reward.tool`: Axt nach dem zweiten Treppenlauf, Spitzhacke nach der ersten Morgenmeldung) und Anschlagbrett (Bügelsäge, Angelrute, Farbroller, Optik). Ein Werkzeug aus einem Auftrag bekommt jeder im Team, auch wer später beitritt oder die Einführung überspringt.
 
-Rezepte (`materials.json → crafting`, Feld `tool` = Ergebnis ist ein Werkzeug):
+**Alte Spielstände:** Beim Laden wird 1 Brett zu 1 Holz, 1 Blech zu 2 Altmetall, 1 Kleinteil zu 0.5 Altmetall, je Fundort aufgerundet (`materials.json → legacy`, `Save/SaveMigration.cs`).
 
-| Rezept | Station | Zutaten | Ergebnis |
-|---|---|---|---|
-| `saw_planks` | Sägebock | 2 Holz | 1 Brett |
-| `make_axe` | Werkbank | 4 Holz, 2 Stein, 1 Kleinteile | Axt |
-| `make_pickaxe` | Werkbank | 3 Holz, 4 Stein, 1 Kleinteile | Spitzhacke |
-| `make_saw_bow` | Werkbank | 3 Holz, 4 Altmetall, 2 Kleinteile | Bügelsäge |
-| `make_rod` | Werkbank | 2 Holz, 1 Stoff, 1 Kleinteile | Angelrute |
-| `make_paint_roller` | Werkbank | 1 Holz, 2 Stoff, 1 Kleinteile | Farbroller |
-| `press_sheet` | Werkbank | 3 Altmetall | 1 Blech |
-| `salvage_parts` | Werkbank | 1 Altmetall | 1 Kleinteile |
+**Kochstelle** (`CraftService`, `CookSpot`): am Lagerfeuer (−1.2 / 9.0), steht immer, kostet nichts. E öffnet die Liste, Zifferntaste oder Mausrad wählt. Host-autoritativ: Der Client fragt an, der Host prüft Reichweite und Zutaten im Rucksack. Der Holzofen (`stove_wood`) ist ein zweiter Zugang zur selben Kochstelle (siehe «Möbel mit Funktion» im Baufluss).
 
-Die Liste zeigt erst die Werkzeuge, dann das Material. Gesperrte Zeilen nennen den Grund: Material fehlt, kein Platz, Werkzeug schon vorhanden (ein zweites gibt es nicht). Die Zeiten `time_s` der Werkbank-Rezepte wirken nicht (nur der Sägebock hat eine Haltezeit).
-
-**Kochen** (`tuning.json → cook`): Die Rezepte stehen nicht in `crafting`, sondern folgen aus `materials.json → food` (`CraftService.CookRecipes`): Nahrung mit `recipe` ergibt 1 Stück aus diesen Zutaten, Rohes mit `cook_to` ohne eigenes Rezept wird 1 zu 1.
+**Kochen** (`tuning.json → cook`): Die Rezepte folgen aus `materials.json → food` (`CraftService.CookRecipes`): Nahrung mit `recipe` ergibt 1 Stück aus diesen Zutaten, Rohes mit `cook_to` ohne eigenes Rezept wird 1 zu 1.
 
 | Rezept | Zutaten | Ergebnis | Sättigung |
 |---|---|---|---|
 | `cook_fish_raw` | 1 roher Fisch | 1 gebratener Fisch | +28 |
 | `cook_mushroom_pan` | 3 Pilze | 1 Pilzpfanne | +20 |
 
-Kein Brennstoff, das Feuer muss nicht brennen; nach dem Kochen lodert es bei allen 8 s auf (`cook.flare_s`). Die Kochstelle steht nicht im Spielstand und nicht in `craft=`. Log `[Kochen]`. Pfannkuchen (1 Ration + 3 Beeren, `unlock: tape_04`) bleiben weg, bis es Freischaltungen gibt. **Kochzeit** (`CraftService.Cooking.cs`): Die Zutaten gehen beim Start weg, das Ergebnis kommt nach `cook.time_s` (3 s, Echtsekunden, ein Wert für alle Kochrezepte) in den Rucksack des Kochs. Solange gekocht wird oder etwas Fertiges wartet, nimmt die Kochstelle keine zweite Anfrage an; beim Anschauen zeigt sie Gericht und Restzeit. Der Koch muss nicht am Feuer bleiben. Ist er beim Abschluss nicht mehr im Spiel oder sein Rucksack voll, wartet das Gericht an der Kochstelle, und jeder Spieler kann es mit E nehmen. Beendet der Host das Spiel während der Kochzeit oder solange etwas wartet, ist das Gericht weg (nicht im Spielstand). Roher Fisch kommt von der Angelstelle am Weiher (Kap. 04).
+Kein Brennstoff, das Feuer muss nicht brennen; nach dem Kochen lodert es bei allen 8 s auf (`cook.flare_s`). Die Kochstelle steht nicht im Spielstand. Log `[Kochen]`. Pfannkuchen (1 Ration + 3 Beeren, `unlock: tape_04`) bleiben weg, bis es Freischaltungen gibt. **Kochzeit** (`CraftService.Cooking.cs`): Die Zutaten gehen beim Start weg, das Ergebnis kommt nach `cook.time_s` (3 s, Echtsekunden, ein Wert für alle Kochrezepte) in den Rucksack des Kochs. Solange gekocht wird oder etwas Fertiges wartet, nimmt die Kochstelle keine zweite Anfrage an; beim Anschauen zeigt sie Gericht und Restzeit. Der Koch muss nicht am Feuer bleiben. Ist er beim Abschluss nicht mehr im Spiel oder sein Rucksack voll, wartet das Gericht an der Kochstelle, und jeder Spieler kann es mit E nehmen. Beendet der Host das Spiel während der Kochzeit oder solange etwas wartet, ist das Gericht weg (nicht im Spielstand). Roher Fisch kommt von der Angelstelle am Weiher (Kap. 04).
 
-> **Offen (User):** (1) Kochen am Lagerfeuer als Dauerlösung, oder nur bis der Holzofen (Möbel `stove_wood`, laut GDD die Kochstelle) gebaut werden kann? (2) Soll Kochen und Herstellen Zeit kosten (`time_s` steht in den Daten, die Listen stellen sofort her)? Nachtrag 21.12.2026 abends: Kochen kostet jetzt `cook.time_s`; offen bleiben die Werkbank-Rezepte, ein Wert für alle Gerichte oder je Rezept, und ob der Koch am Feuer bleiben muss (heute nein). (3) Soll das Feuer zum Kochen brennen müssen oder Holz verbrauchen? (4) Die Kosten der Werkbank (4 Bretter, 2 Kleinteile) und der Werkzeug-Rezepte sind gesetzt, nicht balanciert. (5) Feste Lage der Stationen bleibt, bis das Bausystem Möbel setzen kann: einverstanden?
+> **Offen (User):** (1) Kochen am Lagerfeuer als Dauerlösung, oder nur bis der Holzofen (Möbel `stove_wood`, laut GDD die Kochstelle) gebaut werden kann? (2) Kochen kostet `cook.time_s`; offen bleiben ein Wert für alle Gerichte oder je Rezept, und ob der Koch am Feuer bleiben muss (heute nein). (3) Soll das Feuer zum Kochen brennen müssen oder Holz verbrauchen?
 
 ## Möbel & Gemütlichkeit
 
 - Frei platzierbar: Snap 0.25 m (Shift = frei), Rotation 15°-Schritte (Mausrad), Wandmöbel rasten an Wänden.
-- Funktionsmöbel: Funkstation (einmalig, reparierbar), Feuerpeiler-Sockel, Kartentisch, Holzofen (kochen), Werkbank, Sägebock, Lagerkisten, Kamerapult.
+- Funktionsmöbel: Funkstation (einmalig, reparierbar), Feuerpeiler-Sockel, Kartentisch, Holzofen (kochen), Lagerkisten, Kamerapult.
 - **Gemütlichkeit (Wohnlichkeit)** = Σ `comfort` aller Möbel im Turm (Kabinenebene und höher), gedeckelt pro Möbeltyp auf 3 Exemplare (Spam-Schutz). Wirkung: Voraussetzung für Turmstufe 4 (≥ 30) und 5 (≥ 50); die früheren Werte 40 und 80 rechneten mit Wandmöbeln, die noch «kommt später» sind. Ab 40 gibt es +20 % Ausdauer-Regeneration am Morgen, ab 80 +1 Schlaf-Zeitraffer (×7).
 - **Eigene Fotos:** Die Fotokamera speichert Bilder (`user://photos/`). Bilderrahmen zeigen ein gewähltes Foto als Textur im Spiel (Host verteilt es komprimiert, max. 256×256, an Clients). Das ist ein Social-Media-Hook (Kap. 14).
 - **Fundstück-Regal:** Gefundene Kuriositäten (Abes Tasse, Margits Pinsel, Tannenzapfen des Nachbarn, Kassettenhüllen) stellen sich automatisch aus.
@@ -183,7 +168,7 @@ Noch nicht gebaut: die Wirkungen der Stufen ausser der Sicht (Schlafen im Turm i
 
 ## Ausrüstungs-Upgrades (Spieler)
 
-Stand (`Items/ToolService.cs`, Knoten `Tools`): Der Host führt den Besitz je Spieler. **Arbeitswerkzeuge** (Axt, Spitzhacke, Bügelsäge, Hammer, Pinsel, Farbroller, Angelrute) belegen keinen Platz und werden an der passenden Stelle von selbst benutzt; bei mehreren zählt das beste. Die **Hotbar** hat 5 Plätze (`equipment.json → hotbar_slots`): zuerst die Handgeräte (`hand: true`: Taschenlampe, Abes Fernglas, Fernglas 8x, Handfunk, Fotokamera), dann die Dinge im Rucksack nach Kennung. Das Gewählte liegt als Modell in der Hand (`SM_Tool_…`, `SM_Item_…`), andere Spieler sehen es. Start: Hammer, Pinsel, Taschenlampe. Weitere Werkzeuge über Werkbank, Lieferung, Konsole `tool <id>` oder `--tools=`. Funktion in der Hand haben bisher Nahrung (essen, Kap. 04) und die Ferngläser (Rechtsklick halten, Kap. 03 und 08). Steuerung: Kap. 08.
+Stand (`Items/ToolService.cs`, Knoten `Tools`): Der Host führt den Besitz je Spieler. **Arbeitswerkzeuge** (Axt, Spitzhacke, Bügelsäge, Hammer, Pinsel, Farbroller, Angelrute) belegen keinen Platz und werden an der passenden Stelle von selbst benutzt; bei mehreren zählt das beste. Die **Hotbar** hat 5 Plätze (`equipment.json → hotbar_slots`): zuerst die Handgeräte (`hand: true`: Taschenlampe, Abes Fernglas, Fernglas 8x, Handfunk, Fotokamera), dann die Dinge im Rucksack nach Kennung. Das Gewählte liegt als Modell in der Hand (`SM_Tool_…`, `SM_Item_…`), andere Spieler sehen es. Start: Hammer, Pinsel, Taschenlampe. Weitere Werkzeuge über Aufträge, Lieferung, Konsole `tool <id>` oder `--tools=`. Funktion in der Hand haben bisher Nahrung (essen, Kap. 04) und die Ferngläser (Rechtsklick halten, Kap. 03 und 08). Steuerung: Kap. 08.
 
 > **Offen (User):** Hotbar mit 5 Plätzen (Code, User-Feedback vom 21.12.2026) oder 6 (dieses Kapitel, Kap. 08 und Wireframe in Kap. 10)? Reicht ein Platz nicht, fällt der Rest des Rucksacks aus der Hotbar (Reihenfolge nach Kennung, nicht wählbar).
 

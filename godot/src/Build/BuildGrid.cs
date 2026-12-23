@@ -9,8 +9,9 @@ namespace SmokeSpotters.Build;
 /// <summary>
 /// Ein gesetztes Teil (Moebel oder Bauteil): Kennung im Netz, Daten-Id, Lage in der Welt, Drehung um die Hochachse in Grad,
 /// Zustand (<see cref="PartState"/>) und bei Startteilen des Turms der Knotenname aus <c>tower_parts.json</c> (<see cref="Tag"/>, sonst leer).
+/// <see cref="Flag"/> = Zahl fuer Teile mit eigenem Stand (Tuer, Tor, Falltuer: <see cref="PartFlag.Closed"/>; Hochbeet: Tag der Pflanzung).
 /// </summary>
-public sealed record Placed(int Uid, string Id, Vector3 Pos, float YawDeg, string State = PartState.Ok, string Tag = "");
+public sealed record Placed(int Uid, string Id, Vector3 Pos, float YawDeg, string State = PartState.Ok, string Tag = "", int Flag = 0);
 
 /// <summary>Zustand eines gesetzten Teils. <see cref="Missing"/> steht nur in <c>tower_parts.json</c> (Luecke, dort wird nichts gesetzt).</summary>
 public static class PartState
@@ -26,7 +27,7 @@ public static class PartState
 }
 
 /// <summary>Quader eines Teils im eigenen Koordinatensystem (Godot: Y oben). <see cref="Glass"/> = Scheibe statt Grundfarbe.</summary>
-public readonly record struct BuildBox(Vector3 Center, Vector3 Size, bool Glass = false);
+public readonly record struct BuildBox(Vector3 Center, Vector3 Size, bool Glass = false, string? Mat = null);
 
 /// <summary>
 /// Rampe einer Treppe im eigenen Koordinatensystem: Antritt im Ursprung, Lauf nach −Z, Steigung nach +Y. Die Kollision endet
@@ -37,7 +38,8 @@ public readonly record struct BuildRamp(float Run, float Rise, float LeadIn, flo
     float TopExtra = 0f, float RailHeight = 0f, float RailThickness = 0f, float RailStart = 0f);
 
 /// <summary>Gestalt eines Teils: was man sieht, was im Weg steht, und bei Treppen die Rampe.</summary>
-public sealed record BuildShape(IReadOnlyList<BuildBox> Visual, IReadOnlyList<BuildBox> Solid, BuildRamp? Ramp = null);
+public sealed record BuildShape(IReadOnlyList<BuildBox> Visual, IReadOnlyList<BuildBox> Solid, BuildRamp? Ramp = null,
+    IReadOnlyList<BuildHull>? Hulls = null, BuildLeaf? Leaf = null);
 
 /// <summary>
 /// Raster der Bauteile (GDD Kap. 05): Zellen von <see cref="Cell"/> Metern, Zellmitten auf ganzen Vielfachen ab <see cref="Origin"/>
@@ -89,12 +91,13 @@ public readonly record struct BuildGrid(Vector3 Origin, float Cell, float Step)
 /// <item>Wand, Gelaender: Zellkante. Braucht einen Boden in einer der beiden Zellen an der Kante oder etwas Festes darunter.</item>
 /// <item>Tuer, Fenster (Einsatz): braucht eine Wand mit passender Oeffnung auf derselben Kante.</item>
 /// <item>Treppe: Antritt auf einer Zellkante, Auflage wie eine Wand.</item>
+/// <item>Dach, Zaun, Weg, Anbauteile: <c>BuildRules.Extra.cs</c>.</item>
 /// </list>
 /// Abbauen: eine Wand erst ohne Einsatz (<see cref="DismantleProblem"/>), und nichts darf danach ohne Auflage sein
 /// (<see cref="SupportProblem"/>, einfache Statik). Startteile des Turms liegen neben dem Raster (Kabinenboden 4.5 cm ueber der
 /// Hoehenstufe): Die Regeln rechnen mit Rasterschluesseln (gerundet), neue Teile uebernehmen die Hoehe des Nachbarn (<see cref="Dock"/>).
 /// </summary>
-public static class BuildRules
+public static partial class BuildRules
 {
     /// <summary>Taststrahl von <paramref name="from"/> senkrecht nach unten, <paramref name="length"/> lang; Hoehe des Treffers oder null.</summary>
     public delegate float? Probe(Vector3 from, float length);
@@ -125,11 +128,11 @@ public static class BuildRules
         var (x2, z2, h) = key;
         var up = Vector3.Up * t.F("build.place.probe_up_m");
         var (ground, support, occupied) = (t.F("build.place.ground_tolerance_m"), t.F("build.place.support_tolerance_m"), t.F("build.place.occupied_tolerance_m"));
-        bool Floor((int, int, int) at) => all.Any(p => p.Part.Slot == BuildCatalog.SlotFloor && p.Key == at);
+        bool Floor((int, int, int) at) => all.Any(p => Covers(p.Part, p.Key, p.Quarter, at));
 
         switch (part.Slot)
         {
-            case BuildCatalog.SlotFloor:
+            case BuildCatalog.SlotFloor or BuildCatalog.SlotTrap or BuildCatalog.SlotBalcony:
             {
                 if (!BuildGrid.IsCell(x2, z2)) return BadGrid;
                 if (Floor(key)) return BadOccupied;
@@ -157,7 +160,7 @@ public static class BuildRules
                 var stair = part.Slot == BuildCatalog.SlotStair;
                 var quarter = BuildGrid.Quarter(yawDeg);
                 if (stair ? all.Any(p => p.Part.Slot == BuildCatalog.SlotStair && p.Key == key && p.Quarter == quarter)
-                          : all.Any(p => EdgeClass(p.Part.Slot) && p.Key == key)) return BadOccupied;
+                          : all.Any(p => EdgeClass(p.Part.Slot) && p.Key == key) || FenceAt(all, key)) return BadOccupied;
                 // Die Kante liegt zwischen zwei Zellen: entlang X, wenn x2 ungerade ist, sonst entlang Z.
                 var (ax, az) = (x2 & 1) != 0 ? (1, 0) : (0, 1);
                 if (Floor((x2 - ax, z2 - az, h)) || Floor((x2 + ax, z2 + az, h))) return "";
@@ -175,7 +178,7 @@ public static class BuildRules
                 return all.Any(p => p.Part.Slot == BuildCatalog.SlotInsert && p.Key == key) ? BadOccupied : "";
             }
             default:
-                return BuildCatalog.LockLater;
+                return ExtraProblem(db, t, g, part, pos, yawDeg, all, probe);
         }
     }
 
@@ -267,11 +270,12 @@ public static class BuildRules
             else ok.Add(p.Uid);
         }
         var floorAt = new Dictionary<(int, int, int), List<int>>();
-        foreach (var f in parts.Where(a => a.Part.Slot == BuildCatalog.SlotFloor))
-        {
-            if (!floorAt.TryGetValue(f.Key, out var list)) floorAt[f.Key] = list = new List<int>();
-            list.Add(f.Piece.Uid);
-        }
+        foreach (var f in parts)
+            foreach (var cell in CoveredCells(f.Part, f.Key, BuildGrid.Quarter(f.Piece.YawDeg)))
+            {
+                if (!floorAt.TryGetValue(cell, out var list)) floorAt[cell] = list = new List<int>();
+                list.Add(f.Piece.Uid);
+            }
         // Hoehenstufe, auf der eine Decke ueber dieser Wand liegt.
         var walls = parts.Where(a => a.Part.Slot == BuildCatalog.SlotWall)
             .Select(w => (w.Piece.Uid, w.Key, Top: g.HeightIndex(w.Piece.Pos.Y + WallHeight(t, w.Part) + wallExtra))).ToList();
@@ -289,7 +293,7 @@ public static class BuildRules
                 var (x2, z2, h) = key;
                 switch (part.Slot)
                 {
-                    case BuildCatalog.SlotFloor:
+                    case BuildCatalog.SlotFloor or BuildCatalog.SlotTrap or BuildCatalog.SlotBalcony:
                     {
                         var best = int.MaxValue;
                         if (anchor[uid] || walls.Any(w => ok.Contains(w.Uid) && w.Top == h && Sides.Any(s => w.Key.X2 == x2 + s.X && w.Key.Z2 == z2 + s.Z))) best = 0;
@@ -298,7 +302,7 @@ public static class BuildRules
                                 if (floorAt.TryGetValue((x2 + 2 * dx, z2 + 2 * dz, h), out var near))
                                     foreach (var n in near)
                                         if (reach.TryGetValue(n, out var r) && r + 1 < best) best = r + 1;
-                        if (best > cantilever || best >= reach.GetValueOrDefault(uid, int.MaxValue)) break;
+                        if (best > cantilever + (part.Slot == BuildCatalog.SlotBalcony ? t.I("build.statics.balcony_extra_cells") : 0) || best >= reach.GetValueOrDefault(uid, int.MaxValue)) break;
                         reach[uid] = best;
                         ok.Add(uid);
                         changed = true;
@@ -306,6 +310,18 @@ public static class BuildRules
                     }
                     case BuildCatalog.SlotInsert:
                         if (!ok.Contains(uid) && walls.Any(w => w.Key == key && ok.Contains(w.Uid))) changed |= ok.Add(uid);
+                        break;
+                    case BuildCatalog.SlotRoof or BuildCatalog.SlotRoofCabin or BuildCatalog.SlotRoofPatch:
+                    {
+                        if (RoofReach(part, key, BuildGrid.Quarter(piece.YawDeg), walls.Where(w => ok.Contains(w.Uid)).Select(w => (w.Key.X2, w.Key.Z2, w.Top)), floorAt, reach, uid) is not { } roof ||
+                            roof > cantilever || roof >= reach.GetValueOrDefault(uid, int.MaxValue)) break;
+                        reach[uid] = roof;
+                        ok.Add(uid);
+                        changed = true;
+                        break;
+                    }
+                    case BuildCatalog.SlotDeco:
+                        if (!ok.Contains(uid) && (anchor[uid] || DecoHeld(t, g, piece, part, key, parts, ok))) changed |= ok.Add(uid);
                         break;
                     default:
                     {
@@ -351,11 +367,12 @@ public static class BuildRules
 /// Boden = Oberkante Mitte, Wand/Gelaender/Einsatz = Kantenmitte unten (Breite entlang X), Treppe = Antritt (Lauf nach −Z),
 /// Moebel = Boden Mitte.
 /// </summary>
-public static class BuildShapes
+public static partial class BuildShapes
 {
     public static BuildShape Furniture(Tuning t, FurnitureDef f)
     {
         var h = f.HeightM ?? t.F("build.place.furniture_height_m");
+        if (FurnitureBoxes(t, f) is { } custom) return custom;
         var box = new[] { new BuildBox(new Vector3(0, h / 2f, 0), new Vector3(f.Footprint[0], h, f.Footprint[1])) };
         return new BuildShape(box, box);
     }
@@ -364,6 +381,7 @@ public static class BuildShapes
     {
         var cell = t.F("build.grid_cell_m");
         var wt = t.F("build.place.wall_thickness_m");
+        if (Extra(t, part) is { } extra) return extra;
         switch (part.Slot)
         {
             case BuildCatalog.SlotFloor:
@@ -406,9 +424,10 @@ public static class BuildShapes
                 var leaf = wt * 0.4f;
                 if (part.Fits == "door")
                 {
-                    // Tuerblatt steht offen (90 Grad um die linke Kante gedreht): Tueren sind noch nicht bedienbar und nie im Weg.
+                    // Tuerblatt in offener Lage (90 Grad um die linke Kante gedreht, so ist auch das Modell gebaut): offen nie im Weg,
+                    // geschlossen dreht es der Fluegel in den Rahmen (BuildLeaf).
                     var open = new[] { new BuildBox(new Vector3(-(ow - leaf) / 2f, oh / 2f, -ow / 2f), new Vector3(leaf, oh, ow)) };
-                    return new BuildShape(open, Array.Empty<BuildBox>());
+                    return new BuildShape(open, Array.Empty<BuildBox>(), Leaf: new BuildLeaf(new Vector3(-ow / 2f, 0, -leaf / 2f), Vector3.Up, -90f, open, BaseClosed: false));
                 }
                 var pane = new[] { new BuildBox(new Vector3(0, sill + oh / 2f, 0), new Vector3(ow, oh, leaf), part.Cost.ContainsKey("glass")) };
                 return new BuildShape(pane, Array.Empty<BuildBox>());

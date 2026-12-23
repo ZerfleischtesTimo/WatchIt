@@ -31,7 +31,7 @@ public partial class SelfTest
             Check(t.Has(path) && t.F(path) > 0f, $"tuning '{path}' vorhanden und positiv");
         Check(t.F($"{sit}.eye_drop_m") < t.F("player.eye_height_m"), "Im Sitzen bleibt der Blick ueber dem Boden");
         Check(FurnitureRules.Interactive(FurnitureUse.Sit), "Sitzmoebel: E setzt sich hin");
-        foreach (var path in new[] { "interact.range_m", "interact.host_range_slack_m", "storage.hud_radius_m", "build.storage_pull_radius_m", "craft.menu_radius_m" })
+        foreach (var path in new[] { "interact.range_m", "interact.host_range_slack_m", "storage.hud_radius_m", "build.station_radius_m", "cook.menu_radius_m" })
             Check(t.Has(path) && t.F(path) > 0f, $"tuning '{path}' vorhanden und positiv");
 
         // Wer kann was: allein aus furniture.json

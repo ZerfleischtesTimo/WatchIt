@@ -142,7 +142,7 @@ public partial class SaveService : Node
         if (data.Nodes.Count == _nodes.Nodes.Count) { _nodes.Restore(data.Nodes.Depleted); _nodes.RestoreHits(data.Nodes.Hits); }
         else GD.Print($"[Speichern] Sammelstellen nicht uebernommen: gespeichert {data.Nodes.Count}, jetzt {_nodes.Nodes.Count}");
         _fires.Restore(data.Fires);
-        Stockpile.Current?.Restore(data.Storage.Items); Build.CraftService.Current?.Restore(data.Storage.BuiltStations(GameData.Tuning.S("craft.station_furniture")));
+        Stockpile.Current?.Restore(data.Storage.Items);
         Build.CraftService.Current?.RestoreCooking(data.Storage.Cooking);
         // Erst die Teile, dann die Reparaturstellen: Die Stellen der Turmhuelle lesen ihren Stand aus den Teilen.
         // Alter Stand ohne Startteile (tower.parts fehlt): Huelle neu setzen, die gespeicherten Reparaturen darauf uebernehmen.
@@ -212,8 +212,7 @@ public partial class SaveService : Node
             Fires = _fires.Snapshot(),
             Tower = new TowerSave { Repaired = Build.TowerRepair.Current?.DoneIds.ToList() ?? new List<string>(), Parts = Build.BuildService.Current is not null,
                 BestStage = Build.TowerRepair.Current?.BestStage ?? 0 },
-            Storage = new StorageSave { Items = Stockpile.Current?.Snapshot() ?? new Dictionary<string, int>(), SawhorseBuilt = Build.CraftService.Current?.Built ?? false,
-                Stations = Build.CraftService.Current?.Snapshot() ?? new List<string>(),
+            Storage = new StorageSave { Items = Stockpile.Current?.Snapshot() ?? new Dictionary<string, int>(),
                 Cooking = Build.CraftService.Current?.SnapshotCooking() ?? new CookSave() },
             Duty = DutyService.Current?.Snapshot() ?? new DutySave(),
             Orders = OrderService.Current?.Snapshot() ?? new OrdersSave(),
@@ -269,7 +268,7 @@ public partial class SaveService : Node
         if (!File.Exists(file)) return null;
         try
         {
-            var data = JsonSerializer.Deserialize<SaveData>(File.ReadAllText(file), Json);
+            var data = FromJson(File.ReadAllText(file));
             problem = Check(data);
             return problem.Length == 0 ? data : null;
         }
@@ -296,6 +295,11 @@ public partial class SaveService : Node
     /// <summary>Fuer den Selbsttest: einmal schreiben und wieder lesen.</summary>
     public static SaveData? RoundTrip(SaveData data) => JsonSerializer.Deserialize<SaveData>(JsonSerializer.Serialize(data, Json), Json);
 
-    /// <summary>Fuer den Selbsttest: einen Spielstand aus Text lesen (z. B. einen alten ohne neuere Felder).</summary>
-    public static SaveData? FromJson(string json) => JsonSerializer.Deserialize<SaveData>(json, Json);
+    /// <summary>Einen Spielstand aus Text lesen; Materialien aelterer Staende werden dabei umgerechnet (<see cref="SaveMigration"/>).</summary>
+    public static SaveData? FromJson(string json)
+    {
+        var data = JsonSerializer.Deserialize<SaveData>(json, Json);
+        if (data is not null) SaveMigration.Apply(data, GameData.Db);
+        return data;
+    }
 }

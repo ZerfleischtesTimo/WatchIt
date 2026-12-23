@@ -45,6 +45,7 @@ def check_cost(cost, where):
     for k, v in cost.items():
         if k not in mat_ids: err(f"{where}: unbekanntes Material '{k}'")
         if not isinstance(v, int) or v <= 0: err(f"{where}: Kosten '{k}' muss int > 0 sein")
+    if len(cost) > 3: err(f"{where}: Kosten aus {len(cost)} Materialien, hoechstens 3")
 
 def check_unlock(u, where):
     if not u: return
@@ -125,45 +126,22 @@ for c in eq["consumables_catalog"]:
         if k not in mat_ids: err(f"catalog.{c['id']}: gives '{k}' unbekannt")
     for u in c.get("unlocks", []):
         if u not in part_ids | furn_ids: err(f"catalog.{c['id']}: unlocks '{u}' unbekannt")
+    for r in c.get("replaces", []):
+        if r in cons_ids: err(f"catalog.{c['id']}: replaces '{r}' gibt es noch")
     if "unlocks_palette" in c and c["unlocks_palette"] not in pal["paint_sets"]: err(f"catalog.{c['id']}: Palette unbekannt")
 for e in eq["tools"] + eq["upgrades"] + eq["tech"]:
     if "price" in e and (not isinstance(e["price"], int) or e["price"] <= 0): err(f"equipment.{e['id']}: price ungueltig")
     if "requires_part" in e and e["requires_part"] not in part_ids: err(f"equipment.{e['id']}: requires_part unbekannt")
 
-# --- materials.crafting: Station ist ein Moebel, Zutaten sind Material, Ergebnis genau eines von out / tool ---
-unique(mats["crafting"], "crafting")
+# --- materials.legacy: Materialien aelterer Spielstaende (Save/SaveMigration.cs) ---
 only_mat_ids = {m["id"] for m in mats["materials"]}
 tool_by_id = {t["id"]: t for t in eq["tools"]}
-craft_tools = set()
-for c in mats["crafting"]:
-    w = f"crafting.{c.get('id')}"
-    for k in c:
-        if k not in ("id", "station", "in", "out", "tool", "time_s"): err(f"{w}: unbekanntes Feld '{k}'")
-    if c.get("station") not in furn_ids: err(f"{w}: station '{c.get('station')}' ist kein Moebel")
-    if not c.get("in"): err(f"{w}: 'in' fehlt oder ist leer")
-    for k, v in c.get("in", {}).items():
-        if k not in only_mat_ids: err(f"{w}: Zutat '{k}' ist kein Material")
-        if not isinstance(v, int) or v <= 0: err(f"{w}: Zutat '{k}' muss int > 0 sein")
-    if ("out" in c) == ("tool" in c): err(f"{w}: braucht genau eines von 'out' und 'tool'")
-    if "out" in c:
-        if not c["out"]: err(f"{w}: 'out' ist leer")
-        check_cost(c["out"], w)
-    if "tool" in c:
-        tl = tool_by_id.get(c["tool"])
-        if tl is None or c["tool"] == "hands": err(f"{w}: tool '{c['tool']}' ist kein Werkzeug")
-        elif tl.get("placeable"): err(f"{w}: tool '{c['tool']}' ist fest aufgestellt, nicht tragbar")
-        elif tl.get("hand"): err(f"{w}: tool '{c['tool']}' ist ein Handgeraet (bleibt beim Bestellen)")
-        elif tl.get("start"): err(f"{w}: tool '{c['tool']}' ist ein Startwerkzeug")
-        if c["tool"] in craft_tools: err(f"{w}: tool '{c['tool']}' hat schon ein Rezept")
-        craft_tools.add(c["tool"])
-    if not (isinstance(c.get("time_s"), (int, float)) and c["time_s"] > 0): err(f"{w}: time_s muss > 0 sein")
-craft_stations = [tuning["craft"]["station_furniture"]] + [s_.get("furniture") for s_ in tuning["craft"].get("stations", [])]
-if len(set(craft_stations)) != len(craft_stations): err("tuning.craft: Station doppelt")
-for sid in craft_stations:
-    if sid not in furn_ids: err(f"tuning.craft: Station '{sid}' ist kein Moebel")
-    elif not any(c.get("station") == sid for c in mats["crafting"]): err(f"tuning.craft: Station '{sid}' hat kein Rezept")
-for c in mats["crafting"]:
-    if "tool" in c and c.get("station") not in craft_stations: err(f"crafting.{c.get('id')}: Station '{c.get('station')}' steht nicht in tuning.craft (Werkzeug waere unerreichbar)")
+unique(mats["legacy"], "materials.legacy")
+for l in mats["legacy"]:
+    w = f"materials.legacy.{l.get('id')}"
+    if l.get("id") in mat_ids: err(f"{w}: gibt es noch als Material")
+    if l.get("to") not in only_mat_ids: err(f"{w}: to '{l.get('to')}' ist kein Material")
+    if not (isinstance(l.get("per"), (int, float)) and l["per"] > 0): err(f"{w}: per muss > 0 sein")
 
 veh = eq.get("vehicle")
 if veh:
@@ -176,6 +154,13 @@ for r in world.get("terrain", {}).get("roads", {}).get("segments", []):
 for n in world["resource_nodes"]:
     if n["material"] not in mat_ids: err(f"world.node.{n['id']}: Material unbekannt")
     if n.get("tool") and n["tool"] not in tool_ids: err(f"world.node.{n['id']}: Werkzeug '{n['tool']}' unbekannt")
+    if "loot" in n and (n.get("tool") or n.get("hits", 1) != 1): err(f"world.node.{n['id']}: loot nur an Stellen, die man von Hand in einem Griff leert")
+    for l in n.get("loot", []):
+        w = f"world.node.{n['id']}.loot"
+        if l.get("material") not in only_mat_ids: err(f"{w}: Material '{l.get('material')}' unbekannt")
+        if not (isinstance(l.get("chance"), (int, float)) and 0 < l["chance"] <= 1): err(f"{w}: chance muss in (0, 1] liegen")
+        y = l.get("yield")
+        if not (isinstance(y, list) and len(y) == 2 and all(isinstance(v, int) for v in y) and 0 < y[0] <= y[1]): err(f"{w}: yield muss [von, bis] mit 0 < von <= bis sein")
 for wt, row in world["weather"]["transition"].items():
     if abs(sum(row.values()) - 1.0) > 1e-6: err(f"world.weather.transition.{wt}: Summe != 1")
 if abs(sum(world["ring_fire_weight"].values()) - 1.0) > 1e-6: err("world.ring_fire_weight: Summe != 1")
@@ -299,7 +284,7 @@ menu = {}  # id -> (Eintrag, kommt spaeter)
 for p in parts["parts"]:
     if not p.get("core"): menu[p["id"]] = (p, menu_later(p, True))
 for f in furn["furniture"]:
-    if not (f.get("found") or "from_equipment" in f or "repair_from" in f or f["id"] in place.get("hidden", [])): menu[f["id"]] = (f, menu_later(f, False))
+    if not (f.get("found") or "from_equipment" in f or "repair_from" in f): menu[f["id"]] = (f, menu_later(f, False))
 for e in parts["parts"] + furn["furniture"]:
     if "later" in e and not isinstance(e["later"], bool): err(f"{e['id']}: later muss true/false sein")
 
@@ -381,8 +366,6 @@ else:
     if src is None: err(f"progression.unlocks.finds.source_node '{fd.get('source_node')}' ist keine Sammelstelle")
     else:
         if src.get("tool") or src.get("hits", 1) != 1: err("progression.unlocks.finds: Fundstelle muss von Hand in einem Griff zu leeren sein")
-        if sum(1 for n in world["resource_nodes"] if n["material"] == src["material"]) != 1:
-            err(f"progression.unlocks.finds: Material '{src['material']}' kommt von mehreren Sammelstellen (der Host erkennt die Fundstelle am Material)")
         if isinstance(fd.get("pity"), int) and len(fd.get("list", [])) * fd["pity"] > src["density_near"] + src["density_mid"]:
             err("progression.unlocks.finds: zu wenige Fundstellen fuer alle Fundstuecke (list x pity > density_near + density_mid)")
     for f in fd.get("list", []):
@@ -427,12 +410,10 @@ for r in sorted(ranks - {0}):
 # --- quests.json ---
 quests = load("quests.json")
 if not (isinstance(quests.get("done_notice_s"), (int, float)) and quests["done_notice_s"] > 0): err("quests.done_notice_s muss > 0 sein")
-recipe_ids = {c["id"] for c in mats["crafting"]}
 QUEST_TARGETS = {  # goal.type -> erlaubte Ziele (None = kein target)
     "gathered": {m["id"] for m in mats["materials"]} | {f["id"] for f in mats["food"]},
     "stored": {m["id"] for m in mats["materials"]},
-    "station_built": set(craft_stations),
-    "crafted": recipe_ids, "repaired": spot_ids, "owns_tool": tool_ids,
+    "repaired": spot_ids, "owns_tool": tool_ids,
     "built": furn_ids | part_ids,  # frei gesetztes Moebel oder Bauteil (Build/BuildService.cs)
     "reported": None, "checkin": None, "slept": None, "tower_stage": None,
     "reach": {p.get("id") for p in quests.get("places", [])},  # Ort aus quests.places (Core/QuestService.cs)
@@ -453,7 +434,8 @@ with open(ROOT / "locale" / "strings_manual.csv", encoding="utf-8") as fh:
 tutorial_open = True
 unique(quests["quests"], "quests")
 if not quests["quests"]: err("quests: keine Auftraege")
-node_mats = {n["material"] for n in world["resource_nodes"]}
+node_mats = {m for n in world["resource_nodes"] for m in [n["material"]] + [l.get("material") for l in n.get("loot", [])]}
+quest_tools = set()
 q_trust = q_credits = 0
 for q in quests["quests"]:
     w = f"quests.{q.get('id')}"
@@ -475,16 +457,25 @@ for q in quests["quests"]:
     elif g.get("target") not in allowed: err(f"{w}: goal.target '{g.get('target')}' unbekannt fuer '{typ}'")
     n = g.get("count", 1)
     if not isinstance(n, int) or n < 1: err(f"{w}: goal.count muss int >= 1 sein")
-    if typ in ("station_built", "repaired", "owns_tool") and n != 1: err(f"{w}: goal.count muss bei '{typ}' 1 sein")
+    if typ in ("repaired", "owns_tool") and n != 1: err(f"{w}: goal.count muss bei '{typ}' 1 sein")
     if typ == "tower_stage" and not any(s["stage"] == n for s in tower["stages"]): err(f"{w}: Turmstufe {n} gibt es nicht")
     if typ == "gathered" and g.get("target") not in node_mats: err(f"{w}: '{g.get('target')}' liegt an keiner Sammelstelle")
     for k in g:
         if k not in ("type", "target", "count"): err(f"{w}: goal: unbekanntes Feld '{k}'")
     rw = q.get("reward", {})
     for k, v in rw.items():
-        if k not in ("trust", "credits"): err(f"{w}: reward: unbekanntes Feld '{k}'")
+        if k == "tool":
+            tl = tool_by_id.get(v)
+            if tl is None or v == "hands" or tl.get("placeable"): err(f"{w}: reward.tool '{v}' ist kein tragbares Werkzeug")
+            elif tl.get("start") or "price" in tl: err(f"{w}: reward.tool '{v}' ist Startwerkzeug oder bestellbar")
+            if v in quest_tools: err(f"{w}: reward.tool '{v}' gibt schon ein anderer Auftrag")
+            quest_tools.add(v)
+        elif k not in ("trust", "credits"): err(f"{w}: reward: unbekanntes Feld '{k}'")
         elif not isinstance(v, int) or v < 0: err(f"{w}: reward.{k} muss int >= 0 sein")
     q_trust += rw.get("trust", 0); q_credits += rw.get("credits", 0)
+# Kein Sammelwerkzeug ohne Weg: Start, Katalog oder Auftrag.
+for tl in eq["tools"]:
+    if tl.get("gather_mult") and tl["id"] != "hands" and not (tl.get("start") or "price" in tl or tl.get("placeable") or tl["id"] in quest_tools): err(f"equipment.{tl['id']}: weder Startwerkzeug noch bestellbar noch Belohnung eines Auftrags")
 eco = tuning["economy"]
 if q_trust > 2 * eco["daily_duty_trust"] or q_credits > 2 * eco["daily_duty_credits"]:
     err(f"quests: Belohnungssumme {q_trust} V / {q_credits} CR ist mehr als zwei Tagesdienste")

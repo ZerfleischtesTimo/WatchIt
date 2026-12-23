@@ -58,8 +58,8 @@ tools/test/capture.sh res://scenes/game/Game.tscn out.png --solo --bot --bot-wal
 
 | Ansicht | Schalter |
 |---|---|
-| Spiel-HUD mit Hotbar | `--give=wood:7,plank:4,berries:3` |
-| Inventar, Reiter Rucksack | `--hud-inventory --give=wood:7,plank:4,berries:3,stone:2 --tools=axe,pickaxe` |
+| Spiel-HUD mit Hotbar | `--give=wood:7,scrap:4,berries:3` |
+| Inventar, Reiter Rucksack | `--hud-inventory --give=wood:7,scrap:4,berries:3,stone:2 --tools=axe,pickaxe` |
 | Inventar, Reiter Bauen | `--hud-inventory=HUD_TAB_BUILD --give=wood:7,stone:3` |
 | Inventar, Reiter Aufträge | `--hud-inventory=HUD_TAB_QUESTS` |
 | Bauplanphase mit Hilfe-Tafel | `--hud-place=floor_planks` (rot ohne Material: `--hud-place=crate_storage`) |
@@ -69,6 +69,7 @@ tools/test/capture.sh res://scenes/game/Game.tscn out.png --solo --bot --bot-wal
 | Turm einer Stufe | `--stage-demo=5 --tp=-1.0,41.2,1.5,180` (Kabine) |
 | Spielerfigur sitzend | `--avatar-preview --avatar-seated` |
 | Gebauter Raum, Wandecken | `--wall-demo --tp=3.4,33.6,1.4,225` (ohne Eckleisten: `--perf-off=corners`) |
+| Beispiel-Station mit allen Teilen | `--base-demo --tp=4,34,0,0` (Konsole: `base`, `base open`, `base close`) |
 | Wetter | `--weather=clear|haze|rain|fog|storm` (gilt für alle Tage), z. B. `--weather=storm --stage-demo=3 --tp=-1,44.5,0,200` |
 | Karte am Kartentisch | `--stage-demo=3 --hud-inventory=HUD_TAB_MAP` (mit `--bot-report --fire-at=120,900` für eine Peilung) |
 | Admin-Panel | `--admin` |

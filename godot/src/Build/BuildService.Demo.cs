@@ -1,0 +1,171 @@
+using System.Linq;
+using Godot;
+using SmokeSpotters.Core;
+using SmokeSpotters.Net;
+
+namespace SmokeSpotters.Build;
+
+/// <summary>
+/// Beispiel-Station fuer Bilder und Tests: <c>--base-demo[=x,z]</c> bzw. Konsole <c>base [x] [z]</c> (Zelle der Mitte). Jedes Teil geht
+/// durch dieselben Regeln wie beim Spieler; was abgelehnt wird, steht mit Grund im Log und in der Schlusszeile.
+/// </summary>
+public partial class BuildService
+{
+    private const int DemoX = 2, DemoZ = -13;
+
+    private void StartDemo()
+    {
+        if (!NetSession.Instance.IsHost || !OS.IsDebugBuild()) return;
+        if (CmdArgs.Has("base-demo")) Callable.From(() => { BaseDemo(CmdArgs.Get("base-demo").Split(',')); }).CallDeferred();
+    }
+
+    private int _rowIndex;
+    private float _rowTime;
+    private bool _botHolds;
+
+    /// <summary>
+    /// Test-Bot <c>--bot-row=id@von,bis,neigung;…</c>: nimmt das Teil in die Hand, klickt beim Blick <c>von</c> (Gier in Grad) und schwenkt mit
+    /// gehaltener Maustaste nach <c>bis</c>: derselbe Weg ueber Vorschau und Reihe wie beim Spieler. <c>neigung</c> in Grad (minus = hinunter).
+    /// </summary>
+    private void BotRowTick(Player.PlayerController me, float dt)
+    {
+        var rows = CmdArgs.Get("bot-row").Split(';', System.StringSplitOptions.RemoveEmptyEntries);
+        if (_botTime < 2f || _rowIndex >= rows.Length) return;
+        var row = rows[_rowIndex].Split('@');
+        var look = row[^1].Split(',');
+        if (row.Length != 2 || look.Length != 3) return;
+        const float settle = 0.4f, sweep = 3f;
+        if (_rowTime == 0f) BeginPlace(row[0]);
+        var before = _rowTime;
+        _rowTime += dt;
+        var share = Mathf.Clamp((_rowTime - settle) / sweep, 0f, 1f);
+        me.LookTo(Mathf.Lerp(look[0].ToFloat(), look[1].ToFloat(), share), look[2].ToFloat());
+        if (before < settle && _rowTime >= settle)
+        {
+            _botHolds = true;
+            Confirm();
+        }
+        if (_rowTime < settle + sweep + 0.5f) return;
+        _botHolds = false;
+        CancelPlace();
+        GD.Print($"[Bot] Reihe {row[0]} fertig: {_pieces.Values.Count(p => p.Id == row[0] && p.Tag.Length == 0)} gesetzt");
+        _rowTime = 0f;
+        _rowIndex++;
+    }
+
+    /// <summary>Beispiel-Station bauen; Rueckgabe = Meldung fuer die Konsole.</summary>
+    public string BaseDemo(string[] at)
+    {
+        if (at.Length == 1 && (at[0] is "open" or "close"))
+        {
+            var doors = _nodes.Values.Where(n => n.Function == FurnitureUse.Door).Select(n => n.Data.Uid).ToList();
+            foreach (var uid in doors) PublishFlag(uid, at[0] == "open" ? PartFlag.Open : PartFlag.Closed);
+            return $"{doors.Count} Tueren";
+        }
+        var (cx, cz) = at.Length > 1 && int.TryParse(at[0], out var x) && int.TryParse(at[1], out var z) ? (x, z) : (DemoX, DemoZ);
+        var (placed, refused) = (0, 0);
+        float GroundMax(int fx, int fz, int nx, int nz)
+        {
+            var best = float.MinValue;
+            for (var i = -nx - 1; i <= nx + 1; i++)
+            for (var k = -nz - 1; k <= nz + 1; k++)
+            {
+                var p = Grid.World(2 * (cx + fx) + i, 2 * (cz + fz) + k, 0);
+                best = Mathf.Max(best, GroundY(p.X, p.Z));
+            }
+            return best;
+        }
+        // Lage in Zellen relativ zur Mitte (halbe = Kante), Hoehe in Metern ueber der Stufe h
+        void Put(string id, float px, float pz, float yaw = 0f, int h = 0, float up = 0f)
+        {
+            if (BuildCatalog.Find(_entries, id) is not { } entry) return;
+            var pos = Grid.World(Mathf.RoundToInt(2 * (cx + px)), Mathf.RoundToInt(2 * (cz + pz)), h) + Vector3.Up * up;
+            if (entry.Kind == BuildKind.Furniture) pos.Y = ProbeDown(new Vector3(pos.X, Mathf.Max(pos.Y, GroundY(pos.X, pos.Z)) + 1f, pos.Z), 6f) ?? pos.Y;
+            var (at2, yaw2) = Normalize(entry, pos, yaw);
+            if (Problem(entry, at2, yaw2, 0) is { Length: > 0 } why)
+            {
+                refused++;
+                GD.Print($"[Beispiel] {id} bei {px},{pz} abgelehnt: {why} (Grund {GroundY(pos.X, pos.Z) - pos.Y:0.00})");
+                return;
+            }
+            var piece = new Placed(_nextUid++, id, at2, yaw2, Flag: StartFlag(entry));
+            Publish(0, piece);
+            placed++;
+        }
+        var ceiling = GameData.Tuning.F("build.wall_height_m") + GameData.Tuning.F("build.place.floor_thickness_m");
+
+        // Raum aus 3 x 3 Zellen, Tuer nach +Z
+        int Room(int fx, int fz, string wall, string roof, float roofYaw = 0f)
+        {
+            var h = Grid.HeightIndexAbove(GroundMax(fx, fz, 3, 3), 0.1f);
+            for (var i = -1; i <= 1; i++) for (var k = -1; k <= 1; k++) Put("floor_planks", fx + i, fz + k, 0f, h);
+            for (var i = -1; i <= 1; i++)
+            {
+                Put(i == 0 ? "wall_window_large" : wall, fx + i, fz - 1.5f, 0f, h);
+                Put(i == 0 ? "wall_door_frame" : wall, fx + i, fz + 1.5f, 180f, h);
+                Put(i == 0 ? "wall_window_small" : wall, fx - 1.5f, fz + i, 90f, h);
+                Put(wall, fx + 1.5f, fz + i, 270f, h);
+            }
+            Put("window_cross", fx, fz - 1.5f, 0f, h);
+            Put("window_single", fx - 1.5f, fz, 90f, h);
+            Put("door_plank", fx, fz + 1.5f, 180f, h);
+            Put(roof, fx, fz, roofYaw, h, ceiling);
+            return h;
+        }
+
+        var a = Room(0, 0, "wall_logs", "roof_gable");
+        Put("util_bell", 1, 1.5f, 180f, a);
+        Put("util_flower_box", -1, 1.5f, 180f, a);
+
+        var b = Room(6, 0, "wall_planks", "roof_deck");
+        for (var i = -1; i <= 1; i++)
+        {
+            Put("railing_wood", 6 + i, -1.5f, 0f, b, ceiling);
+            Put("railing_wood", 7.5f, i, 270f, b, ceiling);
+            if (i != 1) Put("railing_wood", 6 + i, 1.5f, 180f, b, ceiling);
+        }
+        Put("stair_ladder", 7, 1.5f, 0f, b);
+        Put("util_flower_box", 5, 1.5f, 180f, b, ceiling);
+        Put("util_solar_mount", 7, -1, 0f, b, ceiling);
+        Put("util_balcony_cell", 4, 0, 0f, b, ceiling);
+        Put("util_pulley", 6, 1.5f, 180f, b, ceiling);
+
+        Room(0, -6, "wall_shingles", "roof_pyramid");
+        Room(6, -6, "wall_metal", "roof_corrugated");
+
+        // Treppenprobe: Podest- und Wendeltreppe von einem Podest auf eine kleine Dachterrasse,
+        // daneben eine Falltuer
+        void Stairs(string id, int x0, int exit)
+        {
+            var s = Grid.HeightIndexAbove(GroundMax(x0, 1, exit, 1), 0.1f);
+            Put("floor_planks", x0, 1, 0f, s);
+            for (var i = 1; i < exit; i++) Put("floor_planks", x0 + i, 1, 0f, s);
+            var x1 = x0 + exit;
+            Put("floor_planks", x1, 1, 0f, s);
+            Put("floor_planks", x1, 2, 0f, s);
+            Put("wall_logs", x1 + 0.5f, 2, 270f, s);
+            Put("wall_logs", x1 - 0.5f, 2, 90f, s);
+            Put("wall_logs", x1, 2.5f, 180f, s);
+            Put("roof_cell_flat", x1, 2, 0f, s, ceiling);
+            Put("roof_cell_flat", x1, 1, 0f, s, ceiling);
+            Put(id, x0, 0.5f, 0f, s);
+            if (id == "stair_switch") { Put("door_trap", x1 + 1, 2, 0f, s, ceiling); GD.Print($"[Beispiel] Falltuer bei {Grid.World(2 * (cx + x1 + 1), 2 * (cz + 2), s) + Vector3.Up * ceiling}"); }
+        }
+        Stairs("stair_switch", 11, 1);
+        Stairs("stair_spiral", 15, 2);
+
+        // Platz davor (+Z): Weg vom Haus, Zaun mit Tor, Moebel
+        for (var k = 3; k <= 9; k++) Put(k % 2 == 0 ? "path_stones" : "path_gravel", 0, k);
+        for (var i = 1; i <= 7; i++) Put("path_gravel", i, 6);
+        for (var i = -4; i <= 9; i++) Put(i == 0 ? "fence_gate" : "fence_wood", i, 9.5f, 180f);
+        for (var k = 3; k <= 9; k++) Put("fence_wood", -4.5f, k, 90f);
+        for (var k = 3; k <= 9; k++) Put("fence_wood", 9.5f, k, 270f);
+        Put("lamp_post", 1, 8, 0f); Put("lamp_mast", 3, 4, 0f); Put("lamp_mast", 8, 4, 0f); Put("lamp_mast", 8, 8, 0f); Put("lamp_mast", 3, 8, 0f);
+        Put("sun_sail", 6, 8, 0f); Put("picnic_table", 6, 8, 0f); Put("bench_wood", -2, 4, 0f); Put("raised_bed", -3, 6, 90f); Put("raised_bed", -3, 8, 90f);
+        Put("wood_stack", -3.5f, 1, 90f); Put("signpost", 1, 10.5f, 0f); Put("flagpole", -1.5f, 8.5f, 0f);
+        Put("birdhouse", 9, 6, 270f); Put("mailbox", 1, 9.0f, 0f); Put("planter", 1.5f, 2.5f, 0f); Put("grill_stone", 8.5f, 5.5f, 270f);
+
+        GD.Print($"[Beispiel] Station bei Zelle {cx},{cz}: {placed} Teile gesetzt, {refused} abgelehnt, Boden Haus {Grid.World(0, 0, a).Y:0.00}, Terrasse {Grid.World(0, 0, b).Y:0.00}");
+        return $"{placed} Teile gesetzt, {refused} abgelehnt";
+    }
+}

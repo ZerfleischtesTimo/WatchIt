@@ -233,7 +233,7 @@
     "max_cells_per_level": 81,
     "max_levels": 4,
     "deconstruct_refund": 1.0,
-    "storage_pull_radius_m": 8.0,
+    "station_radius_m": 16.0,
     "furniture_snap_m": 0.25,
     "furniture_rot_snap_deg": 15,
     "paint_units_per_m2": 0.5,
@@ -247,6 +247,7 @@
         "attenuation": 1.4,
         "color": [1.0, 0.7, 0.4],
         "offset_y_m": 0.22,
+        "bulb_glow": 4.0,
         "shadow": false,
         "update_s": 0.5
       },
@@ -261,6 +262,7 @@
     "statics": {
       "_doc": "Einfache Statik beim Abbauen (Build/BuildGrid.cs BuildRules.Supported, GDD Kap. 05): Ein Teil darf nur weg, wenn danach kein anderes die Auflage verliert. cantilever_cells = so viele Zellen weit darf ein Boden ueber Nachbarboeden an einem aufliegenden Boden haengen (Auskragung). core_floors = Felder, die der Turmkern traegt: y_m = Hoehe der Oberkante ueber dem Turmfuss, half_cells = halbe Kantenlaenge des Felds in Zellen um die Turmachse (Kabine samt Umgang: 7x7 Zellen, die Traeger des Kerns reichen bis 3.5 m, also 3; der Rand des Felds zaehlt mit, dort stehen Waende und Gelaender), core_tolerance_m = Toleranz der Hoehe. Neue Teile in so einem Feld uebernehmen y_m als Hoehe und gelten als aufliegend. Alles andere (Gelaende, Podeste, Balken) findet ein Taststrahl ohne die gesetzten Teile.",
       "cantilever_cells": 2,
+      "balcony_extra_cells": 2,
       "core_tolerance_m": 0.3,
       "core_floors": [
         { "y_m": 9.045, "half_cells": 3 }
@@ -269,11 +271,11 @@
     "menu": {
       "_doc": "Baumenue im Inventar (UI/BuildTab.cs): columns = Kacheln je Reihe, tile_width_px = Breite einer Kachel, icon_px = Kantenlaenge des Icons, lock_px = Kantenlaenge des Schlosses auf gesperrten Kacheln, category_width_px = Breite der Kategorienliste links, locked_alpha = Deckkraft gesperrter Kacheln. tile_height_px = Mindesthoehe (alle Kacheln gleich hoch), category_icon_px = Icon vor der Kategorie, cost_icon_px = Icon der Kosten-Paare (Icon + vorhanden/noetig), name_lines = hoechstens so viele Zeilen fuer den Namen.",
       "columns": 4,
-      "tile_width_px": 208,
+      "tile_width_px": 200,
       "tile_height_px": 260,
       "icon_px": 80,
       "lock_px": 36,
-      "category_width_px": 210,
+      "category_width_px": 318,
       "category_icon_px": 30,
       "cost_icon_px": 26,
       "name_lines": 2,
@@ -292,6 +294,8 @@
       "furniture_overhang_m": 0.15,
       "dock_cells": 3,
       "probe_up_m": 0.25,
+      "sky_m": 30.0,
+      "repeat_s": 0.12,
       "floor_thickness_m": 0.1,
       "wall_thickness_m": 0.1,
       "railing_height_m": 1.0,
@@ -315,9 +319,8 @@
         "wall_b": [0.812, 0.765, 0.667],
         "floor_a": [0.557, 0.478, 0.4]
       },
-      "slots": ["floor", "wall", "railing", "insert", "stair"],
-      "stair_parts": ["stair_straight"],
-      "hidden": ["sawhorse", "workbench"],
+      "slots": ["floor", "wall", "railing", "insert", "stair", "roof", "roof_cabin", "roof_patch", "floor_insert", "floor_ext", "deco_ext", "fence", "path"],
+      "stair_parts": ["stair_straight", "stair_ladder", "stair_switch", "stair_spiral"],
       "dismantle_hold_s": 0.6,
       "pickup_hold_s": 0.6,
       "max_pieces": 600,
@@ -328,14 +331,71 @@
       "colors": {
         "default": [0.6, 0.47, 0.3],
         "wood": [0.45, 0.33, 0.2],
-        "plank": [0.66, 0.52, 0.34],
         "stone": [0.5, 0.5, 0.48],
         "scrap": [0.42, 0.32, 0.26],
-        "metal_sheet": [0.55, 0.58, 0.6],
         "cloth": [0.72, 0.62, 0.5],
-        "small_parts": [0.4, 0.4, 0.42],
-        "glass": [0.62, 0.78, 0.84]
+        "board": [0.66, 0.52, 0.34],
+        "glass": [0.62, 0.78, 0.84],
+        "paint": [0.71, 0.27, 0.2],
+        "electronics": [0.3, 0.42, 0.38],
+        "leaf": [0.27, 0.42, 0.2],
+        "bloom": [0.86, 0.5, 0.36],
+        "soil": [0.27, 0.19, 0.13]
       }
+    },
+    "roof": {
+      "_doc": "Daecher (Build/BuildRules.Extra.cs, BuildShapes.Extra.cs): overhang_m = Ueberstand grosser Schraegdaecher ueber ihr Feld.",
+      "overhang_m": 0.2
+    },
+    "ladder": {
+      "_doc": "Leiter (stair_ladder): steht auf einer Zellkante, Vorderseite +Z, eine Ebene hoch. half_width_m / depth_m = Bereich davor, in dem man klettert, climb_mps = Tempo, rung_gap_m = Abstand der Sprossen, reach_up_m = so weit ueber dem Ende haelt sie noch (Ausstieg), reach_down_m = so weit unter ihrem Fuss greift man sie schon (Hang).",
+      "half_width_m": 0.45,
+      "depth_m": 0.75,
+      "climb_mps": 2.4,
+      "rung_gap_m": 0.3,
+      "reach_up_m": 0.12,
+      "reach_down_m": 0.8
+    },
+    "spiral": {
+      "_doc": "Wendeltreppe (3 x 3 Zellen): pole_m = Kantenlaenge der Spindel, segments = Abschnitte der Wendelflaeche (gerade Teiler von drei Vierteldrehungen, damit die Ecken stimmen).",
+      "pole_m": 0.3,
+      "segments": 36
+    },
+    "door": {
+      "_doc": "Tueren, Gartentor, Falltuer (Interagieren oeffnet und schliesst): swing_s = Dauer der Bewegung, trap_rim_m = Rahmen der Falltuer (beide Seiten zusammen), trap_open_deg = so weit klappt sie auf.",
+      "swing_s": 0.35,
+      "trap_rim_m": 0.08,
+      "trap_open_deg": 100.0
+    },
+    "ground": {
+      "_doc": "Zaun und Wege im Gelaende: max_slope = steilste Neigung (Meter je Meter), clear_m = so hoch ueber dem Boden muss es frei sein.",
+      "max_slope": 0.7,
+      "clear_m": 0.9
+    },
+    "garden": {
+      "_doc": "Hochbeet (function garden): grow_days = Tage von der Pflanzung bzw. letzten Ernte bis zur naechsten, crop / yield = Nahrung und Menge, seedling_scale = Groesse der Pflanzen am ersten Tag.",
+      "grow_days": 2,
+      "crop": "berries",
+      "yield": 5,
+      "seedling_scale": 0.25
+    },
+    "string_lights": {
+      "_doc": "Lichterketten zwischen Masten (function string_lights): die kuerzesten Paare zuerst, hoechstens max_m weit und per_mast Ketten je Mast. sag_share = Durchhang als Anteil der Laenge, bulb_gap_m = Abstand der Birnen, energy / range_m = ein Licht in der Mitte jeder Kette, cable_color RGB.",
+      "max_m": 8.0,
+      "per_mast": 2,
+      "sag_share": 0.09,
+      "bulb_gap_m": 0.55,
+      "energy": 1.1,
+      "range_m": 6.5,
+      "cable_color": [0.12, 0.1, 0.09]
+    },
+    "flag": {
+      "_doc": "Fahne am Mast (function flag, Shader flag.gdshader): Tuch SM_Prop_Flag, size_m [Breite, Hoehe], in Windrichtung (wind.dir_deg) offset_m vor der Mastmitte. color_a und color_b = Streifen, falls das Modell fehlt.",
+      "shader": "res://assets/shaders/flag.gdshader",
+      "size_m": [1.1, 0.7],
+      "offset_m": 0.04,
+      "color_a": [0.71, 0.27, 0.2],
+      "color_b": [0.9, 0.85, 0.72]
     }
   },
   "economy": {
@@ -362,7 +422,7 @@
     ],
     "base_crate": {
       "paint": 4,
-      "small_parts": 4
+      "scrap": 2
     },
     "landing_zone_clear_required": true,
     "drop_far_meadow_distance_m": 420
@@ -1330,7 +1390,7 @@
     }
   },
   "storage": {
-    "_doc": "Lager am Turm (Stockpile.cs, GDD Kap. 05, docs/plan_kernloop.md Paket 2): gemeinsamer Bestand aller Spieler in einer festen Lagerkiste, bis das freie Bausystem steht. furniture = Moebel aus furniture.json (storage_slots = Plaetze je Kiste); crates = Anzahl Kisten, die das feste Lager zaehlt (Plaetze = crates x storage_slots; je Platz ein Stapel eines Materials, Stapelgroesse aus materials.json). Nahrung wird nicht eingelagert. position_xz in Weltmetern, Hoehe aus dem Gelaende. size_m / color = Kollision und Platzhalter-Quader, model_full = Modell, sobald etwas im Lager liegt. hud_radius_m = ab dieser Naehe zeigt das HUD den Bestand. Reparaturen und Werkplatz ziehen aus dem Lager, wenn sie waagrecht innerhalb build.storage_pull_radius_m liegen.",
+    "_doc": "Lager am Turm (Stockpile.cs, GDD Kap. 05, docs/plan_kernloop.md Paket 2): gemeinsamer Bestand aller Spieler in einer festen Lagerkiste, bis das freie Bausystem steht. furniture = Moebel aus furniture.json (storage_slots = Plaetze je Kiste); crates = Anzahl Kisten, die das feste Lager zaehlt (Plaetze = crates x storage_slots; je Platz ein Stapel eines Materials, Stapelgroesse aus materials.json). Nahrung wird nicht eingelagert. position_xz in Weltmetern, Hoehe aus dem Gelaende. size_m / color = Kollision und Platzhalter-Quader, model_full = Modell, sobald etwas im Lager liegt. hud_radius_m = ab dieser Naehe zeigt das HUD den Bestand. Bauen und Reparieren bezahlt man aus Rucksack und Lager, solange die Stelle auf dem Stationsgelaende liegt (waagrecht hoechstens build.station_radius_m vom Turm).",
     "furniture": "crate_storage",
     "crates": 2,
     "position_xz": [-5.0, 3.0],
@@ -1341,38 +1401,10 @@
     "model_full": "SM_Prop_StorageCrateFull",
     "hud_radius_m": 6.0
   },
-  "craft": {
-    "_doc": "Werkplatz am Turm (CraftService.cs, GDD Kap. 05, docs/plan_kernloop.md Paket 2): fester Saegebock, bis das freie Bausystem steht. station_furniture = Moebel aus furniture.json; seine cost sind die Kosten fuers Aufstellen, sein Rezept ist das erste aus materials.crafting mit dieser station (Dauer time_s = Haltezeit). Bis er aufgestellt ist, liegt dort nur ein Hinweis (marker_model, steht nicht im Weg), Haltezeit setup_hold_time_s. position_xz in Weltmetern, Hoehe aus dem Gelaende. size_m / color und marker_size_m / marker_color = Kollision und Platzhalter-Quader. stations = weitere feste Stationen mit denselben Feldern (furniture statt station_furniture), heute die Werkbank westlich des Turms, suedlich neben dem Zugang zur Treppe (der Zugang bei z = 0.5 bleibt frei; Lage steht auch in scatter.clearings). Hat eine Station mehr als ein Rezept, oeffnet die Interaktionstaste eine Liste (HUD, wie am Anschlagbrett) und die Auswahl stellt sofort her: Material in Rucksack oder Lager, Werkzeuge (Rezept mit tool) direkt an den Hersteller. menu_radius_m = wer weiter weggeht, schliesst die Liste;",
-    "_doc_enabled": "stations_enabled = false (User-Entscheid 21.12.2026): Die festen Stationen Saegebock und Werkbank stehen nicht mehr in der Welt; alle Rezepte aus materials.crafting stellt man im Baumenue her (Build/BuildService.Make.cs), sofort und ohne Station. Die Felder unten bleiben fuer Daten-Lint, Selbsttest und alte Spielstaende. Die Kochstelle (cook) ist davon nicht betroffen.",
-    "stations_enabled": false,
-    "station_furniture": "sawhorse",
-    "position_xz": [-6.5, 5.5],
-    "yaw_deg": -30.0,
-    "size_m": [1.2, 0.8, 0.6],
-    "color": [0.6, 0.47, 0.3],
-    "model": "SM_Prop_Sawhorse",
-    "marker_model": "SM_Prop_RepairMarker",
-    "marker_size_m": [0.9, 0.3, 0.5],
-    "marker_color": [0.66, 0.52, 0.34],
-    "setup_hold_time_s": 2.0,
-    "menu_radius_m": 4.0,
-    "stations": [
-      {
-        "furniture": "workbench",
-        "position_xz": [-7.5, -1.5],
-        "yaw_deg": 90.0,
-        "size_m": [1.6, 1.48, 0.8],
-        "color": [0.5, 0.38, 0.24],
-        "model": "SM_Prop_Workbench",
-        "marker_model": "SM_Prop_RepairMarker",
-        "marker_size_m": [0.9, 0.3, 0.5],
-        "marker_color": [0.66, 0.52, 0.34]
-      }
-    ]
-  },
   "cook": {
-    "_doc": "Kochen am Lagerfeuer (CraftService.cs, Kochstelle): eine Station des Werkplatzes, die immer steht (keine Kosten, kein Hinweis, nicht im Spielstand). station = Kennung (Text FURNITURE_<station>, kein Moebel aus furniture.json). Lage = camp.fire_position_xz. size_m = Interaktions-Quader ueber dem Feuer (nur Ziel fuer den Blickstrahl, steht nicht im Weg). Rezepte stehen nicht in materials.crafting, sondern folgen aus materials.food: Nahrung mit recipe = diese Zutaten ergeben 1 Stueck (Kennung cook_<ergebnis>); Rohes mit cook_to, dessen Ziel kein recipe hat = 1 zu 1 (Kennung cook_<rohes>); Nahrung mit unlock bleibt weg, bis es Freischaltungen gibt. Kein Brennstoff, das Feuer muss nicht brennen. time_s = Kochzeit je Rezept in Echtsekunden (CraftService.Cooking.cs): Zutaten gehen beim Start weg, das Ergebnis kommt nach time_s in den Rucksack des Kochs; solange nimmt die Kochstelle keine zweite Anfrage an. Ist der Koch weg oder sein Rucksack voll, wartet das Ergebnis an der Kochstelle, bis es jemand nimmt. flare_s = so lange lodert das Feuer nach dem Kochen bei allen auf (auch am Tag), die letzten flare_fade_s blendet es aus.",
+    "_doc": "Kochen am Lagerfeuer (CraftService.cs, Kochstelle): steht immer, kostet nichts. station = Kennung (Text FURNITURE_<station>, kein Moebel aus furniture.json). Lage = camp.fire_position_xz. size_m = Interaktions-Quader ueber dem Feuer (nur Ziel fuer den Blickstrahl, steht nicht im Weg). Rezepte folgen aus materials.food: Nahrung mit recipe = diese Zutaten ergeben 1 Stueck (Kennung cook_<ergebnis>); Rohes mit cook_to, dessen Ziel kein recipe hat = 1 zu 1 (Kennung cook_<rohes>); Nahrung mit unlock bleibt weg, bis es Freischaltungen gibt. Kein Brennstoff, das Feuer muss nicht brennen. time_s = Kochzeit je Rezept in Echtsekunden (CraftService.Cooking.cs): Zutaten gehen beim Start weg, das Ergebnis kommt nach time_s in den Rucksack des Kochs; solange nimmt die Kochstelle keine zweite Anfrage an. Ist der Koch weg oder sein Rucksack voll, wartet das Ergebnis an der Kochstelle, bis es jemand nimmt. flare_s = so lange lodert das Feuer nach dem Kochen bei allen auf (auch am Tag), die letzten flare_fade_s blendet es aus. menu_radius_m = wer weiter weggeht, schliesst die Liste.",
     "station": "campfire",
+    "menu_radius_m": 4.0,
     "size_m": [1.2, 0.5, 1.2],
     "time_s": 3.0,
     "flare_s": 8.0,
@@ -1409,10 +1441,24 @@
         "model": "SM_Prop_FieldRadio", "model_offset_m": [0.0, 0.0, -0.15], "model_yaw_deg": 0.0 }
     ]
   },
+  "cozy": {
+    "_doc": "Gemuetlichkeit der ganzen Station, Turm und Platz (Build/CozyService.cs, docs/plan_basebuilding.md Abschnitt 5). Punkte: Moebel comfort, Bauteile comfort oder part_points ihrer Kategorie; je Art zaehlen hoechstens furniture_per_kind bzw. parts_per_kind Stuecke. Startteile des Turms und Kaputtes zaehlen nicht. stages = Punkte fuer Stufe 1 bis 5 (Namen COZY_STAGE_0 bis 5). Wirkung je Stufe 0 bis 5: hunger_mult / sleep_hunger_mult = Hunger wach / im Schlaf, rested_regen_mult = Erholung der Ausdauer am Tag nach einer Nacht im Bett, duty_trust = Vertrauen zusaetzlich zum Tagesdienst (economy.daily_duty_trust), birds_mult = Zahl der Voegel. tips = so viele Vorschlaege im Baumenue. Die Turmstufen (tower.json) rechnen weiter mit ihrer eigenen Wohnlichkeit.",
+    "furniture_per_kind": 2,
+    "parts_per_kind": 6,
+    "part_points": { "floor": 1, "wall": 1, "door": 1, "window": 1, "stair": 1, "railing": 1, "roof": 1, "utility": 2 },
+    "stages": [12, 35, 70, 115, 170],
+    "hunger_mult": [1.0, 0.97, 0.94, 0.9, 0.86, 0.8],
+    "sleep_hunger_mult": [1.0, 0.9, 0.8, 0.65, 0.5, 0.35],
+    "rested_regen_mult": [1.0, 1.05, 1.1, 1.15, 1.2, 1.3],
+    "duty_trust": [0, 0, 0, 1, 1, 2],
+    "birds_mult": [1.0, 1.05, 1.1, 1.2, 1.35, 1.5],
+    "tips": 3
+  },
   "birds": {
-    "_doc": "Voegel als reine Deko (World/Birds.cs, GDD Kap. 06): nur lokal, nicht synchronisiert, keine Kollision, kein Einfluss aufs Spiel. enabled false schaltet alles ab (ebenso das Startargument --no-birds). activity: Anteil der Hoechstzahl je Tagesphase (time.phases), 0 = keine Voegel; nachts fliegen sie weg. population_check_s: so oft wird nachgefuellt oder ein Schwarm weggeschickt. small = Singvoegel: Modelle (Koerper, ein Fluegel fuer beide Seiten, Sitzmodell), scale = Vergroesserung gegenueber dem Modell (15 cm), wing_mount_m = Fluegelansatz links im Koerpermodell [x, hoch, vor]. Schwarm (flock): size = Voegel je Schwarm, Wegpunkte im Ring roam_radius_m um den Turm oder (Anteil player_share) um die Kamera, height_m ueber dem Gelaende, erreicht ab waypoint_reach_m oder nach waypoint_timeout_s; leader_turn_deg_s = Wendigkeit der Schwarmmitte; spawn_radius_m / despawn_radius_m = dort erscheinen bzw. verschwinden Schwaerme (Abstand zur Kamera), leave_timeout_s = spaetestens dann ist ein wegfliegender Schwarm weg. Flug: speed_mps [langsam, schnell], accel_mps2, cohesion = Zug zum eigenen Platz im Schwarm (1/s), spread_m = Platz um die Schwarmmitte [seitlich, hoch], wander_deg_s = so schnell wandert der Platz, separation_m / separation_gain = Abstand halten, min_clearance_m ueber dem Gelaende, bank_gain / bank_max_deg = Schraeglage aus der Querbeschleunigung, bank_smooth = Traegheit (1/s). Fluegel: flap_hz, flap_deg = Ausschlag, flap_offset_deg = Mittelstellung, flap_s / glide_s = Dauer von Schlag- und Gleitphase, glide_deg = Fluegelstellung im Gleiten, glide_blend = Uebergang zwischen Schlagen und Gleiten (1/s). Turm meiden: avoid_radius_m um die Turmachse bis avoid_top_m ueber dem Turmfuss, avoid_gain. Landen (land): interval_s = Zeit zwischen zwei Landeversuchen je Vogel, search_radius_m = so weit sucht er einen freien Platz, tower_weight = Vorliebe fuer den Turm, approach_out_m / approach_up_m = Anflugpunkt vor und ueber dem Platz, approach_reach_m, speed_mps = Endanflug, reach_m = gelandet, timeout_s = Abbruch, brake_pitch_deg = Aufrichten beim Bremsen. Sitzen (sit): duration_s, idle_gap_s = Pause zwischen zwei Regungen, look_deg / look_s = Kopfdrehen (der ganze Vogel dreht), hop_height_m / hop_s, peck_deg / peck_s / peck_count, flee_radius_m = naeher darf kein Spieler kommen, flee_chain_m = Nachbarn fliegen mit auf, flee_delay_s. Auffliegen (takeoff): time_s, speed_mps, climb_mps, flap_factor = schnellerer Fluegelschlag. perches: tower = Landeplaetze im Koordinatensystem des Turms [x, hoch, z] (Handlauf 10.07, Traufe 11.8, Kaminhut 13.42, Dachspitze 13.93, Antenne 15.5); ein Strahl von snap_up_m darueber bis snap_down_m darunter prueft alle check_s Sekunden, ob dort wirklich ein Bauteil steht (Ruine: fehlende Gelaender und Dachloecher fallen weg, nach einer Reparatur kommen sie dazu) und setzt den Vogel auf die Oberflaeche. nature = MultiMesh-Knoten nach Namensanfang (Tannen, Felsen, Findlinge): der hoechste Punkt des Modells ist der Landeplatz, sink_m tiefer; model = aktuelles Modell statt des gebackenen Meshes (leer = Mesh des Knotens); nature_radius_m um den Turm, nature_max = Obergrenze (die naechsten). hawk = Greifvoegel: count, scale, kreisen um den Turm (center_jitter_m, center_drift_mps) mit radius_m in altitude_m ueber dem Turmfuss, speed_mps, bank_deg, bob_m / bob_period_s = langsames Steigen und Sinken, radial_mps = so schnell kommen und gehen sie, despawn_radius_m. debug: Startargument --birds-debug (nur Debug-Build) setzt einen Schwarm flock_count Voegel flock_distance_m vor die Kamera (flock_height_m ueber Augenhoehe, Wegpunkte im Umkreis flock_radius_m), einen Sitzvogel auf den naechsten Landeplatz im Blick (bis perch_range_m, sonst ground_distance_m vor die Kamera auf den Boden) und einen Greifvogel hawk_height_m ueber die Kamera (Kreis hawk_radius_m). rain_cut = Anteil, um den Regen die Voegel verringert (1 = bei vollem Regen keine).",
+    "_doc": "Voegel als reine Deko (World/Birds.cs, GDD Kap. 06): nur lokal, nicht synchronisiert, keine Kollision, kein Einfluss aufs Spiel. enabled false schaltet alles ab (ebenso das Startargument --no-birds). activity: Anteil der Hoechstzahl je Tagesphase (time.phases), 0 = keine Voegel; nachts fliegen sie weg. population_check_s: so oft wird nachgefuellt oder ein Schwarm weggeschickt. small = Singvoegel: Modelle (Koerper, ein Fluegel fuer beide Seiten, Sitzmodell), scale = Vergroesserung gegenueber dem Modell (15 cm), wing_mount_m = Fluegelansatz links im Koerpermodell [x, hoch, vor]. Schwarm (flock): size = Voegel je Schwarm, Wegpunkte im Ring roam_radius_m um den Turm oder (Anteil player_share) um die Kamera, height_m ueber dem Gelaende, erreicht ab waypoint_reach_m oder nach waypoint_timeout_s; leader_turn_deg_s = Wendigkeit der Schwarmmitte; spawn_radius_m / despawn_radius_m = dort erscheinen bzw. verschwinden Schwaerme (Abstand zur Kamera), leave_timeout_s = spaetestens dann ist ein wegfliegender Schwarm weg. Flug: speed_mps [langsam, schnell], accel_mps2, cohesion = Zug zum eigenen Platz im Schwarm (1/s), spread_m = Platz um die Schwarmmitte [seitlich, hoch], wander_deg_s = so schnell wandert der Platz, separation_m / separation_gain = Abstand halten, min_clearance_m ueber dem Gelaende, bank_gain / bank_max_deg = Schraeglage aus der Querbeschleunigung, bank_smooth = Traegheit (1/s). Fluegel: flap_hz, flap_deg = Ausschlag, flap_offset_deg = Mittelstellung, flap_s / glide_s = Dauer von Schlag- und Gleitphase, glide_deg = Fluegelstellung im Gleiten, glide_blend = Uebergang zwischen Schlagen und Gleiten (1/s). Turm meiden: avoid_radius_m um die Turmachse bis avoid_top_m ueber dem Turmfuss, avoid_gain. Landen (land): interval_s = Zeit zwischen zwei Landeversuchen je Vogel, search_radius_m = so weit sucht er einen freien Platz, tower_weight = Vorliebe fuer den Turm, approach_out_m / approach_up_m = Anflugpunkt vor und ueber dem Platz, approach_reach_m, speed_mps = Endanflug, reach_m = gelandet, timeout_s = Abbruch, brake_pitch_deg = Aufrichten beim Bremsen. Sitzen (sit): duration_s, idle_gap_s = Pause zwischen zwei Regungen, look_deg / look_s = Kopfdrehen (der ganze Vogel dreht), hop_height_m / hop_s, peck_deg / peck_s / peck_count, flee_radius_m = naeher darf kein Spieler kommen, flee_chain_m = Nachbarn fliegen mit auf, flee_delay_s. Auffliegen (takeoff): time_s, speed_mps, climb_mps, flap_factor = schnellerer Fluegelschlag. perches: tower = Landeplaetze im Koordinatensystem des Turms [x, hoch, z] (Handlauf 10.07, Traufe 11.8, Kaminhut 13.42, Dachspitze 13.93, Antenne 15.5); ein Strahl von snap_up_m darueber bis snap_down_m darunter prueft alle check_s Sekunden, ob dort wirklich ein Bauteil steht (Ruine: fehlende Gelaender und Dachloecher fallen weg, nach einer Reparatur kommen sie dazu) und setzt den Vogel auf die Oberflaeche. nature = MultiMesh-Knoten nach Namensanfang (Tannen, Felsen, Findlinge): der hoechste Punkt des Modells ist der Landeplatz, sink_m tiefer; model = aktuelles Modell statt des gebackenen Meshes (leer = Mesh des Knotens); nature_radius_m um den Turm, nature_max = Obergrenze (die naechsten). hawk = Greifvoegel: count, scale, kreisen um den Turm (center_jitter_m, center_drift_mps) mit radius_m in altitude_m ueber dem Turmfuss, speed_mps, bank_deg, bob_m / bob_period_s = langsames Steigen und Sinken, radial_mps = so schnell kommen und gehen sie, despawn_radius_m. debug: Startargument --birds-debug (nur Debug-Build) setzt einen Schwarm flock_count Voegel flock_distance_m vor die Kamera (flock_height_m ueber Augenhoehe, Wegpunkte im Umkreis flock_radius_m), einen Sitzvogel auf den naechsten Landeplatz im Blick (bis perch_range_m, sonst ground_distance_m vor die Kamera auf den Boden) und einen Greifvogel hawk_height_m ueber die Kamera (Kreis hawk_radius_m). rain_cut = Anteil, um den Regen die Voegel verringert (1 = bei vollem Regen keine). house_weight = Vorliebe fuer gebaute Vogelhaeuser (Natur = 1).",
     "enabled": true,
     "rain_cut": 0.9,
+    "house_weight": 9.0,
     "population_check_s": 4.0,
     "activity": { "morning": 1.0, "midday": 0.6, "afternoon": 0.7, "evening": 0.8, "night": 0.0 },
     "small": {

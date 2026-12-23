@@ -16,9 +16,10 @@ namespace SmokeSpotters.Items;
 /// prueft Reichweite und Platz und schickt den ganzen Bestand an alle (und an Nachzuegler).
 /// Platz: <c>storage.crates</c> x <c>furniture.storage_slots</c> Plaetze, je Platz ein Stapel eines Materials
 /// (Stapelgroesse aus <c>materials.json</c>). Nahrung wird nicht eingelagert.
-/// Reparaturen und der Werkplatz ziehen ueber <see cref="TakeCombined"/> erst aus dem Rucksack, dann aus dem Lager.
+/// Bauen und Reparieren ziehen ueber <see cref="TakeCombined"/> erst aus dem Rucksack, dann aus dem Lager, ueberall auf dem
+/// Stationsgelaende (<see cref="OnStation"/>), egal wie weit die Kiste weg ist.
 /// <para><b>Gesetzte Lagermoebel</b> (<see cref="FurnitureUse.Storage"/>, z. B. <c>crate_storage</c>): Jedes erhoeht die Plaetze um sein
-/// <c>storage_slots</c> und ist ein weiterer Punkt zum Einlagern und fuer die Reichweite (<see cref="InPullRange"/>, <see cref="LocalNear"/>).
+/// <c>storage_slots</c> und ist ein weiterer Punkt zum Einlagern und fuer die Anzeige (<see cref="LocalNear"/>).
 /// Der Bestand bleibt ein einziger, gemeinsamer. Die Plaetze rechnet jeder Peer selbst aus den gesetzten Teilen
 /// (<see cref="BuildService.Changed"/>); es gibt dafuer keinen eigenen Zustand in Netz oder Spielstand.</para>
 /// </summary>
@@ -43,7 +44,9 @@ public partial class Stockpile : Node3D
     public StorageCrate? Crate { get; private set; }
     public IReadOnlyDictionary<string, int> Stock => _stock;
     public int Slots { get; private set; }
-    public int UsedSlots => SlotsUsed(GameData.Db, _stock);
+    public int UsedSlots => SlotsUsed(GameData.Db, _stock, Only);
+    /// <summary>Plaetze gesetzter Teile, die nur ein Material fassen (Holzstapel); zaehlen nicht zu <see cref="Slots"/>.</summary>
+    public IReadOnlyDictionary<string, int> Only { get; private set; } = new Dictionary<string, int>();
     public bool IsEmpty => _stock.Count == 0;
 
     /// <summary>Steht der lokale Spieler so nah am Lager, dass das HUD den Bestand zeigt?</summary>
@@ -60,10 +63,10 @@ public partial class Stockpile : Node3D
         Slots = _baseSlots = SlotCount(GameData.Db, GameData.Tuning);
         Place();
         NetSession.Instance.PlayerJoined += OnPlayerJoined;
-        // Das Bausystem haengt unter dem Werkplatz und ist evtl. erst nach diesem Knoten bereit.
+        // Das Bausystem haengt unter CraftService und ist evtl. erst nach diesem Knoten bereit.
         Callable.From(HookBuild).CallDeferred();
 
-        // Test: Startbestand vorgeben, z. B. --stock=wood:6,plank:4
+        // Test: Startbestand vorgeben, z. B. --stock=wood:6,stone:4
         if (NetSession.Instance.IsHost && OS.IsDebugBuild() && CmdArgs.Has("stock"))
             Restore(ParseList(CmdArgs.Get("stock")));
     }
@@ -90,7 +93,11 @@ public partial class Stockpile : Node3D
         var crates = _build.PiecesWith(FurnitureUse.Storage).ToList();
         var points = crates.Select(c => c.GlobalPosition).ToList();
         var slots = _baseSlots + ExtraSlots(GameData.Db, crates.Select(c => c.Data.Id));
-        if (slots == Slots && points.SequenceEqual(_points)) return;
+        var only = FurnitureRules.StorageOnly(GameData.Db, crates.Select(c => c.Data.Id));
+        var sameOnly = only.Count == Only.Count && only.All(kv => Only.GetValueOrDefault(kv.Key) == kv.Value);
+        if (slots == Slots && sameOnly && points.SequenceEqual(_points)) return;
+        if (!sameOnly) GD.Print($"[Lager] Eigene Plaetze: {(only.Count > 0 ? string.Join(",", only.Select(kv => $"{kv.Key}={kv.Value}")) : "keine")}");
+        Only = only;
         _points.Clear();
         _points.AddRange(points);
         if (slots != Slots)
@@ -130,32 +137,32 @@ public partial class Stockpile : Node3D
     public static int ExtraSlots(GameDb db, IEnumerable<string> placedIds) => placedIds.Sum(id => FurnitureRules.StorageSlots(db, id));
 
     /// <summary>Darf ein Lagermoebel mit <paramref name="removed"/> Plaetzen weg? Nur wenn der Bestand danach noch Platz hat.</summary>
-    public static bool FitsWithout(GameDb db, IReadOnlyDictionary<string, int> stock, int slots, int removed) =>
-        SlotsUsed(db, stock) <= slots - Math.Max(0, removed);
+    public static bool FitsWithout(GameDb db, IReadOnlyDictionary<string, int> stock, int slots, int removed, IReadOnlyDictionary<string, int>? only = null) =>
+        SlotsUsed(db, stock, only) <= slots - Math.Max(0, removed);
 
     /// <summary>Nur Material wird eingelagert, Nahrung bleibt im Rucksack.</summary>
     public static bool IsStorable(GameDb db, string id) => db.MaterialById.ContainsKey(id);
 
-    /// <summary>Belegte Plaetze: je Material so viele, wie es angebrochene Stapel braucht.</summary>
-    public static int SlotsUsed(GameDb db, IReadOnlyDictionary<string, int> stock) =>
-        stock.Sum(kv => StacksFor(kv.Value, db.MaterialById[kv.Key].Stack));
+    /// <summary>Belegte Plaetze: je Material so viele, wie es angebrochene Stapel braucht. Was in Plaetze nur fuer dieses Material passt (<paramref name="only"/>), zaehlt nicht.</summary>
+    public static int SlotsUsed(GameDb db, IReadOnlyDictionary<string, int> stock, IReadOnlyDictionary<string, int>? only = null) =>
+        stock.Sum(kv => Math.Max(0, StacksFor(kv.Value, db.MaterialById[kv.Key].Stack) - (only?.GetValueOrDefault(kv.Key) ?? 0)));
 
     private static int StacksFor(int count, int stack) => count <= 0 ? 0 : (count + stack - 1) / stack;
 
     /// <summary>Wie viel von einem Material noch passt: Rest im angebrochenen Stapel plus die freien Plaetze.</summary>
-    public static int RoomFor(GameDb db, IReadOnlyDictionary<string, int> stock, int slots, string id)
+    public static int RoomFor(GameDb db, IReadOnlyDictionary<string, int> stock, int slots, string id, IReadOnlyDictionary<string, int>? only = null)
     {
         if (!IsStorable(db, id)) return 0;
         var stack = db.MaterialById[id].Stack;
         var have = stock.GetValueOrDefault(id);
-        var free = Math.Max(0, slots - SlotsUsed(db, stock));
+        var free = Math.Max(0, slots - SlotsUsed(db, stock, only)) + Math.Max(0, (only?.GetValueOrDefault(id) ?? 0) - StacksFor(have, stack));
         return StacksFor(have, stack) * stack - have + free * stack;
     }
 
     /// <summary>Legt so viel wie moeglich in den Bestand und gibt die angenommene Menge zurueck.</summary>
-    public static int AddTo(GameDb db, Dictionary<string, int> stock, int slots, string id, int count)
+    public static int AddTo(GameDb db, Dictionary<string, int> stock, int slots, string id, int count, IReadOnlyDictionary<string, int>? only = null)
     {
-        var accepted = Math.Max(0, Math.Min(count, RoomFor(db, stock, slots, id)));
+        var accepted = Math.Max(0, Math.Min(count, RoomFor(db, stock, slots, id, only)));
         if (accepted > 0) stock[id] = stock.GetValueOrDefault(id) + accepted;
         return accepted;
     }
@@ -230,7 +237,9 @@ public partial class Stockpile : Node3D
         }
 
         var db = GameData.Db;
-        var storable = _inventory.Of(peer).Items.Where(kv => IsStorable(db, kv.Key)).OrderBy(kv => kv.Key).ToList();
+        // Am Holzstapel lagert man nur sein Material ein.
+        var kind = pieceUid != 0 && _build?.NodeOf(pieceUid) is { } at && db.FurnitureById.TryGetValue(at.Data.Id, out var def) ? def.StorageOnly : null;
+        var storable = _inventory.Of(peer).Items.Where(kv => IsStorable(db, kv.Key) && (kind is null || kind == kv.Key)).OrderBy(kv => kv.Key).ToList();
         if (storable.Count == 0)
         {
             _inventory.Tell(peer, "HUD_STORE_NOTHING");
@@ -239,9 +248,9 @@ public partial class Stockpile : Node3D
         var moved = new List<string>();
         foreach (var (id, have) in storable)
         {
-            var fits = Math.Min(have, RoomFor(db, _stock, Slots, id));
+            var fits = Math.Min(have, RoomFor(db, _stock, Slots, id, Only));
             if (fits <= 0 || !_inventory.Take(peer, id, fits)) continue;
-            AddTo(db, _stock, Slots, id, fits);
+            AddTo(db, _stock, Slots, id, fits, Only);
             moved.Add($"{id}={fits}");
         }
         if (moved.Count == 0)
@@ -258,27 +267,34 @@ public partial class Stockpile : Node3D
 
     // ------------------------------------------------------------------ Fuer andere Dienste (nur Host)
 
-    /// <summary>Liegt ein Punkt waagrecht so nah am Lager (feste Kiste oder ein gesetztes Lagermoebel), dass von dort aus dem Lager gebaut werden darf?</summary>
-    public bool InPullRange(Vector3 at) => NearPoint(at, GameData.Tuning.F("build.storage_pull_radius_m"));
+    /// <summary>
+    /// Liegt ein Punkt auf dem Stationsgelaende (waagrecht hoechstens <c>build.station_radius_m</c> vom Turm)? Dort bezahlt man mit
+    /// Rucksack und Lager, und Rueckgaben gehen notfalls ins Lager.
+    /// </summary>
+    public static bool OnStation(Vector3 at)
+    {
+        var tower = GameData.Db.World.TowerPosition;
+        return Flat(at, new Vector3(tower[0], 0f, tower[2])) <= GameData.Tuning.F("build.station_radius_m");
+    }
 
-    /// <summary>Was ein Spieler an der Stelle <paramref name="at"/> ausgeben kann: Rucksack plus Lager, wenn es in Reichweite liegt.</summary>
+    /// <summary>Was ein Spieler an der Stelle <paramref name="at"/> ausgeben kann: Rucksack plus Lager, wenn sie auf dem Stationsgelaende liegt.</summary>
     public int Available(long peer, string id, Vector3 at) =>
-        _inventory.Of(peer).Count(id) + (InPullRange(at) ? _stock.GetValueOrDefault(id) : 0);
+        _inventory.Of(peer).Count(id) + (OnStation(at) ? _stock.GetValueOrDefault(id) : 0);
 
-    /// <summary>Was fuer <paramref name="cost"/> an der Stelle <paramref name="at"/> fehlt (Rucksack plus Lager in Reichweite); leer = reicht.</summary>
+    /// <summary>Was fuer <paramref name="cost"/> an der Stelle <paramref name="at"/> fehlt (Rucksack plus Lager auf dem Stationsgelaende); leer = reicht.</summary>
     public Dictionary<string, int> Missing(long peer, IReadOnlyDictionary<string, int> cost, Vector3 at) =>
         cost.Select(kv => (kv.Key, Count: kv.Value - Available(peer, kv.Key, at))).Where(x => x.Count > 0).ToDictionary(x => x.Key, x => x.Count);
 
     /// <summary>
     /// Host: nimmt Kosten atomar weg, zuerst aus dem Rucksack des Spielers, den Rest aus dem Lager, wenn
-    /// <paramref name="at"/> (Reparaturstelle, Werkplatz) in <c>build.storage_pull_radius_m</c> des Lagers liegt.
+    /// <paramref name="at"/> (Spieler, Reparaturstelle) auf dem Stationsgelaende liegt (<see cref="OnStation"/>).
     /// Reicht es nicht, wird nichts genommen.
     /// </summary>
     public bool TakeCombined(long peer, IReadOnlyDictionary<string, int> cost, Vector3 at)
     {
         if (!NetSession.Instance.IsHost) return false;
         var bag = _inventory.Of(peer);
-        var pull = InPullRange(at);
+        var pull = OnStation(at);
         var split = Split(cost, bag.Count, id => pull ? _stock.GetValueOrDefault(id) : 0);
         if (split is null) return false;
         var (fromBag, fromStock) = split.Value;
@@ -296,7 +312,7 @@ public partial class Stockpile : Node3D
     public int Give(string id, int count)
     {
         if (!NetSession.Instance.IsHost) return 0;
-        var accepted = AddTo(GameData.Db, _stock, Slots, id, count);
+        var accepted = AddTo(GameData.Db, _stock, Slots, id, count, Only);
         if (accepted > 0) Publish();
         return accepted;
     }

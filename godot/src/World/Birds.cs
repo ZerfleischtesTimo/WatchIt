@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using SmokeSpotters.Build;
 using SmokeSpotters.Core;
 using SmokeSpotters.Player;
 
@@ -159,7 +160,7 @@ public partial class Birds : Node3D
     private sealed class Perch
     {
         public Vector3 Pos, Local, Out;
-        public bool Tower, Valid;
+        public bool Tower, House, Valid;
         public Bird? User;
     }
 
@@ -281,6 +282,7 @@ public partial class Birds : Node3D
         if (_perchCheckIn > 0f) return;
         _perchCheckIn = _c.PerchCheck;
         CheckTowerPerches();
+        CheckHouses();
         if (_perchesReady) return;
         _perchesReady = true;
         GD.Print($"[Voegel] Landeplaetze: Turm {_perches.Count(p => p.Tower && p.Valid)}/{_perches.Count(p => p.Tower)} gueltig, Natur {_perches.Count(p => !p.Tower)}");
@@ -422,7 +424,7 @@ public partial class Birds : Node3D
         var activity = Activity();
         if (_body is not null)
         {
-            var target = TargetCount(_c.MaxCount, activity);
+            var target = TargetCount(Mathf.RoundToInt(_c.MaxCount * (CozyService.Current?.BirdsFactor ?? 1f)), activity);
             int Count() => _flocks.Where(f => !f.Leaving && !f.Pinned).Sum(f => f.Birds.Count);
             do
             {
@@ -659,7 +661,7 @@ public partial class Birds : Node3D
         {
             if (!p.Valid || p.User is not null || p.Pos.DistanceTo(b.Pos) > _c.LandSearch) continue;
             if (_playerHeads.Any(h => h.DistanceTo(p.Pos) < _c.FleeRadius + _c.FleeChain)) continue;   // nicht vor die Nase des Spielers
-            var w = p.Tower ? _c.TowerWeight : 1f;
+            var w = p.House ? GameData.Tuning.F("birds.house_weight") : p.Tower ? _c.TowerWeight : 1f;
             total += w;
             if (_rng.Randf() * total < w) pick = p;   // gewichtete Auswahl in einem Durchgang
         }

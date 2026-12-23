@@ -210,6 +210,7 @@ public partial class GrassField : Node3D
     {
         if (!_running || GetViewport().GetCamera3D() is not { } camera) return;
         var eye = camera.GlobalPosition;
+        FollowBuild();
 
         // Zu ferne Kacheln zurueck in den Vorrat, bei den uebrigen die Zahl der gezeichneten Instanzen nachfuehren.
         _release.Clear();
@@ -304,7 +305,7 @@ public partial class GrassField : Node3D
         if (x * x + z * z < _towerClear * _towerClear) return true;
         foreach (var c in _clearings)
             if ((x - c[0]) * (x - c[0]) + (z - c[1]) * (z - c[1]) < c[2] * c[2]) return true;
-        return NearNode(x, z);
+        return Covered(x, z) || NearNode(x, z);
     }
 
     // Sammelstellen (Asthaufen, Steine, Pilze ...) frei halten, sonst verschwinden sie im hohen Gras (Handtest 22.12.2026).

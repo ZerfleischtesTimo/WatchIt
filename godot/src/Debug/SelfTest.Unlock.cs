@@ -45,7 +45,7 @@ public partial class SelfTest
         var problem = entries.First(e => e.Kind == BuildKind.Part && !e.Later);
         Check(UnlockRules.Problem(db, problem with { Unlock = new UnlockDef { TowerStage = maxStage + 1 } }, maxStage, orderable).Length > 0 &&
               UnlockRules.Problem(db, problem with { Unlock = new UnlockDef { Tape = "tape_06" } }, maxStage, orderable).Length > 0 &&
-              UnlockRules.Problem(db, problem with { Unlock = new UnlockDef { Catalog = "parts_box" } }, maxStage, orderable).Length > 0 &&
+              UnlockRules.Problem(db, problem with { Unlock = new UnlockDef { Catalog = "scrap_bundle" } }, maxStage, orderable).Length > 0 &&
               UnlockRules.Problem(db, problem with { Unlock = new UnlockDef { Find = "gibt_es_nicht" } }, maxStage, orderable).Length > 0 &&
               UnlockRules.Problem(db, problem with { Unlock = new UnlockDef { Rank = 99 } }, maxStage, orderable).Length > 0 &&
               UnlockRules.Problem(db, problem with { Later = true, Unlock = new UnlockDef { Rank = 99 } }, maxStage, orderable).Length == 0,
@@ -57,7 +57,7 @@ public partial class SelfTest
         for (var stage = 1; stage <= maxStage; stage++)
             Check(entries.Any(e => !e.Later && e.Unlock?.TowerStage == stage), $"Turmstufe {stage} oeffnet mindestens ein setzbares Teil");
         var all = new UnlockContext(99, 99, _ => true, _ => true, _ => true);
-        Check(BuildCatalog.Open(db, entries, all).Count == entries.Count(e => e.Kind != BuildKind.Recipe && !e.Later), "Mit allem erfuellt ist alles Setzbare offen");
+        Check(BuildCatalog.Open(db, entries, all).Count == entries.Count(e => !e.Later), "Mit allem erfuellt ist alles Setzbare offen");
 
         // Musterbuecher und Sets: bestellbar, jedes Teil nennt seinen Posten, Texte da
         var books = orders.Where(e => e.Unlocks is not null).ToList();
@@ -78,10 +78,8 @@ public partial class SelfTest
 
         // Fundstuecke: Fundstelle, Garantie, Reihenfolge, Teile, Texte
         var source = db.World.ResourceNodes.FirstOrDefault(n => n.Id == cfg.Finds.SourceNode);
-        Check(source is { Hits: 1, Tool: null } && db.World.ResourceNodes.Count(n => n.Material == source.Material) == 1,
-            "Fundstelle: von Hand zu leeren, ihr Material kommt nur von ihr");
+        Check(source is { Hits: 1, Tool: null }, "Fundstelle: gibt es und ist von Hand zu leeren");
         Check(source is not null && cfg.Finds.List.Count * cfg.Finds.Pity <= source.DensityNear + source.DensityMid, "Es gibt genug Fundstellen fuer alle Fundstuecke");
-        Check(UnlockRules.SourceMaterial(db) == (source?.Material ?? "-"), "Der Host erkennt die Fundstelle an ihrem Material");
         Check(cfg.Finds.List.Select(f => f.Id).Distinct().Count() == cfg.Finds.List.Count && cfg.Finds.List.All(f => UnlockRules.CatalogItem(db, f.Id) is null && orderable.All(o => o != f.Id)),
             "Fundstuecke haben eigene Kennungen");
         foreach (var find in cfg.Finds.List)

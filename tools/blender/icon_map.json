@@ -1,5 +1,5 @@
 {
-  "_doc": "Zuordnung Kennung -> Bild fuer tools/blender/render_icons.py. Reihenfolge je Kennung: 1. model (ausgeliefertes .glb in godot/assets/models, Wert = Name oder {model, rot:[x,y,z] Grad, az, el, fill, roll}), 2. Namensregel wie ToolService.HeldModel (Werkzeug -> SM_Tool_<Pascal>, sonst SM_Item_<Pascal>), 3. alias (Icon einer anderen Kennung; Rezepte ohne Eintrag erben automatisch ihr Ergebnis), 4. proxy (Stellvertreter aus icon_proxies.py: 'bauer' oder ['bauer', argumente...] oder {proxy, az, el, fill, roll}), 5. fallback_prefix (Kennung beginnt mit ...), 6. fallback. Kennungen kommen aus data/materials.json, equipment.json, furniture.json, buildparts.json; extra_ids fuer alles Weitere.",
+  "_doc": "Zuordnung Kennung -> Bild fuer tools/blender/render_icons.py. Reihenfolge je Kennung: 1. model (ausgeliefertes .glb in godot/assets/models, Wert = Name oder {model, rot:[x,y,z] Grad, az, el, fill, roll}), 2. Namensregel wie ToolService.HeldModel (Werkzeug -> SM_Tool_<Pascal>, sonst SM_Item_<Pascal>), 3. alias (Icon einer anderen Kennung), 4. proxy (Stellvertreter aus icon_proxies.py: 'bauer' oder ['bauer', argumente...] oder {proxy, az, el, fill, roll}), 5. fallback_prefix (Kennung beginnt mit ...), 6. fallback. Kennungen kommen aus data/materials.json, equipment.json, furniture.json, buildparts.json; extra_ids fuer alles Weitere.",
   "render": {
     "_doc": "size_px = Kantenlaenge der Datei; supersample = Faktor beim Rendern; fill = Anteil der Bildkante, den das Objekt fuellt; az/el = Kamerarichtung in Grad (az von +X Richtung -Y negativ, el ueber dem Horizont); outline_px = Konturbreite im fertigen Bild; roll_groups/roll_aspect/roll_deg = lange schmale Dinge dieser Gruppen (Hoehe > roll_aspect x Breite) liegen um roll_deg gedreht im Bild; outline_hex/outline_alpha = Kontur; min_alpha = Mindestdeckkraft durchsichtiger Materialien (Glas), damit sie auf dem Slot lesbar bleiben; sun_*/fill_*/ambient = Licht.",
     "size_px": 128, "supersample": 4, "fill": 0.8, "az": -58, "el": 30,
@@ -17,11 +17,10 @@
   "extra_ids": [],
   "model": {
     "bed_cot": "SM_Prop_FieldCot",
-    "workbench": "SM_Prop_Workbench",
-    "sawhorse": "SM_Prop_Sawhorse",
     "crate_storage": "SM_Prop_StorageCrate",
     "backpack_large": "SM_Prop_Backpack",
-    "pickup_paint_job": "SM_Veh_Pickup"
+    "pickup_paint_job": "SM_Veh_Pickup",
+    "engine_parts": "SM_Item_SmallParts"
   },
   "view": {
     "fence_gate": { "with": [{ "model": "SM_Build_fence_gate_Leaf", "at": [-0.42, 0, -0.03] }] },
@@ -49,11 +48,9 @@
     "paint_can": "paint",
     "glass_crate": "glass",
     "cloth_bale": "cloth",
-    "parts_box": "small_parts",
-    "sheet_bundle": "metal_sheet",
+    "scrap_bundle": "scrap",
     "electronics_kit": "electronics",
     "fuel_can": "fuel",
-    "engine_parts": "small_parts",
     "hammock_kit": "hammock",
     "firefinder_kit": "firefinder_stand",
     "camera_ir_upgrade": "camera"

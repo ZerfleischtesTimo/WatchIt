@@ -33,7 +33,7 @@ public partial class SelfTest : Node
         Section("Streuung", TestScatter);
         Section("Lager", TestCamp);
         Section("Reparatur", TestRepair);
-        Section("Lager und Werkplatz", TestStorage);
+        Section("Lagerkiste", TestStorage);
         Section("Ton", TestAudio);
         Section("Speichern", TestSave);
         Section("Dienst", TestDuty);
@@ -45,7 +45,7 @@ public partial class SelfTest : Node
         Section("Sammeln", TestGather);
         Section("Fernglas", TestBinoculars);
         Section("Bestellen", TestOrders);
-        Section("Werkbank", TestCraft);
+        Section("Material", TestMaterials);
         Section("Bausystem", TestBuild);
         Section("Freischalten", TestUnlock);
         Section("Turm als Bauteile", TestTowerParts);
@@ -420,16 +420,15 @@ public partial class SelfTest : Node
         var share = Build.TowerRules.RepairShare(db);
         Check(share is > 0f and <= 1f, $"tower.ruin_start.repair_cost_share liegt in (0, 1] (ist {share})");
         var stair = Build.TowerRules.Cost(db.PartById["core_stair_flight"].Cost, Build.TowerRules.ModeRepair, share);
-        Check(stair.Count == 2 && stair.GetValueOrDefault("plank") == 4 && stair.GetValueOrDefault("small_parts") == 2,
-            "Treppenlauf reparieren kostet 4 Bretter und 2 Kleinteile");
-        var odd = new Dictionary<string, int> { ["plank"] = 3, ["small_parts"] = 1 };
+        Check(stair.Count == 1 && stair.GetValueOrDefault("wood") == 4, "Treppenlauf reparieren kostet 4 Holz");
+        var odd = new Dictionary<string, int> { ["wood"] = 3, ["scrap"] = 1 };
         var half = Build.TowerRules.Cost(odd, Build.TowerRules.ModeRepair, 0.5f);
-        Check(half["plank"] == 2 && half["small_parts"] == 1, "Reparaturkosten werden aufgerundet (1.5 -> 2, 0.5 -> 1)");
+        Check(half["wood"] == 2 && half["scrap"] == 1, "Reparaturkosten werden aufgerundet (1.5 -> 2, 0.5 -> 1)");
         var full = Build.TowerRules.Cost(odd, Build.TowerRules.ModeBuild, 0.5f, 2);
-        Check(full["plank"] == 6 && full["small_parts"] == 2, "Neu setzen kostet voll, mal Stueckzahl");
-        Check(Build.TowerRules.Cost(new Dictionary<string, int> { ["plank"] = 10 }, Build.TowerRules.ModeRepair, 0.3f)["plank"] == 3,
+        Check(full["wood"] == 6 && full["scrap"] == 2, "Neu setzen kostet voll, mal Stueckzahl");
+        Check(Build.TowerRules.Cost(new Dictionary<string, int> { ["wood"] = 10 }, Build.TowerRules.ModeRepair, 0.3f)["wood"] == 3,
             "Rundungsreste zaehlen nicht als angebrochenes Stueck");
-        Check(Build.TowerRules.CanAfford(stair, id => id == "plank" ? 4 : 2) && !Build.TowerRules.CanAfford(stair, id => id == "plank" ? 4 : 1),
+        Check(Build.TowerRules.CanAfford(odd, id => id == "wood" ? 3 : 1) && !Build.TowerRules.CanAfford(odd, id => id == "wood" ? 3 : 0),
             "Bezahlbar nur mit jedem Material in voller Menge");
 
         // Jede Stelle: gueltiges Bauteil, Knoten in den Modellen, Voraussetzungen, Text, Quader
@@ -489,27 +488,31 @@ public partial class SelfTest : Node
     {
         var db = GameData.Db;
         var t = GameData.Tuning;
-        foreach (var path in new[] { "storage.yaw_deg", "storage.hud_radius_m", "craft.yaw_deg", "craft.setup_hold_time_s", "build.storage_pull_radius_m" })
+        foreach (var path in new[] { "storage.yaw_deg", "storage.hud_radius_m", "build.station_radius_m" })
             Check(t.Has(path) && t.F(path) is var _, $"tuning '{path}' vorhanden");
-        foreach (var path in new[] { "storage.size_m", "storage.color", "craft.size_m", "craft.color", "craft.marker_size_m", "craft.marker_color" })
+        foreach (var path in new[] { "storage.size_m", "storage.color" })
             Check(t.Has(path) && t.FArr(path).Length == 3, $"tuning '{path}' hat 3 Werte");
-        foreach (var path in new[] { "storage.model", "storage.model_full", "craft.model", "craft.marker_model" })
+        foreach (var path in new[] { "storage.model", "storage.model_full" })
             Check(t.Has(path) && ModelLib.Exists(t.S(path)), $"Modell aus '{path}' vorhanden");
         foreach (var key in new[] { "STORAGE_DEPOSIT", "HUD_STORAGE", "HUD_STORAGE_EMPTY", "HUD_STORED", "HUD_STORE_NOTHING", "HUD_STORAGE_FULL",
-                     "CRAFT_SETUP", "CRAFT_PROMPT", "HUD_CRAFT_BUILT", "HUD_CRAFT_NO_ROOM", "HUD_CRAFT_TO_STORAGE", "FURNITURE_CRATE_STORAGE", "FURNITURE_SAWHORSE" })
+                     "FURNITURE_CRATE_STORAGE" })
             Check(Tr(key) != key, $"Text {key} vorhanden");
 
-        // Lage: beide in einem freigehaltenen Kreis, nicht ineinander, Saegebock in Zugriffsweite des Lagers
-        float[] store = t.FArr("storage.position_xz"), saw = t.FArr("craft.position_xz");
+        // Lage: in einem freigehaltenen Kreis, nicht auf anderen festen Dingen, auf dem Stationsgelaende
+        var store = t.FArr("storage.position_xz");
         var clearings = Enumerable.Range(0, t.Count("scatter.clearings")).Select(i => t.FArr($"scatter.clearings.{i}")).ToArray();
-        Check(store.Length == 2 && saw.Length == 2 && Scatter.InClearing(clearings, store[0], store[1]) && Scatter.InClearing(clearings, saw[0], saw[1]),
-            "Lager und Saegebock liegen in freigehaltenen Kreisen");
-        var apart = new Vector2(store[0] - saw[0], store[1] - saw[1]).Length();
-        Check(apart > (t.FArr("storage.size_m")[0] + t.FArr("craft.size_m")[0]) / 2f + t.F("player.capsule_radius_m") * 2f, "Zwischen Lager und Saegebock passt ein Spieler durch");
-        Check(apart <= t.F("build.storage_pull_radius_m"), "Der Saegebock liegt in build.storage_pull_radius_m des Lagers");
+        Check(store.Length == 2 && Scatter.InClearing(clearings, store[0], store[1]), "Das Lager liegt in einem freigehaltenen Kreis");
         foreach (var other in new[] { "camp.fire_position_xz", "sleep.start_cot_position_xz" })
-            Check(new Vector2(store[0] - t.FArr(other)[0], store[1] - t.FArr(other)[1]).Length() > 2f && new Vector2(saw[0] - t.FArr(other)[0], saw[1] - t.FArr(other)[1]).Length() > 2f,
-                $"Lager und Saegebock stehen nicht auf {other}");
+            Check(new Vector2(store[0] - t.FArr(other)[0], store[1] - t.FArr(other)[1]).Length() > 2f, $"Das Lager steht nicht auf {other}");
+
+        // Stationsgelaende: waagrechter Kreis um den Turm, dort zaehlt das Lager ueberall mit, egal wie weit die Kiste weg ist
+        var tower = db.World.TowerPosition;
+        var radius = t.F("build.station_radius_m");
+        Vector3 Off(float dx, float dy) => new(tower[0] + dx, tower[1] + dy, tower[2]);
+        Check(Stockpile.OnStation(Off(0f, 0f)) && Stockpile.OnStation(Off(radius - 0.1f, 0f)) && Stockpile.OnStation(Off(-radius + 0.1f, 30f)) && !Stockpile.OnStation(Off(radius + 0.1f, 0f)),
+            "Stationsgelaende: Kreis um den Turm, die Hoehe zaehlt nicht");
+        Check(Stockpile.OnStation(new Vector3(store[0], 0f, store[1])), "Die Lagerkiste steht auf dem Stationsgelaende");
+        Check(radius > t.F("interact.node_tower_clear_m"), "Das Stationsgelaende ist groesser als der freie Platz um den Turm");
 
         // Plaetze x Stapelgroesse
         Check(db.FurnitureById.TryGetValue(t.S("storage.furniture"), out var crate) && crate.StorageSlots > 0, "Lager-Moebel hat storage_slots");
@@ -519,11 +522,11 @@ public partial class SelfTest : Node
         var stock = new Dictionary<string, int>();
         Check(Stockpile.RoomFor(db, stock, 2, "wood") == 2 * stack, "Leeres Lager fasst Plaetze x Stapelgroesse");
         Check(Stockpile.AddTo(db, stock, 2, "wood", stack + 1) == stack + 1 && Stockpile.SlotsUsed(db, stock) == 2, "Ein angebrochener zweiter Stapel belegt einen zweiten Platz");
-        Check(Stockpile.AddTo(db, stock, 2, "plank", 1) == 0 && !stock.ContainsKey("plank"), "Ohne freien Platz kein neues Material");
+        Check(Stockpile.AddTo(db, stock, 2, "stone", 1) == 0 && !stock.ContainsKey("stone"), "Ohne freien Platz kein neues Material");
         Check(Stockpile.AddTo(db, stock, 2, "wood", stack) == stack - 1 && stock["wood"] == 2 * stack, "Der angebrochene Stapel wird aufgefuellt, mehr nicht");
         Check(!Stockpile.IsStorable(db, db.Materials.Food[0].Id) && Stockpile.RoomFor(db, new Dictionary<string, int>(), 8, db.Materials.Food[0].Id) == 0, "Nahrung wird nicht eingelagert");
-        var parsed = Stockpile.ParseList("wood:6, plank:4,wood:1");
-        Check(parsed.Count == 2 && parsed["wood"] == 7 && parsed["plank"] == 4, "--stock-Liste wird gelesen");
+        var parsed = Stockpile.ParseList("wood:6, scrap:4,wood:1");
+        Check(parsed.Count == 2 && parsed["wood"] == 7 && parsed["scrap"] == 4, "--stock-Liste wird gelesen");
 
         // Reihenfolge: Rucksack vor Lager, alles oder nichts
         var cost = new Dictionary<string, int> { ["wood"] = 6 };
@@ -532,34 +535,9 @@ public partial class SelfTest : Node
         Check(Stockpile.Split(cost, _ => 9, _ => 6) is { } bagOnly && bagOnly.FromBag["wood"] == 6 && bagOnly.FromStock.Count == 0, "Reicht der Rucksack, bleibt das Lager unberuehrt");
         Check(Stockpile.Split(cost, _ => 1, _ => 4) is null && Stockpile.Split(cost, _ => 4, _ => 0) is null, "Reicht beides zusammen nicht, wird nichts genommen");
 
-        // Saegebock: Kosten aus furniture.json, Rezept aus materials.crafting
-        var station = t.S("craft.station_furniture");
-        Check(db.FurnitureById.TryGetValue(station, out var sawhorse) && sawhorse.Cost.Count > 0 && sawhorse.Cost.Keys.All(id => Stockpile.IsStorable(db, id)), "Saegebock hat Kosten aus bekanntem Material");
-        Check(sawhorse is not null && sawhorse.Cost.Sum(kv => Inventory.Info(db, kv.Key).Weight * kv.Value) <= t.F("carry.base_capacity"), "Saegebock-Kosten passen in einen Rucksack");
-        var recipe = Build.CraftService.RecipeFor(db, station);
-        Check(recipe is { Id: "saw_planks", TimeS: > 0f } && recipe.Inputs.GetValueOrDefault("wood") == 2 && recipe.Outputs.GetValueOrDefault("plank") == 1, "Rezept saw_planks: 2 Holz -> 1 Brett");
-        if (recipe is null) return;
-        Check(recipe.Inputs.Keys.Concat(recipe.Outputs.Keys).All(id => Stockpile.IsStorable(db, id)), "Rezept nutzt nur lagerbares Material");
-        var recipeKey = $"CRAFT_{recipe.Id}".ToUpperInvariant();
-        Check(Tr(recipeKey) != recipeKey, $"Text {recipeKey} vorhanden");
-        var cap = t.F("carry.base_capacity");
-        var none = new Dictionary<string, int>();
-        var bag = new Inventory();
-        bag.Add(db, "wood", 2, cap);
-        Check(Build.CraftService.Problem(db, recipe, bag, cap, none, slots, false) == "", "Saegen geht mit Holz im Rucksack");
-        var woodStock = new Dictionary<string, int> { ["wood"] = 2 };
-        Check(Build.CraftService.Problem(db, recipe, new Inventory(), cap, woodStock, slots, true) == "", "Saegen geht mit Holz aus dem Lager");
-        Check(Build.CraftService.Problem(db, recipe, new Inventory(), cap, woodStock, slots, false) == "HUD_REPAIR_MISSING", "Ausser Reichweite des Lagers zaehlt nur der Rucksack");
-        Check(woodStock["wood"] == 2 && bag.Count("wood") == 2, "Die Pruefung veraendert weder Rucksack noch Lager");
-        var full = new Inventory();
-        full.Add(db, "stone", 1000, cap);
-        Check(full.Add(db, "plank", 1, cap) == 0, "Testrucksack ist voll");
-        Check(Build.CraftService.Problem(db, recipe, full, cap, woodStock, 1, true) == "", "Voller Rucksack: das Brett geht ins Lager, wenn der Platz frei wird");
-        Check(Build.CraftService.Problem(db, recipe, full, cap, new Dictionary<string, int> { ["wood"] = 3 }, 1, true) == "HUD_CRAFT_NO_ROOM", "Kein Platz in Rucksack und Lager: kein Saegen");
-
         // Spielstand
-        var save = Save.SaveService.RoundTrip(new Save.SaveData { Storage = new Save.StorageSave { Items = new Dictionary<string, int> { ["wood"] = 5 }, SawhorseBuilt = true } });
-        Check(save is { Storage.SawhorseBuilt: true } && save.Storage.Items.GetValueOrDefault("wood") == 5, "Spielstand traegt Lagerbestand und Saegebock");
+        var save = Save.SaveService.RoundTrip(new Save.SaveData { Storage = new Save.StorageSave { Items = new Dictionary<string, int> { ["wood"] = 5 } } });
+        Check(save?.Storage.Items.GetValueOrDefault("wood") == 5, "Spielstand traegt den Lagerbestand");
     }
 
     private void TestSettings()

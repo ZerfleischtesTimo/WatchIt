@@ -129,7 +129,8 @@ public partial class SurvivalService : Node
         foreach (var peer in _byPeer.Keys.ToList())
         {
             var sleeping = World.SleepService.Current?.IsSleeping(peer) == true;
-            Set(peer, Decayed(_byPeer[peer], hours, sleeping ? asleep : awake, sleeping ? floor : 0f));
+            var cozy = Build.CozyService.Current?.HungerFactor(sleeping) ?? 1f;
+            Set(peer, Decayed(_byPeer[peer], hours, (sleeping ? asleep : awake) * cozy, sleeping ? floor : 0f));
         }
         TickFaint(hours);
     }

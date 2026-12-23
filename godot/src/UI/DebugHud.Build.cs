@@ -14,6 +14,7 @@ public partial class DebugHud
 {
     private PanelContainer _buildHelp = null!;
     private Label _buildName = null!;
+    private Label _buildSet = null!;
     private Label _buildRotateKey = null!;
     private Label _buildProblem = null!;
     private HudGlyph _dismantleRing = null!;
@@ -33,7 +34,7 @@ public partial class DebugHud
         var row = HudTheme.MakeRow(col);
         row.Alignment = BoxContainer.AlignmentMode.Center;
         HudTheme.MakeKeyCap(row, Tr("HUD_MOUSE_LEFT"));
-        Word(row, "HUD_PLACE_SET");
+        _buildSet = Word(row, "HUD_PLACE_SET");
         Dot(row);
         _buildRotateKey = HudTheme.MakeKeyCap(row, "");
         Word(row, "HUD_PLACE_ROTATE");
@@ -58,7 +59,12 @@ public partial class DebugHud
         if (OS.IsDebugBuild()) _hudPlace = CmdArgs.Get("hud-place");
     }
 
-    private static void Word(Control row, string key) => HudTheme.MakeLabel(row, HudTheme.FontSmallPx, HudTheme.Ink).Text = key;
+    private static Label Word(Control row, string key)
+    {
+        var label = HudTheme.MakeLabel(row, HudTheme.FontSmallPx, HudTheme.Ink);
+        label.Text = key;
+        return label;
+    }
 
     private static void Dot(Control row)
     {
@@ -80,7 +86,8 @@ public partial class DebugHud
         _buildHelp.Visible = placing;
         if (placing)
         {
-            _buildName.Text = build!.PlacingEntry is { } entry ? Tr(entry.NameKey) : "";
+            _buildName.Text = build!.PlacingEntry is { } entry ? build.UpgradeText.Length > 0 ? $"{Tr(entry.NameKey)} · {build.UpgradeText}" : Tr(entry.NameKey) : "";
+            _buildSet.Text = build.PlacingRow ? "HUD_PLACE_ROW" : "HUD_PLACE_SET";
             _buildRotateKey.Text = KeyName(InputSetup.Rotate);
             var problem = build.PlacingProblem;
             if (_buildProblem.Text != problem) _buildProblem.Text = problem;

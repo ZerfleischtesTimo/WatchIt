@@ -48,7 +48,7 @@ public partial class SelfTest
         // Tuning: alles, was der Code liest
         foreach (var path in new[]
                  {
-                     "build.grid_cell_m", "build.level_height_m", "build.wall_height_m", "build.storage_pull_radius_m", "build.furniture_snap_m",
+                     "build.grid_cell_m", "build.level_height_m", "build.wall_height_m", "build.station_radius_m", "build.furniture_snap_m",
                      "build.furniture_rot_snap_deg", "build.place.range_m", "build.place.distance_m", "build.place.host_slack_m", "build.place.height_snap_m",
                      "build.place.part_rot_snap_deg", "build.place.ground_tolerance_m", "build.place.support_tolerance_m", "build.place.occupied_tolerance_m", "build.place.furniture_overhang_m",
                      "build.place.probe_up_m", "build.place.floor_thickness_m", "build.place.wall_thickness_m", "build.place.railing_height_m",
@@ -62,9 +62,9 @@ public partial class SelfTest
         foreach (var path in new[] { "build.place.window_small_m", "build.place.window_large_m", "build.place.ghost_ok", "build.place.ghost_bad", "build.place.colors.default", "build.place.colors.glass" })
             Check(t.Has(path) && t.FArr(path).Length == 3, $"tuning '{path}' hat 3 Werte");
         foreach (var material in t.Keys("build.place.colors"))
-            Check(t.FArr($"build.place.colors.{material}").Length == 3 && (material is "default" or "glass" || db.MaterialById.ContainsKey(material)),
+            Check(t.FArr($"build.place.colors.{material}").Length == 3 && (material is "default" or "glass" or "board" or "leaf" or "bloom" or "soil" || db.MaterialById.ContainsKey(material)),
                 $"Platzhalterfarbe '{material}': RGB und bekanntes Material");
-        foreach (var path in new[] { "build.place.slots", "build.place.stair_parts", "build.place.hidden" })
+        foreach (var path in new[] { "build.place.slots", "build.place.stair_parts" })
             Check(t.Has(path) && t.Count(path) > 0 && Enumerable.Range(0, t.Count(path)).All(i => t.S($"{path}.{i}").Length > 0), $"tuning '{path}' ist eine Liste von Kennungen");
         Check(t.Has("build.deconstruct_refund") && Mathf.IsEqualApprox(t.F("build.deconstruct_refund"), 1f), "Abbauen gibt das ganze Material zurueck (User-Entscheid)");
         Check(t.F("build.place.ghost_alpha") < 1f && t.F("build.menu.locked_alpha") < 1f, "Vorschau und gesperrte Kacheln sind durchscheinend");
@@ -73,7 +73,6 @@ public partial class SelfTest
             "Toleranzen steigen: belegt < angedockt < aufliegend");
         Check(Enumerable.Range(0, t.Count("build.place.stair_parts")).All(i => db.PartById.TryGetValue(t.S($"build.place.stair_parts.{i}"), out var s) && s.Slot == BuildCatalog.SlotStair),
             "build.place.stair_parts nennt Treppen");
-        Check(Enumerable.Range(0, t.Count("build.place.hidden")).All(i => db.FurnitureById.ContainsKey(t.S($"build.place.hidden.{i}"))), "build.place.hidden nennt Moebel");
         Check(InputMap.HasAction(InputSetup.Dismantle) && InputMap.HasAction(InputSetup.Rotate) && BuildService.KeyName(InputSetup.Dismantle) != "?", "Tasten fuers Abbauen und Drehen sind belegt");
 
         // Raster: Hoehen passen zusammen (Wand plus Boden = ganze Stufen, eine Ebene = ganze Stufen), Tuer passt zum Spieler
@@ -98,12 +97,9 @@ public partial class SelfTest
         Check(Mathf.IsEqualApprox(BuildCatalog.SnapYaw(100f, 90f), 90f) && Mathf.IsEqualApprox(BuildCatalog.SnapYaw(-10f, 15f), 345f) && Mathf.IsZeroApprox(BuildCatalog.SnapYaw(359f, 90f)),
             "Drehung rastet ein und bleibt in 0 bis 360");
 
-        // Katalog: Rezepte, Moebel, Bauteile; Kern und alte Stationen fehlen; jede Kachel hat Namen und bekannte Kosten
+        // Katalog: Moebel und Bauteile; der Kern fehlt; jede Kachel hat Namen und bekannte Kosten
         var entries = BuildCatalog.Entries(db, t);
-        Check(entries.Select(e => e.Id).Distinct().Count() == entries.Count, "Katalog-Ids sind eindeutig (Rezepte, Moebel, Bauteile zusammen)");
-        Check(db.Materials.Crafting.All(r => BuildCatalog.Find(entries, r.Id) is { Kind: BuildKind.Recipe, Category: BuildCatalog.CatMake, Later: false, Unlock: null }),
-            "Jedes Rezept ist im Baumenue ohne Station und ohne Sperre herstellbar");
-        Check(BuildCatalog.Find(entries, "sawhorse") is null && BuildCatalog.Find(entries, "workbench") is null, "Die alten Stationen stehen nicht im Katalog");
+        Check(entries.Select(e => e.Id).Distinct().Count() == entries.Count, "Katalog-Ids sind eindeutig (Moebel und Bauteile zusammen)");
         Check(entries.All(e => e.Kind != BuildKind.Part || !db.PartById[e.Id].Core) && db.BuildParts.Parts.Where(p => !p.Core).All(p => BuildCatalog.Find(entries, p.Id) is not null),
             "Alle Bauteile ausser dem Turmkern stehen im Katalog");
         Check(db.FurnitureData.Furniture.Where(f => f.Found || f.FromEquipment is not null || f.RepairFrom is not null).All(f => BuildCatalog.Find(entries, f.Id) is null),
@@ -113,13 +109,13 @@ public partial class SelfTest
         {
             Check(Tr(e.NameKey) != e.NameKey, $"Katalog '{e.Id}': Text {e.NameKey} vorhanden");
             Check(e.Cost.All(kv => kv.Value > 0 && Inventory.IsKnown(db, kv.Key)), $"Katalog '{e.Id}': Kosten aus bekanntem Material");
+            Check(e.Cost.Count <= 3, $"Katalog '{e.Id}': hoechstens drei Materialien");
         }
         var categories = BuildCatalog.Categories(db, entries);
-        Check(categories.Count >= 5 && categories[0] == BuildCatalog.CatMake && categories[1] == BuildCatalog.CatFurniture && categories.Distinct().Count() == categories.Count,
-            "Kategorien: Herstellen, Moebel, dann die der Bauteile");
+        Check(categories.SequenceEqual(db.BuildParts.Menu.Select(m => m.Id)) && categories.Count == 11, "Baumenue: alle Gruppen aus den Daten, in ihrer Reihenfolge und belegt");
         Check(entries.All(e => categories.Contains(e.Category)), "Jede Kachel liegt in einer Kategorie");
         foreach (var c in categories) Check(Tr(BuildCatalog.CategoryKey(c)) != BuildCatalog.CategoryKey(c), $"Text der Kategorie '{c}' vorhanden");
-        var placeable = entries.Where(e => e.Kind != BuildKind.Recipe && !e.Later).ToList();
+        var placeable = entries.Where(e => !e.Later).ToList();
         foreach (var slot in new[] { BuildCatalog.SlotFloor, BuildCatalog.SlotWall, BuildCatalog.SlotRailing, BuildCatalog.SlotInsert, BuildCatalog.SlotStair })
             Check(placeable.Any(e => e.Slot == slot && e.Unlock is null), $"Slot '{slot}': mindestens ein Bauteil ist von Anfang an setzbar");
         Check(placeable.Any(e => e.Kind == BuildKind.Furniture && e.Unlock is null), "Mindestens ein Moebel ist von Anfang an setzbar");
@@ -148,16 +144,16 @@ public partial class SelfTest
             Check(Tr(key) != key, $"Text {key} vorhanden");
 
         // Material: fehlt (vorher sichtbar), Zustand der Kachel, Rueckgabe
-        var cost = new Dictionary<string, int> { ["plank"] = 4, ["small_parts"] = 1 };
-        var have = new Dictionary<string, int> { ["plank"] = 3 };
+        var cost = new Dictionary<string, int> { ["wood"] = 4, ["scrap"] = 1 };
+        var have = new Dictionary<string, int> { ["wood"] = 3 };
         var missing = BuildCatalog.Missing(cost, id => have.GetValueOrDefault(id));
-        Check(missing.Count == 2 && missing["plank"] == 1 && missing["small_parts"] == 1, "Fehlendes Material: je Material die fehlende Menge");
+        Check(missing.Count == 2 && missing["wood"] == 1 && missing["scrap"] == 1, "Fehlendes Material: je Material die fehlende Menge");
         Check(BuildCatalog.Missing(cost, _ => 9).Count == 0, "Genug Material: nichts fehlt");
         Check(BuildCatalog.State(default, cost, _ => 9) == BuildState.Ok && BuildCatalog.State(default, cost, _ => 0) == BuildState.Missing &&
               BuildCatalog.State(new BuildLock(BuildCatalog.LockLater), cost, _ => 9) == BuildState.Locked, "Zustand der Kachel: frei, Material fehlt, gesperrt");
         var refund = BuildCatalog.Refund(cost, t.F("build.deconstruct_refund"));
-        Check(refund.Count == 2 && refund["plank"] == 4 && refund["small_parts"] == 1, "Abbauen gibt die vollen Kosten zurueck");
-        Check(BuildCatalog.Refund(cost, 0.75f) is { Count: 1 } part75 && part75["plank"] == 3 && BuildCatalog.Refund(cost, 0f).Count == 0, "Rueckgabe-Anteil rundet je Material ab");
+        Check(refund.Count == 2 && refund["wood"] == 4 && refund["scrap"] == 1, "Abbauen gibt die vollen Kosten zurueck");
+        Check(BuildCatalog.Refund(cost, 0.75f) is { Count: 1 } part75 && part75["wood"] == 3 && BuildCatalog.Refund(cost, 0f).Count == 0, "Rueckgabe-Anteil rundet je Material ab");
         var cap = t.F("carry.base_capacity");
         var slots = Stockpile.SlotCount(db, t);
         var none = new Dictionary<string, int>();
@@ -245,8 +241,8 @@ public partial class SelfTest
         {
             var shape = e.Kind == BuildKind.Furniture ? BuildShapes.Furniture(t, db.FurnitureById[e.Id]) : BuildShapes.Part(t, parts[e.Id]);
             Check(shape.Visual.Count > 0 && shape.Visual.All(b => b.Size.X > 0f && b.Size.Y > 0f && b.Size.Z > 0f), $"Gestalt '{e.Id}': sichtbare Quader mit positiver Groesse");
-            Check(shape.Solid.All(b => b.Size.X > 0f && b.Size.Y > 0f && b.Size.Z > 0f) && (shape.Solid.Count > 0 || shape.Ramp is not null || e.Slot == BuildCatalog.SlotInsert),
-                $"Gestalt '{e.Id}': steht im Weg (ausser Einsaetze)");
+            Check(shape.Solid.All(b => b.Size.X > 0f && b.Size.Y > 0f && b.Size.Z > 0f) && (shape.Solid.Count > 0 || shape.Ramp is not null || e.Slot is BuildCatalog.SlotInsert or BuildCatalog.SlotDeco or BuildCatalog.SlotPath || shape.Leaf is not null),
+                $"Gestalt '{e.Id}': steht im Weg (ausser Einsaetze, Anbauteile, Wege, Fluegel)");
             if (e.Kind == BuildKind.Furniture)
             {
                 var f = db.FurnitureById[e.Id];
@@ -264,7 +260,7 @@ public partial class SelfTest
         var walkThrough = new Vector3(0f, t.F("player.capsule_height_m") / 2f, 0f);
         Check(!Blocks(BuildShapes.Part(t, parts["wall_door_frame"]), walkThrough) && Blocks(BuildShapes.Part(t, parts["wall_planks"]), walkThrough) &&
               Blocks(BuildShapes.Part(t, parts["wall_window_large"]), walkThrough), "Durch den Tuerrahmen geht man, durch Wand und Fensterwand nicht");
-        Check(BuildShapes.Part(t, parts["door_plank"]).Solid.Count == 0, "Die Tuer steht offen und nie im Weg");
+        Check(BuildShapes.Part(t, parts["door_plank"]) is { Solid.Count: 0, Leaf: not null }, "Die Tuer ist ein Fluegel: offen nie im Weg");
         var floorShape = BuildShapes.Part(t, parts["floor_planks"]);
         Check(BuildVisual.Bounds(floorShape.Solid) is var fb && Mathf.IsZeroApprox(fb.Max.Y) && Mathf.IsEqualApprox(fb.Max.X - fb.Min.X, cell) && Mathf.IsEqualApprox(fb.Max.Z - fb.Min.Z, cell),
             "Boden: eine Zelle gross, Oberkante im Ursprung");
@@ -275,26 +271,20 @@ public partial class SelfTest
               ws.Width < wl.Width && wl.Sill + wl.Height < t.F("build.wall_height_m") && wl.Width < cell && BuildShapes.Opening(t, null) is null, "Oeffnungen: Tuer ohne Bruestung, Fenster passen in die Wand");
         Check(db.BuildParts.Parts.Where(p => p.Slot == BuildCatalog.SlotInsert).All(p => BuildShapes.Opening(t, p.Fits) is not null) &&
               db.BuildParts.Parts.Where(p => p.Opening is not null).All(p => BuildShapes.Opening(t, p.Opening) is not null), "Jede Oeffnung und jeder Einsatz hat Masse");
-        Check(BuildShapes.MainColor(t, new Dictionary<string, int> { ["plank"] = 1 }) == BuildShapes.Rgb(t.FArr("build.place.colors.plank")) &&
+        Check(BuildShapes.MainColor(t, new Dictionary<string, int> { ["wood"] = 1 }) == BuildShapes.Rgb(t.FArr("build.place.colors.wood")) &&
               BuildShapes.MainColor(t, none) == BuildShapes.Rgb(t.FArr("build.place.colors.default")), "Platzhalterfarbe folgt dem ersten Material der Kosten");
 
-        // Herstellen ohne Station: Regeln wie am alten Werkplatz, nur ohne Ort
-        if (BuildService.FindRecipe(db, "saw_planks") is { } saw)
-        {
-            var bag = new Inventory();
-            foreach (var (id, count) in saw.Inputs) bag.Add(db, id, count, cap);
-            Check(CraftService.Check(db, saw, bag, cap, none, slots, false, false) == CraftService.Block.None, "Bretter: genau das Material im Rucksack reicht");
-            Check(CraftService.Check(db, saw, new Inventory(), cap, none, slots, true, false) == CraftService.Block.Missing, "Bretter: ohne Holz sieht man vorher, dass es fehlt");
-        }
-        else Check(false, "Rezept saw_planks vorhanden");
-        Check(BuildService.FindRecipe(db, CraftService.CookId("fish_raw")) is null, "Kochrezepte stehen nicht im Baumenue (Kochstelle)");
-        Check(!CraftService.StationsEnabled(t), "Die festen Stationen sind abgeschaltet (craft.stations_enabled)");
+        TestBasebuild(t, entries);
+
+        // Einfache Teile kosten nur Holz und wenig: Damit faengt man an.
+        foreach (var id in new[] { "floor_planks", "wall_planks", "wall_door_frame", "railing_wood", "stair_ladder", "crate_storage", "chair_wood" })
+            Check(BuildCatalog.Find(entries, id) is { Unlock: null } basic && basic.Cost.Keys.SequenceEqual(new[] { "wood" }) && basic.Cost["wood"] <= 4, $"'{id}' kostet hoechstens 4 Holz und sonst nichts");
 
         // Texte
         foreach (var key in new[]
                  {
-                     UI.BuildTab.Title, "BUILD_TILE_COST", "BUILD_TILE_RESULT", "BUILD_TAB_HINT", "HUD_BUILD_MISSING", "HUD_BUILD_LOCKED", "HUD_BUILD_LIMIT",
-                     "HUD_BUILD_NO_ROOM", "HUD_BUILD_CARRY", "BUILD_PROMPT_FURNITURE", "BUILD_PROMPT_PART", "HUD_TOO_FAR", "HUD_REPAIR_MISSING", "HUD_CRAFT_TO_STORAGE", "HUD_CRAFT_NO_ROOM",
+                     UI.BuildTab.Title, "BUILD_TILE_COST", "BUILD_TAB_HINT", "HUD_BUILD_MISSING", "HUD_BUILD_LOCKED", "HUD_BUILD_LIMIT",
+                     "HUD_BUILD_NO_ROOM", "HUD_BUILD_CARRY", "BUILD_PROMPT_FURNITURE", "BUILD_PROMPT_PART", "HUD_TOO_FAR", "HUD_REPAIR_MISSING",
                  })
             Check(Tr(key) != key, $"Text {key} vorhanden");
         Check(BuildCatalog.Describe(0) == "0" && BuildCatalog.Describe(12) == "12", "Testausgabe: Anzahl gesetzter Teile");
@@ -307,23 +297,22 @@ public partial class SelfTest
                 new Save.BuiltSave { Id = "floor_planks", Pos = new[] { 1f, 2.5f, -3f }, YawDeg = 90f },
                 new Save.BuiltSave { Id = "chair_wood", Pos = new[] { 4.25f, 0.4f, 6f }, YawDeg = 45f },
                 new Save.BuiltSave { Id = "gibt_es_nicht", Pos = new[] { 0f, 0f, 0f } },
-                new Save.BuiltSave { Id = "saw_planks", Pos = new[] { 0f, 0f, 0f } },
+                new Save.BuiltSave { Id = "workbench", Pos = new[] { 0f, 0f, 0f } },
             },
         };
         var back = Save.SaveService.RoundTrip(save);
         Check(back is { Built.Count: 4 } && back.Built[0] is { Id: "floor_planks", YawDeg: 90f } && back.Built[0].Pos.SequenceEqual(new[] { 1f, 2.5f, -3f }) &&
               back.Built[1] is { Id: "chair_wood", YawDeg: 45f }, "Gebaute Teile bleiben im Spielstand erhalten");
         Check(back is not null && BuildService.FromSave(entries, back.Built).Select(b => b.Id).SequenceEqual(new[] { "floor_planks", "chair_wood" }),
-            "Beim Laden fallen unbekannte Teile und Rezepte weg");
+            "Beim Laden fallen unbekannte Teile und die fruehere Werkbank weg");
         Check(Save.SaveService.FromJson("{\"storage\":{\"items\":{\"wood\":1}}}") is { Built.Count: 0 } && !BuildService.FromSave(entries, null).Any(), "Alter Spielstand ohne das Feld: nichts gebaut");
         save.Built.Add(new Save.BuiltSave { Id = "chair_wood", Pos = new[] { 1f } });
         save.GameCode = db.GameCode;
         save.World.Day = 1;
         Check(Save.SaveService.Check(save).Length > 0, "Spielstand mit kaputter Lage eines Teils wird abgelehnt");
 
-        // Auftraege: built zaehlt Ereignisse wie crafted
+        // Auftraege: built zaehlt Ereignisse
         Check(QuestRules.Types.Contains(QuestRules.Built) && QuestRules.CounterKey(QuestRules.Built, "chair_wood") == "built:chair_wood", "Zielart built hat einen Zaehler je Teil");
-        Check(db.QuestLine.Quests.Any(q => q.Goal.Type == QuestRules.Built) && db.QuestLine.Quests.Any(q => q.Goal is { Type: QuestRules.Crafted, Target: "saw_planks" }),
-            "Die Auftragsreihe fuehrt durchs Herstellen und durchs Bauen");
+        Check(db.QuestLine.Quests.Any(q => q.Goal.Type == QuestRules.Built), "Die Auftragsreihe fuehrt durchs Bauen");
     }
 }

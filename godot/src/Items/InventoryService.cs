@@ -37,7 +37,7 @@ public partial class InventoryService : Node
         // Abgelegtes in der Welt: Kind dieses Dienstes, damit es auf allen Peers denselben Pfad hat.
         AddChild(new GroundItems());
         NetSession.Instance.PlayerLeft += OnPlayerLeft;
-        // Test: Startmaterial per --give=plank:8,small_parts:4 (Host-Spieler) und --give-all=... (jeder Spieler)
+        // Test: Startmaterial per --give=wood:8,scrap:4 (Host-Spieler) und --give-all=... (jeder Spieler)
         if (NetSession.Instance.IsHost && OS.IsDebugBuild() && (CmdArgs.Has("give") || CmdArgs.Has("give-all")))
         {
             NetSession.Instance.PlayerJoined += GiveTestItems;
@@ -117,7 +117,7 @@ public partial class InventoryService : Node
     /// <summary>Host: Schickt einem Spieler eine HUD-Meldung (Uebersetzungsschluessel).</summary>
     public void Tell(long peer, string key) => Send(peer, MethodName.NotifyKey, key);
 
-    /// <summary>Host: «Es fehlt: 3 Kleinteile» an einen Spieler; ohne Angabe die allgemeine Meldung «Dafuer fehlt dir Material».</summary>
+    /// <summary>Host: «Es fehlt: 3 Altmetall» an einen Spieler; ohne Angabe die allgemeine Meldung «Dafuer fehlt dir Material».</summary>
     public void TellMissing(long peer, IReadOnlyDictionary<string, int>? missing)
     {
         if (missing is null || missing.Count == 0)

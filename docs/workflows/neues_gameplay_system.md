@@ -163,7 +163,7 @@ private void OnPlayerJoined(long peer)
 
 Vorlagen: `EconomyService.OnPlayerJoined` (ein Aufruf), `ResourceNodes.OnPlayerJoined` (Liste der geleerten Stellen), `FireSystem.OnPlayerJoined` (ein Aufruf pro Brand), `TimeService` (Uhr).
 
-Den Nachzügler-Stand prüft der Schritt `net-state`: neues NETSTATE-Feld dort in die Liste `("tower", "quest", "store", "craft", "orders")` aufnehmen und dem Host einen Startzustand per Schalter geben.
+Den Nachzügler-Stand prüft der Schritt `net-state`: neues NETSTATE-Feld dort in die Liste `("tower", "quest", "store", "orders")` aufnehmen und dem Host einen Startzustand per Schalter geben.
 
 **Zustand pro Spieler** (Vorlage `SurvivalService`): Der Host hält ein Dictionary je Peer, legt den Eintrag in `OnPlayerJoined` an (auch für sich selbst: in `_Ready` über alle vorhandenen Spieler laufen) und schickt mit `RpcId(peer, …)` nur dem Besitzer. Bei Werten, die sich jedes Bild ändern, nur schicken, wenn sich die Anzeige ändert (ganzer Punkt, neue Stufe).
 
@@ -214,7 +214,7 @@ Die Engine-Tests steuern das Spiel nur über Startargumente (nach `--`) und lese
 - **Bot-Verhalten:** neues Flag `--bot-<x>` (zusätzlich zu `--bot`).
   - Bewegung in `PlayerController.BotInput` (`godot/src/Player/PlayerController.cs`): Ziel anlaufen mit `BotApproach(position)` (so `--bot-gather`, `--bot-sleep`, `--bot-report`).
   - Auslösen in `Interactor._PhysicsProcess`: Das Flag in die Bedingung `holding` aufnehmen. Lange Haltezeiten kürzt `--bot-hold-scale=0.2` ab.
-  - **Anfragen wiederholen.** Ein Bot, der selbst eine Anfrage stellt (nicht über das Halten von E), fragt alle 2 s erneut, bis das Ziel erreicht ist. Grund: Als frisch beigetretener Client kann die erste Anfrage beim Host ankommen, bevor dieser die Lage des Spielers kennt; er lehnt sie ab, und ohne Wiederholung scheitert der Netz-Schritt sporadisch. Vorlage `CraftService` (`--bot-craft`) und `OrderService` (`--bot-order`):
+  - **Anfragen wiederholen.** Ein Bot, der selbst eine Anfrage stellt (nicht über das Halten von E), fragt alle 2 s erneut, bis das Ziel erreicht ist. Grund: Als frisch beigetretener Client kann die erste Anfrage beim Host ankommen, bevor dieser die Lage des Spielers kennt; er lehnt sie ab, und ohne Wiederholung scheitert der Netz-Schritt sporadisch. Vorlage `CraftService` (`--bot-campfire`) und `OrderService` (`--bot-order`):
 
 ```
 if (!CmdArgs.Has("bot-x")) return;
@@ -225,13 +225,13 @@ RequestX(CmdArgs.Get("bot-x"));
 ```
 
     Der Host muss die doppelte Anfrage vertragen (schon bestellt, schon vorhanden, Material fehlt → ablehnen ohne Nebenwirkung). Bei Halte-Aktionen macht dasselbe `Interactor` (`--bot-store`: nach 2 s ohne Erfolg neu ansetzen), beim Essen `SurvivalService.BotEat` (`--bot-eat-s`).
-  - Ein Bot-Schalter mit Wert (`--bot-craft=<rezept>`, `--bot-order=<id>`, `--bot-eat=<nahrung>`) deckt mehrere Fälle mit einem Schalter ab: `--bot-craft` gilt für jede Station des `CraftService`, auch für die Kochrezepte.
-- **Startzustand für Tests** im Dienst selbst, nur im Debug-Build und nur beim Host (Vorlage `--fire-at=peilung,distanz`): `if (NetSession.Instance.IsHost && OS.IsDebugBuild() && CmdArgs.Has("…"))`. Jeder Dienst mit Zustand braucht so einen Schalter, sonst lassen sich `save` und `net-state` nicht prüfen (Vorlagen: `--stock`, `--sawhorse`, `--repaired`, `--quest`, `--order`, `--delivered`, `--tools`, `--hunger`, `--danger`).
+  - Ein Bot-Schalter mit Wert (`--bot-campfire=<rezept>`, `--bot-order=<id>`, `--bot-eat=<nahrung>`) deckt mehrere Fälle mit einem Schalter ab: `--bot-campfire` gilt für jedes Kochrezept.
+- **Startzustand für Tests** im Dienst selbst, nur im Debug-Build und nur beim Host (Vorlage `--fire-at=peilung,distanz`): `if (NetSession.Instance.IsHost && OS.IsDebugBuild() && CmdArgs.Has("…"))`. Jeder Dienst mit Zustand braucht so einen Schalter, sonst lassen sich `save` und `net-state` nicht prüfen (Vorlagen: `--stock`, `--repaired`, `--quest`, `--order`, `--delivered`, `--tools`, `--hunger`, `--danger`).
 - Vorhandene Helfer: `--hour=5.6` (Startzeit), `--time-scale=60`, `--tp=x,y,z,gier` (Startpunkt), `--quit-after=14` (Sekunden, dann NETSTATE ausgeben und beenden), `--settings=user://x.cfg`, `--build-hash=…`, `--give=`, `--give-all=`, `--no-save`. Vollständige Liste mit Wirkung: `test_und_release.md`, Abschnitt «Startargumente für Tests und Entwicklung».
 - **NETSTATE:** `GameWorld.ReportAndQuit` (`godot/src/World/GameWorld.cs`) gibt beim Ablauf von `--quit-after` eine Zeile aus. Aktuell:
 
 ```
-NETSTATE role=… me=… build=… players=N <id>:<x>,<y>,<z>:<name> … trunks=… inv=… hostinv=… nodes=<leer>/<alle> sleep=<schlafend>/<alle> fires=<id>:s<stufe>[m][r],… danger=<1-5> eco=<vertrauen>/<gutschriften>/<rang> tool=<hand>:<besitz> tower=<stufe>:<erledigt>/<alle> quest=<id>:<n>/<ziel> store=… craft=… orders=<wartend>/<geliefert> duty=<meldung>/<meldungen>/<waldbraende> food=<saettigung> time=running/<tag>/<hh:mm>/<phase>
+NETSTATE role=… me=… build=… players=N <id>:<x>,<y>,<z>:<name> … trunks=… inv=… hostinv=… nodes=<leer>/<alle> sleep=<schlafend>/<alle> fires=<id>:s<stufe>[m][r],… danger=<1-5> eco=<vertrauen>/<gutschriften>/<rang> tool=<hand>:<besitz> tower=<stufe>:<erledigt>/<alle> quest=<id>:<n>/<ziel> store=… orders=<wartend>/<geliefert> duty=<meldung>/<meldungen>/<waldbraende> food=<saettigung> time=running/<tag>/<hh:mm>/<phase>
 ```
 
   Den neuen Dienst als `schluessel={GetNode<…>("Knoten").Describe()}` einfügen (bei Diensten mit `Current`: `{X.Current?.Describe() ?? "?"}`). `Describe()` ohne Leerzeichen, «-» für leer. Neue Felder **direkt vor** `time=` einfügen. Wer ein Feld weiter vorn einfügt, muss diese Muster in `run_tests.sh` im selben Commit anpassen, weil sie zwei Felder als direkte Nachbarn erwarten:
@@ -243,11 +243,11 @@ NETSTATE role=… me=… build=… players=N <id>:<x>,<y>,<z>:<name> … trunks=
 | `tower=… quest=…` | `quests` | zwischen `tower=` und `quest=` etwas eingefügt wird |
 | `orders=… duty=` | `orders`, `net-order` | zwischen `orders=` und `duty=` etwas eingefügt wird |
 | `food=… time=` | `food`, `cook`, `net-food` | nach `food=` ein Feld vor `time=` kommt: dann diese Muster auf `food=… .*time=` umstellen |
-| `craft=workbench ` / `store=… ` (mit Leerzeichen am Ende) | `craft`, `cook`, `store`, `net-store`, `net-craft` | das Feld ans Zeilenende rückt |
-| eine Regex über die ganze Zeile (`inv … nodes … fires danger eco tool tower quest store craft orders duty food time`) | `save` (Python im Skript) | **jedes** neue Feld zwischen `fires=` und `time=`. Dort als Gruppe aufnehmen, wenn das Feld gespeichert wird, sonst als optionalen Teil (Vorlage: `(?:aim=\S+ )?` für das Fernglas) |
-| Liste `("tower", "quest", "store", "craft", "orders")` | `net-state` (Python im Skript) | nie durch die Reihenfolge; neues Feld von Hand in die Liste |
+| `store=… ` (mit Leerzeichen am Ende) | `store`, `net-store` | das Feld ans Zeilenende rückt |
+| eine Regex über die ganze Zeile (`inv … nodes … fires danger eco tool tower quest store orders duty food time`) | `save` (Python im Skript) | **jedes** neue Feld zwischen `fires=` und `time=`. Dort als Gruppe aufnehmen, wenn das Feld gespeichert wird, sonst als optionalen Teil (Vorlage: `(?:aim=\S+ )?` für das Fernglas) |
+| Liste `("tower", "quest", "store", "orders")` | `net-state` (Python im Skript) | nie durch die Reihenfolge; neues Feld von Hand in die Liste |
 
-  Muster mit `.*` zwischen zwei Feldern (`sleep=0/1 .*time=`, `inv=- .*craft=workbench`, `eco=… .*duty=…`) vertragen neue Felder. Beim Schreiben neuer Muster darum `.*` zwischen nicht benachbarten Feldern setzen und direkte Nachbarschaft nur dort verlangen, wo sie etwas aussagt. `tools/test/check_netstate.py` und `check_gather.py` lesen einzelne Felder und hängen nicht an der Reihenfolge.
+  Muster mit `.*` zwischen zwei Feldern (`sleep=0/1 .*time=`, `eco=… .*duty=…`) vertragen neue Felder. Beim Schreiben neuer Muster darum `.*` zwischen nicht benachbarten Feldern setzen und direkte Nachbarschaft nur dort verlangen, wo sie etwas aussagt. `tools/test/check_netstate.py` und `check_gather.py` lesen einzelne Felder und hängen nicht an der Reihenfolge.
 - Neue Argumente in `README.md` (Abschnitt «Spielen und Testen») nachtragen.
 
 ## 10. Eintrag in `tools/test/run_tests.sh`
@@ -265,11 +265,11 @@ if step mein "Mein System (Solo, headless)"; then
 fi
 ```
 
-- Mehrere Läufe mit denselben Grundargumenten: eine kleine Funktion im Block (`run_craft`, `run_cook`, `run_tool`), die auch die Fehlerprüfung des Logs macht.
+- Mehrere Läufe mit denselben Grundargumenten: eine kleine Funktion im Block (`run_pay`, `run_cook`, `run_tool`), die auch die Fehlerprüfung des Logs macht.
 - Erwartungen, die aus den Daten gerechnet und nicht in der Engine gemessen sind, mit `# TODO Erwartung ungemessen: …` kennzeichnen und nach dem ersten grünen Lauf den Vermerk entfernen. Zahlen mit Spielraum prüfen (`food=5[0-8]`), weil die Uhr während des Laufs weiterläuft.
 - Auch den Gegenfall prüfen (ohne Material keine Axt, Rohes nicht essbar): `if grep -q -F "…" …; then exit 1; fi`.
 
-Netz (Vorlage «Schlafen im Netz»): Host im Hintergrund mit längerem `--quit-after`, `sleep 4`, dann der Client mit `--join=127.0.0.1` und kürzerem `--quit-after`, `wait $HOST_PID`. Host benutzt `user://nettest_host.cfg`, Client `user://nettest_client.cfg`. Für den Regelfall «Host mit Startzustand, Client-Bot stellt eine Anfrage» gibt es `net_pair <kennung> "<Host-Argumente>" "<Client-Argumente>"` (Vorlagen `net-food`, `net-order`, `net-craft`, `net-cook`); die Logs heissen dann `host_<kennung>.log` und `client_<kennung>.log`. Material für den Client gibt der Host mit `--give-all=` (ein `--give=` beim Client wirkt nicht, nur der Host setzt Startzustände). Anfragen des Clients erkennt man im Host-Log an `Peer [0-9]{2,}`. Geprüft wird:
+Netz (Vorlage «Schlafen im Netz»): Host im Hintergrund mit längerem `--quit-after`, `sleep 4`, dann der Client mit `--join=127.0.0.1` und kürzerem `--quit-after`, `wait $HOST_PID`. Host benutzt `user://nettest_host.cfg`, Client `user://nettest_client.cfg`. Für den Regelfall «Host mit Startzustand, Client-Bot stellt eine Anfrage» gibt es `net_pair <kennung> "<Host-Argumente>" "<Client-Argumente>"` (Vorlagen `net-food`, `net-order`, `net-reward`, `net-cook`); die Logs heissen dann `host_<kennung>.log` und `client_<kennung>.log`. Material für den Client gibt der Host mit `--give-all=` (ein `--give=` beim Client wirkt nicht, nur der Host setzt Startzustände). Anfragen des Clients erkennt man im Host-Log an `Peer [0-9]{2,}`. Geprüft wird:
 
 - beim Host die Log-Zeile der Entscheidung (`[Bereich] …`),
 - beim Client die NETSTATE-Zeile (er muss den Stand des Hosts haben).

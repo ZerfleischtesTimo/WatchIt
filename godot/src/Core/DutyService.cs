@@ -161,6 +161,7 @@ public partial class DutyService : Node
         if (paid)
         {
             var (trust, credits) = (t.I("economy.daily_duty_trust"), t.I("economy.daily_duty_credits"));
+            trust += Build.CozyService.Current?.DutyTrust ?? 0; // gemuetliche Station
             _economy.Add(trust, credits);
             GD.Print($"[Dienst] Tag {_day} ohne Waldbrand: +{trust} V, +{credits} CR");
         }

@@ -1,5 +1,5 @@
 {
-  "_doc": "Auftraege, die durch den Kern-Loop fuehren (QuestService, docs/plan_kernloop.md Paket 5). Feste Reihenfolge: immer genau einer ist aktiv, das Team teilt den Fortschritt, der Host zaehlt. goal.type: gathered = an Sammelstellen gesammeltes Material (target = Material, zaehlt seit Spielbeginn), stored = Material liegt jetzt im Lager (target = Material), station_built = feste Station des Werkplatzes steht (target = Moebel aus tuning.craft.station_furniture oder tuning.craft.stations[].furniture; seit craft.stations_enabled = false nicht mehr verwendet), crafted = Rezept im Baumenue hergestellt (target = Rezept aus materials.crafting, zaehlt seit Spielbeginn), built = Moebel oder Bauteil frei gesetzt (BuildService; target = Id aus furniture.json oder buildparts.json, zaehlt seit Spielbeginn, Abbauen nimmt nichts zurueck), repaired = Reparaturstelle erledigt (target = Id aus tuning.repair.spots), reported = Braende per Funk gemeldet, checkin = Morgenmeldungen, slept = durchgeschlafene Naechte (alle seit Spielbeginn), owns_tool = jemand im Team besitzt das Werkzeug (target = Werkzeug aus equipment.tools; im Baumenue hergestellt, geliefert oder mitgebracht), tower_stage = Turmstufe mindestens count, reach = jemand aus dem Team war an einem Ort (target = Id aus places; der Host prueft alle reach_check_s Sekunden und merkt es sich als Zaehler, auch wenn der Auftrag noch nicht an der Reihe ist). count = Ziel (ohne Angabe 1). Was beim Aktivieren schon erfuellt ist, zaehlt sofort. reward geht ueber EconomyService an die Gruppe; Summe aller Auftraege hoechstens etwa zwei Tagesdienste (tuning.economy.daily_duty_*), tools/balancing/sim.py kennt diese Auftraege nicht. places: center_xz in Weltmetern, radius_m waagrecht, min_height_m = erst ab dieser Hoehe ueber dem Gelaende in der Mitte (Kabine). tutorial = gehoert zur Einfuehrung (zusammenhaengend am Anfang; die Einstellung game/skip_intro und --tutorial-done beginnen dahinter). radio = Textschluessel (locale/strings_manual.csv) fuer den Satz der Zentrale, wenn der Auftrag aktiv wird, radio_done = Satz beim Abschluss (optional), hint = Textschluessel eines Bedienhinweises, einmal beim Aktivieren, hint_actions = Eingabe-Aktionen (Core/InputSetup.cs), deren Tasten in {0}, {1} ... stehen. Reihenfolge und Mengen sind in docs/plan_intro_freischalten.md begruendet. Nach tower_stage_1 folgen die Turmstufen 2-5 ohne Belohnung (die Freischaltungen der Stufe sind der Lohn, die Summe bleibt bei zwei Tagesdiensten); was fehlt, zeigt der Reiter Auftraege. label_de / label_en werden zu Textschluesseln QUESTS_<ID>. done_notice_s = wie lange die Zeile im HUD den erledigten Auftrag zeigt. Die laengerfristigen Funkauftraege der Zentrale stehen weiter in progression.json (quests) und sind noch nicht im Spiel.",
+  "_doc": "Auftraege, die durch den Kern-Loop fuehren (QuestService, docs/plan_kernloop.md Paket 5). Feste Reihenfolge: immer genau einer ist aktiv, das Team teilt den Fortschritt, der Host zaehlt. goal.type: gathered = an Sammelstellen gesammeltes Material (target = Material, zaehlt seit Spielbeginn), stored = Material liegt jetzt im Lager (target = Material), built = Moebel oder Bauteil frei gesetzt (BuildService; target = Id aus furniture.json oder buildparts.json, zaehlt seit Spielbeginn, Abbauen nimmt nichts zurueck), repaired = Reparaturstelle erledigt (target = Id aus tuning.repair.spots), reported = Braende per Funk gemeldet, checkin = Morgenmeldungen, slept = durchgeschlafene Naechte (alle seit Spielbeginn), owns_tool = jemand im Team besitzt das Werkzeug (target = Werkzeug aus equipment.tools; aus einem Auftrag, geliefert oder mitgebracht), tower_stage = Turmstufe mindestens count, reach = jemand aus dem Team war an einem Ort (target = Id aus places; der Host prueft alle reach_check_s Sekunden und merkt es sich als Zaehler, auch wenn der Auftrag noch nicht an der Reihe ist). count = Ziel (ohne Angabe 1). Was beim Aktivieren schon erfuellt ist, zaehlt sofort. reward.trust / reward.credits gehen ueber EconomyService an die Gruppe, reward.tool (optional, tragbares Werkzeug aus equipment.tools) bekommt jeder im Team, auch wer spaeter beitritt oder die Einfuehrung ueberspringt; Summe aller Auftraege hoechstens etwa zwei Tagesdienste (tuning.economy.daily_duty_*), tools/balancing/sim.py kennt diese Auftraege nicht. places: center_xz in Weltmetern, radius_m waagrecht, min_height_m = erst ab dieser Hoehe ueber dem Gelaende in der Mitte (Kabine). tutorial = gehoert zur Einfuehrung (zusammenhaengend am Anfang; die Einstellung game/skip_intro und --tutorial-done beginnen dahinter). radio = Textschluessel (locale/strings_manual.csv) fuer den Satz der Zentrale, wenn der Auftrag aktiv wird, radio_done = Satz beim Abschluss (optional), hint = Textschluessel eines Bedienhinweises, einmal beim Aktivieren, hint_actions = Eingabe-Aktionen (Core/InputSetup.cs), deren Tasten in {0}, {1} ... stehen. Reihenfolge und Mengen sind in docs/plan_intro_freischalten.md begruendet. Nach tower_stage_1 folgen die Turmstufen 2-5 ohne Belohnung (die Freischaltungen der Stufe sind der Lohn, die Summe bleibt bei zwei Tagesdiensten); was fehlt, zeigt der Reiter Auftraege. label_de / label_en werden zu Textschluesseln QUESTS_<ID>. done_notice_s = wie lange die Zeile im HUD den erledigten Auftrag zeigt. Die laengerfristigen Funkauftraege der Zentrale stehen weiter in progression.json (quests) und sind noch nicht im Spiel.",
   "done_notice_s": 4.0,
   "reach_check_s": 0.5,
   "places": [
@@ -28,35 +28,36 @@
       "hint_actions": ["interact"]
     },
     {
-      "id": "saw_planks",
-      "goal": {"type": "crafted", "target": "saw_planks", "count": 4},
-      "reward": {"trust": 0, "credits": 1},
-      "label_de": "Stell im Inventar 4 Bretter her",
-      "label_en": "Make 4 planks in the inventory",
-      "tutorial": true,
-      "radio": "RADIO_Q_SAW_PLANKS",
-      "hint": "HINT_INVENTORY",
-      "hint_actions": ["inventory"]
-    },
-    {
-      "id": "find_parts",
-      "goal": {"type": "gathered", "target": "small_parts", "count": 2},
-      "reward": {"trust": 0, "credits": 1},
-      "label_de": "Hol 2 Kleinteile aus einer alten Kiste",
-      "label_en": "Get 2 small parts from an old crate",
-      "tutorial": true,
-      "radio": "RADIO_Q_FIND_PARTS"
-    },
-    {
       "id": "repair_stair",
       "goal": {"type": "repaired", "target": "stair_2"},
-      "reward": {"trust": 1, "credits": 2},
+      "reward": {"trust": 1, "credits": 2, "tool": "axe"},
       "label_de": "Repariere den zweiten Treppenlauf",
       "label_en": "Repair the second stair flight",
       "tutorial": true,
       "radio": "RADIO_Q_REPAIR_STAIR",
+      "radio_done": "RADIO_Q_REPAIR_STAIR_DONE",
       "hint": "HINT_REPAIR",
       "hint_actions": ["interact"]
+    },
+    {
+      "id": "build_floor",
+      "goal": {"type": "built", "target": "floor_planks", "count": 3},
+      "reward": {"trust": 0, "credits": 1},
+      "label_de": "Setz 3 Dielenböden",
+      "label_en": "Place 3 plank floors",
+      "tutorial": true,
+      "radio": "RADIO_Q_BUILD_FLOOR",
+      "hint": "HINT_BUILD",
+      "hint_actions": ["inventory", "rotate", "dismantle"]
+    },
+    {
+      "id": "build_wall",
+      "goal": {"type": "built", "target": "wall_planks"},
+      "reward": {"trust": 0, "credits": 1},
+      "label_de": "Bau eine Bretterwand",
+      "label_en": "Build a plank wall",
+      "tutorial": true,
+      "radio": "RADIO_Q_BUILD_WALL"
     },
     {
       "id": "build_crate",
@@ -65,9 +66,7 @@
       "label_de": "Bau eine Lagerkiste",
       "label_en": "Build a storage crate",
       "tutorial": true,
-      "radio": "RADIO_Q_BUILD_CRATE",
-      "hint": "HINT_BUILD",
-      "hint_actions": ["inventory", "rotate", "dismantle"]
+      "radio": "RADIO_Q_BUILD_CRATE"
     },
     {
       "id": "repair_stair_3",
@@ -111,20 +110,12 @@
     {
       "id": "checkin",
       "goal": {"type": "checkin", "count": 1},
-      "reward": {"trust": 0, "credits": 1},
+      "reward": {"trust": 0, "credits": 1, "tool": "pickaxe"},
       "label_de": "Mach die Morgenmeldung am Funkgerät",
       "label_en": "Do the morning check-in at the radio",
       "tutorial": true,
       "radio": "RADIO_Q_CHECKIN",
       "radio_done": "RADIO_Q_CHECKIN_DONE"
-    },
-    {
-      "id": "axe",
-      "goal": {"type": "owns_tool", "target": "axe"},
-      "reward": {"trust": 0, "credits": 1},
-      "label_de": "Stell im Inventar eine Axt her",
-      "label_en": "Craft an axe in the inventory",
-      "radio": "RADIO_Q_AXE"
     },
     {
       "id": "build_chair",

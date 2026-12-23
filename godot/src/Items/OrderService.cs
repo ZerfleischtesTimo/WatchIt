@@ -87,7 +87,7 @@ public partial class OrderService : Node3D
 
         if (!NetSession.Instance.IsHost) return;
         if (TimeService.Instance.Running && !LoadPending) _day = TimeService.Instance.Day;
-        // Test: --order=axe,parts_box liegt schon in der Warteliste, --delivered=axe schon in der Kiste.
+        // Test: --order=rod,scrap_bundle liegt schon in der Warteliste, --delivered=rod schon in der Kiste.
         if (!OS.IsDebugBuild() || !(CmdArgs.Has("order") || CmdArgs.Has("delivered"))) return;
         foreach (var id in ParseIds(CmdArgs.Get("order")))
             if (Find(_catalog, id) is not null) _pending.Add(new Order(id, ""));
@@ -133,14 +133,13 @@ public partial class OrderService : Node3D
     /// Katalog in fester Reihenfolge: tragbare Werkzeuge mit Preis, dann Verbrauchsgueter, die etwas Bekanntes
     /// liefern (<c>gives</c>), dann Musterbuecher und Sets (<c>unlocks</c>: Moebel und Bauteile fuers Baumenue). Farbmuster
     /// (<c>unlocks_palette</c>) folgen mit dem Farbsystem.
-    /// Werkzeuge, die man an der Werkbank herstellt (Rezept mit <c>tool</c> in <c>materials.crafting</c>), stehen nicht im Katalog.
+    /// Werkzeuge ohne Preis stehen nicht im Katalog: Startwerkzeuge und die Belohnungen aus Auftraegen (Axt, Spitzhacke).
     /// </summary>
     public static IReadOnlyList<Entry> Catalog(GameDb db)
     {
         var none = new Dictionary<string, int>();
-        var crafted = Build.CraftService.CraftableTools(db).ToHashSet();
         var tools = db.Equipment.Tools
-            .Where(t => t.Price is not null && ToolService.IsCarried(db, t.Id) && !crafted.Contains(t.Id))
+            .Where(t => t.Price is not null && ToolService.IsCarried(db, t.Id))
             .Select(t => new Entry(t.Id, t.Price!.Value, t.MinRank ?? 0, true, none));
         var goods = db.Equipment.ConsumablesCatalog
             .Where(c => c.Gives is { Count: > 0 } g && g.All(kv => kv.Value > 0 && Inventory.IsKnown(db, kv.Key)))
@@ -180,7 +179,7 @@ public partial class OrderService : Node3D
         _ => "",
     };
 
-    /// <summary>Liste <c>axe,parts_box</c> (Startargumente).</summary>
+    /// <summary>Liste <c>rod,scrap_bundle</c> (Startargumente).</summary>
     public static IEnumerable<string> ParseIds(string list) =>
         list.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 

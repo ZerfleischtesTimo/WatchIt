@@ -1,5 +1,5 @@
 {
-  "_doc": "Moebel/Einrichtung: frei platzierbar (Snap tuning.build.furniture_snap_m, Rotation furniture_rot_snap_deg). footprint in m (x,z). height_m = Hoehe des Platzhalter-Quaders und der Kollision im Bausystem (fehlt = tuning.build.place.furniture_height_m), model = Modell aus godot/assets/models (fehlt = Quader). Im Baumenue (Build/BuildCatalog.cs) stehen alle Moebel ausser found / from_equipment / repair_from und tuning.build.place.hidden; wall_mounted und requires_power sind sichtbar, aber noch gesperrt («kommt spaeter»). stove_wood ist setzbar, seine kocht wie das Lagerfeuer (E), auch im Turm (heute kocht nur das Lagerfeuer). unlock / later wie in buildparts.json. comfort = Gemuetlichkeit (Summe ueber Kabine, siehe Kap. 05). tags fuer Turmstufen-Anforderungen. storage_slots = Lagerplaetze (Indoor, vor Waldbrand geschuetzt). function: Interaktion.",
+  "_doc": "Moebel/Einrichtung: frei platzierbar (Snap tuning.build.furniture_snap_m, Rotation furniture_rot_snap_deg). footprint in m (x,z). height_m = Hoehe des Platzhalter-Quaders und der Kollision im Bausystem (fehlt = tuning.build.place.furniture_height_m), model = Modell aus godot/assets/models (fehlt = Quader). Im Baumenue (Build/BuildCatalog.cs) stehen alle Moebel ausser found / from_equipment / repair_from; wall_mounted und requires_power sind sichtbar, aber noch gesperrt («kommt spaeter»). stove_wood ist setzbar, seine kocht wie das Lagerfeuer (E), auch im Turm (heute kocht nur das Lagerfeuer). unlock / later wie in buildparts.json. comfort = Gemuetlichkeit (Summe ueber Kabine, siehe Kap. 05). tags fuer Turmstufen-Anforderungen. storage_slots = Lagerplaetze (Indoor, vor Waldbrand geschuetzt). function: Interaktion.",
   "furniture": [
     {
       "id": "bed_cot",
@@ -33,9 +33,8 @@
         2.1
       ],
       "cost": {
-        "plank": 10,
-        "cloth": 4,
-        "small_parts": 2
+        "wood": 10,
+        "cloth": 4
       },
       "comfort": 10,
       "paint_m2": 2.0,
@@ -79,8 +78,7 @@
         0.6
       ],
       "cost": {
-        "small_parts": 6,
-        "scrap": 2
+        "scrap": 5
       },
       "comfort": 0,
       "paint_m2": 0.5,
@@ -101,8 +99,7 @@
         1.0
       ],
       "cost": {
-        "plank": 8,
-        "small_parts": 2,
+        "wood": 8,
         "paint": 2
       },
       "comfort": 2,
@@ -122,8 +119,7 @@
         1.0
       ],
       "cost": {
-        "plank": 4,
-        "small_parts": 2
+        "wood": 4
       },
       "comfort": 0,
       "paint_m2": 0.8,
@@ -144,8 +140,7 @@
       ],
       "cost": {
         "scrap": 8,
-        "stone": 4,
-        "small_parts": 2
+        "stone": 4
       },
       "comfort": 8,
       "paint_m2": 1.0,
@@ -155,45 +150,6 @@
       "unlock": {
         "rank": 1
       }
-    },
-    {
-      "id": "workbench",
-      "model": "SM_Prop_Workbench",
-      "height_m": 1.48,
-      "tags": [
-        "workbench"
-      ],
-      "footprint": [
-        1.8,
-        0.8
-      ],
-      "cost": { "plank": 4, "small_parts": 2 },
-      "comfort": 0,
-      "paint_m2": 1.5,
-      "label_de": "Werkbank",
-      "label_en": "Workbench",
-      "function": "craft"
-    },
-    {
-      "id": "sawhorse",
-      "model": "SM_Prop_Sawhorse",
-      "height_m": 0.8,
-      "tags": [
-        "sawhorse"
-      ],
-      "footprint": [
-        1.2,
-        0.6
-      ],
-      "cost": {
-        "wood": 6
-      },
-      "comfort": 0,
-      "paint_m2": 0.5,
-      "label_de": "Sägebock",
-      "label_en": "Sawhorse",
-      "function": "craft",
-      "outdoor_ok": true
     },
     {
       "id": "crate_storage",
@@ -207,7 +163,7 @@
         0.6
       ],
       "cost": {
-        "plank": 4
+        "wood": 4
       },
       "comfort": 0,
       "paint_m2": 1.0,
@@ -226,8 +182,7 @@
         0.3
       ],
       "cost": {
-        "plank": 4,
-        "small_parts": 1
+        "wood": 4
       },
       "comfort": 2,
       "paint_m2": 1.0,
@@ -247,8 +202,7 @@
         0.6
       ],
       "cost": {
-        "metal_sheet": 4,
-        "small_parts": 2
+        "scrap": 8
       },
       "comfort": 0,
       "paint_m2": 1.0,
@@ -272,7 +226,7 @@
         0.5
       ],
       "cost": {
-        "plank": 3
+        "wood": 3
       },
       "comfort": 3,
       "paint_m2": 0.6,
@@ -290,7 +244,7 @@
         0.9
       ],
       "cost": {
-        "plank": 4,
+        "wood": 4,
         "cloth": 4
       },
       "comfort": 7,
@@ -312,7 +266,7 @@
         0.5
       ],
       "cost": {
-        "plank": 2,
+        "wood": 2,
         "glass": 4
       },
       "comfort": 2,
@@ -335,7 +289,7 @@
         0.8
       ],
       "cost": {
-        "plank": 4
+        "wood": 4
       },
       "comfort": 3,
       "paint_m2": 0.8,
@@ -412,8 +366,7 @@
         0.1
       ],
       "cost": {
-        "electronics": 1,
-        "small_parts": 1
+        "electronics": 1
       },
       "comfort": 5,
       "paint_m2": 0.0,
@@ -436,7 +389,7 @@
       ],
       "cost": {
         "stone": 1,
-        "plank": 1
+        "wood": 1
       },
       "comfort": 3,
       "paint_m2": 0.3,
@@ -456,7 +409,7 @@
         0.3
       ],
       "cost": {
-        "small_parts": 2
+        "scrap": 1
       },
       "comfort": 4,
       "paint_m2": 0.2,
@@ -476,7 +429,7 @@
         0.1
       ],
       "cost": {
-        "plank": 1,
+        "wood": 1,
         "glass": 1
       },
       "comfort": 2,
@@ -518,7 +471,7 @@
         0.3
       ],
       "cost": {
-        "plank": 4
+        "wood": 4
       },
       "comfort": 3,
       "paint_m2": 0.8,
@@ -537,7 +490,7 @@
         0.1
       ],
       "cost": {
-        "small_parts": 2,
+        "scrap": 1,
         "glass": 1
       },
       "comfort": 2,
@@ -575,7 +528,7 @@
         0.8
       ],
       "cost": {
-        "plank": 6,
+        "wood": 6,
         "electronics": 2
       },
       "comfort": 1,
@@ -587,6 +540,290 @@
       "unlock": {
         "tower_stage": 4
       }
+    },
+    {
+      "id": "lamp_post",
+      "tags": ["light"],
+      "footprint": [0.4, 0.4],
+      "height_m": 2.7,
+      "cost": {"wood": 4, "scrap": 2, "glass": 1},
+      "comfort": 4,
+      "paint_m2": 0.5,
+      "label_de": "Laternenpfahl",
+      "label_en": "Lamp post",
+      "outdoor_ok": true,
+      "yard": true,
+      "ground_slack_m": 0.3,
+      "light_m": [0, 2.17, 0.4],
+      "light_range_m": 9.0,
+      "boxes": [
+        {"at": [0, -0.05, 0], "size": [0.32, 0.4, 0.32], "mat": "stone"},
+        {"at": [0, 1.35, 0], "size": [0.12, 2.6, 0.12], "mat": "wood"},
+        {"at": [0, 2.45, 0.22], "size": [0.08, 0.08, 0.5], "mat": "wood", "solid": false},
+        {"at": [0, 2.17, 0.4], "size": [0.2, 0.28, 0.2], "mat": "glass", "solid": false},
+        {"at": [0, 2.35, 0.4], "size": [0.26, 0.06, 0.26], "mat": "scrap", "solid": false}
+      ]
+    },
+    {
+      "id": "lamp_mast",
+      "tags": ["light"],
+      "footprint": [0.36, 0.36],
+      "height_m": 3.0,
+      "cost": {"wood": 4, "glass": 1, "electronics": 1},
+      "comfort": 4,
+      "paint_m2": 0.5,
+      "label_de": "Lichterketten-Mast",
+      "label_en": "String light mast",
+      "outdoor_ok": true,
+      "yard": true,
+      "ground_slack_m": 0.3,
+      "function": "string_lights",
+      "point_m": [0, 2.78, 0],
+      "light_m": [0, 2.7, 0],
+      "light_range_m": 4.0,
+      "unlock": {"tower_stage": 1},
+      "boxes": [
+        {"at": [0, -0.05, 0], "size": [0.32, 0.4, 0.32], "mat": "stone"},
+        {"at": [0, 1.45, 0], "size": [0.1, 2.9, 0.1], "mat": "wood"},
+        {"at": [0, 2.82, 0], "size": [0.16, 0.06, 0.16], "mat": "scrap", "solid": false}
+      ]
+    },
+    {
+      "id": "bench_wood",
+      "tags": ["seat"],
+      "footprint": [1.5, 0.55],
+      "height_m": 0.9,
+      "cost": {"wood": 5},
+      "comfort": 3,
+      "paint_m2": 1.0,
+      "label_de": "Gartenbank",
+      "label_en": "Garden bench",
+      "outdoor_ok": true,
+      "yard": true,
+      "ground_slack_m": 0.3,
+      "seats": [[-0.36, 0.45, 0.02, 0], [0.36, 0.45, 0.02, 0]],
+      "boxes": [
+        {"at": [0, 0.42, 0.03], "size": [1.5, 0.06, 0.44], "mat": "wood"},
+        {"at": [0, 0.72, -0.22], "size": [1.5, 0.3, 0.05], "mat": "wood"},
+        {"at": [-0.62, 0.05, 0.0], "size": [0.08, 0.7, 0.46], "mat": "wood"},
+        {"at": [0.62, 0.05, 0.0], "size": [0.08, 0.7, 0.46], "mat": "wood"}
+      ]
+    },
+    {
+      "id": "picnic_table",
+      "tags": ["seat", "table"],
+      "footprint": [1.8, 1.6],
+      "height_m": 0.78,
+      "cost": {"wood": 10, "scrap": 1},
+      "comfort": 6,
+      "paint_m2": 2.0,
+      "label_de": "Picknicktisch",
+      "label_en": "Picnic table",
+      "outdoor_ok": true,
+      "yard": true,
+      "ground_slack_m": 0.3,
+      "seats": [[-0.42, 0.45, 0.62, 180], [0.42, 0.45, 0.62, 180], [-0.42, 0.45, -0.62, 0], [0.42, 0.45, -0.62, 0]],
+      "boxes": [
+        {"at": [0, 0.75, 0], "size": [1.8, 0.06, 0.76], "mat": "wood"},
+        {"at": [0, 0.42, 0.62], "size": [1.8, 0.06, 0.3], "mat": "wood"},
+        {"at": [0, 0.42, -0.62], "size": [1.8, 0.06, 0.3], "mat": "wood"},
+        {"at": [-0.62, 0.2, 0], "size": [0.1, 1.0, 0.5], "mat": "wood"},
+        {"at": [0.62, 0.2, 0], "size": [0.1, 1.0, 0.5], "mat": "wood"},
+        {"at": [-0.62, 0.33, 0], "size": [0.08, 0.08, 1.4], "mat": "wood"},
+        {"at": [0.62, 0.33, 0], "size": [0.08, 0.08, 1.4], "mat": "wood"}
+      ]
+    },
+    {
+      "id": "raised_bed",
+      "tags": ["garden"],
+      "footprint": [1.6, 0.8],
+      "height_m": 0.45,
+      "cost": {"wood": 6, "stone": 2},
+      "comfort": 4,
+      "paint_m2": 1.0,
+      "label_de": "Hochbeet",
+      "label_en": "Raised bed",
+      "outdoor_ok": true,
+      "yard": true,
+      "ground_slack_m": 0.3,
+      "function": "garden",
+      "point_m": [0, 0.42, 0],
+      "boxes": [
+        {"at": [0, 0.08, 0.37], "size": [1.6, 0.76, 0.06], "mat": "wood"},
+        {"at": [0, 0.08, -0.37], "size": [1.6, 0.76, 0.06], "mat": "wood"},
+        {"at": [-0.77, 0.08, 0], "size": [0.06, 0.76, 0.68], "mat": "wood"},
+        {"at": [0.77, 0.08, 0], "size": [0.06, 0.76, 0.68], "mat": "wood"},
+        {"at": [0, 0.17, 0], "size": [1.48, 0.5, 0.68], "mat": "soil"}
+      ]
+    },
+    {
+      "id": "wood_stack",
+      "tags": ["yard_storage"],
+      "footprint": [1.6, 0.5],
+      "height_m": 1.15,
+      "cost": {"wood": 4},
+      "comfort": 2,
+      "paint_m2": 0.0,
+      "label_de": "Holzstapel",
+      "label_en": "Wood stack",
+      "outdoor_ok": true,
+      "yard": true,
+      "ground_slack_m": 0.3,
+      "storage_slots": 3,
+      "storage_only": "wood",
+      "boxes": [
+        {"at": [0, 0.0, 0], "size": [1.6, 0.2, 0.5], "mat": "wood"},
+        {"at": [0, 0.5, 0], "size": [1.5, 0.8, 0.44], "mat": "board"},
+        {"at": [-0.76, 0.5, 0], "size": [0.08, 1.2, 0.46], "mat": "wood"},
+        {"at": [0.76, 0.5, 0], "size": [0.08, 1.2, 0.46], "mat": "wood"},
+        {"at": [0, 1.12, 0], "size": [1.6, 0.05, 0.5], "mat": "wood"}
+      ]
+    },
+    {
+      "id": "signpost",
+      "tags": ["deco"],
+      "footprint": [0.4, 0.4],
+      "height_m": 2.2,
+      "cost": {"wood": 3},
+      "comfort": 2,
+      "paint_m2": 0.4,
+      "label_de": "Wegweiser",
+      "label_en": "Signpost",
+      "outdoor_ok": true,
+      "yard": true,
+      "ground_slack_m": 0.3,
+      "boxes": [
+        {"at": [0, 0.95, 0], "size": [0.1, 2.5, 0.1], "mat": "wood"},
+        {"at": [0.22, 1.85, 0.06], "size": [0.8, 0.18, 0.04], "mat": "board", "solid": false},
+        {"at": [-0.2, 1.6, 0.06], "size": [0.7, 0.18, 0.04], "mat": "board", "solid": false}
+      ]
+    },
+    {
+      "id": "flagpole",
+      "tags": ["deco"],
+      "footprint": [0.4, 0.4],
+      "height_m": 5.0,
+      "cost": {"wood": 4, "cloth": 2, "paint": 1},
+      "comfort": 4,
+      "paint_m2": 0.6,
+      "label_de": "Fahnenmast",
+      "label_en": "Flagpole",
+      "outdoor_ok": true,
+      "yard": true,
+      "ground_slack_m": 0.3,
+      "function": "flag",
+      "point_m": [0, 4.85, 0],
+      "boxes": [
+        {"at": [0, -0.05, 0], "size": [0.4, 0.4, 0.4], "mat": "stone"},
+        {"at": [0, 2.4, 0], "size": [0.09, 5.0, 0.09], "mat": "wood"},
+        {"at": [0, 4.94, 0], "size": [0.14, 0.1, 0.14], "mat": "scrap", "solid": false}
+      ]
+    },
+    {
+      "id": "sun_sail",
+      "tags": ["deco"],
+      "footprint": [3.0, 3.0],
+      "height_m": 2.7,
+      "cost": {"wood": 4, "cloth": 6},
+      "comfort": 5,
+      "paint_m2": 3.0,
+      "label_de": "Sonnensegel",
+      "label_en": "Sun sail",
+      "outdoor_ok": true,
+      "yard": true,
+      "ground_slack_m": 0.3,
+      "unlock": {"rank": 1},
+      "boxes": [
+        {"at": [-1.42, 1.1, -1.42], "size": [0.1, 2.8, 0.1], "mat": "wood"},
+        {"at": [1.42, 1.1, -1.42], "size": [0.1, 2.8, 0.1], "mat": "wood"},
+        {"at": [-1.42, 1.1, 1.42], "size": [0.1, 2.8, 0.1], "mat": "wood"},
+        {"at": [1.42, 1.1, 1.42], "size": [0.1, 2.8, 0.1], "mat": "wood"},
+        {"at": [0, 2.45, 0], "size": [2.9, 0.05, 2.9], "mat": "cloth"}
+      ]
+    },
+    {
+      "id": "birdhouse",
+      "tags": ["deco"],
+      "footprint": [0.3, 0.3],
+      "height_m": 2.2,
+      "cost": {"wood": 3},
+      "comfort": 3,
+      "paint_m2": 0.3,
+      "label_de": "Vogelhaus",
+      "label_en": "Birdhouse",
+      "outdoor_ok": true,
+      "yard": true,
+      "ground_slack_m": 0.3,
+      "function": "birdhouse",
+      "point_m": [0, 1.86, 0.22],
+      "boxes": [
+        {"at": [0, 0.75, 0], "size": [0.08, 2.1, 0.08], "mat": "wood"},
+        {"at": [0, 1.95, 0], "size": [0.26, 0.3, 0.24], "mat": "board"},
+        {"at": [0, 2.13, 0], "size": [0.36, 0.06, 0.34], "mat": "wood", "solid": false},
+        {"at": [0, 1.84, 0.18], "size": [0.03, 0.03, 0.12], "mat": "wood", "solid": false}
+      ]
+    },
+    {
+      "id": "mailbox",
+      "tags": ["deco"],
+      "footprint": [0.35, 0.45],
+      "height_m": 1.3,
+      "cost": {"wood": 2, "scrap": 1},
+      "comfort": 2,
+      "paint_m2": 0.3,
+      "label_de": "Briefkasten",
+      "label_en": "Mailbox",
+      "outdoor_ok": true,
+      "yard": true,
+      "ground_slack_m": 0.3,
+      "boxes": [
+        {"at": [0, 0.4, 0], "size": [0.08, 1.4, 0.08], "mat": "wood"},
+        {"at": [0, 1.2, 0.02], "size": [0.24, 0.24, 0.44], "mat": "scrap"},
+        {"at": [0.14, 1.28, 0.05], "size": [0.02, 0.18, 0.04], "mat": "paint", "solid": false}
+      ]
+    },
+    {
+      "id": "planter",
+      "tags": ["deco"],
+      "footprint": [1.0, 0.4],
+      "height_m": 0.75,
+      "cost": {"wood": 3, "stone": 1},
+      "comfort": 2,
+      "paint_m2": 0.6,
+      "label_de": "Pflanzkübel",
+      "label_en": "Planter",
+      "outdoor_ok": true,
+      "yard": true,
+      "ground_slack_m": 0.3,
+      "boxes": [
+        {"at": [0, 0.12, 0], "size": [1.0, 0.64, 0.4], "mat": "wood"},
+        {"at": [0, 0.53, 0], "size": [0.86, 0.2, 0.3], "mat": "leaf", "solid": false},
+        {"at": [-0.25, 0.66, 0.03], "size": [0.14, 0.12, 0.14], "mat": "bloom", "solid": false},
+        {"at": [0.05, 0.68, -0.04], "size": [0.14, 0.12, 0.14], "mat": "bloom", "solid": false},
+        {"at": [0.3, 0.65, 0.04], "size": [0.14, 0.12, 0.14], "mat": "bloom", "solid": false}
+      ]
+    },
+    {
+      "id": "grill_stone",
+      "tags": ["grill"],
+      "footprint": [1.0, 0.8],
+      "height_m": 1.0,
+      "cost": {"stone": 8, "scrap": 2},
+      "comfort": 4,
+      "paint_m2": 0.0,
+      "label_de": "Steingrill",
+      "label_en": "Stone grill",
+      "outdoor_ok": true,
+      "yard": true,
+      "ground_slack_m": 0.3,
+      "function": "cook",
+      "boxes": [
+        {"at": [0, 0.3, -0.33], "size": [1.0, 1.2, 0.14], "mat": "stone"},
+        {"at": [-0.43, 0.25, 0.07], "size": [0.14, 1.1, 0.66], "mat": "stone"},
+        {"at": [0.43, 0.25, 0.07], "size": [0.14, 1.1, 0.66], "mat": "stone"},
+        {"at": [0, 0.1, 0.07], "size": [0.72, 0.7, 0.66], "mat": "stone"},
+        {"at": [0, 0.78, 0.07], "size": [0.72, 0.03, 0.6], "mat": "scrap"}
+      ]
     }
   ]
 }

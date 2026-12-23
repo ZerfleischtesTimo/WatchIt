@@ -47,7 +47,7 @@ public partial class RepairSpot : StaticBody3D, IInteractable, IToolUser
         _shape.SetDeferred(CollisionShape3D.PropertyName.Disabled, done);
     }
 
-    /// <summary>«4 Bretter, 2 Kleinteile», in der Reihenfolge der Bauteilkosten.</summary>
+    /// <summary>«4 Holz, 2 Altmetall», in der Reihenfolge der Bauteilkosten.</summary>
     private string CostText() =>
         string.Join(", ", Cost.Select(kv => $"{kv.Value} {Tr(Inventory.Info(GameData.Db, kv.Key).NameKey)}"));
 }

@@ -19,7 +19,7 @@ public sealed class SaveData
     public NodesSave Nodes { get; set; } = new();
     public FiresSave Fires { get; set; } = new();
     public TowerSave Tower { get; set; } = new();
-    /// <summary>Lager am Turm und Werkplatz. Fehlt in aelteren Staenden: dann leer und nicht aufgestellt.</summary>
+    /// <summary>Lager am Turm und Kochstelle. Fehlt in aelteren Staenden: dann leer.</summary>
     public StorageSave Storage { get; set; } = new();
     /// <summary>Auftraege (QuestService). Fehlt in aelteren Staenden: die Reihe beginnt dann vorne.</summary>
     public QuestSave Quests { get; set; } = new();
@@ -112,19 +112,8 @@ public sealed class StorageSave
 {
     /// <summary>Gemeinsamer Lagerbestand: Material -> Menge.</summary>
     public Dictionary<string, int> Items { get; set; } = new();
-    /// <summary>Der Saegebock ist aufgestellt. Aeltere Staende kennen nur dieses Feld; es wird weiter mitgeschrieben.</summary>
-    public bool SawhorseBuilt { get; set; }
-    /// <summary>Aufgestellte Stationen des Werkplatzes (Moebel-Ids). Fehlt in aelteren Staenden: dann gilt nur <see cref="SawhorseBuilt"/>.</summary>
-    public List<string> Stations { get; set; } = new();
     /// <summary>Kochstelle: was kocht oder fertig wartet. Fehlt in aelteren Staenden: dann ist sie frei.</summary>
     public CookSave Cooking { get; set; } = new();
-
-    /// <summary>Aufgestellte Stationen aus beiden Feldern; <paramref name="sawhorse"/> = Moebel-Id des Saegebocks.</summary>
-    public IEnumerable<string> BuiltStations(string sawhorse)
-    {
-        foreach (var id in Stations) yield return id;
-        if (SawhorseBuilt && !Stations.Contains(sawhorse)) yield return sawhorse;
-    }
 }
 
 /// <summary>Zustand der Kochstelle (CraftService.Cooking.cs). Leeres Rezept = frei.</summary>
@@ -149,6 +138,8 @@ public sealed class BuiltSave
     public string State { get; set; } = "ok";
     /// <summary>Startteil des Turms: Knotenname aus <c>tower_parts.json</c> (Zuordnung zu den Reparaturstellen). Sonst leer.</summary>
     public string Node { get; set; } = "";
+    /// <summary>Eigener Stand (Build.Placed.Flag): Tuer zu = 1, Hochbeet = Tag der Pflanzung. Fehlt in aelteren Staenden: 0 (Tuer offen).</summary>
+    public int Flag { get; set; }
 }
 
 public sealed class PlayerSave

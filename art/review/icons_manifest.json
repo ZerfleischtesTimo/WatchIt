@@ -8,14 +8,6 @@
   "fallback": false
  },
  {
-  "id": "plank",
-  "group": "material",
-  "kind": "model",
-  "source": "SM_Item_Plank",
-  "alias_of": null,
-  "fallback": false
- },
- {
   "id": "stone",
   "group": "material",
   "kind": "model",
@@ -28,22 +20,6 @@
   "group": "material",
   "kind": "model",
   "source": "SM_Item_Scrap",
-  "alias_of": null,
-  "fallback": false
- },
- {
-  "id": "metal_sheet",
-  "group": "material",
-  "kind": "model",
-  "source": "SM_Item_MetalSheet",
-  "alias_of": null,
-  "fallback": false
- },
- {
-  "id": "small_parts",
-  "group": "material",
-  "kind": "model",
-  "source": "SM_Item_SmallParts",
   "alias_of": null,
   "fallback": false
  },
@@ -264,70 +240,6 @@
   "fallback": false
  },
  {
-  "id": "saw_planks",
-  "group": "recipe",
-  "kind": "model",
-  "source": "SM_Item_Plank",
-  "alias_of": "plank",
-  "fallback": false
- },
- {
-  "id": "press_sheet",
-  "group": "recipe",
-  "kind": "model",
-  "source": "SM_Item_MetalSheet",
-  "alias_of": "metal_sheet",
-  "fallback": false
- },
- {
-  "id": "salvage_parts",
-  "group": "recipe",
-  "kind": "model",
-  "source": "SM_Item_SmallParts",
-  "alias_of": "small_parts",
-  "fallback": false
- },
- {
-  "id": "make_axe",
-  "group": "recipe",
-  "kind": "model",
-  "source": "SM_Tool_Axe",
-  "alias_of": "axe",
-  "fallback": false
- },
- {
-  "id": "make_pickaxe",
-  "group": "recipe",
-  "kind": "model",
-  "source": "SM_Tool_Pickaxe",
-  "alias_of": "pickaxe",
-  "fallback": false
- },
- {
-  "id": "make_saw_bow",
-  "group": "recipe",
-  "kind": "model",
-  "source": "SM_Tool_SawBow",
-  "alias_of": "saw_bow",
-  "fallback": false
- },
- {
-  "id": "make_rod",
-  "group": "recipe",
-  "kind": "model",
-  "source": "SM_Tool_Rod",
-  "alias_of": "rod",
-  "fallback": false
- },
- {
-  "id": "make_paint_roller",
-  "group": "recipe",
-  "kind": "model",
-  "source": "SM_Tool_PaintRoller",
-  "alias_of": "paint_roller",
-  "fallback": false
- },
- {
   "id": "backpack_large",
   "group": "upgrade",
   "kind": "model",
@@ -456,19 +368,11 @@
   "fallback": false
  },
  {
-  "id": "parts_box",
+  "id": "scrap_bundle",
   "group": "catalog",
   "kind": "model",
-  "source": "SM_Item_SmallParts",
-  "alias_of": "small_parts",
-  "fallback": false
- },
- {
-  "id": "sheet_bundle",
-  "group": "catalog",
-  "kind": "model",
-  "source": "SM_Item_MetalSheet",
-  "alias_of": "metal_sheet",
+  "source": "SM_Item_Scrap",
+  "alias_of": "scrap",
   "fallback": false
  },
  {
@@ -532,7 +436,7 @@
   "group": "catalog",
   "kind": "model",
   "source": "SM_Item_SmallParts",
-  "alias_of": "small_parts",
+  "alias_of": null,
   "fallback": false
  },
  {
@@ -596,22 +500,6 @@
   "group": "furniture",
   "kind": "model",
   "source": "SM_Furn_stove_wood",
-  "alias_of": null,
-  "fallback": false
- },
- {
-  "id": "workbench",
-  "group": "furniture",
-  "kind": "model",
-  "source": "SM_Prop_Workbench",
-  "alias_of": null,
-  "fallback": false
- },
- {
-  "id": "sawhorse",
-  "group": "furniture",
-  "kind": "model",
-  "source": "SM_Prop_Sawhorse",
   "alias_of": null,
   "fallback": false
  },
@@ -756,6 +644,110 @@
   "group": "furniture",
   "kind": "model",
   "source": "SM_Furn_monitor_desk",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "lamp_post",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_lamp_post",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "lamp_mast",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_lamp_mast",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "bench_wood",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_bench_wood",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "picnic_table",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_picnic_table",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "raised_bed",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_raised_bed",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "wood_stack",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_wood_stack",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "signpost",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_signpost",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "flagpole",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_flagpole",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "sun_sail",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_sun_sail",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "birdhouse",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_birdhouse",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "mailbox",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_mailbox",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "planter",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_planter",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "grill_stone",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_grill_stone",
   "alias_of": null,
   "fallback": false
  },
@@ -1164,6 +1156,38 @@
   "group": "part",
   "kind": "model",
   "source": "SM_Build_roof_patch",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "fence_wood",
+  "group": "part",
+  "kind": "model",
+  "source": "SM_Build_fence_wood",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "fence_gate",
+  "group": "part",
+  "kind": "model",
+  "source": "SM_Build_fence_gate",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "path_stones",
+  "group": "part",
+  "kind": "model",
+  "source": "SM_Build_path_stones",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "path_gravel",
+  "group": "part",
+  "kind": "model",
+  "source": "SM_Build_path_gravel",
   "alias_of": null,
   "fallback": false
  }

@@ -1,7 +1,7 @@
 """HUD-Icons rendern: je Kennung ein freigestelltes Bild godot/assets/icons/<id>.png (so sucht es UI/HudIcons.cs).
 Aufruf (ohne Fenster): bash tools/blender/run_blender.sh tools/blender/render_icons.py [--only=axe,wood] [--list]
 Kennungen: Materialien und Nahrung (data/materials.json), Werkzeuge, Ausbauten, Technik und Bestellware
-(data/equipment.json), Rezepte (materials.crafting), Moebel (data/furniture.json), Bauteile (data/buildparts.json).
+(data/equipment.json), Moebel (data/furniture.json), Bauteile (data/buildparts.json).
 Was gezeigt wird, steht in tools/blender/icon_map.json: ausgeliefertes Modell, Alias oder Stellvertreter (icon_proxies.py).
 Bild: orthografische Dreiviertel-Ansicht von schraeg oben, warmes Licht ohne Schlagschatten, durchsichtiger Grund,
 dunkle Kontur (im Nachgang mit numpy, Blenders Python hat kein Pillow). Alle Werte in icon_map.json unter "render".
@@ -16,7 +16,7 @@ from mathutils import Matrix, Vector, Euler, Quaternion
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
-import stylekit, icon_proxies
+import stylekit, surfacekit, icon_proxies
 
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 opt = lambda k, d=None: next((a.split("=", 1)[1] for a in args if a.startswith(f"--{k}=")), d)
@@ -34,7 +34,7 @@ def collect():
     """(id, gruppe) in fester Reihenfolge; doppelte Kennungen (z. B. weather_station) nur einmal."""
     mats, eq, furn, parts = data("materials"), data("equipment"), data("furniture"), data("buildparts")
     groups = [("material", [e["id"] for e in mats["materials"]]), ("food", [e["id"] for e in mats["food"]]),
-              ("tool", [e["id"] for e in eq["tools"]]), ("recipe", [e["id"] for e in mats["crafting"]]),
+              ("tool", [e["id"] for e in eq["tools"]]),
               ("upgrade", [e["id"] for e in eq["upgrades"]]), ("tech", [e["id"] for e in eq["tech"]]),
               ("catalog", [e["id"] for e in eq["consumables_catalog"]]),
               ("furniture", [e["id"] for e in furn["furniture"]]), ("part", [e["id"] for e in parts["parts"]]),
@@ -44,10 +44,9 @@ def collect():
         for i in ids:
             if i not in seen: seen.add(i); out.append((i, group))
     tools = {e["id"] for e in eq["tools"]}
-    recipes = {e["id"]: e.get("tool") or next(iter(e.get("out", {})), None) for e in mats["crafting"]}
-    return out, tools, recipes
+    return out, tools
 
-IDS, TOOLS, RECIPES = collect()
+IDS, TOOLS = collect()
 GROUP = dict(IDS)
 pascal = lambda s: "".join(p[:1].upper() + p[1:] for p in s.split("_"))
 
@@ -65,7 +64,7 @@ def resolve(i):
     for name in (("SM_Tool_" if i in TOOLS else "SM_Item_") + pascal(i), f"SM_Furn_{i}", f"SM_Build_{i}"):
         hit = as_model({**view, "model": name})
         if hit: return hit
-    target = MAP["alias"].get(i) or RECIPES.get(i)
+    target = MAP["alias"].get(i)
     if target and target != i: return ("alias", target)
     if i in MAP["proxy"]:
         v = MAP["proxy"][i]
@@ -123,6 +122,18 @@ def readable_glass(objs):
             a = b.inputs["Alpha"]
             if not a.is_linked and a.default_value < R["min_alpha"]: a.default_value = R["min_alpha"]
             if "Transmission Weight" in b.inputs: b.inputs["Transmission Weight"].default_value = 0.0
+
+def leafy(objs):
+    """Blueten, Farn und Gras sind Karten: Bild mit Ausschnitt anhaengen wie im Spiel, sonst zeigt das Icon eckige Flaechen."""
+    tex = ROOT / "godot/assets/textures/surf"; means = json.loads((tex / "foliage.json").read_text())
+    for m in {m for o in objs if o.type == "MESH" for m in o.data.materials if m and m.use_nodes}:
+        base = m.name.split(".")[0]; surf = surfacekit.surface_of(base); b = m.node_tree.nodes.get("Principled BSDF"); entry = surfacekit.PALETTE.get(base[4:])
+        if surf not in surfacekit.FOLIAGE or surf not in means or b is None or entry is None or m.get("leafy"): continue
+        m["leafy"] = 1; nt = m.node_tree; img = nt.nodes.new("ShaderNodeTexImage"); img.image = bpy.data.images.load(str(tex / f"{surf}_albedo.png"), check_existing=True)
+        mul = nt.nodes.new("ShaderNodeVectorMath"); mul.operation = "MULTIPLY"; mul.inputs[1].default_value = [c / max(k, .05) for c, k in zip(hex_rgb(entry["hex"]), means[surf]["mean"])]
+        cut = nt.nodes.new("ShaderNodeMath"); cut.operation = "GREATER_THAN"; cut.inputs[1].default_value = .4
+        for link in list(b.inputs["Base Color"].links): nt.links.remove(link)
+        nt.links.new(img.outputs["Color"], mul.inputs[0]); nt.links.new(mul.outputs[0], b.inputs["Base Color"]); nt.links.new(img.outputs["Alpha"], cut.inputs[0]); nt.links.new(cut.outputs[0], b.inputs["Alpha"])
 
 def frame_camera(meshes, o, group):
     """Orthografische Kamera aus fester Richtung; Bildausschnitt so, dass das Objekt 'fill' der Kante belegt.
@@ -215,7 +226,7 @@ def render_one(i, res, group):
             if ob.parent is None: ob.matrix_world = e @ ob.matrix_world
     meshes = [ob for ob in objs if ob.type == "MESH"]
     if "paint" in o: repaint(meshes, o["paint"])
-    readable_glass(meshes); frame_camera(meshes, o, group)
+    readable_glass(meshes); leafy(meshes); frame_camera(meshes, o, group)
     tmp = TMP / f"{i}.png"; bpy.context.scene.render.filepath = str(tmp)
     bpy.ops.render.render(write_still=True)
     return finish(tmp, OUT / f"{i}.png")

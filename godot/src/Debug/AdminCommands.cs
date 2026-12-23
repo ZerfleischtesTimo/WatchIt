@@ -124,6 +124,7 @@ public static class AdminCommands
             var got = GameData.Db.Equipment.Tools.Count(t => ToolService.IsCarried(GameData.Db, t.Id) && tools.Grant(Me, t.Id, notify: false));
             return $"{got} Werkzeuge erhalten";
         }));
+        console.Register("base", "base [x z]|open|close", "Beispiel-Station neben dem Lager bauen (Zelle der Mitte); open/close = alle gebauten Tueren, Tore und Falltueren (Host)", a => Host(() => Build.BuildService.Current?.BaseDemo(a) ?? "Kein Baudienst"));
         console.Register("repair", "repair all|stage [n]", "Turm: alle Stellen reparieren, oder Beispiel-Turm fuer die naechste Stufe bzw. Stufe n setzen (ersetzt alle gesetzten Teile; Host)", Repair);
         console.Register("fire", "fire [peilung distanz]", "Setzt einen Brand; ohne Angabe in Blickrichtung (Host)", Fire);
         console.Register("nofires", "nofires", "Loescht alle Braende (Host)", _ => Host(NoFires));

@@ -8,8 +8,8 @@ using SmokeSpotters.Items;
 namespace SmokeSpotters.UI;
 
 /// <summary>
-/// Teil des HUD fuer den Werkplatz (<see cref="CraftService"/>): die Liste an der Werkbank als Tafel in der Bildmitte,
-/// gleich gebaut wie am Anschlagbrett (Zeilen «1 Axt · 4 Holz, 2 Stein, 1 Kleinteile», Gesperrtes grau mit Grund).
+/// Teil des HUD fuer die Kochstelle (<see cref="CraftService"/>): die Kochliste als Tafel in der Bildmitte,
+/// gleich gebaut wie am Anschlagbrett (Zeilen «1 Pilze braten · 3/3 → 1», Gesperrtes grau mit Grund).
 /// </summary>
 public partial class DebugHud
 {
@@ -24,22 +24,9 @@ public partial class DebugHud
         RefreshCraft();
     }
 
-    /// <summary>«4 Holz, 2 Stein».</summary>
-    private string MaterialList(IReadOnlyDictionary<string, int> items) =>
-        string.Join(", ", items.Select(kv => $"{kv.Value} {Tr(Inventory.Info(GameData.Db, kv.Key).NameKey)}"));
-
-    /// <summary>Name und Kosten einer Zeile: Werkzeug «Axt · 4 Holz, 2 Stein», Material «Blech pressen · 3 Altmetall → 1 Blech».</summary>
-    private string CraftRowText(CraftingDef recipe) => recipe.Tool is { } tool
-        ? CraftRowText(EquipmentName(tool), MaterialList(recipe.Inputs), "")
-        : CraftRowText(Tr($"CRAFT_{recipe.Id}".ToUpperInvariant()), MaterialList(recipe.Inputs), MaterialList(recipe.Outputs));
-
-    /// <summary>Reine Zusammensetzung (im Selbsttest geprueft): ohne Ergebnis nur Name und Zutaten.</summary>
-    public static string CraftRowText(string name, string inputs, string outputs) =>
-        outputs.Length == 0 ? $"{name} · {inputs}" : $"{name} · {inputs} → {outputs}";
-
     private void RefreshCraft()
     {
-        if (CraftService.Current is not { MenuOpen: true, MenuBench: { } bench } craft)
+        if (CraftService.Current is not { MenuOpen: true, MenuId: var id } craft)
         {
             _craft.Visible = false;
             return;
@@ -52,14 +39,14 @@ public partial class DebugHud
         }
         var db = GameData.Db;
         var title = HudTheme.MakeRow(_craftRows, HudTheme.Gap / 2);
-        // Icon der Station nur, wenn es eines gibt (das Lagerfeuer hat keines, Buchstaben waeren hier nur Laerm)
-        if (HudIcons.TextureOf(bench.Id) is not null)
+        // Icon der Kochstelle nur, wenn es eines gibt (das Lagerfeuer hat keines, Buchstaben waeren hier nur Laerm)
+        if (HudIcons.TextureOf(id) is not null)
         {
-            var benchIcon = HudIcons.For(bench.Id, Tr($"FURNITURE_{bench.Id}".ToUpperInvariant()), GameData.Tuning.I("build.menu.cost_icon_px"));
-            benchIcon.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-            title.AddChild(benchIcon);
+            var stationIcon = HudIcons.For(id, Tr($"FURNITURE_{id}".ToUpperInvariant()), GameData.Tuning.I("build.menu.cost_icon_px"));
+            stationIcon.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+            title.AddChild(stationIcon);
         }
-        HudTheme.MakeLabel(title, HudTheme.FontTitlePx, HudTheme.Accent).Text = Tr($"FURNITURE_{bench.Id}".ToUpperInvariant());
+        HudTheme.MakeLabel(title, HudTheme.FontTitlePx, HudTheme.Accent).Text = Tr($"FURNITURE_{id}".ToUpperInvariant());
 
         var rows = craft.Rows();
         for (var i = 0; i < rows.Count; i++)
@@ -75,19 +62,19 @@ public partial class DebugHud
     }
 
     /// <summary>
-    /// Eine Zeile der Liste als Feld: Tastenkappe, Icon und Name des Ergebnisses, die Zutaten als Icon mit «hab/brauch»
-    /// (fehlend in Warnfarbe), bei Material-Rezepten dahinter das Ergebnis; gesperrte Zeilen gedimmt mit Grund. Die gewaehlte
+    /// Eine Zeile der Liste als Feld: Tastenkappe, Icon des Ergebnisses und Name, die Zutaten als Icon mit «hab/brauch»
+    /// (fehlend in Warnfarbe), dahinter das Ergebnis; gesperrte Zeilen gedimmt mit Grund. Die gewaehlte
     /// Zeile (Mausrad) traegt den Rahmen der gewaehlten Hotbar-Kachel.
     /// </summary>
-    private void CraftRow(GameDb db, CraftingDef recipe, CraftService.Block block, int index, bool selected)
+    private void CraftRow(GameDb db, CookRecipe recipe, CraftService.Block block, int index, bool selected)
     {
         var free = block == CraftService.Block.None;
         var field = HudTheme.MakePanel(_craftRows, HudTheme.Slot(selected));
         var row = HudTheme.MakeRow(field, HudTheme.Gap / 2);
         HudTheme.MakeKeyCap(row, index < InputSetup.HotbarKeys ? (index + 1).ToString() : "·");
 
-        var outId = recipe.Tool ?? recipe.Outputs.Keys.FirstOrDefault() ?? recipe.Id;
-        var name = recipe.Tool is { } tool ? EquipmentName(tool) : Tr($"CRAFT_{recipe.Id}".ToUpperInvariant());
+        var outId = recipe.Outputs.Keys.First();
+        var name = Tr($"CRAFT_{recipe.Id}".ToUpperInvariant());
         var icon = HudIcons.For(outId, name, GameData.Tuning.I("build.menu.cost_icon_px"));
         icon.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         icon.Modulate = free ? Colors.White : OrderLocked;
@@ -98,17 +85,13 @@ public partial class DebugHud
         label.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
         label.Text = name;
 
-        var build = BuildService.Current;
         foreach (var (id, need) in recipe.Inputs)
         {
-            var have = build?.LocalHave(id) ?? _inventory.Local.Count(id);
+            var have = _inventory.Local.Count(id);
             CraftPair(row, db, id, BuildTab.CostText(have, need), have < need ? HudTheme.Warn : free ? HudTheme.Ink : HudTheme.InkDim);
         }
-        if (recipe.Tool is null && recipe.Outputs.Count > 0)
-        {
-            HudTheme.MakeLabel(row, HudTheme.FontSmallPx, HudTheme.InkDim).Text = "→";
-            foreach (var (id, count) in recipe.Outputs) CraftPair(row, db, id, count.ToString(), HudTheme.Ink);
-        }
+        HudTheme.MakeLabel(row, HudTheme.FontSmallPx, HudTheme.InkDim).Text = "→";
+        foreach (var (id, count) in recipe.Outputs) CraftPair(row, db, id, count.ToString(), HudTheme.Ink);
         if (!free)
         {
             var reason = HudTheme.MakeLabel(row, HudTheme.FontSmallPx, block == CraftService.Block.Missing ? HudTheme.Warn : HudTheme.InkDim);

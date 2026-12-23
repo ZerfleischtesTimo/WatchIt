@@ -38,10 +38,6 @@ public static class UnlockRules
     /// <summary>Liegt in dieser Stelle ein Fundstueck? Mit <paramref name="chance"/>, sicher bei der <paramref name="pity"/>-ten seit dem letzten.</summary>
     public static bool FindNow(int sinceLast, int pity, float chance, float roll) => sinceLast >= pity || roll < chance;
 
-    /// <summary>Material, an dem der Host eine geleerte Fundstelle erkennt (das der Sammelstelle <c>finds.source_node</c>); leer = unbekannt.</summary>
-    public static string SourceMaterial(GameDb db) =>
-        db.World.ResourceNodes.FirstOrDefault(n => n.Id == db.Progression.Unlocks.Finds.SourceNode)?.Material ?? "";
-
     /// <summary>
     /// Warum ein Eintrag nie aufgehen kann; leer = es gibt einen Weg (oder er ist ehrlich «kommt spaeter»).
     /// <paramref name="orderable"/> = Kennungen, die am Anschlagbrett bestellbar sind (<see cref="OrderService.Catalog"/>).
@@ -60,7 +56,7 @@ public static class UnlockRules
         if (u.Find is { } find)
         {
             if (Find(db, find) is not { } def || !def.Unlocks.Contains(entry.Id)) return $"Fundstueck '{find}' schaltet '{entry.Id}' nicht frei";
-            if (SourceMaterial(db).Length == 0) return $"Fundstelle '{db.Progression.Unlocks.Finds.SourceNode}' gibt es nicht";
+            if (db.World.ResourceNodes.All(n => n.Id != db.Progression.Unlocks.Finds.SourceNode)) return $"Fundstelle '{db.Progression.Unlocks.Finds.SourceNode}' gibt es nicht";
         }
         if (u.Tape is not null) return "Tonbaender gibt es noch nicht";
         return "";
@@ -125,7 +121,6 @@ public partial class UnlockService : Node
     private EconomyService? _economy;
     private ResourceNodes? _nodes;
     private TowerRepair? _tower;
-    private string _sourceMaterial = "";
     // nur Host
     private readonly HashSet<string> _owned = new();
     private readonly HashSet<string> _forced = new();
@@ -146,11 +141,10 @@ public partial class UnlockService : Node
         _entries = BuildCatalog.Entries(db, GameData.Tuning);
         _economy = GetNodeOrNull<EconomyService>(EconomyPath);
         _nodes = GetNodeOrNull<ResourceNodes>(NodesPath);
-        _sourceMaterial = UnlockRules.SourceMaterial(db);
         BuildCatalog.ResetUnlocks();
         NetSession.Instance.PlayerJoined += OnPlayerJoined;
         if (_economy is not null) _economy.Changed += MarkDirty;
-        if (_nodes is not null) _nodes.Gathered += OnGathered;
+        if (_nodes is not null) _nodes.Emptied += OnEmptied;
         // Der Turm steht in der Szene nicht sicher vor diesem Knoten bereit: erst nach dem Start anhaengen.
         Callable.From(Subscribe).CallDeferred();
         _rng.Randomize();
@@ -176,7 +170,7 @@ public partial class UnlockService : Node
     {
         NetSession.Instance.PlayerJoined -= OnPlayerJoined;
         if (_economy is not null) _economy.Changed -= MarkDirty;
-        if (_nodes is not null) _nodes.Gathered -= OnGathered;
+        if (_nodes is not null) _nodes.Emptied -= OnEmptied;
         if (_tower is not null && IsInstanceValid(_tower)) _tower.Changed -= MarkDirty;
         if (Current != this) return;
         Current = null;
@@ -252,10 +246,10 @@ public partial class UnlockService : Node
         return true;
     }
 
-    /// <summary>Host: Jemand hat an einer Sammelstelle etwas bekommen. Alte Kisten koennen einen Bauplan enthalten.</summary>
-    private void OnGathered(string material, int amount)
+    /// <summary>Host: Jemand hat eine Sammelstelle geleert (Art der Stelle). Alte Kisten koennen einen Bauplan enthalten.</summary>
+    private void OnEmptied(string node)
     {
-        if (!NetSession.Instance.IsHost || material != _sourceMaterial || _sourceMaterial.Length == 0) return;
+        if (!NetSession.Instance.IsHost || node != GameData.Db.Progression.Unlocks.Finds.SourceNode) return;
         if (UnlockRules.NextFind(GameData.Db, _owned.Contains) is not { } next) return;
         var finds = GameData.Db.Progression.Unlocks.Finds;
         _sinceFind++;

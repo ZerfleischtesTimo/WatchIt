@@ -8,8 +8,8 @@ using SmokeSpotters.Net;
 namespace SmokeSpotters.Build;
 
 /// <summary>
-/// Kochzeit an der Kochstelle (<c>tuning.cook.time_s</c>, je Rezept <see cref="CraftingDef.TimeS"/>). Host-autoritativ:
-/// Die Anfrage laeuft wie jedes Rezept ueber <c>CraftRequest</c>; der Host prueft, zieht die Zutaten ab, loggt
+/// Kochzeit an der Kochstelle (<c>tuning.cook.time_s</c>). Host-autoritativ:
+/// Die Anfrage kommt ueber <c>CookRequest</c>; der Host prueft, zieht die Zutaten ab, loggt
 /// <c>[Kochen] Peer N kocht …</c> und laesst die Zeit laufen (Echtsekunden). Erst danach kommt das Ergebnis in den Rucksack
 /// des Kochs (<c>[Kochen] Peer N fertig: &lt;rezept&gt;</c>). Solange gekocht wird oder etwas Fertiges wartet, nimmt die Kochstelle
 /// keine zweite Anfrage an. Der Zustand geht an alle und an Nachzuegler; die Station zeigt ihn beim Anschauen.
@@ -60,7 +60,7 @@ public partial class CraftService
     public static CookPhase AfterDelivery(int waiting) => waiting > 0 ? CookPhase.Ready : CookPhase.Idle;
 
     /// <summary>Speicherform der Kochstelle. Frei = leer; kochend = das ganze Ergebnis des Rezepts steht noch aus; wartend = der Rest.</summary>
-    public static Save.CookSave CookToSave(CookPhase phase, CraftingDef? recipe, int waiting, float left)
+    public static Save.CookSave CookToSave(CookPhase phase, CookRecipe? recipe, int waiting, float left)
     {
         if (recipe is null || phase == CookPhase.Idle) return new Save.CookSave();
         if (phase == CookPhase.Cooking)
@@ -72,13 +72,13 @@ public partial class CraftService
     /// Zustand nach dem Laden: Was kochte oder wartete, wartet fertig an der Kochstelle (<see cref="CookPhase.Ready"/>, die Restzeit
     /// verfaellt). Fehlt der Block (alter Stand), ist das Rezept unbekannt oder nichts uebrig, ist die Kochstelle frei.
     /// </summary>
-    public static (CookPhase Phase, string Recipe, int Waiting) CookFromSave(Save.CookSave? save, IReadOnlyList<CraftingDef> recipes) =>
+    public static (CookPhase Phase, string Recipe, int Waiting) CookFromSave(Save.CookSave? save, IReadOnlyList<CookRecipe> recipes) =>
         save is { Recipe.Length: > 0, Waiting: > 0 } && recipes.Any(r => r.Id == save.Recipe)
             ? (CookPhase.Ready, save.Recipe, save.Waiting)
             : (CookPhase.Idle, "", 0);
 
     /// <summary>Kochrezept zu einer Angabe aus dem Test: Rezept-Id, Nahrung des Rezepts (<see cref="CookId"/>) oder das Ergebnis.</summary>
-    public static CraftingDef? FindCookRecipe(IReadOnlyList<CraftingDef> recipes, string key) =>
+    public static CookRecipe? FindCookRecipe(IReadOnlyList<CookRecipe> recipes, string key) =>
         recipes.FirstOrDefault(r => r.Id == key) ?? recipes.FirstOrDefault(r => r.Id == CookId(key)) ?? recipes.FirstOrDefault(r => r.Outputs.ContainsKey(key));
 
     /// <summary>Testangabe <c>name[:zahl]</c> zerlegen; ohne oder mit unlesbarer Zahl gilt <paramref name="fallback"/>.</summary>
@@ -90,8 +90,6 @@ public partial class CraftService
     }
 
     // ------------------------------------------------------------------ Anzeige und Bedienung (lokaler Spieler)
-
-    private Bench? CookBench => _benches.FirstOrDefault(b => b.Always);
 
     /// <summary>Hinweis der Kochstelle, solange sie belegt ist (leer = frei, dann gilt «Kochen»).</summary>
     public string CookPrompt()
@@ -121,41 +119,37 @@ public partial class CraftService
         if (NetSession.Instance.IsHost) TakeCooked(Multiplayer.GetRemoteSenderId(), site);
     }
 
-    /// <summary>Dev (<c>--hud-menu=cook</c>, Bilder): die Kochliste am Lagerfeuer oeffnen, egal wo man steht.</summary>
-    public void DevOpenCookMenu()
-    {
-        if (CookBench is { } bench) OpenMenu(bench.Index);
-    }
+    /// <summary>Kochliste am Lagerfeuer oeffnen (auch <c>--hud-menu=cook</c> fuer Bilder).</summary>
+    public void OpenFireMenu() => OpenMenuAt(GameData.Tuning.S("cook.station"), 0);
 
     /// <summary>Liste der Kochstelle an einem gesetzten Ofen oeffnen (dieselbe Liste wie am Lagerfeuer).</summary>
     public void OpenCookMenu(int site)
     {
-        if (CookBench is not { } bench || BuildService.Current?.NodeOf(site) is not { Function: FurnitureUse.Cook } stove) return;
-        OpenMenuAt(bench, stove.Data.Id, site);
+        if (BuildService.Current?.NodeOf(site) is { Function: FurnitureUse.Cook } stove) OpenMenuAt(stove.Data.Id, site);
     }
 
     /// <summary>Ort eines Zugangs zur Kochstelle: der gesetzte Ofen (<paramref name="site"/>), sonst das Lagerfeuer. Null = gibt es nicht (mehr).</summary>
     private Vector3? CookSiteAt(int site) =>
         site != 0 ? BuildService.Current?.NodeOf(site) is { Function: FurnitureUse.Cook } stove ? stove.GlobalPosition : null
-        : CookBench?.Station?.GlobalPosition;
+        : Fire?.GlobalPosition;
 
     /// <summary>Host: Steht der Spieler an diesem Zugang zur Kochstelle? Zu weit weg = Meldung an ihn.</summary>
     private bool AtCookSite(long peer, int site) =>
         site != 0 ? BuildService.Current?.CanUse(peer, site, FurnitureUse.Cook) == true
-        : CookBench?.Station is { } body && InReach(peer, body);
+        : AtFire(peer);
 
     // ------------------------------------------------------------------ Host
 
     /// <summary>Host: Kochanfrage. Zutaten gehen jetzt weg, das Ergebnis kommt nach der Kochzeit.</summary>
-    private void StartCooking(long peer, CraftingDef recipe, Vector3 at, int site)
+    private void StartCooking(long peer, CookRecipe recipe, int site)
     {
         if (!CanStartCooking(CookState))
         {
             _inventory.Tell(peer, "HUD_COOK_BUSY");
             return;
         }
-        var block = Check(GameData.Db, recipe, _inventory.Of(peer), _inventory.Capacity, _storage.Stock, _storage.Slots, _storage.InPullRange(at), false);
-        if (block != Block.None || !_storage.TakeCombined(peer, recipe.Inputs, at))
+        var block = Check(GameData.Db, recipe, _inventory.Of(peer), _inventory.Capacity);
+        if (block != Block.None || !_inventory.TakeAll(peer, recipe.Inputs))
         {
             _inventory.Tell(peer, block == Block.NoRoom ? "HUD_CRAFT_NO_ROOM" : "HUD_REPAIR_MISSING");
             return;
@@ -188,7 +182,6 @@ public partial class CraftService
         GD.Print($"[Kochen] Peer {_cookPeer} fertig: {recipe.Id}" + (_cookWaiting > 0 ? $" ({_cookWaiting} wartet an der Kochstelle)" : ""));
         if (present) _inventory.Tell(_cookPeer, _cookWaiting > 0 ? "HUD_COOK_WAITING" : "HUD_COOK_DONE");
         PublishCooking(AfterDelivery(_cookWaiting), _cookWaiting > 0 ? recipe.Id : "", 0f);
-        Crafted?.Invoke(recipe.Id);
     }
 
     /// <summary>Host: Ein Spieler nimmt, was fertig an der Kochstelle wartet (so viel in seinen Rucksack passt).</summary>
@@ -217,7 +210,7 @@ public partial class CraftService
     public void RestoreCooking(Save.CookSave? save)
     {
         if (!NetSession.Instance.IsHost) return;
-        var (phase, recipe, waiting) = CookFromSave(save, CookBench?.Recipes ?? new List<CraftingDef>());
+        var (phase, recipe, waiting) = CookFromSave(save, _recipes);
         if (phase == CookPhase.Idle && CookState == CookPhase.Idle) return;
         _cookPeer = 0;
         _cookWaiting = waiting;
@@ -230,7 +223,7 @@ public partial class CraftService
     /// <summary>Host, nur Debug: <c>--cook-ready=&lt;rezept|nahrung&gt;[:stueck]</c> und <c>--cook-busy=&lt;rezept|nahrung&gt;[:sekunden]</c> geben den Zustand vor.</summary>
     private void ApplyCookArgs()
     {
-        var recipes = CookBench?.Recipes ?? new List<CraftingDef>();
+        var recipes = _recipes;
         foreach (var name in new[] { "cook-ready", "cook-busy" })
         {
             if (!CmdArgs.Has(name)) continue;
@@ -276,7 +269,7 @@ public partial class CraftService
         CookRecipeId = recipe;
         CookLeftS = Mathf.Max(left, 0f);
         // Solange die Kochstelle belegt ist, gibt es dort nichts auszuwaehlen.
-        if (CookState != CookPhase.Idle && _menu is { Always: true }) CloseMenu();
+        if (CookState != CookPhase.Idle && MenuOpen) CloseMenu();
         else Changed?.Invoke();
     }
 }

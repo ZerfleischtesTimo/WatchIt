@@ -5,14 +5,14 @@
 #    4. Turm-Kollision (Bot laeuft)     5. Wald-Kollision (Tanne)          6. Sammeln
 #    7. Schlafen (Zeitraffer, Tag 2)    8. Brand waechst zum Waldbrand     9. Rauch markieren und melden
 #    duty: Tagesdienst beim Tageswechsel (+2 V, +10 CR ohne Waldbrand) und Morgenmeldung am Funkgeraet (+1 V)
-#    store: Lager am Turm (einlagern), Saegebock (aufstellen, saegen), Reparatur zieht aus dem Lager
+#    store: Lager am Turm (einlagern), Bauen und Reparieren bezahlt aus dem Lager, ueberall auf dem Stationsgelaende, sonst nicht
 #    orders: Bestellen am Anschlagbrett (Gutschriften sinken), Lieferung beim Tageswechsel, Abwurfkiste oeffnen (Werkzeug erhalten)
-#    craft: Werkbank (aufstellen, Axt aus Material herstellen ueber die Liste, ohne Material kein Werkzeug)
 #    cook: Kochen am Lagerfeuer (Bot braet 3 Pilze zur Pilzpfanne ueber die Liste; roher Fisch wird gebraten und danach gegessen)
 #    food: Hunger und Essen aus der Hand (Bot isst Beeren aus der Hotbar, Saettigung steigt; ueber die Nacht sinkt sie, aber nicht auf 0)
 #    drop: Ablegen in die Welt (G) und wieder aufheben (Bot legt 5 Holz ab und nimmt sie zurueck)
-#    quests: Auftraege (erster Auftrag durch Sammeln erledigt, Sprung per --quest, Reparatur-Auftrag, schon Erfuelltes zaehlt sofort)
+#    quests: Auftraege (erster Auftrag durch Sammeln erledigt, Sprung per --quest, Reparatur-Auftrag gibt die Axt, Bau-Auftrag, schon Erfuelltes zaehlt sofort)
 #    binoculars: Fernglas (Bot haelt es ans Auge: Sichtfeld eng; Glimmen auf 2000 m ist nur durchs Fernglas markierbar)
+#    basebuild: Setzen, Aufwerten gegen den Kostenunterschied, Abbauen, Tor und Hochbeet benutzen, Beispiel-Station (--base-demo) mit Gemuetlichkeit speichern und laden
 #    danger: Gefahrenstufe des Tages (Tag 1 = Stufe 1, --danger=5 gilt auch nach dem Tageswechsel; die Raten prueft der Selbsttest)
 # Netz, je 2 Instanzen (entfaellt mit --skip-net):
 #   10. Lobbytest (LAN)                11. Direktverbindung --host/--join und Ablehnung fremder Builds
@@ -27,13 +27,13 @@
 #                eigene Einstellungsdateien und einen eigenen Port. Gleiche Pruefungen, meldet am Ende ebenso "ALLE TESTS OK".
 #   --skip-net   Schritte 10-14 auslassen
 #   --only=...   nur die genannten Schritte, in der gewohnten Reihenfolge (zum Wiederholen eines einzelnen Schritts).
-#                Namen: lint build selftest tower forest gather sleep fire report repair store save duty food drop faint orders craft cook tools binoculars quests danger furniture | lobby direct net-gather net-sleep net-report net-repair net-store net-food net-drop net-order net-craft net-cook net-tools net-duty net-furniture net-state
+#                Namen: lint build selftest tower forest gather sleep fire report repair store save duty food drop faint orders cook tools binoculars quests danger furniture basebuild | lobby direct net-gather net-sleep net-report net-repair net-store net-food net-drop net-order net-reward net-cook net-tools net-duty net-furniture net-basebuild net-state
 #                Die letzte Zeile lautet dann "NUR ... OK", NICHT "ALLE TESTS OK": Vor einem Commit zaehlt nur der volle Lauf.
 #                --only baut nicht von selbst: nach C#-Aenderungen "build" mit angeben (--only=build,selftest).
 #   --list       Schrittnamen ausgeben und beenden
 set -euo pipefail
-STEPS_SOLO=(lint build selftest tower forest gather sleep fire report repair store save duty food drop faint orders craft cook tools binoculars quests danger furniture)
-STEPS_NET=(lobby direct net-gather net-sleep net-report net-repair net-store net-food net-drop net-order net-craft net-cook net-tools net-duty net-furniture net-state)
+STEPS_SOLO=(lint build selftest tower forest gather sleep fire report repair store save duty food drop faint orders cook tools binoculars quests danger furniture basebuild)
+STEPS_NET=(lobby direct net-gather net-sleep net-report net-repair net-store net-food net-drop net-order net-reward net-cook net-tools net-duty net-furniture net-basebuild net-state)
 SKIP_NET=0; ONLY=""; PARALLEL=0
 SLOT="${TEST_SLOT:-}"; SLOT_TAG="${SLOT:+_$SLOT}"   # Platz im parallelen Lauf (leer = allein)
 for arg in "$@"; do
@@ -65,7 +65,7 @@ if [[ $PARALLEL -gt 0 ]]; then
   SELF="$(cd "$(dirname "$0")" && pwd)/run_tests.sh"
   "$SELF" --only=lint,build | grep -v "^NUR " || { echo "FEHLER in lint/build"; exit 1; }
   # Lange Schritte zuerst, damit am Ende kein einzelner Platz nachlaeuft.
-  ORDER=(furniture cook selftest tools craft faint direct net-furniture store food duty quests orders tower danger binoculars save report repair)
+  ORDER=(furniture cook selftest tools faint direct net-furniture store food duty quests orders tower danger binoculars save report repair)
   for s in "${STEPS_SOLO[@]}" "${STEPS_NET[@]}"; do [[ " ${ORDER[*]} lint build " == *" $s "* ]] || ORDER+=("$s"); done
   if [[ $SKIP_NET -eq 1 ]]; then KEEP=(); for s in "${ORDER[@]}"; do [[ " ${STEPS_NET[*]} " == *" $s "* ]] || KEEP+=("$s"); done; ORDER=("${KEEP[@]}"); fi
   PLOG="$(mktemp -d)"; export SELF PLOG
@@ -205,24 +205,24 @@ fi
 if step save "Speichern und Laden (Solo, headless)"; then
   # Lauf 1 sammelt, repariert und hat einen Brand; beim Testende wird in einen eigenen Ordner gespeichert.
   # Lauf 2 laedt den Stand: Lage, Rucksack, geleerte Stellen, Braende, Wirtschaft und Turm muessen gleich sein,
-  # ebenso Werkzeuge im Besitz, Auftrag, Lager, Stationen, Bestellungen und Tageszaehler. Die Saettigung startet in Lauf 1
+  # ebenso Werkzeuge im Besitz, Auftrag, Lager, Bestellungen und Tageszaehler. Die Saettigung startet in Lauf 1
   # bei 55 (--hunger, klar unter dem Startwert 80) und darf nach dem Laden hoechstens einen Punkt abweichen (sie sinkt weiter).
   # TODO Erwartung ungemessen: food rund 54 in Lauf 1 (55 minus 4 pro Spielstunde ueber 14 s), gerechnet, nicht gemessen.
   SAVE_DIR="$(cygpath -m "$LOG" 2>/dev/null || echo "$LOG")/save_test"; rm -rf "$SAVE_DIR"
   "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-gather --hour=15 --fire-at=120,900 \
-    --repaired=stair_2 --stock=wood:6,plank:2 --order=binoculars_8x --delivered=camera_photo --tools=axe --hunger=55 \
-    --give=plank:2 --bot-drop=plank --bot-drop-keep --save-dir="$SAVE_DIR" --quit-after=14 --settings=user://nettest_host$SLOT_TAG.cfg >"$LOG/save1.log" 2>&1 || true
+    --repaired=stair_2 --stock=wood:6,scrap:2 --order=binoculars_8x --delivered=camera_photo --tools=axe --hunger=55 \
+    --give=scrap:2 --bot-drop=scrap --bot-drop-keep --save-dir="$SAVE_DIR" --quit-after=14 --settings=user://nettest_host$SLOT_TAG.cfg >"$LOG/save1.log" 2>&1 || true
   "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-walk-s=0 --bot-turn=0 --load \
     --save-dir="$SAVE_DIR" --quit-after=4 --settings=user://nettest_host$SLOT_TAG.cfg >"$LOG/save2.log" 2>&1 || true
   if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/save1.log" "$LOG/save2.log"; then echo "Fehler im Log: $LOG/save1.log, save2.log"; exit 1; fi
   grep -q "\[Speichern\] Geladen: Tag 1" "$LOG/save2.log" || { echo "Spielstand nicht geladen, Log: $LOG/save2.log"; exit 1; }
-  # Lauf 1 legt 2 Bretter ab und laesst sie liegen: der Haufen muss nach dem Laden wieder da sein.
+  # Lauf 1 legt 2 Altmetall ab und laesst sie liegen: der Haufen muss nach dem Laden wieder da sein.
   grep -q -E "ground=1/2$" "$LOG/save1.log" && grep -q -E "ground=1/2$" "$LOG/save2.log" \
     || { echo "Abgelegter Haufen nicht gespeichert oder nicht geladen, Logs: $LOG/save1.log, save2.log"; exit 1; }
   "$PYTHON" - "$LOG/save1.log" "$LOG/save2.log" <<'PY' || { echo "Logs: $LOG/save1.log, save2.log"; exit 1; }
 import re, sys
 def state(path):
-    m = re.search(r"NETSTATE .* 1:(-?[\d.]+),(-?[\d.]+),(-?[\d.]+):\S+ .*inv=(\S+) .*nodes=(\S+) .*fires=(\S+) danger=\d+ eco=(\S+) tool=[a-z_]+:(\S+) (?:aim=\S+ )?tower=(\S+) quest=(\S+) store=(\S+) craft=(\S+) orders=(\S+) duty=(\S+) food=(\d+) time=\w+/(\d+)/",
+    m = re.search(r"NETSTATE .* 1:(-?[\d.]+),(-?[\d.]+),(-?[\d.]+):\S+ .*inv=(\S+) .*nodes=(\S+) .*fires=(\S+) danger=\d+ eco=(\S+) tool=[a-z_]+:(\S+) (?:aim=\S+ )?tower=(\S+) quest=(\S+) store=(\S+) orders=(\S+) duty=(\S+) food=(\d+) time=\w+/(\d+)/",
                   open(path, encoding="utf-8", errors="replace").read())
     if not m: sys.exit(f"FEHLER keine NETSTATE-Zeile in {path}")
     g = m.groups()
@@ -231,25 +231,44 @@ def state(path):
 if s1 != s2: sys.exit(f"FEHLER Stand nach dem Laden anders: {s1} -> {s2}")
 if s1[0] == "-" or s1[1].startswith("0/") or s1[2] == "-" or not s1[5].endswith("1/" + s1[5].split("/")[1]):
     sys.exit(f"FEHLER Lauf 1 hat nichts Pruefbares gespeichert: {s1}")
-if "axe" not in s1[4] or s1[7] == "-" or s1[9] != "binoculars_8x/camera_photo":
-    sys.exit(f"FEHLER Lauf 1 hat Werkzeug, Lager, Stationen oder Bestellung nicht gesetzt: {s1}")
+if "axe" not in s1[4] or s1[7] == "-" or s1[8] != "binoculars_8x/camera_photo":
+    sys.exit(f"FEHLER Lauf 1 hat Werkzeug, Lager oder Bestellung nicht gesetzt: {s1}")
 if not 40 <= f1 <= 55: sys.exit(f"FEHLER Lauf 1 hat die Saettigung nicht gesetzt (--hunger=55): food={f1}")
 if abs(f1 - f2) > 1: sys.exit(f"FEHLER Saettigung nach dem Laden anders: {f1} -> {f2}")
 if max(abs(a - b) for a, b in zip(p1, p2)) > 0.6: sys.exit(f"FEHLER Lage nach dem Laden anders: {p1} -> {p2}")
-print(f"SPEICHERTEST OK  Rucksack {s1[0]}  Stellen {s1[1]}  Braende {s1[2]}  Turm {s1[5]}  Auftrag {s1[6]}  Lager {s1[7]}  Stationen {s1[8]}  Bestellt {s1[9]}  Saettigung {f1}->{f2}  Lage {p2}")
+print(f"SPEICHERTEST OK  Rucksack {s1[0]}  Stellen {s1[1]}  Braende {s1[2]}  Turm {s1[5]}  Auftrag {s1[6]}  Lager {s1[7]}  Bestellt {s1[8]}  Saettigung {f1}->{f2}  Lage {p2}")
 PY
+  # Lauf 3: derselbe Stand mit den frueheren Materialien (Bretter, Blech, Kleinteile) und Feldern: Beim Laden werden sie umgerechnet
+  # und je Fundort aufgerundet (materials.legacy: Brett 1 Holz, Blech 2 Altmetall, Kleinteil 0.5 Altmetall).
+  "$PYTHON" - "$SAVE_DIR" <<'PY' || { echo "Alter Stand nicht vorbereitet: $SAVE_DIR"; exit 1; }
+import json, pathlib, sys
+files = [p for p in pathlib.Path(sys.argv[1]).rglob("*.json") if "storage" in json.loads(p.read_text(encoding="utf-8"))]
+if not files: sys.exit("FEHLER kein Spielstand gefunden")
+for p in files:
+    d = json.loads(p.read_text(encoding="utf-8"))
+    d["storage"].update(items={"wood": 2, "plank": 4, "small_parts": 3}, sawhorse_built=True, stations=["workbench"])
+    for who in d["players"].values(): who["inventory"] = {"plank": 3, "metal_sheet": 1}
+    d["ground"][0].update(id="metal_sheet", count=2)
+    d["orders"]["pending"] = [{"id": "parts_box", "buyer": ""}]
+    p.write_text(json.dumps(d), encoding="utf-8")
+PY
+  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-walk-s=0 --bot-turn=0 --load --no-save \
+    --save-dir="$SAVE_DIR" --quit-after=4 --settings=user://nettest_host$SLOT_TAG.cfg >"$LOG/save3.log" 2>&1 || true
+  if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/save3.log"; then echo "Fehler im Log: $LOG/save3.log"; exit 1; fi
+  grep -F "[Speichern] Alter Stand:" "$LOG/save3.log" && grep -o -E "inv=scrap=2,wood=3 .*store=scrap=2,wood=6 orders=scrap_bundle/camera_photo .*ground=1/4$" "$LOG/save3.log" \
+    || { echo "Fruehere Materialien nicht umgerechnet, Log: $LOG/save3.log"; exit 1; }
 fi
 
 if step repair "Turm-Reparatur (Solo, headless)"; then
-  # Bot steht auf Podest 1 vor dem kaputten Lauf 2 und hat genau das Material fuer beide Laeufe (je 4 Bretter, 2 Kleinteile).
-  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-repair --give=plank:8,small_parts:4 \
+  # Bot steht auf Podest 1 vor dem kaputten Lauf 2 und hat genau das Material fuer beide Laeufe (je 4 Holz).
+  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-repair --give=wood:8 \
     --tp=2.2,35.2,-0.5,90 --quit-after=14 --settings=user://nettest_host$SLOT_TAG.cfg >"$LOG/repair.log" 2>&1 || true
   if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/repair.log"; then echo "Fehler im Log: $LOG/repair.log"; exit 1; fi
   grep -E "\[Reparatur\] Peer [0-9]+ repariert stair_2, Turmstufe 0" "$LOG/repair.log" \
     || { echo "Bot hat Lauf 2 nicht repariert, Log: $LOG/repair.log"; exit 1; }
-  # TODO Erwartung ungemessen: sicher ist nur Lauf 2 (1/N, Rest 4 Bretter + 2 Kleinteile). Ob der Bot danach ueber den
+  # TODO Erwartung ungemessen: sicher ist nur Lauf 2 (1/N, Rest 4 Holz). Ob der Bot danach ueber den
   # reparierten Lauf bis zu Lauf 3 kommt (2/N, Rucksack leer), ist noch nicht gemessen; beides gilt als bestanden.
-  grep -o -E "inv=(-|plank=4,small_parts=2) .*tower=0:[12]/[0-9]+ .*time=" "$LOG/repair.log" \
+  grep -o -E "inv=(-|wood=4) .*tower=0:[12]/[0-9]+ .*time=" "$LOG/repair.log" \
     || { echo "Material nicht verbraucht oder Stand falsch, Log: $LOG/repair.log"; exit 1; }
   # Startzustand --repaired: Der reparierte Lauf 2 traegt (Rampe), Podest 2 liegt auf 38.05.
   # TODO Erwartung ungemessen: Hoehe 37.8..38.3 ist aus den Modellmassen gerechnet (Podest 2 = 32 + 6.045), nicht gemessen.
@@ -333,34 +352,39 @@ if step binoculars "Fernglas: Durchschauen und Markieren (Solo, headless)"; then
   echo "FERNGLASTEST OK"
 fi
 
-if step store "Lager und Saegebock (Solo, headless)"; then
+if step store "Lager und Bezahlen auf dem Stationsgelaende (Solo, headless)"; then
   # TODO Erwartungen ungemessen (alle drei Laeufe): Startpunkte und Laufzeiten sind aus den Lagen in tuning.json gerechnet
-  # (Lager -5/3, Saegebock -6.5/5.5), nicht in der Engine gemessen.
+  # (Lager -5/3), nicht in der Engine gemessen.
   # Lauf 1: Bot steht neben dem Lager und lagert ein. Nahrung (berries) bleibt im Rucksack.
-  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-store --give=wood:10,plank:3,berries:2 \
+  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-store --give=wood:10,scrap:3,berries:2 \
     --tp=-5,32.6,5.5,180 --quit-after=10 --settings=user://nettest_host$SLOT_TAG.cfg >"$LOG/store.log" 2>&1 || true
   if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/store.log"; then echo "Fehler im Log: $LOG/store.log"; exit 1; fi
-  grep -E "\[Lager\] Peer [0-9]+ lagert ein: plank=3,wood=10" "$LOG/store.log" \
+  grep -E "\[Lager\] Peer [0-9]+ lagert ein: scrap=3,wood=10" "$LOG/store.log" \
     || { echo "Bot hat nichts eingelagert, Log: $LOG/store.log"; exit 1; }
-  grep -o -E "inv=berries=2 .*store=plank=3,wood=10 " "$LOG/store.log" \
+  grep -o -E "inv=berries=2 .*store=scrap=3,wood=10 " "$LOG/store.log" \
     || { echo "Rucksack oder Lagerbestand nach dem Einlagern falsch, Log: $LOG/store.log"; exit 1; }
-  # Lauf 2: Bretter herstellen ohne Station (seit dem Baumenue, 21.12.2026): 2 Holz -> 1 Brett, erst aus dem Rucksack, dann aus dem Lager.
-  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-saw --give=wood:4 --stock=wood:6 \
-    --tp=-5,32.6,6.5,0 --quit-after=14 --settings=user://nettest_host$SLOT_TAG.cfg >"$LOG/saw.log" 2>&1 || true
-  if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/saw.log"; then echo "Fehler im Log: $LOG/saw.log"; exit 1; fi
-  grep -m1 -E "\[Bau\] Peer [0-9]+ stellt her saw_planks: wood=2 -> plank=1" "$LOG/saw.log" \
-    || { echo "Bot hat nicht gesaegt, Log: $LOG/saw.log"; exit 1; }
-  grep -o -E "inv=plank=[0-9]+ .*store=(wood=[0-9]+|-) " "$LOG/saw.log" \
-    || { echo "Rucksack vor Lager nicht eingehalten oder Stand falsch, Log: $LOG/saw.log"; exit 1; }
+  # Lauf 2: Bauen mit leerem Rucksack am anderen Ende des Stationsgelaendes (17 m von der Kiste, 11 m vom Turm): Das Lager zahlt.
+  # Ausserhalb (26 m vom Turm) zahlt es nicht.
+  run_pay() { # $1 = Logname, $2 = Startpunkt
+    "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --no-save --solo --bot --bot-walk-s=0 --bot-turn=0 --bot-build=chair_wood \
+      --stock=wood:6 --tp="$2" --quit-after=8 --settings=user://nettest_host$SLOT_TAG.cfg >"$LOG/$1.log" 2>&1 || true
+    if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/$1.log"; then echo "Fehler im Log: $LOG/$1.log"; exit 1; fi
+  }
+  run_pay pay_near 9,33,-4,0
+  grep -E "\[Bau\] Peer [0-9]+ setzt chair_wood" "$LOG/pay_near.log" && grep -o -E "inv=- .*store=wood=3 " "$LOG/pay_near.log" \
+    || { echo "Auf dem Stationsgelaende zahlt das Lager nicht, Log: $LOG/pay_near.log"; exit 1; }
+  run_pay pay_far 26,33,0,0
+  if grep -q -F "setzt chair_wood" "$LOG/pay_far.log"; then echo "Ausserhalb des Stationsgelaendes aus dem Lager bezahlt, Log: $LOG/pay_far.log"; exit 1; fi
+  grep -o -E "inv=- .*store=wood=6 " "$LOG/pay_far.log" || { echo "Lager ausserhalb des Gelaendes veraendert, Log: $LOG/pay_far.log"; exit 1; }
   # Lauf 3: leerer Rucksack, die Stuetzstrebe (brace_1, am Turmbein neben dem Lager) wird ganz aus dem Lager bezahlt.
   # TODO Erwartung ungemessen: ob der Bot die Strebe von Westen frei erreicht und der Blickstrahl ihren Quader trifft.
-  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-repair --stock=wood:40,small_parts:20 \
+  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-repair --stock=wood:40,scrap:20 \
     --tp=-5.5,32.6,0.5,-90 --quit-after=14 --settings=user://nettest_host$SLOT_TAG.cfg >"$LOG/storerepair.log" 2>&1 || true
   if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/storerepair.log"; then echo "Fehler im Log: $LOG/storerepair.log"; exit 1; fi
-  grep -E "\[Lager\] Peer [0-9]+ nimmt aus dem Lager: small_parts=[0-9]+,wood=[0-9]+" "$LOG/storerepair.log" \
+  grep -E "\[Lager\] Peer [0-9]+ nimmt aus dem Lager: scrap=[0-9]+,wood=[0-9]+" "$LOG/storerepair.log" \
     && grep -E "\[Reparatur\] Peer [0-9]+ repariert brace_1" "$LOG/storerepair.log" \
     || { echo "Reparatur hat nicht aus dem Lager gezogen, Log: $LOG/storerepair.log"; exit 1; }
-  grep -o -E "inv=- .*tower=0:1/[0-9]+ .*store=small_parts=[0-9]+,wood=[0-9]+ " "$LOG/storerepair.log" \
+  grep -o -E "inv=- .*tower=0:1/[0-9]+ .*store=scrap=[0-9]+,wood=[0-9]+ " "$LOG/storerepair.log" \
     || { echo "Stand nach der Reparatur aus dem Lager falsch, Log: $LOG/storerepair.log"; exit 1; }
 fi
 
@@ -417,9 +441,9 @@ if step food "Hunger und Essen aus der Hand (Solo, headless)"; then
 fi
 
 if step quests "Auftraege (Solo, headless)"; then
-  # Reihe aus data/quests.json: reach_tower (0/0) -> gather_wood (8 Holz, +0 V/+1 CR) -> saw_planks -> find_parts -> repair_stair (+1 V/+2 CR) -> build_crate ...
+  # Reihe aus data/quests.json: reach_tower (0/0) -> gather_wood (8 Holz, +0 V/+1 CR) -> repair_stair (+1 V/+2 CR, Axt) -> build_floor (3 Dielenboeden) -> build_wall -> build_crate ...
   # Lauf 1: wie im Schritt "tools" neben dem umgestuerzten Baum, Axt in der Hand (dort gemessen: 13 Holz). Der erste Auftrag
-  # wird erledigt, der zweite (6 Holz einlagern) ist aktiv und steht bei 0.
+  # wird erledigt, der Reparatur-Auftrag ist aktiv und steht bei 0.
   # TODO Erwartung ungemessen: eco=0/61 ist aus den Daten gerechnet (Start 0/60 + Belohnung gather_wood); die 13 Holz stammen aus dem Schritt "tools".
   "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --no-save --solo --bot --bot-gather --tools=axe --quest=gather_wood \
     --bot-gather-type=fallen_tree --tp=-9.5,32.3,17.9 --bot-hold-scale=0.2 --quit-after=10 \
@@ -427,31 +451,38 @@ if step quests "Auftraege (Solo, headless)"; then
   if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/quest1.log"; then echo "Fehler im Log: $LOG/quest1.log"; exit 1; fi
   grep -F "[Auftrag] gather_wood erledigt: +0 V, +1 CR" "$LOG/quest1.log" \
     || { echo "Erster Auftrag nicht erledigt, Log: $LOG/quest1.log"; exit 1; }
-  grep -o -E "eco=0/61/candidate .*quest=saw_planks:0/4 " "$LOG/quest1.log" \
+  grep -o -E "eco=0/61/candidate .*quest=repair_stair:0/1 " "$LOG/quest1.log" \
     || { echo "Stand nach dem ersten Auftrag falsch, Log: $LOG/quest1.log"; exit 1; }
-  # Lauf 2: Sprung zum Reparatur-Auftrag, Bot und Material wie im Schritt "repair": Lauf 2 repariert -> Auftrag erledigt.
+  # Lauf 2: Sprung zum Reparatur-Auftrag, Bot und Material wie im Schritt "repair": Lauf 2 repariert -> Auftrag erledigt, die Axt
+  # gehoert dem Spieler (reward.tool).
   # TODO Erwartung ungemessen: eco=1/62 gerechnet (0/60 + repair_stair); tower 1/N oder 2/N wie im Schritt "repair".
-  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-repair --quest=repair_stair --give=plank:8,small_parts:4 \
+  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-repair --quest=repair_stair --give=wood:8 \
     --tp=2.2,35.2,-0.5,90 --quit-after=14 --settings=user://nettest_host$SLOT_TAG.cfg >"$LOG/quest2.log" 2>&1 || true
   if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/quest2.log"; then echo "Fehler im Log: $LOG/quest2.log"; exit 1; fi
-  grep -F "[Auftrag] Sprung zu repair_stair" "$LOG/quest2.log" && grep -F "[Auftrag] repair_stair erledigt: +1 V, +2 CR" "$LOG/quest2.log" \
+  grep -F "[Auftrag] Sprung zu repair_stair" "$LOG/quest2.log" && grep -F "[Auftrag] repair_stair erledigt: +1 V, +2 CR, axe" "$LOG/quest2.log" \
     || { echo "Reparatur-Auftrag nicht erledigt, Log: $LOG/quest2.log"; exit 1; }
-  grep -o -E "eco=1/62/candidate .*tower=0:[12]/[0-9]+ quest=build_crate:0/1 " "$LOG/quest2.log" \
+  grep -o -E "eco=1/62/candidate tool=[a-z_]+:[a-z_,]*axe\S* .*tower=0:[12]/[0-9]+ quest=build_floor:0/3 " "$LOG/quest2.log" \
     || { echo "Stand nach dem Reparatur-Auftrag falsch, Log: $LOG/quest2.log"; exit 1; }
   # Lauf 3: Was beim Aktivieren schon erfuellt ist, zaehlt sofort (Lauf 2 steht per --repaired schon), ohne dass der Bot etwas tut.
   # TODO Erwartung ungemessen (gerechnet wie Lauf 2).
   "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-turn=0 --bot-walk-s=0 --quest=repair_stair --repaired=stair_2 \
     --quit-after=4 --settings=user://nettest_host$SLOT_TAG.cfg >"$LOG/quest3.log" 2>&1 || true
   if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/quest3.log"; then echo "Fehler im Log: $LOG/quest3.log"; exit 1; fi
-  grep -o -E "eco=1/62/candidate .*tower=0:1/[0-9]+ quest=build_crate:0/1 " "$LOG/quest3.log" \
+  grep -o -E "eco=1/62/candidate tool=[a-z_]+:[a-z_,]*axe\S* .*tower=0:1/[0-9]+ quest=build_floor:0/3 " "$LOG/quest3.log" \
     || { echo "Schon reparierter Lauf zaehlt nicht sofort, Log: $LOG/quest3.log"; exit 1; }
+  # Lauf 4: Bau-Auftrag. Eine gesetzte Diele zaehlt (1/3); die Axt gibt es schon beim Sprung (der Auftrag davor gilt als erledigt).
+  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --no-save --solo --bot --bot-turn=0 --bot-walk-s=0 --quest=build_floor --bot-build=floor_planks \
+    --give=wood:3 --quit-after=8 --settings=user://nettest_host$SLOT_TAG.cfg >"$LOG/quest4.log" 2>&1 || true
+  if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/quest4.log"; then echo "Fehler im Log: $LOG/quest4.log"; exit 1; fi
+  grep -o -E "inv=- .*tool=[a-z_]+:[a-z_,]*axe\S* .*quest=build_floor:1/3 " "$LOG/quest4.log" \
+    || { echo "Gesetzte Diele zaehlt nicht oder Axt fehlt nach dem Sprung, Log: $LOG/quest4.log"; exit 1; }
 fi
 
 if step orders "Bestellen und Lieferung (Solo, headless)"; then
   # TODO Erwartungen ungemessen (alle drei Laeufe): Startpunkte sind aus den Lagen in tuning.json gerechnet
   # (Anschlagbrett 4.5/4.0, Abwurfstelle 9.0/2.0), Betraege aus equipment.json (Fotokamera 30 CR) und economy.credits_start (60).
-  # Bestellt wird die Fotokamera: Axt und die anderen Arbeitswerkzeuge stellt man an der Werkbank her (Schritt "craft"),
-  # sie stehen nicht mehr im Katalog. TODO Erwartungen mit camera_photo ungemessen (vorher axe, 50 CR, eco=0/10).
+  # Bestellt wird die Fotokamera: Axt und Spitzhacke kommen aus Auftraegen und stehen nicht im Katalog.
+  # TODO Erwartungen mit camera_photo ungemessen (vorher axe, 50 CR, eco=0/10).
   # Lauf 1: Bot steht 2.8 m vor dem Brett, oeffnet die Liste und bestellt die Kamera: 60 - 30 = 30 CR, Bestellung wartet.
   "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --no-save --solo --bot --bot-order=camera_photo --tp=6.5,32.3,6,0 --quit-after=8 \
     --settings=user://nettest_host$SLOT_TAG.cfg >"$LOG/orders1.log" 2>&1 || true
@@ -477,38 +508,11 @@ if step orders "Bestellen und Lieferung (Solo, headless)"; then
   echo "BESTELLTEST OK"
 fi
 
-if step craft "Herstellen ohne Station: Werkzeug (Solo, headless)"; then
-  # TODO Erwartungen ungemessen (alle drei Laeufe): Startpunkt 2 m oestlich der Werkbank ist aus tuning.json gerechnet
-  # (craft.stations[0].position_xz -7.5/-1.5, Breitseite zeigt nach Osten), Kosten aus furniture.json (workbench:
-  # 4 Bretter, 2 Kleinteile) und materials.crafting (make_axe: 4 Holz, 2 Stein, 1 Kleinteile). Nicht in der Engine gemessen:
-  # ob der Bot die Station von dort frei erreicht, ob der Blickstrahl Hinweis und Werkbank trifft, und die Laufzeiten.
-  run_craft() { # $1 = Logname, Rest = Argumente
-    local name="$1"; shift
-    "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --no-save --solo --bot --bot-craft=make_axe \
-      --tp=-5.5,32.6,-1.5,90 --quit-after=10 --settings=user://nettest_host$SLOT_TAG.cfg "$@" >"$LOG/$name.log" 2>&1 || true
-    if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/$name.log"; then echo "Fehler im Log: $LOG/$name.log"; exit 1; fi
-  }
-  # Seit dem Baumenue (21.12.2026) braucht es keine Werkbank mehr: Herstellen geht ueberall, sofort.
-  # Lauf 1: Der Bot hat genau das Material der Axt: Sie gehoert ihm ohne Platz im Rucksack, der Rucksack ist leer.
-  run_craft craft2 --give=wood:4,stone:2,small_parts:1
-  grep -E "\[Bau\] Peer [0-9]+ stellt her make_axe" "$LOG/craft2.log" \
-    || { echo "Bot hat die Axt nicht hergestellt, Log: $LOG/craft2.log"; exit 1; }
-  grep -o -E "inv=- .*tool=[a-z_]+:[a-z_,]*axe\S* " "$LOG/craft2.log" \
-    || { echo "Axt nicht erhalten oder Material nicht verbraucht, Log: $LOG/craft2.log"; exit 1; }
-  # Lauf 2: Rucksack leer, im Lager nichts: kein Werkzeug.
-  run_craft craft3
-  grep -o -E "inv=- " "$LOG/craft3.log" || { echo "Keine NETSTATE-Zeile, Log: $LOG/craft3.log"; exit 1; }
-  if grep -q -F "stellt her make_axe" "$LOG/craft3.log" || grep -q -E "tool=[a-z_]+:[a-z_,]*axe" "$LOG/craft3.log"; then
-    echo "Axt ohne Material erhalten, Log: $LOG/craft3.log"; exit 1
-  fi
-  echo "WERKBANKTEST OK"
-fi
-
 if step cook "Kochen am Lagerfeuer (Solo, headless)"; then
-  # Die Kochstelle ist eine Station des Werkplatzes, die immer steht (tuning.cook, Lage camp.fire_position_xz -1.2/9.0).
+  # Die Kochstelle steht immer (tuning.cook, Lage camp.fire_position_xz -1.2/9.0).
   # Rezepte folgen aus materials.food: cook_mushroom_pan (3 Pilze -> 1 Pilzpfanne), cook_fish_raw (1 roher Fisch -> 1 gebratener).
   # TODO Erwartungen ungemessen (beide Laeufe): Startpunkt 2 m noerdlich des Feuers und die Hoehe 32.6 sind geschaetzt
-  # (wie beim Schritt craft, das Gelaende am Feuer ist nicht gemessen); ob der Blickstrahl den 0.5 m hohen Quader ueber dem
+  # (das Gelaende am Feuer ist nicht gemessen); ob der Blickstrahl den 0.5 m hohen Quader ueber dem
   # Feuer trifft und die Laufzeiten sind nicht in der Engine gemessen.
   # Kochzeit: Die Zutaten gehen beim Start weg ([Kochen] ... kocht), das Ergebnis kommt nach cook.time_s (3 s) in den Rucksack
   # ([Kochen] ... fertig: <rezept>). Darum --quit-after=12 statt 8.
@@ -520,18 +524,17 @@ if step cook "Kochen am Lagerfeuer (Solo, headless)"; then
     if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/$name.log"; then echo "Fehler im Log: $LOG/$name.log"; exit 1; fi
   }
   # Lauf 1: Bot hat genau 3 Pilze, oeffnet die Liste am Feuer und kocht die Pilzpfanne: Pilze weg, eine Pfanne im Rucksack.
-  # Die Kochstelle zaehlt nicht als aufgestellte Station (craft=-).
-  run_cook cook1 --bot-craft=cook_mushroom_pan --give=mushrooms:3
+  run_cook cook1 --bot-campfire=cook_mushroom_pan --give=mushrooms:3
   grep -E "\[Kochen\] Peer [0-9]+ kocht cook_mushroom_pan: mushrooms=3 -> mushroom_pan=1" "$LOG/cook1.log" \
     || { echo "Bot hat nicht gekocht, Log: $LOG/cook1.log"; exit 1; }
   grep -E "\[Kochen\] Peer [0-9]+ fertig: cook_mushroom_pan" "$LOG/cook1.log" \
     || { echo "Kochzeit nicht abgelaufen, Log: $LOG/cook1.log"; exit 1; }
-  grep -o -E "inv=mushroom_pan=1 .*craft=- " "$LOG/cook1.log" \
+  grep -o -E "inv=mushroom_pan=1 " "$LOG/cook1.log" \
     || { echo "Pilzpfanne nicht im Rucksack oder Pilze nicht verbraucht, Log: $LOG/cook1.log"; exit 1; }
   # Lauf 2: Start mit Saettigung 40 und einem rohen Fisch. Der Bot braet ihn und isst den gebratenen (+28, materials.json):
   # Rucksack leer, Saettigung rund 68.
   # TODO Erwartung ungemessen: food 66..68 gerechnet (40 + 28, minus 4 pro Spielstunde ueber 12 s = rund 1 Punkt).
-  run_cook cook2 --bot-craft=cook_fish_raw --give=fish_raw:1 --hunger=40 --bot-eat=fish_cooked
+  run_cook cook2 --bot-campfire=cook_fish_raw --give=fish_raw:1 --hunger=40 --bot-eat=fish_cooked
   grep -E "\[Kochen\] Peer [0-9]+ kocht cook_fish_raw" "$LOG/cook2.log" \
     || { echo "Bot hat den Fisch nicht gebraten, Log: $LOG/cook2.log"; exit 1; }
   grep -E "\[Essen\] Peer [0-9]+ isst fish_cooked: \+28, Saettigung [0-9.]+" "$LOG/cook2.log" \
@@ -549,7 +552,7 @@ if step cook "Kochen am Lagerfeuer (Solo, headless)"; then
   COOKSAVE="$LOG/cooksave"; rm -rf "$COOKSAVE"; mkdir -p "$COOKSAVE"
   "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-walk-s=0 --bot-turn=0 --cook-busy=mushroom_pan:600 \
     --tp=-1.2,32.6,7.0,180 --save-dir="$COOKSAVE" --quit-after=4 --settings=user://nettest_host$SLOT_TAG.cfg >"$LOG/cooksave1.log" 2>&1 || true
-  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-craft=cook_mushroom_pan --load \
+  "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-campfire=cook_mushroom_pan --load \
     --save-dir="$COOKSAVE" --quit-after=12 --settings=user://nettest_host$SLOT_TAG.cfg >"$LOG/cooksave2.log" 2>&1 || true
   if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/cooksave1.log" "$LOG/cooksave2.log"; then echo "Fehler im Log: $LOG/cooksave2.log"; exit 1; fi
   grep -F "kochte beim Speichern noch" "$LOG/cooksave2.log" >/dev/null || { echo "Kochstelle nicht aus dem Spielstand geladen, Log: $LOG/cooksave2.log"; exit 1; }
@@ -571,18 +574,18 @@ if [[ $SKIP_NET -eq 0 ]]; then
       --settings=user://nettest_host$SLOT_TAG.cfg >"$LOG/furn_$name.log" 2>&1 || true
     if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/furn_$name.log"; then echo "Fehler im Log: $LOG/furn_$name.log"; exit 1; fi
   }
-  frun crate --bot-build=crate_storage --bot-use=crate_storage --give=plank:4,wood:10 --quit-after=14
+  frun crate --bot-build=crate_storage --bot-use=crate_storage --give=wood:14 --quit-after=14
   grep -F "[Lager] Plaetze 8 -> 12 (1 gesetzte Lagermoebel)" "$LOG/furn_crate.log" && grep -F "[Lager] Peer 1 lagert ein: wood=10" "$LOG/furn_crate.log" \
     && grep -o -E "store=wood=10 .*built=92" "$LOG/furn_crate.log" | tail -1 \
     || { echo "Gesetzte Lagerkiste nimmt nichts auf, Log: $LOG/furn_crate.log"; exit 1; }
   frun bed --bot-build=bed_cot --bot-use=bed_cot --give=wood:6,cloth:2 --hour=22 --quit-after=14
   grep -F "[Schlaf] Peer 1 liegt im gesetzten Bett bed_cot" "$LOG/furn_bed.log" && grep -F "[Schlaf] Peer 1 schlaeft, 1/1" "$LOG/furn_bed.log" \
     || { echo "Im gesetzten Bett schlaeft niemand, Log: $LOG/furn_bed.log"; exit 1; }
-  frun locked --bot-build=stove_wood --give=scrap:8,stone:4,small_parts:2 --quit-after=10
+  frun locked --bot-build=stove_wood --give=scrap:8,stone:4 --quit-after=10
   if grep -q -F "setzt stove_wood" "$LOG/furn_locked.log"; then echo "Gesperrter Holzofen liess sich setzen, Log: $LOG/furn_locked.log"; exit 1; fi
-  grep -o -E "inv=scrap=8,small_parts=2,stone=4 .*built=91" "$LOG/furn_locked.log" | tail -1 | cut -c1-60 \
+  grep -o -E "inv=scrap=8,stone=4 .*built=91" "$LOG/furn_locked.log" | tail -1 | cut -c1-60 \
     || { echo "Gesperrter Holzofen hat Material gekostet, Log: $LOG/furn_locked.log"; exit 1; }
-  frun stove --unlock-all --bot-build=stove_wood --bot-cook=cook_fish_raw --give=scrap:8,stone:4,small_parts:2,fish_raw:1 --bot-hold-scale=0.2 --quit-after=30
+  frun stove --unlock-all --bot-build=stove_wood --bot-cook=cook_fish_raw --give=scrap:8,stone:4,fish_raw:1 --bot-hold-scale=0.2 --quit-after=30
   grep -F "[Kochen] Peer 1 steht am Ofen stove_wood" "$LOG/furn_stove.log" && grep -F "[Kochen] Peer 1 fertig: cook_fish_raw" "$LOG/furn_stove.log" \
     && grep -o -E "inv=fish_cooked=1 " "$LOG/furn_stove.log" | tail -1 \
     || { echo "Am gesetzten Ofen wurde nicht gekocht, Log: $LOG/furn_stove.log"; exit 1; }
@@ -598,13 +601,51 @@ if [[ $SKIP_NET -eq 0 ]]; then
   frun stage_top --stage-demo=5 --quit-after=8
   grep -F "[Turm] Demo Stufe 5 gesetzt: Turmstufe 5" "$LOG/furn_stage_top.log" || { echo "Stufe 5 nicht erreichbar, Log: $LOG/furn_stage_top.log"; exit 1; }
   # Sitzen: E auf dem Stuhl setzt sich hin (rein lokal, Log-Zeile vom Spieler)
-  frun chair --bot-build=chair_wood --bot-use=chair_wood --give=plank:3 --quit-after=12
+  frun chair --bot-build=chair_wood --bot-use=chair_wood --give=wood:3 --quit-after=12
   grep -F "[Sitzen] Peer 1 sitzt auf chair_wood" "$LOG/furn_chair.log" || { echo "Auf dem Stuhl sitzt niemand, Log: $LOG/furn_chair.log"; exit 1; }
   # Moebel stehen ganz auf: ein Bett ueber dem Treppenloch haengt ueber die Kante
   frun overhang --stage-demo=2 --stage-demo-without=bed_cot --tp=-1.0,41.2,-1.0,180 --bot-build=bed_cot --give=wood:6,cloth:2 --quit-after=10
   grep -F "nicht setzen" "$LOG/furn_overhang.log" | grep -F "BUILD_OVERHANG" | head -1 || { echo "Bett ueber dem Treppenloch wurde nicht abgelehnt, Log: $LOG/furn_overhang.log"; exit 1; }
   if grep -q -F "setzt bed_cot" "$LOG/furn_overhang.log"; then echo "Bett ueber dem Treppenloch gesetzt, Log: $LOG/furn_overhang.log"; exit 1; fi
   echo "MOEBELTEST OK"
+fi
+
+if step basebuild "Basebuilding (Solo, headless): setzen, aufwerten, abbauen, benutzen, speichern, laden"; then
+  brun() { # $1 = Logname, Rest = Argumente
+    local name="$1"; shift
+    "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --solo --bot --bot-walk-s=0 --bot-turn=0 "$@" \
+      --settings=user://nettest_host$SLOT_TAG.cfg >"$LOG/base_$name.log" 2>&1 || true
+    if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/base_$name.log"; then echo "Fehler im Log: $LOG/base_$name.log"; exit 1; fi
+  }
+  # Dielen (3 Holz) zu Bohlen (4): nur der Unterschied; danach das letzte Teil abbauen: am Ende ist alles Holz wieder da.
+  brun swap --no-save --tp=-12,32.6,-8,90 --give=wood:4 --bot-build=floor_planks --bot-replace=floor_planks:floor_logs --bot-dismantle --quit-after=16
+  grep -F "setzt floor_planks" "$LOG/base_swap.log" && grep -E "\[Bau\] Peer 1 .*floor_planks.*floor_logs" "$LOG/base_swap.log" \
+    && grep -o -E "inv=wood=4 .*built=91" "$LOG/base_swap.log" | tail -1 | cut -c1-40 \
+    || { echo "Setzen, Aufwerten, Abbauen: Material oder Teile falsch, Log: $LOG/base_swap.log"; exit 1; }
+  brun gate --no-save --tp=-12,32.6,-8,90 --give=wood:3,scrap:1 --bot-build=fence_gate --bot-use=fence_gate --quit-after=10
+  grep -E "\[Bau\] Peer 1 oeffnet fence_gate" "$LOG/base_gate.log" || { echo "Gartentor geht nicht auf, Log: $LOG/base_gate.log"; exit 1; }
+  # Beispiel-Station: jedes Teil geht durch die echten Regeln, keines wird abgelehnt. Danach speichern und laden.
+  BASE_SAVE="$(cygpath -m "$LOG" 2>/dev/null || echo "$LOG")/base_save"; rm -rf "$BASE_SAVE"
+  brun demo --base-demo --tp=-12,32.6,-8,180 --give=wood:6,stone:2 --bot-build=raised_bed --bot-use=raised_bed --save-dir="$BASE_SAVE" --quit-after=14
+  grep -E "\[Beispiel\] Station .* 0 abgelehnt" "$LOG/base_demo.log" || { echo "Beispiel-Station: Teile abgelehnt, Log: $LOG/base_demo.log"; exit 1; }
+  grep -E "\[Gemuetlich\] Stufe [3-5] " "$LOG/base_demo.log" | tail -1 || { echo "Beispiel-Station ist nicht gemuetlich, Log: $LOG/base_demo.log"; exit 1; }
+  if grep -q -F "[Garten] Peer 1 erntet" "$LOG/base_demo.log"; then echo "Frisches Hochbeet liess sich ernten, Log: $LOG/base_demo.log"; exit 1; fi
+  # Die Beete zurueckdatieren: nach dem Laden sind sie reif, eine Ernte gibt Beeren.
+  "$PYTHON" - "$BASE_SAVE" <<'PY' || { echo "Spielstand nicht vorbereitet: $BASE_SAVE"; exit 1; }
+import json, pathlib, sys
+beds = 0
+for p in pathlib.Path(sys.argv[1]).rglob("*.json"):
+    d = json.loads(p.read_text(encoding="utf-8"))
+    for b in d.get("built", []):
+        if b["id"] == "raised_bed": b["flag"] = -5; beds += 1
+    p.write_text(json.dumps(d), encoding="utf-8")
+if beds < 3: sys.exit(f"FEHLER {beds} Hochbeete im Spielstand, erwartet mindestens 3")
+PY
+  brun load --load --no-save --save-dir="$BASE_SAVE" --bot-use=raised_bed --quit-after=8
+  grep -E "\[Garten\] Peer 1 erntet berries" "$LOG/base_load.log" | head -1 || { echo "Reifes Hochbeet nach dem Laden nicht geerntet, Log: $LOG/base_load.log"; exit 1; }
+  A="$(grep -o -E "cozy=\S+ built=\S+" "$LOG/base_demo.log" | tail -1)"; B="$(grep -o -E "cozy=\S+ built=\S+" "$LOG/base_load.log" | tail -1)"
+  [[ -n "$A" && "$A" == "$B" ]] || { echo "Nach dem Laden anders: '$A' -> '$B', Logs: $LOG/base_demo.log, base_load.log"; exit 1; }
+  echo "BASEBUILDING OK  $B"
 fi
 
 if step lobby "Lobbytest (LAN-Lobby oeffnen, finden, beitreten, headless)"; then
@@ -673,7 +714,7 @@ if step lobby "Lobbytest (LAN-Lobby oeffnen, finden, beitreten, headless)"; then
 
   if step net-repair "Reparieren im Netz (Client fragt an, Host nimmt Material und verteilt den Stand)"; then
     # Der Host startet mit einer erledigten Stelle (brace_1): Der Client muss sie als Nachzuegler bekommen.
-    "$GODOT" "${COMMON[@]}" --give-all=plank:8,small_parts:4 --repaired=brace_1 --host --quit-after=26 --settings=user://nettest_host$SLOT_TAG.cfg >"$LOG/host6.log" 2>&1 &
+    "$GODOT" "${COMMON[@]}" --give-all=wood:8 --repaired=brace_1 --host --quit-after=26 --settings=user://nettest_host$SLOT_TAG.cfg >"$LOG/host6.log" 2>&1 &
     HOST_PID=$!
     sleep 4
     "$GODOT" "${COMMON[@]}" --bot-repair --tp=2.2,35.2,-0.5,90 --join=127.0.0.1 --quit-after=16 --settings=user://nettest_client$SLOT_TAG.cfg >"$LOG/client6.log" 2>&1 || true
@@ -682,35 +723,36 @@ if step lobby "Lobbytest (LAN-Lobby oeffnen, finden, beitreten, headless)"; then
     grep -E "\[Reparatur\] Peer [0-9]{2,} repariert stair_2, Turmstufe 0" "$LOG/host6.log" \
       || { echo "Host: keine Reparatur vom Client, Log: $LOG/host6.log"; exit 1; }
     # TODO Erwartung ungemessen: brace_1 + Lauf 2 = 2/N sicher; 3/N, falls der Bot auch Lauf 3 erreicht (siehe Solo-Schritt).
-    grep -o -E "inv=(-|plank=4,small_parts=2) .*tower=0:[23]/[0-9]+ .*time=" "$LOG/client6.log" \
+    grep -o -E "inv=(-|wood=4) .*tower=0:[23]/[0-9]+ .*time=" "$LOG/client6.log" \
       || { echo "Client: Material oder Stand nach der Reparatur falsch, Log: $LOG/client6.log"; exit 1; }
     grep -o -E "tower=0:[23]/[0-9]+ .*time=" "$LOG/host6.log" || { echo "Host: Stand falsch, Log: $LOG/host6.log"; exit 1; }
   fi
 
   if step net-store "Einlagern im Netz (Client lagert ein, Host fuehrt den Bestand)"; then
-    # Der Host startet mit 6 Holz im Lager: Der Client muss sie als Nachzuegler bekommen und legt 5 Holz und 2 Bretter dazu.
+    # Der Host startet mit 6 Holz im Lager: Der Client muss sie als Nachzuegler bekommen und legt 5 Holz und 2 Altmetall dazu.
     # TODO Erwartung ungemessen (Startpunkt wie im Solo-Schritt gerechnet).
-    "$GODOT" "${COMMON[@]}" --give-all=wood:5,plank:2 --stock=wood:6 --host --quit-after=24 --settings=user://nettest_host$SLOT_TAG.cfg >"$LOG/host7.log" 2>&1 &
+    "$GODOT" "${COMMON[@]}" --give-all=wood:5,scrap:2 --stock=wood:6 --host --quit-after=24 --settings=user://nettest_host$SLOT_TAG.cfg >"$LOG/host7.log" 2>&1 &
     HOST_PID=$!
     sleep 4
     "$GODOT" "${COMMON[@]}" --bot-store --tp=-5,32.6,5.5,180 --join=127.0.0.1 --quit-after=14 --settings=user://nettest_client$SLOT_TAG.cfg >"$LOG/client7.log" 2>&1 || true
     wait $HOST_PID || true
     if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/host7.log" "$LOG/client7.log"; then echo "Fehler in den Logs: $LOG"; exit 1; fi
-    grep -E "\[Lager\] Peer [0-9]{2,} lagert ein: plank=2,wood=5" "$LOG/host7.log" \
+    grep -E "\[Lager\] Peer [0-9]{2,} lagert ein: scrap=2,wood=5" "$LOG/host7.log" \
       || { echo "Host: kein Einlagern vom Client, Log: $LOG/host7.log"; exit 1; }
-    grep -o -E "inv=- .*store=plank=2,wood=11 " "$LOG/client7.log" \
+    grep -o -E "inv=- .*store=scrap=2,wood=11 " "$LOG/client7.log" \
       || { echo "Client: Rucksack oder Lagerbestand falsch, Log: $LOG/client7.log"; exit 1; }
-    grep -o -E "store=plank=2,wood=11 " "$LOG/host7.log" || { echo "Host: Lagerbestand falsch, Log: $LOG/host7.log"; exit 1; }
+    grep -o -E "store=scrap=2,wood=11 " "$LOG/host7.log" || { echo "Host: Lagerbestand falsch, Log: $LOG/host7.log"; exit 1; }
   fi
 
   # Gemeinsamer Ablauf der drei folgenden Schritte: Host mit Startstand, Client-Bot fuehrt eine Anfrage aus.
-  net_pair() { # $1 = Kennung der Logs, $2 = Host-Argumente, $3 = Client-Argumente
+  net_pair() { # $1 = Kennung der Logs, $2 = Host-Argumente, $3 = Client-Argumente, $4 = Sekunden mehr als sonst (Vorgabe 0)
+    local more="${4:-0}"
     # shellcheck disable=SC2086
-    "$GODOT" "${COMMON[@]}" --bot-walk-s=0 $2 --host --quit-after=24 --settings=user://nettest_host$SLOT_TAG.cfg >"$LOG/host_$1.log" 2>&1 &
+    "$GODOT" "${COMMON[@]}" --bot-walk-s=0 $2 --host --quit-after=$((24 + more)) --settings=user://nettest_host$SLOT_TAG.cfg >"$LOG/host_$1.log" 2>&1 &
     HOST_PID=$!
     sleep 4
     # shellcheck disable=SC2086
-    "$GODOT" "${COMMON[@]}" $3 --join=127.0.0.1 --quit-after=14 --settings=user://nettest_client$SLOT_TAG.cfg >"$LOG/client_$1.log" 2>&1 || true
+    "$GODOT" "${COMMON[@]}" $3 --join=127.0.0.1 --quit-after=$((14 + more)) --settings=user://nettest_client$SLOT_TAG.cfg >"$LOG/client_$1.log" 2>&1 || true
     wait $HOST_PID || true
     if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/host_$1.log" "$LOG/client_$1.log"; then echo "Fehler in den Logs: $LOG"; exit 1; fi
   }
@@ -735,14 +777,15 @@ if step lobby "Lobbytest (LAN-Lobby oeffnen, finden, beitreten, headless)"; then
     grep -o -E "eco=0/30/candidate .*orders=camera_photo/- duty=" "$LOG/client_order.log" || { echo "Client: Stand nach dem Bestellen falsch, Log: $LOG/client_order.log"; exit 1; }
   fi
 
-  if step net-craft "Werkbank im Netz (Client stellt die Axt her, Host fuehrt Besitz und Material)"; then
-    net_pair craft "--give-all=wood:4,stone:2,small_parts:1" "--bot-craft=make_axe --tp=-5.5,32.6,-1.5,90"
-    grep -E "\[Bau\] Peer [0-9]{2,} stellt her make_axe" "$LOG/host_craft.log" || { echo "Host: Client hat die Axt nicht hergestellt, Log: $LOG/host_craft.log"; exit 1; }
-    grep -o -E "inv=- .*tool=[a-z_]+:[a-z_,]*axe\S* " "$LOG/client_craft.log" || { echo "Client: Axt oder Rucksack falsch, Log: $LOG/client_craft.log"; exit 1; }
+  if step net-reward "Werkzeug aus einem Auftrag im Netz (Client erledigt ihn, beide bekommen die Axt)"; then
+    net_pair reward "--quest=repair_stair --give-all=wood:8" "--bot-repair --tp=2.2,35.2,-0.5,90"
+    grep -F "[Auftrag] repair_stair erledigt: +1 V, +2 CR, axe" "$LOG/host_reward.log" || { echo "Host: Auftrag nicht erledigt, Log: $LOG/host_reward.log"; exit 1; }
+    grep -o -E "tool=[a-z_]+:[a-z_,]*axe\S* " "$LOG/client_reward.log" || { echo "Client: Axt nicht erhalten, Log: $LOG/client_reward.log"; exit 1; }
+    grep -o -E "tool=[a-z_]+:[a-z_,]*axe\S* " "$LOG/host_reward.log" || { echo "Host: Axt nicht erhalten, Log: $LOG/host_reward.log"; exit 1; }
   fi
 
   if step net-cook "Kochen im Netz (Client kocht am Lagerfeuer, Host fuehrt den Rucksack)"; then
-    net_pair cook "--give-all=mushrooms:3" "--bot-craft=cook_mushroom_pan --tp=-1.2,32.6,7.0,180"
+    net_pair cook "--give-all=mushrooms:3" "--bot-campfire=cook_mushroom_pan --tp=-1.2,32.6,7.0,180"
     grep -E "\[Kochen\] Peer [0-9]{2,} kocht cook_mushroom_pan" "$LOG/host_cook.log" || { echo "Host: Client hat nicht gekocht, Log: $LOG/host_cook.log"; exit 1; }
     grep -E "\[Kochen\] Peer [0-9]{2,} fertig: cook_mushroom_pan" "$LOG/host_cook.log" || { echo "Host: Kochzeit nicht abgelaufen, Log: $LOG/host_cook.log"; exit 1; }
     grep -o -E "inv=mushroom_pan=1 " "$LOG/client_cook.log" || { echo "Client: Rucksack falsch, Log: $LOG/client_cook.log"; exit 1; }
@@ -766,14 +809,25 @@ if step lobby "Lobbytest (LAN-Lobby oeffnen, finden, beitreten, headless)"; then
     grep -E "\[Bau\] Peer [0-9]{2,} setzt bed_cot" "$LOG/host_stage.log" || { echo "Host: Client hat das Bett nicht gesetzt, Log: $LOG/host_stage.log"; exit 1; }
     grep -E "\[Turm\] Stufe 2 erreicht \(shelter\)" "$LOG/host_stage.log" || { echo "Host: Stufe 2 nicht erreicht, Log: $LOG/host_stage.log"; exit 1; }
     grep -o -E "tower=2:11/11 .*built=115" "$LOG/client_stage.log" | tail -1 | grep -q . || { echo "Client: Turmstufe oder Teile falsch, Log: $LOG/client_stage.log"; exit 1; }
-    net_pair seat "--give-all=plank:3" "--bot-walk-s=0 --bot-turn=0 --bot-build=chair_wood --bot-use=chair_wood"
+    net_pair seat "--give-all=wood:3" "--bot-walk-s=0 --bot-turn=0 --bot-build=chair_wood --bot-use=chair_wood"
     grep -E "\[Sitzen\] Mitspieler Peer [0-9]{2,} sitzt" "$LOG/host_seat.log" || { echo "Host: sitzender Client nicht angekommen, Log: $LOG/host_seat.log"; exit 1; }
     echo "MOEBEL IM NETZ OK"
   fi
 
-  if step net-state "Nachzuegler bekommt den Stand (Lager, Stationen, Lieferung, Auftrag, Turm, Gefahrenstufe)"; then
+  if step net-basebuild "Basebuilding im Netz (Nachzuegler bekommt die Station, setzt, wertet auf, baut ab)"; then
+    net_pair base "--base-demo --give-all=wood:12,scrap:1" "--bot-walk-s=0 --bot-turn=0 --tp=-12,32.6,-8,90 --bot-build=fence_wood --bot-replace=fence_wood:fence_gate --bot-use=fence_gate --bot-dismantle" 10
+    grep -E "\[Bau\] Peer [0-9]{2,} setzt fence_wood" "$LOG/host_base.log" && grep -E "\[Bau\] Peer [0-9]{2,} .*fence_wood.*fence_gate" "$LOG/host_base.log" \
+      && grep -E "\[Bau\] Peer [0-9]{2,} oeffnet fence_gate" "$LOG/host_base.log" && grep -E "\[Bau\] Peer [0-9]{2,} baut ab fence_gate" "$LOG/host_base.log" \
+      || { echo "Host: Setzen, Aufwerten, Oeffnen oder Abbauen fehlt, Log: $LOG/host_base.log"; exit 1; }
+    A="$(grep -o -E "cozy=\S+ built=\S+" "$LOG/host_base.log" | tail -1)"; B="$(grep -o -E "cozy=\S+ built=\S+" "$LOG/client_base.log" | tail -1)"
+    [[ -n "$A" && "$A" == "$B" && "$A" != cozy=0/* ]] || { echo "Station beim Nachzuegler anders: '$A' / '$B', Logs: $LOG/host_base.log, client_base.log"; exit 1; }
+    grep -q -E "inv=scrap=1,wood=12 " "$LOG/client_base.log" || { echo "Client: Material nach dem Abbauen falsch, Log: $LOG/client_base.log"; exit 1; }
+    echo "BASEBUILDING IM NETZ OK  $B"
+  fi
+
+  if step net-state "Nachzuegler bekommt den Stand (Lager, Lieferung, Auftrag samt Werkzeug, Turm, Gefahrenstufe)"; then
     # Der Host startet mit gesetztem Stand; der Client tritt spaeter bei und muss in seiner NETSTATE-Zeile dieselben Felder zeigen.
-    "$GODOT" "${COMMON[@]}" --bot-walk-s=0 --stock=wood:6,plank:2 --delivered=camera_photo --order=binoculars_8x \
+    "$GODOT" "${COMMON[@]}" --bot-walk-s=0 --stock=wood:6,scrap:2 --delivered=camera_photo --order=binoculars_8x \
       --repaired=stair_2 --quest=first_report --danger=4 --host --quit-after=22 --settings=user://nettest_host$SLOT_TAG.cfg >"$LOG/host8.log" 2>&1 &
     HOST_PID=$!
     sleep 5
@@ -785,13 +839,16 @@ import re, sys
 def fields(path):
     m = re.search(r"NETSTATE .*", open(path, encoding="utf-8", errors="replace").read())
     if not m: sys.exit(f"FEHLER keine NETSTATE-Zeile in {path}")
-    return {k: re.search(rf" {k}=(\S+)", m.group(0)).group(1) for k in ("tower", "quest", "store", "craft", "orders", "built", "danger")}
+    return {k: re.search(rf" {k}=(\S+)", m.group(0)).group(1) for k in ("tower", "quest", "store", "orders", "built", "danger")}
 host, client = fields(sys.argv[1]), fields(sys.argv[2])
 if host != client: sys.exit(f"FEHLER Client-Stand weicht ab: Host {host} Client {client}")
 if host["store"] == "-" or host["orders"] == "-/-" or not host["tower"].startswith("0:1/") or host["danger"] != "4":
     sys.exit(f"FEHLER Host hat den Startstand nicht gesetzt: {host}")
 print(f"NACHZUEGLERTEST OK  {host}")
 PY
+    # Der Auftrag mit der Axt ist beim Beitritt schon vorbei: Der Nachzuegler hat sie trotzdem, die Spitzhacke (spaeterer Auftrag) nicht.
+    grep -o -E "tool=[a-z_]+:[a-z_,]*axe\S* " "$LOG/client8.log" || { echo "Nachzuegler hat die Axt nicht, Log: $LOG/client8.log"; exit 1; }
+    if grep -q -E "tool=[a-z_]+:\S*pickaxe" "$LOG/client8.log"; then echo "Nachzuegler hat die Spitzhacke zu frueh, Log: $LOG/client8.log"; exit 1; fi
   fi
 fi
 

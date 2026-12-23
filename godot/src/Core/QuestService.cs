@@ -16,28 +16,27 @@ namespace SmokeSpotters.Core;
 /// </summary>
 public static class QuestRules
 {
-    public const string Gathered = "gathered", Stored = "stored", StationBuilt = "station_built", Crafted = "crafted",
-        Repaired = "repaired", Reported = "reported", Checkin = "checkin", Slept = "slept", OwnsTool = "owns_tool", TowerStage = "tower_stage";
+    public const string Gathered = "gathered", Stored = "stored", Repaired = "repaired", Reported = "reported", Checkin = "checkin", Slept = "slept", OwnsTool = "owns_tool", TowerStage = "tower_stage";
     /// <summary>Ein Moebel oder Bauteil frei gesetzt (BuildService; target = Id aus furniture.json oder buildparts.json, zaehlt seit Spielbeginn).</summary>
     public const string Built = "built";
 
     /// <summary>Jemand aus dem Team war an einem Ort (target = Id aus <c>quests.places</c>); der Host merkt es sich als Zaehler.</summary>
     public const string Reach = "reach";
 
-    public static readonly string[] Types = { Gathered, Stored, StationBuilt, Crafted, Built, Repaired, Reported, Checkin, Slept, OwnsTool, TowerStage, Reach };
+    public static readonly string[] Types = { Gathered, Stored, Built, Repaired, Reported, Checkin, Slept, OwnsTool, TowerStage, Reach };
 
     /// <summary>
     /// Was die Regeln von der Welt wissen muessen. <see cref="Counters"/> zaehlen Ereignisse seit Spielbeginn
     /// (Schluessel aus <see cref="CounterKey(string, string?)"/>), der Rest ist der Zustand jetzt.
     /// </summary>
     public sealed record State(
-        IReadOnlyDictionary<string, int> Counters, Func<string, int> Stored, Func<string, bool> StationBuilt,
+        IReadOnlyDictionary<string, int> Counters, Func<string, int> Stored,
         Func<string, bool> Repaired, Func<string, bool> OwnsTool, int TowerStage);
 
     /// <summary>Zaehlerschluessel eines Ereignis-Ziels («gathered:wood», «reported»); null = das Ziel liest einen Zustand.</summary>
     public static string? CounterKey(string type, string? target = null) => type switch
     {
-        Gathered or Crafted or Built or Reach => $"{type}:{target}",
+        Gathered or Built or Reach => $"{type}:{target}",
         Reported or Checkin or Slept => type,
         _ => null,
     };
@@ -49,7 +48,6 @@ public static class QuestRules
         var raw = goal.Type switch
         {
             Stored => s.Stored(target),
-            StationBuilt => s.StationBuilt(target) ? goal.Count : 0,
             Repaired => s.Repaired(target) ? goal.Count : 0,
             OwnsTool => s.OwnsTool(target) ? goal.Count : 0,
             // Die Stufe ist kein Zaehlwert: erreicht oder nicht.
@@ -78,6 +76,10 @@ public static class QuestRules
         return at;
     }
 
+    /// <summary>Werkzeuge, die das Team hat, wenn die Reihe bei <paramref name="index"/> steht: die Belohnungen aller Auftraege davor.</summary>
+    public static IReadOnlyList<string> RewardTools(IReadOnlyList<QuestStepDef> quests, int index) =>
+        quests.Take(index).Select(q => q.Reward.Tool).OfType<string>().Distinct().ToList();
+
     /// <summary>Steht <paramref name="pos"/> am Ort? <paramref name="groundY"/> = Gelaendehoehe in der Mitte des Orts.</summary>
     public static bool Inside(QuestPlaceDef place, Vector3 pos, float groundY)
     {
@@ -90,7 +92,8 @@ public static class QuestRules
 /// <summary>
 /// Auftraege (docs/plan_kernloop.md Paket 5, GDD Kap. 02/04): eine feste Reihe aus <c>quests.json</c>, die durch den
 /// Kern-Loop fuehrt. Immer genau ein Auftrag ist aktiv, das Team teilt den Fortschritt. Host-autoritativ: Der Host hoert
-/// auf die Ereignisse der Dienste, zaehlt, schreibt die Belohnung ueber <see cref="EconomyService"/> gut und schickt
+/// auf die Ereignisse der Dienste, zaehlt, schreibt die Belohnung ueber <see cref="EconomyService"/> gut, gibt Werkzeuge
+/// (<c>reward.tool</c>) jedem im Team, auch Nachzueglern (<see cref="GrantTools"/>), und schickt
 /// den Stand (aktiver Auftrag, Fortschritt) an alle und an Nachzuegler.
 /// Erzaehlt wird ueber Funk (<see cref="UI.RadioCaption"/>): Wird ein Auftrag im laufenden Spiel aktiv, sagt die Zentrale
 /// seinen Satz (<c>radio</c>) und es folgt hoechstens ein Bedienhinweis (<c>hint</c>); nach dem Laden und fuer Nachzuegler bleibt es still.
@@ -148,8 +151,7 @@ public partial class QuestService : Node
 
         // Zaehler: Ereignisse der Dienste. Zustand: deren Changed, danach wird neu gerechnet.
         if (_nodes is not null) _nodes.Gathered += OnGathered;
-        if (CraftService.Current is { } craft) { craft.Crafted += OnCrafted; craft.Changed += Evaluate; }
-        if (BuildService.Current is { } build) { build.Crafted += OnCrafted; build.Built += OnBuilt; }
+        if (BuildService.Current is { } build) build.Built += OnBuilt;
         if (FireSystem.Current is { } fires) fires.Reported += OnReported;
         if (DutyService.Current is { } duty) duty.CheckinMade += OnCheckin;
         if (SleepService.Current is { } sleep) sleep.NightSlept += OnNightSlept;
@@ -179,15 +181,15 @@ public partial class QuestService : Node
         var wanted = _quests.Where(q => q.Goal.Type == QuestRules.Reach).Select(q => q.Goal.Target).ToHashSet();
         _openPlaces = GameData.Db.QuestLine.Places.Where(p => wanted.Contains(p.Id)).ToList();
         // Erst rechnen, wenn alle Dienste ihren Startzustand haben (--repaired, --stock ...); ein Spielstand kommt ueber Restore.
-        if (!LoadPending) Callable.From(Evaluate).CallDeferred();
+        // Wer hinter Auftraegen mit Werkzeug beginnt (Einfuehrung uebersprungen), hat diese Werkzeuge schon.
+        if (!LoadPending) Callable.From(() => { GrantAll(notify: false); Evaluate(); }).CallDeferred();
     }
 
     public override void _ExitTree()
     {
         NetSession.Instance.PlayerJoined -= OnPlayerJoined;
         if (_nodes is not null) _nodes.Gathered -= OnGathered;
-        if (CraftService.Current is { } craft) { craft.Crafted -= OnCrafted; craft.Changed -= Evaluate; }
-        if (BuildService.Current is { } build) { build.Crafted -= OnCrafted; build.Built -= OnBuilt; }
+        if (BuildService.Current is { } build) build.Built -= OnBuilt;
         if (FireSystem.Current is { } fires) fires.Reported -= OnReported;
         if (DutyService.Current is { } duty) duty.CheckinMade -= OnCheckin;
         if (SleepService.Current is { } sleep) sleep.NightSlept -= OnNightSlept;
@@ -227,7 +229,6 @@ public partial class QuestService : Node
     // ------------------------------------------------------------------ Host: Zaehlen
 
     private void OnGathered(string material, int amount) => Count(QuestRules.CounterKey(QuestRules.Gathered, material), amount);
-    private void OnCrafted(string recipe) => Count(QuestRules.CounterKey(QuestRules.Crafted, recipe), 1);
     private void OnBuilt(string id) => Count(QuestRules.CounterKey(QuestRules.Built, id), 1);
     private void OnReported() => Count(QuestRules.CounterKey(QuestRules.Reported), 1);
     private void OnCheckin() => Count(QuestRules.CounterKey(QuestRules.Checkin), 1);
@@ -244,7 +245,6 @@ public partial class QuestService : Node
     private QuestRules.State WorldState() => new(
         _counters,
         material => Stockpile.Current?.Stock.GetValueOrDefault(material) ?? 0,
-        station => CraftService.Current?.IsBuilt(station) == true,
         spot => TowerRepair.Current?.DoneIds.Contains(spot) ?? false,
         tool => ToolService.Current is { } tools && NetSession.Instance.Players.Keys.Any(peer => tools.Owns(peer, tool)),
         TowerRepair.Current?.Stage ?? 0);
@@ -259,18 +259,34 @@ public partial class QuestService : Node
         {
             var quest = _quests[i];
             _economy.Add(quest.Reward.Trust, quest.Reward.Credits);
-            GD.Print($"[Auftrag] {quest.Id} erledigt: +{quest.Reward.Trust} V, +{quest.Reward.Credits} CR");
+            GD.Print($"[Auftrag] {quest.Id} erledigt: +{quest.Reward.Trust} V, +{quest.Reward.Credits} CR{(quest.Reward.Tool is { } tool ? $", {tool}" : "")}");
             // Faellt eine ganze Kette auf einmal, spricht die Zentrale nur zum letzten.
             Finished(i, i == next - 1);
             if (!NetSession.Instance.IsSolo) Rpc(MethodName.Finished, i, i == next - 1);
         }
         var progress = next < _quests.Count ? QuestRules.Progress(_quests[next].Goal, state) : 0;
+        var finished = next > Index;
         if (next == Index && progress == Progress)
         {
             Announce(); // erster Auftrag eines neuen Spiels: aktiv, ohne dass sich der Stand aendert
             return;
         }
         Publish(next, progress);
+        // Erst jetzt: Jedes Werkzeug loest OwnedChanged und damit diese Pruefung wieder aus, der Stand muss dann schon stimmen.
+        if (finished) GrantAll(notify: true);
+    }
+
+    /// <summary>Host: einem Spieler die Werkzeuge aller erledigten Auftraege geben (was er schon hat, bleibt).</summary>
+    private void GrantTools(long peer, bool notify)
+    {
+        if (LoadPending || ToolService.Current is not { } tools) return;
+        foreach (var id in QuestRules.RewardTools(_quests, Index)) tools.Grant(peer, id, notify);
+    }
+
+    private void GrantAll(bool notify)
+    {
+        if (!NetSession.Instance.IsHost) return;
+        foreach (var peer in NetSession.Instance.Players.Keys.ToList()) GrantTools(peer, notify);
     }
 
     // ------------------------------------------------------------------ Verteilen
@@ -317,8 +333,13 @@ public partial class QuestService : Node
     {
         if (!NetSession.Instance.IsHost) return;
         if (peer != Multiplayer.GetUniqueId()) RpcId(peer, MethodName.Apply, Index, Progress, true);
-        // Ein neuer Spieler kann ein Werkzeug mitbringen (owns_tool); seine Liste steht erst nach diesem Signal sicher.
-        Callable.From(Evaluate).CallDeferred();
+        // Werkzeuge aus erledigten Auftraegen bekommt auch, wer spaeter dazukommt. Umgekehrt kann er eines mitbringen (owns_tool).
+        // Beides erst nach diesem Signal: Dann steht seine Liste (Startwerkzeuge, Spielstand).
+        Callable.From(() =>
+        {
+            if (NetSession.Instance.Players.ContainsKey(peer)) GrantTools(peer, notify: false);
+            Evaluate();
+        }).CallDeferred();
     }
 
     // ------------------------------------------------------------------ Spielstand
@@ -332,7 +353,7 @@ public partial class QuestService : Node
     };
 
     /// <summary>
-    /// Host: Stand aus einem Spielstand uebernehmen (nach Turm, Lager und Werkplatz). Belohnungen stecken schon in der
+    /// Host: Stand aus einem Spielstand uebernehmen (nach Turm und Lager). Belohnungen stecken schon in der
     /// Wirtschaft des Spielstands. Ein Stand ohne Auftraege beginnt vorne; was dort schon erfuellt ist, zaehlt sofort.
     /// </summary>
     public void Restore(Save.QuestSave save)
@@ -346,6 +367,7 @@ public partial class QuestService : Node
         // Aktiver Auftrag unbekannt (Daten geaendert) oder alle erledigt: hinter dem letzten bekannten erledigten weitermachen.
         if (at < 0) at = save.Done.Count == 0 ? 0 : list.FindLastIndex(q => save.Done.Contains(q.Id)) + 1;
         Publish(at, 0, quiet: true);
+        GrantAll(notify: false);
         Evaluate();
         GD.Print($"[Auftrag] Stand gesetzt: {Describe()}");
     }

@@ -16,7 +16,7 @@ public partial class DebugHud
     private PanelContainer _orders = null!;
     private VBoxContainer _orderRows = null!;
 
-    /// <summary>Tafel in der Bildmitte fuer eine Liste (Anschlagbrett, Werkbank): unsichtbar angelegt, Zeilen kommen in <paramref name="rows"/>.</summary>
+    /// <summary>Tafel in der Bildmitte fuer eine Liste (Anschlagbrett, Kochstelle): unsichtbar angelegt, Zeilen kommen in <paramref name="rows"/>.</summary>
     private static PanelContainer MenuPanel(Control root, out VBoxContainer rows)
     {
         var panel = new PanelContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -71,7 +71,7 @@ public partial class DebugHud
         _orders.Visible = true;
     }
 
-    /// <summary>Eine Zeile als Feld wie an der Werkbank: Tastenkappe, Icon, Name, Preis mit Muenze, bei Sperre der Grund.</summary>
+    /// <summary>Eine Zeile als Feld wie an der Kochstelle: Tastenkappe, Icon, Name, Preis mit Muenze, bei Sperre der Grund.</summary>
     private void OrderRow(OrderService.Entry entry, OrderService.Block block, int index, bool selected)
     {
         var free = block == OrderService.Block.None;

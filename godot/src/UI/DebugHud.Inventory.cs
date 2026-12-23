@@ -66,7 +66,7 @@ public partial class DebugHud
         if (OS.IsDebugBuild() && CmdArgs.Get("hud-menu") is var menu && menu.Length > 0)
             Callable.From(() =>
             {
-                if (menu == "cook") Build.CraftService.Current?.DevOpenCookMenu();
+                if (menu == "cook") Build.CraftService.Current?.OpenFireMenu();
                 else if (menu == "orders") Items.OrderService.Current?.OpenMenu();
             }).CallDeferred();
     }

@@ -27,7 +27,7 @@ public partial class SelfTest
         Check(ToolService.HotbarEntries(db, new[] { "flashlight" }, new[] { "berries" }, 1).Count == 1, "Hotbar ist auf die Platzzahl begrenzt");
         Check(ToolService.BestFor(db, new[] { "hammer", "axe", "saw_bow" }, "wood").Tool == "saw_bow", "Bestes Werkzeug fuer Holz ist die Buegelsaege");
         Check(ToolService.BestFor(db, new[] { "hammer", "axe" }, "stone") is { Tool: "", Mult: 0f }, "Ohne Spitzhacke kein Werkzeug fuer Stein");
-        Check(ToolService.HeldModel(db, "axe") == "SM_Tool_Axe" && ToolService.HeldModel(db, "small_parts") == "SM_Item_SmallParts", "Modellname fuer Werkzeug und Gegenstand");
+        Check(ToolService.HeldModel(db, "axe") == "SM_Tool_Axe" && ToolService.HeldModel(db, "scrap") == "SM_Item_Scrap", "Modellname fuer Werkzeug und Gegenstand");
         foreach (var id in db.Materials.Materials.Select(m => m.Id))
             Check(Godot.ResourceLoader.Exists($"res://assets/models/{ToolService.HeldModel(db, id)}.glb"), $"Modell fuer Gegenstand '{id}' vorhanden");
         Check(!ToolService.IsCarried(db, "spotting_scope") && !ToolService.IsCarried(db, "gibt_es_nicht"), "Aufgestelltes und Unbekanntes nimmt man nicht in die Hand");

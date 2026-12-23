@@ -258,9 +258,9 @@ public partial class TowerRepair : Node3D
             .MinBy(s => s.GlobalPosition.DistanceSquaredTo(from));
     }
 
-    /// <summary>Was der lokale Spieler an einer Stelle ausgeben kann: Rucksack plus Lager in Reichweite (Kopie des Host-Stands).</summary>
+    /// <summary>Was der lokale Spieler an einer Stelle ausgeben kann: Rucksack plus Lager auf dem Stationsgelaende (Kopie des Host-Stands).</summary>
     private int LocalAvailable(string id, Vector3 at) =>
-        _inventory.Local.Count(id) + (Stockpile.Current is { } storage && storage.InPullRange(at) ? storage.Stock.GetValueOrDefault(id) : 0);
+        _inventory.Local.Count(id) + (Stockpile.Current is { } storage && Stockpile.OnStation(at) ? storage.Stock.GetValueOrDefault(id) : 0);
 
     private HashSet<string> DoneSet() => _spots.Where(s => s.Done).Select(s => s.Def.Id).ToHashSet();
 
@@ -303,7 +303,7 @@ public partial class TowerRepair : Node3D
             _inventory.Tell(peer, "HUD_REPAIR_LOCKED");
             return;
         }
-        // Erst der Rucksack, der Rest aus dem Lager, wenn die Stelle nah genug am Lager liegt (build.storage_pull_radius_m).
+        // Erst der Rucksack, der Rest aus dem Lager, wenn die Stelle auf dem Stationsgelaende liegt (build.station_radius_m).
         if (_shell.ContainsKey(index) && _build is null) return;
         var paid = Stockpile.Current is { } storage ? storage.TakeCombined(peer, spot.Cost, spot.GlobalPosition) : _inventory.TakeAll(peer, spot.Cost);
         if (!paid)

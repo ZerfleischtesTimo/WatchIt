@@ -49,7 +49,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
     public string PromptText => Repairable
         ? string.Format(Tr("HUD_REPAIR_PROMPT"), Tr(_nameKey), _owner.MaterialList(_owner.RepairCost(Data)))
         : Usable
-            ? string.Format(Tr("BUILD_PROMPT_USE"), UsePrompt(), BuildService.KeyName(InputSetup.Dismantle))
+            ? string.Format(Tr(_furniture ? "BUILD_PROMPT_USE" : "BUILD_PROMPT_USE_PART"), UsePrompt(), BuildService.KeyName(InputSetup.Dismantle))
             : string.Format(Tr(_furniture ? "BUILD_PROMPT_FURNITURE" : "BUILD_PROMPT_PART"),
                 Function == FurnitureUse.Clock ? $"{Tr(_nameKey)} · {TimeService.Instance.ClockText}" : Tr(_nameKey),
                 BuildService.KeyName(InputSetup.Interact), BuildService.KeyName(InputSetup.Dismantle));
@@ -58,7 +58,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
     /// Ziel der Interaktionstaste sind Moebel (Lagerkiste, Bett und Ofen: ihre Funktion; alle anderen: aufheben) und kaputte Bauteile
     /// (reparieren). Heile Bauteile zeigen keinen Hinweis (sonst stuende an jeder Wand einer).
     /// </summary>
-    public bool Available => (_furniture || Repairable) && !_owner.Placing;
+    public bool Available => (_furniture || Repairable || Usable) && !_owner.Placing;
     public string? ToolId => Repairable ? "hammer" : null;
 
     /// <summary>Hinweis der Funktion, mit denselben Texten wie an den festen Start-Objekten (Lagerkiste, Feldbett, Lagerfeuer).</summary>
@@ -70,6 +70,9 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
         FurnitureUse.Sit => $"{Tr(_nameKey)}: {Tr("SEAT_SIT")}",
         FurnitureUse.Map => $"{Tr(_nameKey)}: {Tr("MAP_OPEN")}",
         FurnitureUse.Forecast => $"{Tr(_nameKey)}: {Tr("FORECAST_READ")}",
+        FurnitureUse.Door => $"{Tr(_nameKey)}: {Tr(Closed ? "DOOR_OPEN" : "DOOR_CLOSE")}",
+        FurnitureUse.Bell => $"{Tr(_nameKey)}: {Tr("BELL_RING")}",
+        FurnitureUse.Garden => GardenPrompt(),
         _ => Tr(_nameKey),
     };
 
@@ -88,6 +91,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
             case FurnitureUse.Sit: _owner.LocalPlayer?.SitOn(this); break;
             case FurnitureUse.Map: UI.Hud.OpenTab(UI.MapTab.Title); break;
             case FurnitureUse.Forecast: Items.InventoryService.Current?.ShowLocal(World.WorldWeather.ForecastText(TimeService.Instance.Day)); break;
+            case FurnitureUse.Door or FurnitureUse.Bell or FurnitureUse.Garden: _owner.RequestUse(Data.Uid); break;
             default: _owner.BeginMove(Data.Uid); break;
         }
     }
@@ -97,7 +101,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
         _owner = owner;
         Data = data;
         _furniture = entry.Kind == BuildKind.Furniture;
-        Function = _furniture ? FurnitureRules.UseOf(GameData.Db, GameData.Tuning, entry.Id) : FurnitureUse.None;
+        Function = FurnitureRules.UseOf(GameData.Db, GameData.Tuning, entry.Id);
         _nameKey = entry.NameKey;
         Name = $"Piece_{data.Uid}";
         Position = data.Pos;
@@ -105,7 +109,9 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
         CollisionMask = 0;
         CollisionLayer = WorldLayer | Interactor.InteractLayer;
 
-        var visual = BuildVisual.Create(GameData.Db, GameData.Tuning, entry, shape, ghost: null, data.State, startPart: data.Tag.Length > 0);
+        var visual = BuildVisual.Create(GameData.Db, GameData.Tuning, entry, shape, ghost: null, data.State, startPart: data.Tag.Length > 0, closed: Closed);
+        var shear = owner.ShearOf(data);
+        visual.Basis = shear;
         var (min, max) = (Vector3.Inf, -Vector3.Inf);
         var hanging = !_furniture && data.State != PartState.Ok && (entry.Slot == BuildCatalog.SlotStair || entry.Slot == BuildCatalog.SlotRailing) &&
                       BuildVisual.ModelName(GameData.Db, entry, data.State).EndsWith(PartState.ModelSuffix(data.State));
@@ -120,13 +126,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
         }
         else
         {
-            var solid = shape.Solid.Count > 0 || shape.Ramp is not null ? shape.Solid : shape.Visual; // Einsaetze: nur Ziel fuer den Blickstrahl
-            if (shape.Solid.Count == 0 && shape.Ramp is null) CollisionLayer = Interactor.InteractLayer;
-            foreach (var box in solid)
-            {
-                AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = box.Size }, Position = box.Center });
-                (min, max) = (min.Min(box.Center - box.Size / 2f), max.Max(box.Center + box.Size / 2f));
-            }
+            (min, max) = AddCollision(shape, shear);
             if (shape.Ramp is { } ramp)
             {
                 // Ohne Modell der kaputten Treppe gibt es auch keine Rampe: unpassierbar bis zur Reparatur.
@@ -138,6 +138,9 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
         AimPoint = data.Pos + Basis * ((min + max) / 2f);
         Reach = new Vector2(max.X - min.X, max.Z - min.Z).Length() / 2f;
         AddChild(visual);
+        _visual = visual;
+        _leaf = visual.GetNodeOrNull<Node3D>("Leaf");
+        AddYard(shape);
         if (Function == FurnitureUse.Light) AddLight();
         if (Function == FurnitureUse.Clock) AddTick();
     }
@@ -173,22 +176,33 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
         _lightEnergy = t.F($"{p}.energy");
         _light = new OmniLight3D
         {
-            Name = "Light", Position = Vector3.Up * t.F($"{p}.offset_y_m"), LightColor = BuildShapes.Rgb(t.FArr($"{p}.color")),
-            OmniRange = t.F($"{p}.range_m"), OmniAttenuation = t.F($"{p}.attenuation"), ShadowEnabled = t.B($"{p}.shadow"), Visible = false,
+            Name = "Light", Position = _def?.LightM is { } at ? new Vector3(at[0], at[1], at[2]) : Vector3.Up * t.F($"{p}.offset_y_m"), LightColor = BuildShapes.Rgb(t.FArr($"{p}.color")),
+            OmniRange = _def?.LightRangeM ?? t.F($"{p}.range_m"), OmniAttenuation = t.F($"{p}.attenuation"), ShadowEnabled = t.B($"{p}.shadow"), Visible = false,
         };
         World.RenderLayers.SkipBulkShadows(_light);
         AddChild(_light);
     }
 
-    public override void _Ready() => SetProcess(_light is not null);
+    public override void _Ready() => SetProcess(_light is not null || _crop is not null);
 
     public override void _Process(double delta)
     {
-        if (_light is null || (_lightWait -= delta) > 0) return;
+        if ((_lightWait -= delta) > 0) return;
         _lightWait = GameData.Tuning.F("build.function.light.update_s");
+        UpdateCrop();
+        if (_light is null) return;
         var factor = DayLight.LampFactor(GameData.Db.Daylight.Lamp, TimeService.Instance.Hour);
         _light.Visible = factor > 0f;
         _light.LightEnergy = _lightEnergy * factor;
+        UpdateGlow(factor);
+    }
+
+    private Node3D? _visual;
+
+    /// <summary>Bild aus, solange die Vorschau zum Aufwerten genau hier liegt (Kollision und Blickziel bleiben).</summary>
+    public void ShowVisual(bool shown)
+    {
+        if (_visual is not null) _visual.Visible = shown;
     }
 
     /// <summary>Aufgehoben (lokal, waehrend der Bauplanphase): unsichtbar und nicht im Weg, bis gesetzt oder abgebrochen wird.</summary>
@@ -205,7 +219,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
 /// Sichtbarer Teil eines gesetzten Teils oder seiner Vorschau: das Modell <c>SM_Build_&lt;id&gt;[_Broken|_Boarded]</c> bzw.
 /// <c>SM_Furn_&lt;id&gt;</c> (sonst <c>furniture.model</c>), und nur wenn keines da ist, die Quader der Gestalt.
 /// </summary>
-public static class BuildVisual
+public static partial class BuildVisual
 {
     public const string PaintA = "PAINT_A", PaintB = "PAINT_B";
 
@@ -229,14 +243,14 @@ public static class BuildVisual
 
     /// <param name="ghost">Null = echtes Teil; sonst das halbtransparente Material der Vorschau (gruen/rot, liegt ueber dem ganzen Modell).</param>
     /// <param name="startPart">Startteil des Turms: Anmal-Slots in den Farben der Ruine (<c>build.place.start_paint</c>).</param>
-    public static Node3D Create(GameDb db, Tuning t, BuildEntry entry, BuildShape shape, Material? ghost, string state = PartState.Ok, bool startPart = false)
+    public static Node3D Create(GameDb db, Tuning t, BuildEntry entry, BuildShape shape, Material? ghost, string state = PartState.Ok, bool startPart = false, bool closed = true)
     {
         var root = new Node3D { Name = "Visual" };
         if (ModelName(db, entry, state) is { Length: > 0 } model)
         {
             var node = Res.Load<PackedScene>(ModelLib.Path(model)).Instantiate<Node3D>();
-            root.AddChild(node);
-            if (ghost is not null) Tint(node, ghost);
+            AddModel(root, node, entry, shape, model, closed);
+            if (ghost is not null) Tint(root, ghost);
             else if (startPart && entry.Kind == BuildKind.Part)
             {
                 var floorLike = entry.Slot == BuildCatalog.SlotFloor || state == PartState.Boarded;
@@ -247,12 +261,7 @@ public static class BuildVisual
         }
         var main = new StandardMaterial3D { AlbedoColor = BuildShapes.MainColor(t, entry.Cost), Roughness = 0.9f };
         var glass = new StandardMaterial3D { AlbedoColor = BuildShapes.Rgb(t.FArr("build.place.colors.glass")), Roughness = 0.2f };
-        foreach (var box in shape.Visual)
-            root.AddChild(new MeshInstance3D
-            {
-                Mesh = new BoxMesh { Size = box.Size }, Position = box.Center,
-                MaterialOverride = ghost ?? (box.Glass ? glass : main),
-            });
+        AddFallback(root, t, shape, ghost, main, glass, entry.Slot == BuildCatalog.SlotInsert, closed);
         return root;
     }
 

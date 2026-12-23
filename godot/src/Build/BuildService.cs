@@ -13,15 +13,14 @@ namespace SmokeSpotters.Build;
 /// <summary>
 /// Freies Bausystem (GDD Kap. 05, docs/plan_bausystem.md): Das Baumenue ist ein Reiter im Inventar (<c>UI/BuildTab.cs</c>).
 /// <list type="bullet">
-/// <item><b>Herstellen</b> (<c>BuildService.Make.cs</c>): alle Rezepte aus <c>materials.crafting</c>, sofort und ohne Station.</item>
 /// <item><b>Bauplanphase</b> (<c>BuildService.Placement.cs</c>): Auswahl zeigt eine Vorschau vor dem Spieler (gruen/rot), Linksklick setzt.
 /// Moebel stehen frei auf Boden und Plattformen, Bauteile rasten ins Raster (<see cref="BuildGrid"/>, Regeln <see cref="BuildRules"/>).</item>
 /// <item><b>Abbauen</b>: Teil anschauen und die Taste <c>dismantle</c> halten, das Material kommt zurueck. Moebel hebt dieselbe Taste
 /// auf (tragen, neu stellen oder getragen zerlegen); Moebel ohne Bedienung auch Interagieren halten.</item>
 /// <item><b>Moebel mit Funktion</b> (<c>BuildService.Furniture.cs</c>): Lagerkiste, Bett, Ofen, Lampe. Interagieren benutzt sie.</item>
 /// </list>
-/// Host-autoritativ: Clients fragen an, der Host prueft Sperre, Reichweite, Regeln und Kosten (erst Rucksack, dann Lager in
-/// <c>build.storage_pull_radius_m</c> um den Spieler) und schickt das Ergebnis an alle und an Nachzuegler. Im Spielstand als Liste <c>built</c>.
+/// Host-autoritativ: Clients fragen an, der Host prueft Sperre, Reichweite, Regeln und Kosten (erst Rucksack, dann Lager, solange
+/// der Spieler auf dem Stationsgelaende steht, <see cref="Stockpile.OnStation"/>) und schickt das Ergebnis an alle und an Nachzuegler. Im Spielstand als Liste <c>built</c>.
 /// Der Dienst haengt sich selbst unter <see cref="CraftService"/> ein (Knoten <c>Craft/Build</c>), <c>Game.tscn</c> bleibt unveraendert.
 /// <para><b>Turm = Kern + Startteile:</b> Die Huelle des Turms (Boeden, Waende, Fenster, Gelaender, Treppenlaeufe aus
 /// <c>data/tower_parts.json → ruin</c>) setzt der Host bei neuem Spiel als gewoehnliche Teile (<see cref="StartPieces"/>): gleiche
@@ -44,8 +43,6 @@ public partial class BuildService : Node3D
 
     /// <summary>Gesetzte Teile, Sperren oder die Bauplanphase haben sich geaendert (alle Peers).</summary>
     public event Action? Changed;
-    /// <summary>Host: Ein Rezept wurde einmal hergestellt (Rezept-Id). Fuer Auftraege.</summary>
-    public event Action<string>? Crafted;
     /// <summary>Host: Ein Teil wurde neu gesetzt (Moebel- oder Bauteil-Id). Fuer Auftraege.</summary>
     public event Action<string>? Built;
 
@@ -96,6 +93,8 @@ public partial class BuildService : Node3D
         if (NetSession.Instance.IsHost) Restore(null, towerParts: false);
         StartSet = true;
         if (NetSession.Instance.IsHost && OS.IsDebugBuild() && CmdArgs.Has("wall-demo")) Callable.From(WallDemo).CallDeferred();
+        AddChild(new CozyService { Name = "Cozy" });
+        StartDemo();
         TowerRepair.Current?.Hook();
     }
 
@@ -133,7 +132,7 @@ public partial class BuildService : Node3D
     // ------------------------------------------------------------------ Katalog (lokaler Spieler)
 
     /// <summary>Eine Kachel des Baumenues, wie sie der lokale Spieler jetzt sieht.</summary>
-    public readonly record struct Row(BuildEntry Entry, BuildState State, BuildLock Lock, IReadOnlyDictionary<string, int> Missing, bool Owned);
+    public readonly record struct Row(BuildEntry Entry, BuildState State, BuildLock Lock, IReadOnlyDictionary<string, int> Missing);
 
     /// <summary>
     /// Rang und Turmstufe fuer die Sperren. Es zaehlt die hoechste je erreichte Stufe (<see cref="TowerRepair.BestStage"/>): Sinkt die
@@ -141,27 +140,25 @@ public partial class BuildService : Node3D
     /// </summary>
     public UnlockContext Context() => new(_economy?.Rank.Rank ?? 0, TowerRepair.Current?.BestStage ?? 0, _ => false, _ => false);
 
-    /// <summary>Was der lokale Spieler ausgeben kann: Rucksack plus Lager, wenn er in dessen Reichweite steht.</summary>
+    /// <summary>Was der lokale Spieler ausgeben kann: Rucksack plus Lager, wenn er auf dem Stationsgelaende steht.</summary>
     public int LocalHave(string id)
     {
         var have = _inventory.Local.Count(id);
-        if (Stockpile.Current is { } storage && LocalPlayer is { } me && storage.InPullRange(me.GlobalPosition)) have += storage.Stock.GetValueOrDefault(id);
+        if (Stockpile.Current is { } storage && LocalPlayer is { } me && Stockpile.OnStation(me.GlobalPosition)) have += storage.Stock.GetValueOrDefault(id);
         return have;
     }
 
     public IReadOnlyList<string> Categories() => BuildCatalog.Categories(GameData.Db, _entries);
 
-    /// <summary>Kacheln einer Kategorie mit Zustand: frei, Material fehlt (welches), gesperrt (Grund), Werkzeug schon vorhanden.</summary>
+    /// <summary>Kacheln einer Kategorie mit Zustand: frei, Material fehlt (welches), gesperrt (Grund).</summary>
     public IReadOnlyList<Row> Rows(string category)
     {
         var ctx = Context();
-        var mine = ToolService.Current?.Local;
         return _entries.Where(e => e.Category == category).Select(e =>
         {
             var block = BuildCatalog.LockOf(GameData.Db, e, ctx);
             var missing = BuildCatalog.Missing(e.Cost, LocalHave);
-            var owned = e.Tool is { } tool && mine?.Contains(tool) == true;
-            return new Row(e, block.Locked ? BuildState.Locked : missing.Count > 0 ? BuildState.Missing : BuildState.Ok, block, missing, owned);
+            return new Row(e, block.Locked ? BuildState.Locked : missing.Count > 0 ? BuildState.Missing : BuildState.Ok, block, missing);
         }).ToList();
     }
 
@@ -169,7 +166,7 @@ public partial class BuildService : Node3D
     public string LockText(BuildLock block) =>
         block.Locked ? string.Format(Tr(block.Key), block.ArgIsKey ? Tr(block.Arg) : block.Arg) : "";
 
-    /// <summary>«2 Bretter, 1 Kleinteile».</summary>
+    /// <summary>«2 Holz, 1 Altmetall».</summary>
     public string MaterialList(IReadOnlyDictionary<string, int> items) =>
         string.Join(", ", items.Select(kv => $"{kv.Value} {Tr(Inventory.Info(GameData.Db, kv.Key).NameKey)}"));
 
@@ -178,10 +175,17 @@ public partial class BuildService : Node3D
     /// <summary>Taststrahl senkrecht nach unten auf dem World-Layer; Hoehe des Treffers oder null.</summary>
     private float? ProbeDown(Vector3 from, float length, int ignoreUid = 0)
     {
-        var query = PhysicsRayQueryParameters3D.Create(from, from + Vector3.Down * length, WorldLayer);
-        if (ignoreUid != 0 && _nodes.TryGetValue(ignoreUid, out var skip)) query.Exclude = new Godot.Collections.Array<Rid> { skip.GetRid() };
-        var hit = GetWorld3D().DirectSpaceState.IntersectRay(query);
-        return hit.Count == 0 ? null : hit["position"].AsVector3().Y;
+        // Genau auf einer Kante des Gelaendenetzes (ganze Rasterpunkte) kann ein senkrechter Strahl hindurchfallen: dann knapp daneben.
+        const float aside = 0.003f;
+        return Probe(from) ?? Probe(from + new Vector3(aside, 0f, aside * 2f));
+
+        float? Probe(Vector3 at)
+        {
+            var query = PhysicsRayQueryParameters3D.Create(at, at + Vector3.Down * length, WorldLayer);
+            if (ignoreUid != 0 && _nodes.TryGetValue(ignoreUid, out var skip)) query.Exclude = new Godot.Collections.Array<Rid> { skip.GetRid() };
+            var hit = GetWorld3D().DirectSpaceState.IntersectRay(query);
+            return hit.Count == 0 ? null : hit["position"].AsVector3().Y;
+        }
     }
 
     /// <summary>
@@ -192,6 +196,7 @@ public partial class BuildService : Node3D
     {
         var t = GameData.Tuning;
         if (entry.Kind != BuildKind.Part) return (pos, BuildCatalog.SnapYaw(yawDeg, t.F("build.furniture_rot_snap_deg")));
+        if (NormalizeExtra(GameData.Db.PartById[entry.Id], pos, yawDeg) is { } extra) return extra;
         var snapped = Grid.Snap(pos);
         // Treppen docken nicht am Kernfeld an (sie enden dort, beginnen aber eine Ebene tiefer), wohl aber an Nachbarteilen.
         var docked = entry.Slot != BuildCatalog.SlotStair && BuildRules.CoreHeight(t, Grid, snapped) is { } core
@@ -217,9 +222,10 @@ public partial class BuildService : Node3D
     {
         var t = GameData.Tuning;
         if (!GameData.Db.PartById.TryGetValue(piece.Id, out var part) || part.Slot == BuildCatalog.SlotInsert) return false;
+        if (AnchoredExtra(piece, part, pieces) is { } extra) return extra;
         var up = Vector3.Up * t.F("build.place.probe_up_m");
         var (ground, support, cell) = (t.F("build.place.ground_tolerance_m"), t.F("build.place.support_tolerance_m"), t.F("build.grid_cell_m"));
-        if (part.Slot == BuildCatalog.SlotFloor)
+        if (BuildCatalog.FloorLike(part.Slot))
         {
             if (BuildRules.CoreBears(t, Grid, piece.Pos) || ProbeWorld(piece.Pos + up, up.Y + ground, pieces) is not null) return true;
             foreach (var side in new[] { Vector3.Forward, Vector3.Left, Vector3.Back, Vector3.Right })
@@ -248,7 +254,7 @@ public partial class BuildService : Node3D
     public bool FloorAt(Vector3 pos)
     {
         var key = Grid.Key(pos);
-        return _pieces.Values.Any(p => GameData.Db.PartById.TryGetValue(p.Id, out var part) && part.Slot == BuildCatalog.SlotFloor && Grid.Key(p.Pos) == key);
+        return _pieces.Values.Any(p => GameData.Db.PartById.TryGetValue(p.Id, out var part) && BuildCatalog.FloorLike(part.Slot) && Grid.Key(p.Pos) == key);
     }
 
     /// <summary>Lage eines Eintrags aus <c>tower_parts.json</c> in der Welt.</summary>
@@ -265,31 +271,45 @@ public partial class BuildService : Node3D
         var db = GameData.Db;
         var t = GameData.Tuning;
         if (entry.Kind == BuildKind.Part)
-            return BuildRules.PartProblem(db, t, Grid, db.PartById[entry.Id], pos, yawDeg, _pieces.Values, (from, length) => ProbeDown(from, length));
+            return ProblemExtra(db.PartById[entry.Id], pos, yawDeg) ??
+                   BuildRules.PartProblem(db, t, Grid, db.PartById[entry.Id], pos, yawDeg, _pieces.Values, (from, length) => ProbeDown(from, length));
         if (entry.Kind != BuildKind.Furniture) return BuildCatalog.LockLater;
 
         // Moebel: braucht festen Grund direkt darunter und einen freien Raum in seiner Groesse.
         var up = t.F("build.place.probe_up_m");
         var tolerance = t.F("build.place.support_tolerance_m");
         if (ProbeDown(pos + Vector3.Up * up, up + tolerance, ignoreUid) is null) return "BUILD_BAD_GROUND";
-        var box = BuildShapes.Furniture(t, db.FurnitureById[entry.Id]).Solid[0];
+        var def = db.FurnitureById[entry.Id];
         // Auch die vier Ecken der Grundflaeche (um die Toleranz eingerueckt) muessen aufliegen, hoechstens furniture_overhang_m
-        // tiefer: sonst stuende ein Bett auf der Gelaenderkante oder ein Schrank halb in der Luft.
-        var drop = t.F("build.place.furniture_overhang_m");
+        // tiefer: sonst stuende ein Bett auf der Gelaenderkante oder ein Schrank halb in der Luft. Was in den Platz gehoert, hat
+        // Beine bis unter den Grund und darf unebener stehen (ground_slack_m), nach oben wie nach unten.
+        var slack = def.GroundSlackM ?? 0f;
+        var drop = Mathf.Max(slack, t.F("build.place.furniture_overhang_m"));
+        var rise = Mathf.Max(slack + tolerance, up);
         var turn = new Basis(Vector3.Up, Mathf.DegToRad(yawDeg));
-        var (hx, hz) = (Mathf.Max(box.Size.X / 2f - tolerance, 0f), Mathf.Max(box.Size.Z / 2f - tolerance, 0f));
+        var (hx, hz) = (Mathf.Max(def.Footprint[0] / 2f - tolerance, 0f), Mathf.Max(def.Footprint[1] / 2f - tolerance, 0f));
         foreach (var corner in new[] { new Vector3(hx, 0, hz), new Vector3(-hx, 0, hz), new Vector3(hx, 0, -hz), new Vector3(-hx, 0, -hz) })
-            if (ProbeDown(pos + turn * corner + Vector3.Up * up, up + drop, ignoreUid) is null) return "BUILD_OVERHANG";
-        // Knapp ueber dem Grund und etwas schmaler pruefen, damit Boden und Nachbarn auf Stoss nicht als Hindernis zaehlen.
-        var size = new Vector3(box.Size.X - tolerance, Mathf.Max(box.Size.Y - 2f * tolerance, tolerance), box.Size.Z - tolerance);
-        var basis = new Basis(Vector3.Up, Mathf.DegToRad(yawDeg));
-        var query = new PhysicsShapeQueryParameters3D
+            if (ProbeDown(pos + turn * corner + Vector3.Up * rise, rise + drop, ignoreUid) is null) return "BUILD_OVERHANG";
+        // Jeden festen Quader pruefen, knapp ueber dem Grund und etwas schmaler, damit Boden und Nachbarn auf Stoss nicht als Hindernis zaehlen.
+        var exclude = ignoreUid != 0 && _nodes.TryGetValue(ignoreUid, out var skip) ? new Godot.Collections.Array<Rid> { skip.GetRid() } : new Godot.Collections.Array<Rid>();
+        foreach (var box in BuildShapes.Furniture(t, def).Solid)
         {
-            Shape = new BoxShape3D { Size = size }, CollisionMask = WorldLayer,
-            Transform = new Transform3D(basis, pos + Vector3.Up * (box.Size.Y / 2f + tolerance)),
-        };
-        if (ignoreUid != 0 && _nodes.TryGetValue(ignoreUid, out var skip)) query.Exclude = new Godot.Collections.Array<Rid> { skip.GetRid() };
-        return GetWorld3D().DirectSpaceState.IntersectShape(query, 1).Count > 0 ? "BUILD_BAD_BLOCKED" : "";
+            var bottom = Mathf.Max(box.Center.Y - box.Size.Y / 2f, slack) + tolerance;
+            var top = box.Center.Y + box.Size.Y / 2f - tolerance;
+            if (top - bottom < tolerance)
+            {
+                bottom = Mathf.Max(top - tolerance, Mathf.Max(slack, tolerance)); // niedriges Stueck: nicht am erlaubten Buckel haengen bleiben
+                top = bottom + tolerance;
+            }
+            var size = new Vector3(Mathf.Max(box.Size.X - tolerance, 0.01f), top - bottom, Mathf.Max(box.Size.Z - tolerance, 0.01f));
+            var query = new PhysicsShapeQueryParameters3D
+            {
+                Shape = new BoxShape3D { Size = size }, CollisionMask = WorldLayer, Exclude = exclude,
+                Transform = new Transform3D(turn, pos + turn * new Vector3(box.Center.X, (bottom + top) / 2f, box.Center.Z)),
+            };
+            if (GetWorld3D().DirectSpaceState.IntersectShape(query, 1).Count > 0) return "BUILD_BAD_BLOCKED";
+        }
+        return "";
     }
 
     // ------------------------------------------------------------------ Anfragen
@@ -359,7 +379,7 @@ public partial class BuildService : Node3D
 
     private void Place(long peer, string id, Vector3 pos, float yawDeg)
     {
-        if (BuildCatalog.Find(_entries, id) is not { Kind: not BuildKind.Recipe } entry || PlayerOf(peer) is not { } player) return;
+        if (BuildCatalog.Find(_entries, id) is not { } entry || PlayerOf(peer) is not { } player) return;
         if (BuildCatalog.LockOf(GameData.Db, entry, Context()).Locked)
         {
             _inventory.Tell(peer, "HUD_BUILD_LOCKED");
@@ -383,7 +403,7 @@ public partial class BuildService : Node3D
             _inventory.TellMissing(peer, Stockpile.Current?.Missing(peer, entry.Cost, player.GlobalPosition));
             return;
         }
-        var piece = new Placed(_nextUid++, id, pos, yawDeg);
+        var piece = new Placed(_nextUid++, id, pos, yawDeg, Flag: StartFlag(entry));
         // Erst die Zeile, dann der Stand: Eine Reparaturstelle, die damit erledigt ist, meldet sich danach.
         GD.Print($"[Bau] Peer {peer} setzt {id} bei {Fmt(pos)} ({Stockpile.Describe(entry.Cost)})");
         Publish(peer, piece);
@@ -396,8 +416,8 @@ public partial class BuildService : Node3D
         LastActor = actor;
         try
         {
-            ApplyPlace(piece.Uid, piece.Id, piece.Pos, piece.YawDeg, piece.State, piece.Tag);
-            if (!NetSession.Instance.IsSolo) Rpc(MethodName.ApplyPlace, piece.Uid, piece.Id, piece.Pos, piece.YawDeg, piece.State, piece.Tag);
+            ApplyPlace(piece.Uid, piece.Id, piece.Pos, piece.YawDeg, piece.State, piece.Tag, piece.Flag);
+            if (!NetSession.Instance.IsSolo) Rpc(MethodName.ApplyPlace, piece.Uid, piece.Id, piece.Pos, piece.YawDeg, piece.State, piece.Tag, piece.Flag);
         }
         finally { LastActor = 0; }
     }
@@ -459,7 +479,7 @@ public partial class BuildService : Node3D
         if (GameData.Db.TowerParts.Ruin.FirstOrDefault(d => d.Node == tag) is not { } def) return false;
         if (BuildCatalog.Find(_entries, def.Part) is not { Kind: BuildKind.Part } entry) return false;
         var pos = TowerToWorld(def);
-        if (entry.Slot == BuildCatalog.SlotFloor && FloorAt(pos)) return false;
+        if (BuildCatalog.FloorLike(entry.Slot) && FloorAt(pos)) return false;
         Publish(actor, new Placed(_nextUid++, def.Part, pos, Mathf.PosMod(def.YawDeg + TowerYawDeg(_tower), 360f), PartState.Ok, tag));
         return true;
     }
@@ -499,7 +519,9 @@ public partial class BuildService : Node3D
         // Lagermoebel: Seine Plaetze gehen dem gemeinsamen Lager verloren. Nur abbauen, wenn der Bestand danach noch Platz hat.
         var storage = Stockpile.Current;
         var lostSlots = FurnitureRules.StorageSlots(GameData.Db, piece.Id);
-        if (lostSlots > 0 && storage is not null && !Stockpile.FitsWithout(GameData.Db, storage.Stock, storage.Slots, lostSlots))
+        var only = FurnitureRules.StorageOnly(GameData.Db, _pieces.Values.Where(p => p.Uid != uid).Select(p => p.Id));
+        var losesStorage = lostSlots > 0 || FurnitureRules.StorageOnly(GameData.Db, new[] { piece.Id }).Count > 0;
+        if (losesStorage && storage is not null && !Stockpile.FitsWithout(GameData.Db, storage.Stock, storage.Slots, lostSlots, only))
         {
             _inventory.Tell(peer, "HUD_BUILD_STORAGE_NEEDED");
             GD.Print($"[Bau] Peer {peer} baut {piece.Id} nicht ab: Lager braucht die Plaetze ({storage.UsedSlots}/{storage.Slots} belegt, {lostSlots} fielen weg)");
@@ -510,9 +532,9 @@ public partial class BuildService : Node3D
         var cost = BuildCatalog.Find(_entries, piece.Id)?.Cost ?? new Dictionary<string, int>();
         var refund = BuildCatalog.Refund(cost, GameData.Tuning.F("build.deconstruct_refund"), piece.State,
             GameData.Db.PartById.ContainsKey(piece.Id) ? TowerRules.RepairShare(GameData.Db) : 0f);
-        var pull = storage?.InPullRange(player.GlobalPosition) == true;
+        var pull = Stockpile.OnStation(player.GlobalPosition);
         if (!BuildCatalog.RefundFits(GameData.Db, refund, _inventory.Of(peer), _inventory.Capacity,
-                storage?.Stock ?? new Dictionary<string, int>(), (storage?.Slots ?? 0) - lostSlots, pull))
+                storage?.Stock ?? new Dictionary<string, int>(), (storage?.Slots ?? 0) - lostSlots, pull, only))
         {
             _inventory.Tell(peer, "HUD_BUILD_NO_ROOM");
             return;
@@ -537,9 +559,9 @@ public partial class BuildService : Node3D
     // ------------------------------------------------------------------ Stand verteilen (alle Peers)
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    private void ApplyPlace(int uid, string id, Vector3 pos, float yawDeg, string state, string tag)
+    private void ApplyPlace(int uid, string id, Vector3 pos, float yawDeg, string state, string tag, int flag)
     {
-        Add(new Placed(uid, id, pos, yawDeg, PartState.Placeable(state) ? state : PartState.Ok, tag));
+        Add(new Placed(uid, id, pos, yawDeg, PartState.Placeable(state) ? state : PartState.Ok, tag, flag));
         Changed?.Invoke();
     }
 
@@ -579,12 +601,13 @@ public partial class BuildService : Node3D
         foreach (var uid in _pieces.Keys.ToList()) Remove(uid);
         for (var i = 0; i + Stride - 1 < data.Count; i += Stride)
             Add(new Placed(data[i].AsInt32(), data[i + 1].AsString(), data[i + 2].AsVector3(), data[i + 3].AsSingle(),
-                data[i + 4].AsString() is var state && PartState.Placeable(state) ? state : PartState.Ok, data[i + 5].AsString()));
+                data[i + 4].AsString() is var state && PartState.Placeable(state) ? state : PartState.Ok, data[i + 5].AsString(), data[i + 6].AsInt32()));
+        CozyService.Current?.Baseline();
         Changed?.Invoke();
     }
 
-    /// <summary>Felder je Teil in der Liste von <see cref="ApplyAll"/>: Kennung, Id, Lage, Drehung, Zustand, Knotenname.</summary>
-    private const int Stride = 6;
+    /// <summary>Felder je Teil in der Liste von <see cref="ApplyAll"/>: Kennung, Id, Lage, Drehung, Zustand, Knotenname, eigener Stand.</summary>
+    private const int Stride = 7;
 
     private Godot.Collections.Array ToVariant() => ToVariant(_pieces.Values.OrderBy(p => p.Uid));
 
@@ -599,13 +622,15 @@ public partial class BuildService : Node3D
             data.Add(p.YawDeg);
             data.Add(p.State);
             data.Add(p.Tag);
+            data.Add(p.Flag);
         }
         return data;
     }
 
     private void Add(Placed piece)
     {
-        if (_pieces.ContainsKey(piece.Uid) || BuildCatalog.Find(_entries, piece.Id) is not { Kind: not BuildKind.Recipe } entry) return;
+        _upgradeChecked = null;
+        if (_pieces.ContainsKey(piece.Uid) || BuildCatalog.Find(_entries, piece.Id) is not { } entry) return;
         var db = GameData.Db;
         var shape = entry.Kind == BuildKind.Furniture
             ? BuildShapes.Furniture(GameData.Tuning, db.FurnitureById[piece.Id])
@@ -615,12 +640,17 @@ public partial class BuildService : Node3D
         AddChild(node);
         _pieces[piece.Uid] = piece;
         _nodes[piece.Uid] = node;
+        if (entry.Kind == BuildKind.Part && db.PartById[piece.Id].Shape == "ladder") _ladders.Add(piece.Uid);
+        Cover(piece, 1);
         QueueCorners();
     }
 
     private void Remove(int uid)
     {
+        _upgradeChecked = null;
+        if (_pieces.TryGetValue(uid, out var gone)) Cover(gone, -1);
         _pieces.Remove(uid);
+        _ladders.Remove(uid);
         QueueCorners();
         if (!_nodes.Remove(uid, out var node)) return;
         // Sofort aushaengen: ein Nachfolger am selben Ort (versetzt) soll den alten Koerper nicht mehr treffen.
@@ -750,7 +780,7 @@ public partial class BuildService : Node3D
 
     /// <summary>Host: gesetzte Teile fuer den Spielstand (Startteile des Turms eingeschlossen, mit Zustand und Knotenname).</summary>
     public List<Save.BuiltSave> Snapshot() => _pieces.Values.OrderBy(p => p.Uid)
-        .Select(p => new Save.BuiltSave { Id = p.Id, Pos = new[] { p.Pos.X, p.Pos.Y, p.Pos.Z }, YawDeg = p.YawDeg, State = p.State, Node = p.Tag }).ToList();
+        .Select(p => new Save.BuiltSave { Id = p.Id, Pos = new[] { p.Pos.X, p.Pos.Y, p.Pos.Z }, YawDeg = p.YawDeg, State = p.State, Node = p.Tag, Flag = p.Flag }).ToList();
 
     /// <summary>
     /// Host: Stand aus einem Spielstand uebernehmen. Unbekannte Ids (Daten geaendert) fallen weg.
@@ -764,7 +794,7 @@ public partial class BuildService : Node3D
         var start = pieces.Count;
         foreach (var s in FromSave(_entries, saved))
             pieces.Add(new Placed(pieces.Count + 1, s.Id, new Vector3(s.Pos[0], s.Pos[1], s.Pos[2]), s.YawDeg,
-                PartState.Placeable(s.State) ? s.State : PartState.Ok, s.Node ?? ""));
+                PartState.Placeable(s.State) ? s.State : PartState.Ok, s.Node ?? "", s.Flag));
         _nextUid = pieces.Count + 1;
         var data = ToVariant(pieces);
         ApplyAll(data);
@@ -775,7 +805,7 @@ public partial class BuildService : Node3D
     /// <summary>Eintraege eines Spielstands, die es noch gibt und die eine gueltige Lage haben (reine Funktion, im Selbsttest geprueft).</summary>
     public static IEnumerable<Save.BuiltSave> FromSave(IReadOnlyList<BuildEntry> entries, IEnumerable<Save.BuiltSave>? saved) =>
         (saved ?? Enumerable.Empty<Save.BuiltSave>())
-        .Where(s => s.Pos.Length == 3 && BuildCatalog.Find(entries, s.Id) is { Kind: not BuildKind.Recipe });
+        .Where(s => s.Pos.Length == 3 && BuildCatalog.Find(entries, s.Id) is not null);
 
     /// <summary>Testausgabe: Anzahl gesetzter Teile.</summary>
     public string Describe() => BuildCatalog.Describe(_pieces.Count);

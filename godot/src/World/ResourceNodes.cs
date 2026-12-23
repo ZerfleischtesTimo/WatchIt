@@ -14,6 +14,7 @@ namespace SmokeSpotters.World;
 /// Sammeln = Anfrage an den Host, der Distanz, Zustand und Rucksack prueft und das Ergebnis verteilt.
 /// Stellen mit <c>hits</c> &gt; 1 (Baum, Fels) werden geschlagen: Der Host wuerfelt beim ersten Schlag den Ertrag,
 /// verteilt ihn ueber die Schlaege und fuehrt je Stelle, wie viele schon sitzen; nach dem letzten ist sie leer.
+/// Stellen mit <c>loot</c> (alte Kiste) geben gemischte Beute, siehe <see cref="RollLoot"/>.
 /// </summary>
 public partial class ResourceNodes : Node3D
 {
@@ -33,6 +34,8 @@ public partial class ResourceNodes : Node3D
     public IReadOnlyList<ResourceNode> Nodes => _nodes;
     /// <summary>Host: An einer Sammelstelle wurde gesammelt (Material, Menge). Fuer Auftraege.</summary>
     public event System.Action<string, int>? Gathered;
+    /// <summary>Host: Eine Sammelstelle wurde geleert (Art aus <c>world.resource_nodes</c>). Fuer Fundstuecke.</summary>
+    public event System.Action<string>? Emptied;
 
     public override void _Ready()
     {
@@ -88,6 +91,20 @@ public partial class ResourceNodes : Node3D
     /// <summary>Host: Nimmt er einen Schlag an? Seit dem letzten muss die Abklingzeit mal Toleranz vergangen sein.</summary>
     public static bool HitAllowed(Tuning t, ulong nowMs, ulong lastMs) =>
         nowMs - lastMs >= (ulong)(t.F("interact.hit_cooldown_s") * t.F("interact.hit_host_tolerance") * 1000f);
+
+    /// <summary>
+    /// Gemischte Beute einer Stelle mit <c>loot</c>: Jeder Eintrag faellt mit seiner <c>chance</c> an, die Menge aus <c>yield</c>. Trifft
+    /// keiner, gibt es <c>material</c> und <c>yield</c> der Stelle, leer ist sie also nie. <paramref name="roll"/> = 0 bis unter 1,
+    /// <paramref name="range"/> = Ganzzahl von bis (beide eingeschlossen).
+    /// </summary>
+    public static Dictionary<string, int> RollLoot(ResourceNodeDef def, System.Func<float> roll, System.Func<int, int, int> range)
+    {
+        var got = new Dictionary<string, int>();
+        foreach (var l in def.Loot)
+            if (roll() < l.Chance) got[l.Material] = got.GetValueOrDefault(l.Material) + range(l.Yield[0], l.Yield[1]);
+        if (got.Count == 0) got[def.Material] = range(def.Yield[0], def.Yield[1]);
+        return got;
+    }
 
     /// <summary>Bestes Werkzeug des lokalen Spielers fuer diese Stelle (leer = keines).</summary>
     public string LocalBestTool(ResourceNodeDef def) => GetNodeOrNull<ToolService>(ToolsPath)?.LocalBest(def.Material) ?? "";
@@ -210,6 +227,11 @@ public partial class ResourceNodes : Node3D
                 return;
             }
         }
+        if (node.Def.Loot.Count > 0)
+        {
+            GatherLoot(peer, node);
+            return;
+        }
         // Schlagen: Abklingzeit je Spieler (mit Toleranz fuer das Netz). Zu schnelle Schlaege fallen still weg.
         var strike = node.Def.Hits > 1;
         var now = Time.GetTicksMsec();
@@ -244,7 +266,7 @@ public partial class ResourceNodes : Node3D
             return;
         }
         // Unerschoepfliche Stellen (interact.node_endless, z. B. die Angelstelle) bleiben stehen und geben jedes Mal wieder.
-        // respawn_days 0 allein heisst dagegen: einmalig (Bretterstapel, Schrott, Kiste).
+        // respawn_days 0 allein heisst dagegen: einmalig (Holzstapel, Schrott, Kiste).
         if (IsEndless(GameData.Tuning, node.Def.Id))
         {
             node.PlannedYield = 0;
@@ -252,8 +274,35 @@ public partial class ResourceNodes : Node3D
             else node.SetHits(0, 0);
             return;
         }
+        Empty(node);
+    }
+
+    /// <summary>Host: eine Stelle mit gemischter Beute in einem Griff leeren. Passt gar nichts in den Rucksack, bleibt sie zu.</summary>
+    private void GatherLoot(long peer, ResourceNode node)
+    {
+        var total = 0;
+        foreach (var (material, count) in RollLoot(node.Def, _yieldRng.Randf, _yieldRng.RandiRange))
+        {
+            var given = _inventory.Give(peer, material, count);
+            if (given <= 0) continue;
+            total += given;
+            GD.Print($"[Sammeln] Peer {peer} +{given} {material} Stelle {node.Index}");
+            Gathered?.Invoke(material, given);
+        }
+        if (total == 0)
+        {
+            _inventory.Tell(peer, "HUD_INV_FULL");
+            return;
+        }
+        DutyService.Current?.NoteCollected(total);
+        Empty(node);
+    }
+
+    private void Empty(ResourceNode node)
+    {
         node.DepletedDay = TimeService.Instance.Day;
-        SetState(index, true);
+        SetState(node.Index, true);
+        Emptied?.Invoke(node.Def.Id);
     }
 
     /// <summary>Host: Stand der Schlaege setzen und verteilen (bei allen wackelt das Modell).</summary>

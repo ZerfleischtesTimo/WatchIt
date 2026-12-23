@@ -14,7 +14,7 @@ Stand 21.12.2026. Ergänzt GDD Kap. 05 (`docs/gdd/05_building.md`).
 
 | | Entscheid | Stand |
 |---|---|---|
-| A | Herstellen ohne Station: alle Rezepte aus `materials.json → crafting` im Baumenü unter «Herstellen», Klick = sofort, kein Balken. Sägebock und Werkbank entfallen (`craft.stations_enabled: false`). Kochstelle am Lagerfeuer bleibt. | umgesetzt |
+| A | ~~Herstellen ohne Station im Baumenü~~. Seit 23.12.2026 gibt es kein Herstellen mehr (`docs/plan_basebuilding.md`): Man baut direkt mit Holz, Stein, Altmetall usw., Werkzeuge kommen aus Aufträgen und dem Bestellkatalog. Kochstelle am Lagerfeuer bleibt. | ersetzt |
 | B | Dienst `BuildService` (host-autoritativ, im Spielstand): Katalog mit Sperren, Bauplanphase, Setzen, Abbauen, Aufheben. | umgesetzt für Möbel, Böden, Wände, Geländer, Türen/Fenster, gerade Treppe |
 | C | Reiter «Bauen» im Inventar (`UI/BuildTab.cs`). | umgesetzt |
 | D | Aufträge: `sawhorse` gestrichen, `workbench` → `build_chair` (neue Zielart `built`). | umgesetzt |
@@ -24,11 +24,10 @@ Stand 21.12.2026. Ergänzt GDD Kap. 05 (`docs/gdd/05_building.md`).
 
 | Datei | Inhalt |
 |---|---|
-| `godot/src/Build/BuildCatalog.cs` | Reine Regeln: Einträge (Rezept, Möbel, Bauteil), Kategorien, Sperren (`LockOf`), fehlendes Material, Rückgabe. |
+| `godot/src/Build/BuildCatalog.cs` | Reine Regeln: Einträge (Möbel, Bauteil), Kategorien, Sperren (`LockOf`), fehlendes Material, Rückgabe. |
 | `godot/src/Build/BuildGrid.cs` | Raster (`BuildGrid`), Regeln fürs Setzen und Abbauen (`BuildRules`, Gelände und Turm als Taststrahl), Gestalt der Teile als Quader (`BuildShapes`). |
 | `godot/src/Build/BuiltPiece.cs` | Gesetztes Teil (StaticBody auf Layer 1 + Interact-Layer), Vorschau-Material. |
 | `godot/src/Build/BuildService.cs` | Stand, RPCs, Nachzügler, Spielstand. Hängt per Code als `Craft/Build` in der Szene (Game.tscn unverändert). |
-| `godot/src/Build/BuildService.Make.cs` | Herstellen ohne Station. |
 | `godot/src/Build/BuildService.Placement.cs` | Bauplanphase, Eingabe, Abbauen, Test-Bot. |
 | `godot/src/UI/BuildTab.cs` | Reiter im Inventar, Schloss als Zeichnung. |
 | `godot/src/Debug/SelfTest.Build.cs` | Selbsttest (Tuning, Katalog, Raster, Regeln, Gestalt, Spielstand). |
@@ -37,7 +36,7 @@ Daten: `tuning.json → build.place` und `build.menu`, `craft.stations_enabled`;
 
 ## Regeln
 
-**Katalog.** Rezepte (Werkzeuge zuerst), Möbel mit Kosten (ohne Gefundenes, Reparierbares, `build.place.hidden`), Bauteile ohne Turmkern. Zustand je Kachel: frei, Material fehlt, gesperrt. Sperren aus `unlock`: `rank`, `tower_stage`, `catalog`, `tape`. «Kommt später» (sichtbar, nie setzbar) für: Wandmöbel, Möbel mit Strom, Bauteile mit Slot ausserhalb `build.place.slots` (Dach, Falltür, Deko, Balkon), Treppen ausserhalb `build.place.stair_parts`.
+**Katalog.** Möbel mit Kosten (ohne Gefundenes und Reparierbares), Bauteile ohne Turmkern. Zustand je Kachel: frei, Material fehlt, gesperrt. Sperren aus `unlock`: `rank`, `tower_stage`, `catalog`, `tape`. «Kommt später» (sichtbar, nie setzbar) für: Wandmöbel, Möbel mit Strom, Bauteile mit Slot ausserhalb `build.place.slots` (Dach, Falltür, Deko, Balkon), Treppen ausserhalb `build.place.stair_parts`.
 
 **Raster.** Zelle 1 m, Zellmitten auf ganzen Metern ab Turmmitte (passt auf die Turmplattformen), Höhenstufe 0.5 m. Boden = Zellmitte, Oberkante auf der Stufe. Wand, Geländer, Einsatz = Kantenmitte. Treppe = Antritt auf einer Kante, läuft in Blickrichtung, steigt eine Ebene (3 m), Kollision als Rampe.
 
@@ -57,9 +56,25 @@ Daten: `tuning.json → build.place` und `build.menu`, `craft.stations_enabled`;
 
 - Client → `PlaceRequest` / `MoveRequest` / `DismantleRequest` / `MakeRequest` → Host prüft (Sperre, Reichweite, Regeln, Material) → `ApplyPlace` / `ApplyMove` / `ApplyRemove` an alle. Nachzügler bekommen `ApplyAll`.
 - Spielstand: `SaveData.Built`. Alte Stände ohne das Feld laden leer. Unbekannte Ids fallen beim Laden weg.
-- Log: `[Bau] Peer N stellt her <rezept>: <zutaten> -> <ergebnis>` · `[Bau] Peer N setzt <id> bei x,y,z (<kosten>)` · `[Bau] Peer N versetzt <id> nach x,y,z` · `[Bau] Peer N baut ab <id> bei x,y,z (<material> zurueck)` · `[Bau] Stand gesetzt: N Teile`.
+- Log: `[Bau] Peer N setzt <id> bei x,y,z (<kosten>)` · `[Bau] Peer N versetzt <id> nach x,y,z` · `[Bau] Peer N baut ab <id> bei x,y,z (<material> zurueck)` · `[Bau] Stand gesetzt: N Teile`.
 - NETSTATE endet neu mit `built=<anzahl>`.
-- Startargumente: `--bot-make=a,b` (je einmal herstellen), `--bot-build=a,b,c` (der Reihe nach vor sich setzen), `--bot-dismantle` (zuletzt gesetztes Teil abbauen), weiter `--give=plank:8,...`. `--bot-saw` und `--bot-craft=<rezept>` stellen jetzt ohne Station her. `--sawhorse` und `--workbench` haben keine Wirkung mehr.
+- Startargumente: `--bot-build=a,b,c` (der Reihe nach vor sich setzen), `--bot-dismantle` (zuletzt gesetztes Teil abbauen), weiter `--give=wood:8,...`.
+
+## Basebuilding: Stand 23.12.2026 (docs/plan_basebuilding.md, Abschnitte 3 bis 5)
+
+**Bauteile.** Alle Slots sind setzbar: Dächer (`roof`, `roof_cabin`, `roof_patch`), Leiter, Podest- und Wendeltreppe (jetzt 3 × 3 Zellen), Falltür, Balkonzelle, Anbauteile (`deco_ext`: `mount` = Kante oder oben), Zaun und Weg im Gelände. Türen, Gartentor und Falltür gehen mit `E` auf und zu und stehen geschlossen im Weg. «Kommt später» bleibt nur bei Möbeln für die Wand oder mit Strom.
+
+**Bedienung.** Nach dem Setzen bleibt das Teil in der Hand. Gehaltene linke Maustaste baut eine Reihe (Wände auf ihrer Linie, Böden auf ihrer Höhe). Zielt man mit einem anderen Teil derselben Art auf ein gesetztes, wird es an Ort aufgewertet: Man zahlt den Unterschied, Überschuss kommt zurück, Fenster und Türen bleiben, wenn sie passen.
+
+**Platz ums Lager.** 4 Bauteile (`fence_wood`, `fence_gate`, `path_stones`, `path_gravel`) und 13 Möbel mit `yard: true`. Masse, Licht-, Sitz- und Funktionspunkte stehen in den Daten (`boxes`, `hinge_m`, `light_m`, `seats`, `point_m`, `ground_slack_m`); die Quader sind Kollision und Rückfall, falls ein Modell fehlt. Hochbeet: `build.garden`, 2 Tage bis zur Ernte. Holzstapel: eigene Plätze nur für Holz. Lichterketten spannen sich von selbst zwischen Masten bis 8 m. Vogelhäuser sind beliebte Landeplätze. Unter Wegen und tiefen Böden wächst kein Gras.
+
+**Baumenü.** Elf Gruppen aus `buildparts.json → menu` (`takes`: Kennung, Slot, `yard`, Tag, Kategorie).
+
+**Gemütlichkeit** (`Build/CozyService.cs`, `tuning.json → cozy`). Selbstgebautes in Ordnung gibt Punkte, je Art gedeckelt. Fünf Stufen (12, 35, 70, 115, 170 Punkte): Eingerichtet, Wohnlich, Behaglich, Gemütlich, Ein Zuhause. Wirkung: weniger Hunger, nach einer Nacht im Bett schnellere Erholung der Ausdauer, ab Stufe 3 etwas Vertrauen zum Tagesdienst, mehr Vögel. Das Baumenü zeigt Stufe, Fehlendes und was am meisten bringt. Jeder Peer rechnet aus den gesetzten Teilen, kein eigener Spielstand. Die Turmstufen rechnen weiter mit ihrer eigenen Wohnlichkeit, Möbel für den Platz zählen dort nicht.
+
+**Prüfen.** Konsole `base [x z]` oder `--base-demo` baut eine Beispiel-Station aus allen Teilen (jedes durch die echten Regeln), `base open` / `base close` bewegt alle Türen. Bot: `--bot-row=…`, `--bot-replace=alt:neu`. Testschritte `basebuild` und `net-basebuild`. NETSTATE hat neu `cozy=<Stufe>/<Punkte>`.
+
+**Offen.** Blitzableiter und Solarhalter ohne Wirkung. Die Glocke meldet sich nur als Text, ohne Klang. Treppen und Leiter steigen 3.0 m, eine selbst gebaute Decke liegt bei 2.5 m (oben 0.5 m Absatz). Streu-Büschel (`scatter`) wachsen noch durch Wege.
 
 ## Umbauplan: bestehende Turmruine frei umbaubar
 
@@ -113,7 +128,7 @@ Was ein gesetztes Möbel kann, folgt allein aus `furniture.json` (`FurnitureRule
 
 | Möbel | Erkennung | Funktion |
 |---|---|---|
-| `crate_storage`, `fireproof_chest` (`shelf_wall`, sobald Wandmöbel setzbar sind) | `storage_slots` > 0 | Jedes gesetzte Stück erhöht die Plätze des **gemeinsamen** Lagers um `storage_slots` und ist ein Punkt zum Einlagern (`E`, wie an der Start-Lagerkiste) und für die Reichweite (`build.storage_pull_radius_m`, HUD `storage.hud_radius_m`). Entnommen wird wie bisher beim Bauen und Herstellen in Reichweite. |
+| `crate_storage`, `fireproof_chest` (`shelf_wall`, sobald Wandmöbel setzbar sind) | `storage_slots` > 0 | Jedes gesetzte Stück erhöht die Plätze des **gemeinsamen** Lagers um `storage_slots` und ist ein Punkt zum Einlagern (`E`, wie an der Start-Lagerkiste) und für die Anzeige (HUD `storage.hud_radius_m`). Entnommen wird beim Bauen und Reparieren, überall auf dem Stationsgelände (`build.station_radius_m`). |
 | `bed_cot`, `bed_wood`, `hammock` | `function: sleep` | Schlafplatz: `E` = hinlegen bzw. aufstehen wie am Start-Feldbett. Der Host prüft, dass das Bett steht und in Reichweite ist. Betten werden nicht gezählt (mehrere Spieler dürfen dasselbe nehmen). |
 | `stove_wood` | `function: cook` | Zugang zur Kochstelle: `E` öffnet die Kochliste (Titel «Holzofen») bzw. nimmt Fertiges, wie am Lagerfeuer. Funktioniert überall, auch oben im Turm. |
 | `lamp_oil` | Tag `light`, ohne `requires_power` | Warmes Punktlicht (`tuning.build.function.light`), blendet nach der Uhrzeit ein und aus wie die Kabinenlampe (`daylight.json → lamp.fade_*`, `DayLight.LampFactor`). Rein lokal, nichts im Netz. |
@@ -125,9 +140,9 @@ Was ein gesetztes Möbel kann, folgt allein aus `furniture.json` (`FurnitureRule
 - **Bedienung.** `E` an einem Möbel mit Funktion (Lager, Bett, Ofen) = benutzen, sofort, ohne Halten. `E` halten hebt nur noch Möbel **ohne** Bedienung auf. `X` halten hebt **jedes** Möbel auf (tragen ohne Kosten und ohne Platz im Rucksack: so kommt der Ofen in den Turm); getragen: Linksklick stellt hin, Rechtsklick stellt zurück, `X` zerlegt (Material zurück; der Host prüft die Reichweite am **alten** Standort). Bauteile baut `X` halten wie bisher direkt ab.
 - **Spielstand laden.** `SaveService` setzt den Lagerbestand, bevor die gesetzten Kisten stehen. Darum begrenzt `Stockpile.Restore` nicht mehr auf die Plätze (Unbekanntes fällt weiter weg).
 
-**Code.** `BuildService.Furniture.cs` (`FurnitureUse`, `FurnitureRules`, `NodeOf`, `PiecesWith`, `CanUse` = Reichweite beim Host: `interact.range_m` + `interact.host_range_slack_m` + halbe Diagonale des Möbels; Test-Bot), `BuiltPiece.cs` (Hinweis, Interaktion, Lampe), `Items/Stockpile.cs` (Plätze = feste Kisten + gesetzte Lagermöbel, bei `BuildService.Changed` neu gerechnet; `RequestDeposit(uid)`), `World/SleepService.cs` (`RequestToggle(uid)`), `Build/CraftService*.cs` (`OpenCookMenu(uid)`, `RequestCraft(rezept, uid)`, `InteractCooking(uid)`), Selbsttest `SelfTest.Furniture.cs` (Abschnitt «Moebel mit Funktion»).
+**Code.** `BuildService.Furniture.cs` (`FurnitureUse`, `FurnitureRules`, `NodeOf`, `PiecesWith`, `CanUse` = Reichweite beim Host: `interact.range_m` + `interact.host_range_slack_m` + halbe Diagonale des Möbels; Test-Bot), `BuiltPiece.cs` (Hinweis, Interaktion, Lampe), `Items/Stockpile.cs` (Plätze = feste Kisten + gesetzte Lagermöbel, bei `BuildService.Changed` neu gerechnet; `RequestDeposit(uid)`), `World/SleepService.cs` (`RequestToggle(uid)`), `Build/CraftService*.cs` (`OpenCookMenu(uid)`, `RequestCook(rezept, uid)`, `InteractCooking(uid)`), Selbsttest `SelfTest.Furniture.cs` (Abschnitt «Moebel mit Funktion»).
 
-**Netz.** Geänderte Anfragen (Client → Host), jeweils mit der Kennung des gesetzten Möbels (0 = festes Start-Objekt): `Stockpile.DepositRequest(uid)`, `SleepService.SleepRequest(sleep, uid)`, `CraftService.CraftRequest(rezept, uid)`, `CraftService.TakeCookedRequest(uid)`. Nachzügler brauchen nichts Neues (`BuildService.ApplyAll` bringt die Teile, daraus folgen Plätze und Funktionen). NETSTATE unverändert.
+**Netz.** Geänderte Anfragen (Client → Host), jeweils mit der Kennung des gesetzten Möbels (0 = festes Start-Objekt): `Stockpile.DepositRequest(uid)`, `SleepService.SleepRequest(sleep, uid)`, `CraftService.CookRequest(rezept, uid)`, `CraftService.TakeCookedRequest(uid)`. Nachzügler brauchen nichts Neues (`BuildService.ApplyAll` bringt die Teile, daraus folgen Plätze und Funktionen). NETSTATE unverändert.
 
 **Log (Host).**
 - `[Lager] Plaetze 8 -> 12 (1 gesetzte Lagermoebel)` (jeder Peer, sobald sich die Plätze ändern)
@@ -136,29 +151,28 @@ Was ein gesetztes Möbel kann, folgt allein aus `furniture.json` (`FurnitureRule
 - `[Schlaf] Peer N liegt im gesetzten Bett bed_cot (Teil U)` und direkt danach wie bisher `[Schlaf] Peer N schlaeft, a/b`
 - `[Kochen] Peer N steht am Ofen stove_wood (Teil U)` und direkt danach wie bisher `[Kochen] Peer N kocht <rezept>: …`, später `[Kochen] Peer N fertig: <rezept>`; Nehmen am Ofen: `[Kochen] Peer N nimmt <nahrung>=k von der Kochstelle (Ofen, Teil U)`
 
-**Startargumente (Test-Bot).** `--bot-use=<möbel-id>` benutzt das zuletzt gesetzte Möbel dieser Id wie `E` (Lagermöbel: einlagern, solange Material im Rucksack liegt; Bett: hinlegen, bis er schläft; höchstens 3 Versuche im 2-s-Takt, erst nach `--bot-build`). `--bot-cook=<rezept>` kocht am zuletzt gesetzten Ofen (höchstens 3 Versuche, bis die Kochstelle belegt war). Mit `--bot-dismantle` zusammen baut der Bot erst einen Takt nach dem ersten Benutzen ab. Nicht mit `--bot-store`, `--bot-sleep`, `--bot-craft` mischen: Die schicken den Bot zu den festen Start-Objekten.
+**Startargumente (Test-Bot).** `--bot-use=<möbel-id>` benutzt das zuletzt gesetzte Möbel dieser Id wie `E` (Lagermöbel: einlagern, solange Material im Rucksack liegt; Bett: hinlegen, bis er schläft; höchstens 3 Versuche im 2-s-Takt, erst nach `--bot-build`). `--bot-cook=<rezept>` kocht am zuletzt gesetzten Ofen (höchstens 3 Versuche, bis die Kochstelle belegt war). Mit `--bot-dismantle` zusammen baut der Bot erst einen Takt nach dem ersten Benutzen ab. Nicht mit `--bot-store`, `--bot-sleep`, `--bot-campfire` mischen: Die schicken den Bot zu den festen Start-Objekten.
 
 **In der Engine zu prüfen (nichts davon lief):**
 - Selbsttest-Abschnitt «Moebel mit Funktion» (vorher `gen_strings.py` und Godot `--import`, sonst fehlen `BUILD_PROMPT_USE`, `HUD_BUILD_STORAGE_NEEDED`).
-- Kiste: `--solo --bot --bot-build=crate_storage --bot-use=crate_storage --give=plank:4,wood:10` → `[Bau] Peer 1 setzt crate_storage`, `[Lager] Plaetze 8 -> 12`, `[Lager] Peer 1 steht am gesetzten Lagermoebel crate_storage`, `[Lager] Peer 1 lagert ein: wood=10`, NETSTATE `store=wood=10`.
+- Kiste: `--solo --bot --bot-build=crate_storage --bot-use=crate_storage --give=wood:14` → `[Bau] Peer 1 setzt crate_storage`, `[Lager] Plaetze 8 -> 12`, `[Lager] Peer 1 steht am gesetzten Lagermoebel crate_storage`, `[Lager] Peer 1 lagert ein: wood=10`, NETSTATE `store=wood=10`.
 - Kiste abbauen bei vollem Lager: wie oben plus `--bot-dismantle` und ein `--stock`, das alle 8 festen Plätze füllt → `[Bau] Peer 1 baut crate_storage nicht ab: Lager braucht die Plaetze`, `built=` bleibt.
 - Bett: `--solo --bot --bot-build=bed_cot --bot-use=bed_cot --give=wood:6,cloth:2 --hour=21` → `[Schlaf] Peer 1 liegt im gesetzten Bett bed_cot`, `[Schlaf] Peer 1 schlaeft, 1/1`, NETSTATE `sleep=1/1`.
-- Ofen: `--solo --bot --bot-build=stove_wood --bot-cook=cook_fish_raw --give=scrap:8,stone:4,small_parts:2,fish_raw:1` → `[Kochen] Peer 1 steht am Ofen stove_wood`, `[Kochen] Peer 1 kocht cook_fish_raw`, `[Kochen] Peer 1 fertig: cook_fish_raw`, `inv=` enthält `fish_cooked=1`. Dasselbe oben in der Kabine (`--tp` auf den Kabinenboden).
+- Ofen: `--solo --bot --bot-build=stove_wood --bot-cook=cook_fish_raw --give=scrap:8,stone:4,fish_raw:1` → `[Kochen] Peer 1 steht am Ofen stove_wood`, `[Kochen] Peer 1 kocht cook_fish_raw`, `[Kochen] Peer 1 fertig: cook_fish_raw`, `inv=` enthält `fish_cooked=1`. Dasselbe oben in der Kabine (`--tp` auf den Kabinenboden).
 - Netz: Client setzt und benutzt (Reichweite beim Host), Nachzügler sieht dieselben Plätze (`[Lager] Plaetze …` auch im Client-Log).
 - Spielstand: Kiste setzen, mehr als 8 Plätze füllen, speichern, laden → Bestand vollständig, Plätze wieder 12.
 - Von Hand: Hinweise an Kiste, Bett, Ofen (`… · [X] halten: aufheben`), `X` halten hebt auf, getragen `X` zerlegt; Kochliste am Ofen schliesst beim Weggehen und wenn der Ofen weg ist; Lampe leuchtet ab der Dämmerung (Bild bei `--hour=22`).
 
 **Offen.**
-- Hinsetzen (Stuhl, Sessel).
 - Kochzustand je Ofen (siehe Entscheid oben), Rezepte nur am Ofen (`station: stove`).
-- Direktes Entnehmen aus dem Lager von Hand gibt es weiter nicht (nur über Bauen, Herstellen, Reparieren in Reichweite).
+- Direktes Entnehmen aus dem Lager von Hand gibt es weiter nicht (nur über Bauen und Reparieren auf dem Stationsgelände).
 - Zerlegen eines getragenen Möbels prüft die Reichweite am alten Standort: Wer es weit weggetragen hat, muss es zuerst hinstellen.
 - Der Ring im HUD beim Halten von `X` zeigt bei Möbeln das Aufheben (kein eigener Text; `UI/*` nicht angefasst).
 - Komfort wird weiter nicht gezählt. Der feuerfeste Schutz der Truhe (`fireproof`) hat noch keine Wirkung.
 
 ## Offen
 
-- Türen stehen offen (keine Kollision, nicht bedienbar). Fenster ohne Wirkung auf Wetter oder Sicht.
+- Fenster ohne Wirkung auf Wetter oder Sicht.
 - Statik nur beim Abbauen und nur als Auflage-Regel: keine Lasten, kein Einsturz. Treppen brauchen keine Auflage und tragen nichts.
 - Turmstufen: Stufe 1 aus den Reparaturstellen, Stufe 2 bis 5 aus den gesetzten Teilen und dem Rang (erledigt 22.12.2026, GDD Kap. 05). Die Wirkungen der Stufen (Innenlager, Patrouille) fehlen noch. Die höchste erreichte Stufe (`TowerRepair.BestStage`) steht noch nicht im Spielstand: Nach dem Laden gilt die Stufe von dann.
 - Kernteile (Stützen, Podeste, Dachstuhl, Dach) sind nicht abbaubar; Dach und Strebe bleiben feste Reparaturstellen.

@@ -249,7 +249,7 @@ public partial class PlayerController : CharacterBody3D
         var sprinting = wantsSprint && moving && input.Y < 0f && Stamina > 0f && IsOnFloor();
         // Hunger (SurvivalService): Die Ausdauer kommt langsamer zurueck, wer schwach ist, geht auch langsamer.
         var hunger = SurvivalService.Current;
-        Stamina = Mathf.Clamp(Stamina + (sprinting ? -_staminaDrain : _staminaRegen * (hunger?.LocalRegenFactor ?? 1f)) * dt, 0f, _staminaMax);
+        Stamina = Mathf.Clamp(Stamina + (sprinting ? -_staminaDrain : _staminaRegen * (hunger?.LocalRegenFactor ?? 1f) * (Build.CozyService.Current?.RegenFactor ?? 1f)) * dt, 0f, _staminaMax);
 
         var wish = (Basis * new Vector3(input.X, 0, input.Y)).Normalized() * (sprinting ? _sprint : _walk) * (hunger?.LocalMoveFactor ?? 1f);
         if (!moving) wish = Vector3.Zero;
@@ -264,6 +264,7 @@ public partial class PlayerController : CharacterBody3D
             if (wantsJump) velocity.Y = _jumpSpeed;
         }
         else velocity.Y -= _gravity * dt;
+        ClimbLadder(ref velocity, wish, wantsJump);
 
         Velocity = velocity;
         if (IsOnFloor() && moving && !wantsJump) StepUp(horizontal, dt);
@@ -291,9 +292,10 @@ public partial class PlayerController : CharacterBody3D
         if (!IsLocal || NetSeated || Engine.GetPhysicsFrames() == _stoodFrame) return;
         _seat = seat;
         var basis = new Basis(Vector3.Up, Mathf.DegToRad(seat.Data.YawDeg));
-        _standAt = seat.Data.Pos + basis * new Vector3(0, 0, _standOffset);
-        GlobalPosition = seat.Data.Pos;
-        Rotation = new Vector3(0, Mathf.DegToRad(seat.Data.YawDeg) + Mathf.Pi, 0);
+        var place = seat.SeatFor(this);
+        _standAt = seat.Data.Pos + basis * new Vector3(place.X, 0, place.Z + (place.Z < 0f ? -_standOffset : _standOffset));
+        GlobalPosition = seat.Data.Pos + basis * new Vector3(place.X, 0, place.Z);
+        Rotation = new Vector3(0, Mathf.DegToRad(seat.Data.YawDeg + place.Y) + Mathf.Pi, 0);
         Velocity = Vector3.Zero;
         CollisionMask = 0;
         _head.Position = new Vector3(0, _eyeHeight - _eyeDrop, 0);
@@ -410,10 +412,8 @@ public partial class PlayerController : CharacterBody3D
             return Fires.FireSystem.Current?.RadioNode is { } radio ? BotApproach(radio.GlobalPosition) : Vector2.Zero;
         if (CmdArgs.Has("bot-store"))
             return Items.Stockpile.Current?.Crate is { } crate ? BotApproach(crate.AimPoint) : Vector2.Zero;
-        if (CmdArgs.Has("bot-saw"))
-            return Build.CraftService.Current?.BotAim is { } saw ? BotApproach(saw) : Vector2.Zero;
-        if (CmdArgs.Has("bot-craft"))
-            return Build.CraftService.Current?.BotAimFor(CmdArgs.Get("bot-craft")) is { } bench ? BotApproach(bench) : Vector2.Zero;
+        if (CmdArgs.Has("bot-campfire"))
+            return Build.CraftService.Current?.Fire is { } fire ? BotApproach(fire.AimPoint) : Vector2.Zero;
         if (CmdArgs.Has("bot-order"))
             return Items.OrderService.Current?.Board is { } board ? BotApproach(board.AimPoint) : Vector2.Zero;
         if (CmdArgs.Has("bot-open-drop"))

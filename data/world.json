@@ -1,5 +1,5 @@
 {
-  "_doc": "Feste Handmap 'Kettle Ridge'. ALLES Raeumliche ist fix und liegt als Godot-Szene vor (godot/scenes/world/KettleRidge.tscn): Terrain, Weg, Wald, Felsen, Masten, Turm, POIs, Rohstoff-Nodes, Kassetten-Verstecke. Zufall (Seed) nur fuer Braende, Wetter und Ereignisse. Quelldaten der Karte: godot/assets/map/ (heights_*.bin, splat_core.png, map.json).",
+  "_doc": "Feste Handmap 'Kettle Ridge'. ALLES Raeumliche ist fix und liegt als Godot-Szene vor (godot/scenes/world/KettleRidge.tscn): Terrain, Weg, Wald, Felsen, Masten, Turm, POIs, Rohstoff-Nodes, Kassetten-Verstecke. Zufall (Seed) nur fuer Braende, Wetter und Ereignisse. Quelldaten der Karte: godot/assets/map/ (heights_*.bin, splat_core.png, map.json). resource_nodes: material + yield = Ertrag der Stelle; loot (optional, nur Stellen in einem Griff) = je Eintrag mit chance ausgewuerfelt, material und yield gelten dann nur, wenn kein Eintrag trifft (so ist immer etwas drin).",
   "tower_position": [
     0,
     0,
@@ -230,7 +230,7 @@
     },
     {
       "id": "lumber_stack",
-      "material": "plank",
+      "material": "wood",
       "yield": [
         4,
         6
@@ -291,10 +291,15 @@
     },
     {
       "id": "junk_crate",
-      "material": "small_parts",
+      "material": "scrap",
       "yield": [
-        2,
-        4
+        1,
+        2
+      ],
+      "loot": [
+        {"material": "scrap", "chance": 0.7, "yield": [1, 3]},
+        {"material": "cloth", "chance": 0.5, "yield": [1, 2]},
+        {"material": "glass", "chance": 0.35, "yield": [1, 2]}
       ],
       "time_s": 0,
       "tool": null,

@@ -25,6 +25,15 @@ public sealed record CategoryDef
     public required string LabelEn { get; init; }
 }
 
+public sealed record MenuGroupDef
+{
+    public required string Id { get; init; }
+    public required string LabelDe { get; init; }
+    public required string LabelEn { get; init; }
+    /// <summary>Kennung, Slot, «yard», Tag, Kategorie oder «furniture».</summary>
+    public required List<string> Takes { get; init; }
+}
+
 public sealed record BuildPartDef
 {
     public required string Id { get; init; }
@@ -45,6 +54,30 @@ public sealed record BuildPartDef
     public float? HeightM { get; init; }
     /// <summary>Im Baumenue sichtbar, aber «kommt spaeter» (das System oder der Weg zur Freischaltung fehlt noch).</summary>
     public bool Later { get; init; }
+    /// <summary>Gestalt: Dach <c>flat</c>, <c>deck</c>, <c>gable</c>, <c>pyramid</c>, <c>shed</c>; Treppe <c>ladder</c>, <c>switch</c>, <c>spiral</c> (fehlt = gerade).</summary>
+    public string? Shape { get; init; }
+    /// <summary>Anbauteile (<c>deco_ext</c>): <c>edge</c> = an Wand oder Gelaender, <c>top</c> = steht frei unter offenem Himmel.</summary>
+    public string? Mount { get; init; }
+    /// <summary>Bedienung: <c>door</c> (auf/zu), <c>deposit</c> (einlagern), <c>bell</c> (laeuten).</summary>
+    public string? Function { get; init; }
+    /// <summary>Gemuetlichkeit eines Stuecks (fehlt = Wert der Kategorie aus <c>cozy.part_points</c>).</summary>
+    public int? Comfort { get; init; }
+    /// <summary>Quader des Teils (Rueckfall, Kollision, Vorgabe fuers Modell).</summary>
+    public List<ShapeBoxDef>? Boxes { get; init; }
+    /// <summary>Angel des beweglichen Fluegels (Quader mit <c>leaf</c>), Drehachse senkrecht.</summary>
+    public float[]? HingeM { get; init; }
+}
+
+/// <summary>Quader in der Gestalt eines Teils: Mitte und Groesse in Metern (Y oben), Farbe aus <c>build.place.colors</c>.</summary>
+public sealed record ShapeBoxDef
+{
+    public required float[] At { get; init; }
+    public required float[] Size { get; init; }
+    public string? Mat { get; init; }
+    /// <summary>Steht im Weg (falsch = nur Bild).</summary>
+    public bool Solid { get; init; } = true;
+    /// <summary>Gehoert zum beweglichen Fluegel.</summary>
+    public bool Leaf { get; init; }
 }
 
 public sealed record BuildPartsFile
@@ -52,6 +85,8 @@ public sealed record BuildPartsFile
     [JsonPropertyName("_doc")] public string? Doc { get; init; }
     public required List<CategoryDef> Categories { get; init; }
     public required List<BuildPartDef> Parts { get; init; }
+    /// <summary>Gruppen des Baumenues in der Reihenfolge der Anzeige.</summary>
+    public required List<MenuGroupDef> Menu { get; init; }
 }
 
 // ---------- equipment.json ----------
@@ -109,6 +144,8 @@ public sealed record CatalogItemDef
     public int? MinRank { get; init; }
     public string[]? Unlocks { get; init; }
     public string? UnlocksPalette { get; init; }
+    /// <summary>Fruehere Posten, die in aelteren Spielstaenden als dieser gelten.</summary>
+    public string[]? Replaces { get; init; }
 }
 
 public sealed record EquipmentFile
@@ -181,6 +218,21 @@ public sealed record FurnitureDef
     public float? HeightM { get; init; }
     /// <summary>Im Baumenue sichtbar, aber «kommt spaeter» (das System oder der Weg zur Freischaltung fehlt noch).</summary>
     public bool Later { get; init; }
+    /// <summary>Quader des Moebels (Rueckfall, Kollision, Vorgabe fuers Modell); fehlt = einer aus Grundflaeche und Hoehe.</summary>
+    public List<ShapeBoxDef>? Boxes { get; init; }
+    /// <summary>Fuer den Platz ums Lager: steht im Baumenue bei «Platz und Wege» und zaehlt nicht zur Wohnlichkeit der Turmstufen.</summary>
+    public bool Yard { get; init; }
+    /// <summary>So uneben darf der Grund sein (m), statt <c>build.place.furniture_overhang_m</c>.</summary>
+    public float? GroundSlackM { get; init; }
+    /// <summary>Lampe: Lage des Lichts und Reichweite (fehlt = <c>build.function.light</c>).</summary>
+    public float[]? LightM { get; init; }
+    public float? LightRangeM { get; init; }
+    /// <summary>Sitzplaetze: je [x, y, z, Blickrichtung in Grad] (0 = vorn, +Z); y = Sitzhoehe.</summary>
+    public List<float[]>? Seats { get; init; }
+    /// <summary>Lagerplaetze nur fuer dieses Material (Holzstapel).</summary>
+    public string? StorageOnly { get; init; }
+    /// <summary>Besonderer Punkt der Funktion: Aufhaengung der Lichterkette, Sitzstange fuer Voegel, Fahne.</summary>
+    public float[]? PointM { get; init; }
 }
 
 public sealed record FurnitureFile
@@ -216,16 +268,12 @@ public sealed record FoodDef
     public string? Unlock { get; init; }
 }
 
-public sealed record CraftingDef
+/// <summary>Material aelterer Spielstaende: ein Stueck <see cref="Id"/> wird beim Laden zu <see cref="Per"/> Stueck <see cref="To"/> (Save/SaveMigration.cs).</summary>
+public sealed record LegacyMaterialDef
 {
     public required string Id { get; init; }
-    public required string Station { get; init; }
-    [JsonPropertyName("in")] public required Dictionary<string, int> Inputs { get; init; }
-    /// <summary>Ergebnis als Material. Leer bei Werkzeug-Rezepten (<see cref="Tool"/>): genau eines von beiden (Lint, Selbsttest).</summary>
-    [JsonPropertyName("out")] public Dictionary<string, int> Outputs { get; init; } = new();
-    /// <summary>Ergebnis als Werkzeug (<c>equipment.tools</c>): geht ohne Platz direkt an den Hersteller.</summary>
-    public string? Tool { get; init; }
-    public required float TimeS { get; init; }
+    public required string To { get; init; }
+    public required float Per { get; init; }
 }
 
 public sealed record MaterialsFile
@@ -233,7 +281,7 @@ public sealed record MaterialsFile
     [JsonPropertyName("_doc")] public string? Doc { get; init; }
     public required List<MaterialDef> Materials { get; init; }
     public required List<FoodDef> Food { get; init; }
-    public required List<CraftingDef> Crafting { get; init; }
+    public required List<LegacyMaterialDef> Legacy { get; init; }
 }
 
 // ---------- progression.json ----------
@@ -426,11 +474,20 @@ public sealed record PoiDef
     public string? HiddenUntil { get; init; }
 }
 
+public sealed record LootDef
+{
+    public required string Material { get; init; }
+    public required float Chance { get; init; }
+    public required int[] Yield { get; init; }
+}
+
 public sealed record ResourceNodeDef
 {
     public required string Id { get; init; }
     public required string Material { get; init; }
     public required int[] Yield { get; init; }
+    /// <summary>Gemischte Beute (alte Kiste): je Eintrag ausgewuerfelt; trifft keiner, gelten <see cref="Material"/> und <see cref="Yield"/>.</summary>
+    public List<LootDef> Loot { get; init; } = new();
     public required float TimeS { get; init; }
     /// <summary>Schlaege bis die Stelle leer ist (fehlt = 1: ein Tastendruck bzw. einmal halten). Mehr als 1 = Schlagen statt Halten.</summary>
     public int Hits { get; init; } = 1;
@@ -569,7 +626,7 @@ public sealed record LampDef
 }
 
 // ---------- quests.json ----------
-/// <summary>Ziel eines Auftrags. Die Arten stehen in <c>QuestRules</c>; <see cref="Target"/> je nach Art Material, Rezept, Stelle, Moebel oder Werkzeug.</summary>
+/// <summary>Ziel eines Auftrags. Die Arten stehen in <c>QuestRules</c>; <see cref="Target"/> je nach Art Material, Stelle, Moebel oder Werkzeug.</summary>
 public sealed record QuestGoalDef
 {
     public required string Type { get; init; }
@@ -581,6 +638,8 @@ public sealed record QuestRewardDef
 {
     public int Trust { get; init; }
     public int Credits { get; init; }
+    /// <summary>Werkzeug (<c>equipment.tools</c>), das jeder im Team bekommt, auch wer spaeter beitritt.</summary>
+    public string? Tool { get; init; }
 }
 
 /// <summary>Ein Auftrag der festen Reihe aus <c>quests.json</c> (nicht zu verwechseln mit <see cref="QuestDef"/> aus progression.json).</summary>

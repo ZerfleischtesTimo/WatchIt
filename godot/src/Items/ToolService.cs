@@ -16,7 +16,7 @@ namespace SmokeSpotters.Items;
 /// dem besten Werkzeug im Besitz. Die <b>Hotbar</b> (Tasten 1–5, Mausrad) zeigt, was man sonst in die Hand nehmen
 /// kann: Handgeraete (<c>hand: true</c>, z. B. Taschenlampe) und die Dinge aus dem Rucksack.
 /// Was jemand gerade haelt, veroeffentlicht der Spieler selbst (<see cref="PlayerController.NetTool"/>).
-/// Startwerkzeuge haben <c>start: true</c>; weitere kommen ueber <see cref="Grant"/> (Werkbank, Lieferung, Konsole).
+/// Startwerkzeuge haben <c>start: true</c>; weitere kommen ueber <see cref="Grant"/> (Auftrag, Lieferung, Konsole).
 /// </summary>
 public partial class ToolService : Node
 {

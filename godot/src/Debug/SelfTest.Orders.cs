@@ -25,12 +25,12 @@ public partial class SelfTest
         Check(t.F("orders.drop_hold_time_s") > 0f && t.F("orders.menu_radius_m") > t.F("interact.range_m"),
             "Haltezeit positiv, die Liste bleibt in Reichweite des Bretts offen");
 
-        // Lage: Brett und Abwurfstelle je in einem freigehaltenen Kreis, nicht ineinander und nicht auf Lager, Werkplatz, Bett, Funk, Feuer
+        // Lage: Brett und Abwurfstelle je in einem freigehaltenen Kreis, nicht ineinander und nicht auf Lager, Bett, Funk, Feuer
         float[] board = t.FArr("orders.board_position_xz"), drop = t.FArr("orders.drop_position_xz");
         var clearings = Enumerable.Range(0, t.Count("scatter.clearings")).Select(i => t.FArr($"scatter.clearings.{i}")).ToArray();
         Check(board.Length == 2 && drop.Length == 2 && Scatter.InClearing(clearings, board[0], board[1]) && Scatter.InClearing(clearings, drop[0], drop[1]),
             "Brett und Abwurfstelle liegen in freigehaltenen Kreisen");
-        var spots = new[] { board, drop }.Concat(new[] { "storage.position_xz", "craft.position_xz", "sleep.start_cot_position_xz", "report.field_radio_position_xz", "camp.fire_position_xz" }
+        var spots = new[] { board, drop }.Concat(new[] { "storage.position_xz", "sleep.start_cot_position_xz", "report.field_radio_position_xz", "camp.fire_position_xz" }
             .Select(t.FArr)).ToArray();
         var apart = true;
         for (var i = 0; i < 2; i++)
@@ -41,12 +41,14 @@ public partial class SelfTest
         // Katalog: tragbare Werkzeuge mit Preis und Verbrauchsgueter mit bekanntem Inhalt
         var catalog = OrderService.Catalog(db);
         var camera = OrderService.Find(catalog, "camera_photo");
-        var parts = OrderService.Find(catalog, "parts_box");
+        var parts = OrderService.Find(catalog, "scrap_bundle");
         Check(camera is { IsTool: true, MinRank: 0 } && camera.Price == db.ToolById["camera_photo"].Price, "Fotokamera steht mit ihrem Preis im Katalog");
-        Check(OrderService.Find(catalog, "axe") is null, "Was man an der Werkbank herstellt, steht nicht im Katalog");
-        Check(parts is { IsTool: false } && parts.Gives.GetValueOrDefault("small_parts") > 0, "Kleinteilbox liefert Kleinteile");
+        Check(OrderService.Find(catalog, "axe") is null, "Die Axt kommt aus einem Auftrag, sie steht nicht im Katalog");
+        Check(parts is { IsTool: false } && parts.Gives.GetValueOrDefault("scrap") > 0, "Altmetallbuendel liefert Altmetall");
         Check(OrderService.Find(catalog, "hammer") is null && OrderService.Find(catalog, ToolService.Hands) is null,
             "Werkzeuge ohne Preis stehen nicht im Katalog");
+        foreach (var id in new[] { "saw_bow", "rod", "paint_roller" })
+            Check(OrderService.Find(catalog, id) is { IsTool: true }, $"Werkzeug '{id}' ist bestellbar");
         Check(OrderService.Find(catalog, "spotting_scope") is null, "Fest Aufgestelltes steht nicht im Katalog");
         Check(OrderService.Find(catalog, "pattern_book_1") is { IsTool: false, Once: true, Unlocks.Count: > 0, Gives.Count: 0 }, "Musterbuch steht im Katalog und schaltet Teile frei");
         Check(OrderService.Find(catalog, "palette_pack_1") is null, "Farbmuster stehen (noch) nicht im Katalog");
@@ -79,13 +81,13 @@ public partial class SelfTest
             // Kiste: Werkzeuge einzeln mit Besteller, Verbrauchsgueter als Material; Unbekanntes faellt weg
             var tools = new List<OrderService.Order>();
             var goods = new Dictionary<string, int>();
-            OrderService.Unpack(catalog, new[] { new OrderService.Order("camera_photo", "Abe"), new OrderService.Order("parts_box", "Abe"), new OrderService.Order("parts_box", ""), new OrderService.Order("gibt_es_nicht", "") }, tools, goods);
+            OrderService.Unpack(catalog, new[] { new OrderService.Order("camera_photo", "Abe"), new OrderService.Order("scrap_bundle", "Abe"), new OrderService.Order("scrap_bundle", ""), new OrderService.Order("gibt_es_nicht", "") }, tools, goods);
             Check(tools.Count == 1 && tools[0] == new OrderService.Order("camera_photo", "Abe"), "Werkzeug liegt mit Besteller in der Kiste");
-            Check(goods.Count == 1 && goods["small_parts"] == 2 * parts.Gives["small_parts"], "Zwei Kleinteilboxen liegen als Kleinteile in der Kiste");
-            Check(OrderService.Describe(new[] { new OrderService.Order("rod", "") }, tools, goods) == $"rod/camera_photo,small_parts={goods["small_parts"]}", "Testausgabe wartend/geliefert");
+            Check(goods.Count == 1 && goods["scrap"] == 2 * parts.Gives["scrap"], "Zwei Buendel liegen als Altmetall in der Kiste");
+            Check(OrderService.Describe(new[] { new OrderService.Order("rod", "") }, tools, goods) == $"rod/camera_photo,scrap={goods["scrap"]}", "Testausgabe wartend/geliefert");
             Check(OrderService.Describe(System.Array.Empty<OrderService.Order>(), new List<OrderService.Order>(), new Dictionary<string, int>()) == "-/-", "Leere Testausgabe ist -/-");
         }
-        Check(OrderService.ParseIds("axe, parts_box,,").SequenceEqual(new[] { "axe", "parts_box" }), "Startargument-Liste wird gelesen");
+        Check(OrderService.ParseIds("axe, scrap_bundle,,").SequenceEqual(new[] { "axe", "scrap_bundle" }), "Startargument-Liste wird gelesen");
 
         foreach (var block in new[] { OrderService.Block.Rank, OrderService.Block.Credits, OrderService.Block.Owned, OrderService.Block.Ordered, OrderService.Block.Full })
             Check(Tr(OrderService.BlockKey(block)) != OrderService.BlockKey(block), $"Text fuer Sperrgrund {block} vorhanden");
@@ -101,11 +103,11 @@ public partial class SelfTest
             Orders = new Save.OrdersSave
             {
                 Pending = { new Save.OrderSave { Id = "axe", Buyer = "Abe" } }, DropTools = { new Save.OrderSave { Id = "rod", Buyer = "" } },
-                DropGoods = { ["small_parts"] = 12 },
+                DropGoods = { ["scrap"] = 12 },
             },
         };
         var back = Save.SaveService.RoundTrip(save);
-        Check(back is { Orders: { Pending: [{ Id: "axe", Buyer: "Abe" }], DropTools: [{ Id: "rod" }] } } && back.Orders.DropGoods.GetValueOrDefault("small_parts") == 12,
+        Check(back is { Orders: { Pending: [{ Id: "axe", Buyer: "Abe" }], DropTools: [{ Id: "rod" }] } } && back.Orders.DropGoods.GetValueOrDefault("scrap") == 12,
             "Warteliste und Abwurfkiste bleiben im Spielstand erhalten");
         Check(Save.SaveService.RoundTrip(new Save.SaveData()) is { Orders: { Pending.Count: 0, DropTools.Count: 0, DropGoods.Count: 0 } }, "Stand ohne Bestellungen ist leer");
     }

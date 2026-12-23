@@ -1,14 +1,14 @@
 # 04 · Wirtschaft & Progression
 
-Werte: `tuning.economy, report, deliveries, penalties, survival, orders, craft, cook`, `progression.ranks/quests`, `quests.json` (Aufträge im Spiel), `equipment.json` (Preise), `materials.json`.
+Werte: `tuning.economy, report, deliveries, penalties, survival, orders, cook`, `progression.ranks/quests`, `quests.json` (Aufträge im Spiel), `equipment.json` (Preise), `materials.json`.
 
-**Stand der Umsetzung (21.12.2026):** Umgesetzt sind Vertrauen, Gutschriften und Rang (`EconomyService`), Meldebelohnung, Tagesdienst und Morgenmeldung (`DutyService`), Aufträge (`QuestService`), Bestellen und Lieferung (`OrderService`), Hunger und Essen (`SurvivalService`), Kochen mit Kochzeit, Sägebock und Werkbank (`CraftService`), Lager (`Stockpile`), Werkzeuge (`ToolService`), eine Angelstelle am Weiher. Gebaut, aber abgeschaltet: Ohnmacht (`survival.faint_enabled` false). Nicht umgesetzt: Basislieferung, Fehlmeldungen, Waldbrand-Folgen ausser dem Vertrauensverlust, Tragen und Seilzug. Abweichungen zwischen Spiel und Sim: `docs/balancing/sim_vs_spiel.md`.
+**Stand der Umsetzung (21.12.2026):** Umgesetzt sind Vertrauen, Gutschriften und Rang (`EconomyService`), Meldebelohnung, Tagesdienst und Morgenmeldung (`DutyService`), Aufträge (`QuestService`), Bestellen und Lieferung (`OrderService`), Hunger und Essen (`SurvivalService`), Kochen mit Kochzeit (`CraftService`), Lager (`Stockpile`), Werkzeuge (`ToolService`), eine Angelstelle am Weiher. Gebaut, aber abgeschaltet: Ohnmacht (`survival.faint_enabled` false). Nicht umgesetzt: Basislieferung, Fehlmeldungen, Waldbrand-Folgen ausser dem Vertrauensverlust, Tragen und Seilzug. Abweichungen zwischen Spiel und Sim: `docs/balancing/sim_vs_spiel.md`.
 
 ## Drei Ressourcen-Ebenen
 
 | Ebene | Was | Herkunft | Senke |
 |---|---|---|---|
-| **Material** | Holz, Bretter, Stein, Altmetall, Blech, Kleinteile (Glas, Farbe, Stoff, Elektronik nur per Bestellung/Fund) | Sammeln (Nodes, `world.resource_nodes`), Werkbank/Sägebock, Lieferkisten | Bauen, Möbel, Anmalen, Reparaturen |
+| **Material** | Holz, Stein, Altmetall (Glas, Farbe, Stoff, Elektronik nur per Bestellung/Fund) | Sammeln (Nodes, `world.resource_nodes`), Lieferkisten | Bauen, Möbel, Anmalen, Reparaturen |
 | **Gutschriften (CR)** | Funkkatalog-Währung | Meldungen, Aufträge, Tagesdienst (+10 ohne Waldbrand) | Werkzeug, Bestellware, Technik, Extra-Abwurf |
 | **Vertrauen (V)** | Ruf → Rang | Meldungen, Aufträge, Tagesdienst (+2), Morgenmeldung (+1), Turmstufen-Aufträge | Waldbrand −12, Ohnmacht −2, Fehlmeldung −2 |
 
@@ -45,7 +45,7 @@ Sättigung: −4 pro Spielstunde wach, −1.5 im Schlaf  → ~74 pro Tag
 - **Essen:** Nahrung in der Hotbar wählen (Kap. 08), Linksklick (`use`). Der Host prüft den Besitz, nimmt ein Stück und schreibt den Nährwert gut (gedeckelt auf 100). Wer satt ist (Anzeige 100), isst nicht («HUD_EAT_FULL»).
 - **Rohes:** Nahrung mit `cook_to` (Pilze, roher Fisch) ist roh nicht essbar; sie wird am Lagerfeuer gekocht (Kap. 05).
 - Nährwerte im Spiel: Beeren +6, Gebratener Fisch +28, Pilzpfanne +20 (aus 3 Pilzen), Ration +35. Pfannkuchen (+45) fehlen, bis es Freischaltungen gibt (`unlock: tape_04`).
-- Quellen im Spiel: Beerenstrauch und Pilzstelle (Sammelstellen), Rationen nur über das Anschlagbrett (30 CR für 4). Roher Fisch von der Angelstelle am Weiher (`interact.node_fixed.fishing_spot`, Steg bei −35.5 / 51.0, rund 63 m vom Turm): E halten 6 s, 1 Fisch, nur mit Angelrute (Werkbank, `gather_mult.fish_raw` in `equipment.json`), ohne Minispiel. Die Stelle hat in `world.json` `respawn_days` 0 und gilt damit wie die einmaligen Stellen: Nach dem ersten Fang bleibt sie leer und ihr Modell ausgeblendet (`ResourceNodes.OnDayChanged` füllt nur Stellen mit `respawn_days` > 0 nach).
+- Quellen im Spiel: Beerenstrauch und Pilzstelle (Sammelstellen), Rationen nur über das Anschlagbrett (30 CR für 4). Roher Fisch von der Angelstelle am Weiher (`interact.node_fixed.fishing_spot`, Steg bei −35.5 / 51.0, rund 63 m vom Turm): E halten 6 s, 1 Fisch, nur mit Angelrute (Anschlagbrett, `gather_mult.fish_raw` in `equipment.json`), ohne Minispiel. Die Stelle hat in `world.json` `respawn_days` 0 und gilt damit wie die einmaligen Stellen: Nach dem ersten Fang bleibt sie leer und ihr Modell ausgeblendet (`ResourceNodes.OnDayChanged` füllt nur Stellen mit `respawn_days` > 0 nach).
 - HUD: Anzeige unten links über dem Rucksack, unter 30 warm-rot; Meldung beim Erreichen einer schlechteren Stufe. Gespeichert je Spieler (`players.<name>.satiety`), `food=` in NETSTATE, Konsole `hunger <wert>`, Dev-Schalter `--hunger=<wert>`.
 - Verderb (`spoil_days`) wirkt nicht.
 - **Ohnmacht (gebaut, abgeschaltet):** `Player/SurvivalService.Faint.cs`. Mit `survival.faint_enabled` true zählt der Host je Spieler, wie lange die Sättigung auf 0 steht (Echtsekunden bei normalem Tempo, mit dem Zeitraffer schneller; im Schlaf steht der Zähler). Nach `survival.zero_to_faint_s` (60 s) gilt `penalties.faint`: die Hälfte jedes Materialstapels im Rucksack weg (abgerundet; Nahrung und Werkzeuge bleiben), Vertrauen −2, Uhr +3 h für alle, Sättigung 30. Der Spieler steht danach am Feldbett (ohne Bett am Startpunkt), sein HUD blendet kurz schwarz (`DebugHud.Faint.cs`, `survival.faint_fade_s`, `faint_dark_s`). Nicht gebaut: Füttern durch Mitspieler (`survival.revive_window_s` liest niemand). Der Zähler steht nicht im Spielstand. Dev-Schalter `--faint-s=<sekunden>` (Debug) schaltet die Ohnmacht ein und setzt die Frist; Testschritt `faint`.
@@ -56,7 +56,7 @@ Sättigung: −4 pro Spielstunde wach, −1.5 im Schlaf  → ~74 pro Tag
 
 | Rang | V | Titel | Schaltet frei (Auszug) |
 |---|---|---|---|
-| 0 | 0 | Anwärter | Grundkatalog (Axt, Spitzhacke, Farbroller, Angel, Fotokamera, Rationen, Farbe, Glas, Stoff, Kleinteile). Stand: Axt, Spitzhacke, Farbroller und Angel stellt man an der Werkbank her, sie stehen nicht mehr im Katalog |
+| 0 | 0 | Anwärter | Grundkatalog (Farbroller, Angel, Fotokamera, Rationen, Farbe, Glas, Stoff, Altmetall). Axt und Spitzhacke kommen aus Aufträgen |
 | 1 | 10 | Feuerwächter | Fernglas 8x, Grosser Rucksack, Handfunk, Bügelsäge, Feuerpeiler-Ersatzteile, Wetterstation, Schablonen, Blech und Elektronik am Brett, Musterbuch «Weitblick», Fehl-Rauch aktiv · Baumenü: Schindelwand, Holzbett, Sessel, Holzofen, Satteldach |
 | 2 | 60 | Oberwächter | Spektiv, Kraxe, Solar, Batterie, Kameras, +1 Ration, Patrouille +0.5 h · Baumenü: Gitterrost, Blechwand, Metallgeländer, feuerfeste Truhe, Wellblechdach |
 | 3 | 180 | Hauptwächter | IR-Modul, Rauchsensor, Drohne (nach Ende), +2 Rationen, Patrouille +1 h, **Ende 1 möglich** · Baumenü: Steinplatten, Glastür |
@@ -71,7 +71,7 @@ Sättigung: −4 pro Spielstunde wach, −1.5 im Schlaf  → ~74 pro Tag
 | Optik | Fernglas 8x 160 · Spektiv 320 |
 | Upgrades | Grosser Rucksack 120 · Kraxe 260 · Wanderschuhe 90 · Feuerpeiler-Ersatzteile 120 · Funkwecker 80 · Handfunk 140 |
 | Technik | Wetterstation 180 · Solarpanel 200 · Batteriebank 140 · Kamera 300 · IR-Modul 150 · Rauchsensor 220 · Drohne 600 |
-| Verbrauch | Rationen (4) 30 · Farbe (10) 18 · Glas (4) 40 · Stoff (6) 24 · Kleinteile (12) 30 · Blech (5) 45 · Elektronik (3) 60 |
+| Verbrauch | Rationen (4) 30 · Farbe (10) 18 · Glas (4) 40 · Stoff (6) 24 · Altmetall (8) 35 · Elektronik (3) 60 |
 | Kosmetik | Musterbuch 50 · Farbmuster je 40 · Hängematte 45 |
 
 ### Bestellen (Stand)
@@ -79,13 +79,13 @@ Sättigung: −4 pro Spielstunde wach, −1.5 im Schlaf  → ~74 pro Tag
 `Items/OrderService.cs`, Knoten `Orders`, Werte `tuning.json → orders`. Ablauf der Lieferung: Kap. 02.
 
 - **Katalog** (`OrderService.BuildCatalog`): tragbare Werkzeuge aus `equipment.tools` mit Preis, danach Verbrauchsgüter aus `consumables_catalog`, die bekanntes Material liefern (`gives`). Einträge ohne `gives` (Musterbuch, Farbmuster, Hängematte, Motorteile, Lackier-Set) fehlen, bis ihre Systeme stehen.
-- **Nicht im Katalog:** Werkzeuge mit Rezept an der Werkbank (`CraftService.CraftableTools`: Axt, Spitzhacke, Bügelsäge, Angelrute, Farbroller). Ihre Preise stehen weiter in `equipment.json` (die Sim kauft Axt und Bügelsäge damit).
-- Heute bestellbar: Fotokamera 30 (Rang 0); Fernglas 8x 160, Schablonen 70, Handfunk 140 (Rang 1); Spektiv 320 (Rang 2); Rationen (4) 30, Farbe (10) 18, Glas (4) 40, Stoff (6) 24, Kleinteile (12) 30, Blech (5) 45, Elektronik (3) 60, Benzin (20) 20. Fotokamera, Schablonen, Handfunk und Spektiv haben im Spiel noch keine Funktion; das Fernglas ist in Arbeit.
+- **Nicht im Katalog:** Axt und Spitzhacke, sie sind Belohnungen der Einführung (`quests.json → reward.tool`) für jeden im Team.
+- Heute bestellbar: Farbroller 40, Angelrute 35, Bügelsäge 110 (Rang 1), Fotokamera 30 (Rang 0); Fernglas 8x 160, Schablonen 70, Handfunk 140 (Rang 1); Spektiv 320 (Rang 2); Rationen (4) 30, Farbe (10) 18, Glas (4) 40, Stoff (6) 24, Altmetall (8) 35, Elektronik (3) 60, Benzin (20) 20. Fotokamera, Schablonen, Handfunk und Spektiv haben im Spiel noch keine Funktion; das Fernglas ist in Arbeit.
 - Die Liste zeigt alles bis einen Rang über dem eigenen (`orders.preview_ranks`), Höheres gesperrt mit Grund. Gründe in dieser Reihenfolge: schon vorhanden, schon bestellt (beides nur Werkzeuge und Musterbücher), Rang, Warteliste voll (6), zu teuer.
 - **Musterbücher und Sets** (Posten mit `unlocks`, seit 22.12.2026 bestellbar): Musterbuch «Hinterland» 50 (Fischgratparkett, Bullauge), Hängematten-Set 45 (Hängematte), Musterbuch «Weitblick» 80 ab Rang 1 (Panoramawand, Schiebefenster). Einmal für die ganze Gruppe; sie liegen nicht in der Abwurfkiste, sondern öffnen ihre Teile im Baumenü, sobald die Lieferung da ist. Farbmuster (`unlocks_palette`) folgen mit dem Farbsystem.
 - Bezahlt wird beim Bestellen, geliefert beim nächsten Tageswechsel. Kein Storno.
 
-> **Offen (User):** (1) Die fünf Arbeitswerkzeuge kosten im Spiel nur Material (z. B. Axt: 4 Holz, 2 Stein, 1 Kleinteile), im GDD und in der Sim Gutschriften (Axt 50, Bügelsäge 110 ab Rang 1). Damit fällt eine frühe Geld-Senke weg, und die Bügelsäge ist ohne Rang zu haben. So lassen (User-Wunsch «einfach craften») und Sim sowie Preisliste anpassen, oder Rang-Schranke für die Bügelsäge am Rezept? (2) Bestellen am Anschlagbrett (Code) oder am Funkgerät mit Katalog (GDD Kap. 02, 10)?
+> **Offen (User):** Bestellen am Anschlagbrett (Code) oder am Funkgerät mit Katalog (GDD Kap. 02, 10)?
 
 **Pickup:** Benzin (Kanister 20 l = 20 CR, 0.8 l/km) ist eine kleine laufende Geldsenke. Das Lackier-Set (35 CR) ist Kosmetik.
 
@@ -107,15 +107,15 @@ Sättigung: −4 pro Spielstunde wach, −1.5 im Schlaf  → ~74 pro Tag
 |---|---|---|---|---|
 | Asthaufen | 2–3 Holz | sofort | – | 1 Tag |
 | Umgestürzter Baum | 6–8 Holz | 4 Schläge | Axt | 3 Tage |
-| Bretterstapel | 4–6 Bretter | sofort | – | einmalig |
+| Bretterstapel | 4–6 Holz | sofort | – | einmalig |
 | Felsbrocken | 3–5 Stein | 3 Schläge | Spitzhacke | 4 Tage |
 | Lose Steine | 1–2 Stein | sofort | – | 1 Tag |
 | Schrotthaufen | 2–4 Altmetall | sofort | – | einmalig |
-| Alte Kiste | 2–4 Kleinteile | sofort | – | einmalig |
+| Alte Kiste | Altmetall, Stoff, Glas gewürfelt, mindestens etwas; dazu alte Baupläne | sofort | – | einmalig |
 | Beeren / Pilze | 2–4 / 1–3 | sofort | – | 2 Tage |
 | Angelstelle | 1 Fisch | 6 s halten (Minispiel später) | Angel | – (unerschöpflich über `interact.node_endless`) |
 
-Einmalige Nodes (Bretter, Schrott, Kisten) sind bewusst endlich. Sie füllen den Start, danach übernehmen Sägebock (2 Holz → 1 Brett), Werkbank (3 Altmetall → 1 Blech, 1 Altmetall → 1 Kleinteil) und Lieferungen.
+Einmalige Nodes (Bretter, Schrott, Kisten) sind bewusst endlich. Sie füllen den Start, danach übernehmen Äste, Bäume, Steine und Lieferungen.
 
 Stand: Alle zehn Typen stehen in der Welt (die mit Werkzeug, umgestürzter Baum und Felsbrocken, an 14 gewürfelten Stellen; die Angelstelle an einem festen Standort am Weiher, `interact.node_fixed`, ohne Minispiel). Arbeitswerkzeuge belegen keinen Platz: Wer eines besitzt, benutzt es an der passenden Stelle von selbst, der Host rechnet mit dem besten im Besitz (`ToolService.BestFor`; Bügelsäge am Baum × 1.35). Rezepte und Stationen: Kap. 05.
 
@@ -131,22 +131,21 @@ Seit 22.12.2026 sind die ersten elf Aufträge die Einführung (`tutorial: true`)
 |---|---|---|---|
 | 1 | `reach_tower` | zum Turm gehen, 24 m (`reach`) | keine |
 | 2 | `gather_wood` | 8 Holz sammeln (`gathered`) | 1 CR |
-| 3 | `saw_planks` | 4 Bretter herstellen (`crafted`) | 1 CR |
-| 4 | `find_parts` | 2 Kleinteile aus alten Kisten (`gathered`) | 1 CR |
-| 5 | `repair_stair` | Treppenlauf 2 reparieren (`repaired`) | 1 V, 2 CR |
+| 3 | `repair_stair` | Treppenlauf 2 reparieren (`repaired`) | 1 V, 2 CR, Axt |
+| 4 | `build_floor` | 3 Bretterböden bauen (`built`) | 1 CR |
+| 5 | `build_wall` | eine Bretterwand bauen (`built`) | 1 CR |
 | 6 | `build_crate` | Lagerkiste bauen (`built`) | 1 CR |
 | 7 | `repair_stair_3` | Treppenlauf 3 reparieren (`repaired`) | 1 CR |
 | 8 | `reach_cabin` | in die Kabine steigen (`reach`) | keine |
 | 9 | `first_report` | einen Rauch melden (`reported`) | 1 V, 2 CR |
 | 10 | `sleep` | eine Nacht durchschlafen (`slept`) | 1 CR |
-| 11 | `checkin` | Morgenmeldung (`checkin`) | 1 CR |
-| 12 | `axe` | Axt im Besitz (`owns_tool`) | 1 CR |
-| 13 | `build_chair` | Holzstuhl bauen (`built`) | 1 CR |
-| 14 | `store_wood` | 6 Holz im Lager (`stored`) | 1 CR |
-| 15 | `radio_station` | Funkstation im Turm aufstellen (`repaired`) | 2 CR |
-| 16 | `tower_stage_1` | Turmstufe 1 (`tower_stage`) | 2 V, 4 CR |
+| 11 | `checkin` | Morgenmeldung (`checkin`) | 1 CR, Spitzhacke |
+| 12 | `build_chair` | Holzstuhl bauen (`built`) | 1 CR |
+| 13 | `store_wood` | 6 Holz im Lager (`stored`) | 1 CR |
+| 14 | `radio_station` | Funkstation im Turm aufstellen (`repaired`) | 2 CR |
+| 15 | `tower_stage_1` | Turmstufe 1 (`tower_stage`) | 2 V, 4 CR |
 
-Summe 4 V und 20 CR, bewusst höchstens etwa zwei Tagesdienste. Die Funkaufträge der Zentrale aus `progression.json → quests` (`q_first_report` +5 V / +20 CR, `q_shelter`, `q_firefinder` …, zusammen 69 V und 375 CR) sind **nicht** im Spiel.
+Summe 4 V und 19 CR, bewusst höchstens etwa zwei Tagesdienste. Die Funkaufträge der Zentrale aus `progression.json → quests` (`q_first_report` +5 V / +20 CR, `q_shelter`, `q_firefinder` …, zusammen 69 V und 375 CR) sind **nicht** im Spiel.
 
 > **Offen (User):** Die Sim schreibt je Turmstufe die Auftrags-Belohnungen aus `progression.json` gut (Stufe 1: 5 V, Stufe 2: 14 V, Stufe 3: 14 V, Stufe 4: 15 V, dazu je 30 CR). Im Spiel bringen die Aufträge zusammen 4 V. Bis Turmstufe 4 fehlen dem Spiel damit rund 44 V gegenüber der Sim (Rang 1 lag bei 35 V, seit 22.12.2026 bei 10 V). Entweder kommen die Funkaufträge der Zentrale ins Spiel, oder die Sim rechnet mit den Werten aus `quests.json`.
 
@@ -175,7 +174,7 @@ Pickup repariert (Median): solo Tag 6–12, coop Tag 8–10. Reparatur ≈ 85 SE
 
 Kosten pro Turmstufe (Referenz-Bauweg ab heruntergekommenem Turm): 92 SE / 229 SE + 8 CR / 141 SE + 274 CR / 346 SE + 314 CR / 170 SE + 1856 CR. Der Start ist bewusst schnell (Reparieren statt Neubau: Stufe 1 an Tag 1–2, Stufe 2 an Tag 2–5). Danach bremsen Glas und Feuerpeiler (Gutschriften) und der Rang.
 
-**Bekannte Sim-Grenzen:** Die Sim kennt die am 21.12.2026 gebauten Systeme nur teilweise oder anders (Hunger, Aufträge, Werkbank, Kochen, Bestellen, Morgenmeldung). Die vollständige Liste mit Vorschlägen steht in `docs/balancing/sim_vs_spiel.md`. Hunger wird von der Sim-Strategie immer gemanagt (0 Ohnmachten). Im Spiel ist die Ohnmacht gebaut, aber abgeschaltet. Die Wege beim Sammeln sind pauschal. Ob Wände die Sicht blockieren, wird nicht simuliert. Im M2-Playtest wird das alles mit echten Telemetrie-Werten nachgezogen (Kap. 13).
+**Bekannte Sim-Grenzen:** Die Sim kennt die am 21.12.2026 gebauten Systeme nur teilweise oder anders (Hunger, Aufträge, Kochen, Bestellen, Morgenmeldung). Die vollständige Liste mit Vorschlägen steht in `docs/balancing/sim_vs_spiel.md`. Hunger wird von der Sim-Strategie immer gemanagt (0 Ohnmachten). Im Spiel ist die Ohnmacht gebaut, aber abgeschaltet. Die Wege beim Sammeln sind pauschal. Ob Wände die Sicht blockieren, wird nicht simuliert. Im M2-Playtest wird das alles mit echten Telemetrie-Werten nachgezogen (Kap. 13).
 
 ## Debug-Hilfen (Dev-Konsole F1)
 
