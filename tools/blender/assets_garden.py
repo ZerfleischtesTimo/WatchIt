@@ -575,6 +575,16 @@ def footing_pier(name="SM_Prop_FootingPier"):
     return mb.build_object(name)
 
 
+def door_step(name="SM_Prop_DoorStep"):
+    """Tuerstufe: zwei Trittplatten mit Ueberstand auf Feldstein, 1.16 m breit, 0.36 m tief, reicht 0.9 m nach unten ins Gelaende. Pivot = Mitte der Trittflaeche."""
+    mb = MeshBuilder(); rng = random.Random(58); bit(mb, (1.02, .27, .84), (0, .01, -.475), "PAL_FieldstoneDark")
+    zs = [-.062, -.225, -.41, -.64, -.900]
+    for i, (hi, lo) in enumerate(zip(zs, zs[1:])): _course(mb, rng, 0, -.545, .545, .008, .300 + .008 * i, lo, hi, 3 + i % 2, 0)
+    block(mb, rng, (-.580, -.182, -.062), (.095, .180, 0), "PAL_FieldstoneLight", .004, .010); block(mb, rng, (.101, -.180, -.064), (.580, .180, -.001), "PAL_Fieldstone", .004, .010)
+    for p, r in (((-.50, .12, -.004), .040), ((.40, -.150, -.045), .034)): K.moss(mb, rng, p, r, .35)
+    return mb.build_object(name)
+
+
 def flue_pipe(name="SM_Prop_FluePipe"):
     """Ofenrohr im Haus, 0.5 m lang, stapelbar: Mantel mit Falznaht, Muffe unten mit zwei Schrauben. Pivot unten Mitte."""
     mb = MeshBuilder(); cyl(mb, (0, 0, 0), (0, 0, .5), .054, None, IRON, 18); turn(mb, [(.054, -.004), (.060, 0), (.060, .034), (.054, .038)], GREY, at((0, 0, 0)), 18)
@@ -595,4 +605,4 @@ def flue_cap(name="SM_Prop_FlueCap"):
     return mb.build_object(name)
 
 
-ALL = [flue_pipe, flue_cap, footing_a, footing_b, footing_pier, raised_bed, garden_stage1, garden_stage2, garden_stage3, wood_stack, signpost, flagpole, flag, sun_sail, birdhouse, mailbox, mail_letters, mail_flag, planter, grill_stone]
+ALL = [flue_pipe, flue_cap, footing_a, footing_b, footing_pier, door_step, raised_bed, garden_stage1, garden_stage2, garden_stage3, wood_stack, signpost, flagpole, flag, sun_sail, birdhouse, mailbox, mail_letters, mail_flag, planter, grill_stone]

@@ -144,6 +144,7 @@ EXCEPTIONS = {
     "SM_Fauna_Hare": {"T3": "Pivot liegt zwischen den Laeufen, der Kopf ragt nach vorn hinaus."},
     "SM_Prop_FootingA": {"T3": "Sockelmauer: Pivot ist die Oberkante (Unterseite des Bodens darueber), das Modell reicht 0.9 m nach unten ins Gelaende."},
     "SM_Prop_FootingB": {"T3": "Sockelmauer: Pivot ist die Oberkante (Unterseite des Bodens darueber), das Modell reicht 0.9 m nach unten ins Gelaende."},
+    "SM_Prop_DoorStep": {"T3": "Tuerstufe: Pivot ist die Trittflaeche, das Modell reicht 0.9 m nach unten ins Gelaende."},
     "SM_Prop_FootingPier": {"T3": "Sockelmauer: Pivot ist die Oberkante (Unterseite des Bodens darueber), das Modell reicht 0.9 m nach unten ins Gelaende."},
     "SM_Prop_FlueCap": {"T3": "Kamin: Pivot ist der Durchstosspunkt durchs Dach, Kragen und Rohr reichen 0.3 m darunter."},
     "SM_Prop_CornerLogs": {"T3": "Hausecke: Pivot ist der Eckpunkt der Waende, das Modell fuellt das freie Viertel (Build/WallCorners.cs)."},

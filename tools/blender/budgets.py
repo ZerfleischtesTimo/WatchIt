@@ -42,7 +42,7 @@ BUDGET = {
     # Garten und Platz (assets_garden.py): wenige je Lager; Wuchsstufen und Fahne kommen im Spiel zu Hochbeet bzw. Mast dazu
     "SM_Furn_raised_bed": 5000, "SM_Furn_wood_stack": 5000, "SM_Furn_signpost": 5000, "SM_Furn_flagpole": 5000, "SM_Furn_sun_sail": 5000,
     "SM_Furn_birdhouse": 5000, "SM_Furn_mailbox": 5000, "SM_Prop_MailLetters": 400, "SM_Prop_MailFlag": 300, "SM_Furn_planter": 5000, "SM_Furn_grill_stone": 5000,
-    "SM_Prop_FootingA": 1600, "SM_Prop_FootingB": 1600, "SM_Prop_FootingPier": 900, "SM_Prop_FluePipe": 500, "SM_Prop_FlueCap": 1400,
+    "SM_Prop_FootingA": 1600, "SM_Prop_FootingB": 1600, "SM_Prop_FootingPier": 900, "SM_Prop_DoorStep": 1600, "SM_Prop_FluePipe": 500, "SM_Prop_FlueCap": 1400,
     "SM_Prop_GardenStage1": 1800, "SM_Prop_GardenStage2": 1800, "SM_Prop_GardenStage3": 1800, "SM_Prop_Flag": 3000,
     "SM_Furn_fire_bowl": 4000, "SM_Furn_hot_tub": 9000, "SM_Furn_swing_bench": 4000, "SM_Prop_SwingSeat": 7500, "SM_Furn_rose_arch": 10500, "SM_Furn_wind_chime": 3000,
     "SM_Prop_WindChime": 1500, "SM_Furn_rain_barrel": 5000, "SM_Furn_bird_bath": 3000, "SM_Build_fence_drystone": 2200,   # Feierabend (assets_patio.py)
