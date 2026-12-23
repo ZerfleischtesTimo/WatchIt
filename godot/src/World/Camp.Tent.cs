@@ -11,6 +11,7 @@ public partial class Camp
 {
     private const uint WorldLayer = 1;
     private readonly List<(OmniLight3D Light, float Energy)> _lanterns = new();
+    private readonly List<(Node3D Visual, float[] Bob)> _bobbing = new();
     private readonly List<StandardMaterial3D> _tentCloth = new();
     private float _tentGlow, _lit = -1f;
 
@@ -75,12 +76,15 @@ public partial class Camp
     }
 
     /// <summary>Tisch, Holzplatz, Laternenpfosten (<c>tuning.camp.gear</c>).</summary>
-    private void SetupGear(Tuning t, Func<float, float, Vector3> ground)
+    private void SetupGear(Tuning t, TerrainSampler terrain, Func<float, float, Vector3> ground)
     {
         for (var i = 0; i < t.Count("camp.gear"); i++)
         {
             var xz = t.FArr($"camp.gear.{i}.position_xz");
-            Place(t, $"camp.gear.{i}", $"Gear{i}", ground(xz[0], xz[1]));
+            var at = ground(xz[0], xz[1]);
+            if (t.Has($"camp.gear.{i}.water") && t.B($"camp.gear.{i}.water")) at.Y = Pond.Level(t, terrain);
+            var (_, visual) = Place(t, $"camp.gear.{i}", $"Gear{i}", at);
+            if (t.Has($"camp.gear.{i}.bob")) _bobbing.Add((visual, t.FArr($"camp.gear.{i}.bob")));
         }
     }
 
@@ -99,6 +103,18 @@ public partial class Camp
                 Name = $"Ground{i}", Position = ground(s[0], s[1]), Rotation = new Vector3(0, Mathf.DegToRad(s[4]), 0), Size = new Vector3(s[2], height, s[3]),
                 TextureAlbedo = texture, Modulate = new Color(tint[0], tint[1], tint[2], t.F($"{p}.alpha")), CullMask = RenderLayers.Ground, UpperFade = 0f, LowerFade = 0f,
             });
+        }
+    }
+
+    /// <summary>Boote schaukeln: heben sich, rollen und nicken leicht versetzt. Nur das Bild, die Kollision ruht.</summary>
+    private void Bob()
+    {
+        var s = Time.GetTicksMsec() / 1000f;
+        foreach (var (visual, b) in _bobbing)
+        {
+            var w = Mathf.Tau / b[2];
+            visual.Position = new Vector3(0f, Mathf.Sin(s * w) * b[0], 0f);
+            visual.Rotation = new Vector3(Mathf.Sin(s * w * 0.83f + 1.3f), 0f, Mathf.Sin(s * w * 0.61f) * 0.5f) * Mathf.DegToRad(b[1]);
         }
     }
 

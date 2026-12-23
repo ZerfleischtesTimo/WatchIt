@@ -46,7 +46,43 @@ public partial class FarLand : Node3D
             Mesh = new PlaneMesh { Size = new Vector2(half[0] + margin[0], half[1] + margin[1]) * 2f },
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         });
+        PlaceHut(t, level, water);
         GD.Print($"[Welt] See bei {c[0]:0}/{c[1]:0}, Pegel {level:0.0}");
+    }
+
+    private StandardMaterial3D? _panes;
+    private ShaderMaterial _water = null!;
+    private float _glow, _streak, _checkS, _lit = -1f;
+    private double _left;
+
+    /// <summary>Fischerhaeuschen auf der Insel. Die Fenster bekommen ein eigenes Material, das mit den Lampen der Station angeht.</summary>
+    private void PlaceHut(Tuning t, float level, ShaderMaterial water)
+    {
+        var at = t.FArr("far_land.hut.at_xz");
+        var rgb = t.FArr("far_land.hut.glow_color");
+        var color = new Color(rgb[0], rgb[1], rgb[2]);
+        (_water, _glow, _streak, _checkS) = (water, t.F("far_land.hut.glow"), t.F("far_land.hut.streak"), t.F("far_land.hut.check_s"));
+        water.SetShaderParameter("lamp_at", new Vector3(at[0], level + t.F("far_land.hut.lamp_y"), at[1]));
+        water.SetShaderParameter("lamp_color", color);
+        var hut = ModelLib.Visual(t.S("far_land.hut.model"), Vector3.One, color);
+        (hut.Name, hut.Position, hut.Rotation) = ("Hut", new Vector3(at[0], level, at[1]), new Vector3(0f, Mathf.DegToRad(t.F("far_land.hut.yaw_deg")), 0f));
+        AddChild(hut);
+        _panes = new StandardMaterial3D { AlbedoColor = color * 0.35f, EmissionEnabled = true, Emission = color, EmissionEnergyMultiplier = 0f };
+        var glass = t.S("far_land.hut.glass");
+        foreach (var mi in hut.FindChildren("*", nameof(MeshInstance3D), true, false).Append(hut).OfType<MeshInstance3D>())
+            for (var s = 0; s < (mi.Mesh?.GetSurfaceCount() ?? 0); s++)
+                if (mi.Mesh!.SurfaceGetMaterial(s)?.ResourceName == glass) mi.SetSurfaceOverrideMaterial(s, _panes);
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_panes is null || (_left -= delta) > 0) return;
+        _left = _checkS;
+        var lit = DayLight.LampNow();
+        if (Mathf.IsEqualApprox(lit, _lit)) return;
+        _lit = lit;
+        _panes.EmissionEnergyMultiplier = _glow * lit;
+        _water.SetShaderParameter("lamp_energy", _streak * lit);
     }
 
     /// <summary>Hoehe des Bodens ueber dem Seespiegel, falls die Stelle im Bereich des Sees liegt; sonst sehr hoch.</summary>
@@ -67,6 +103,8 @@ public partial class FarLand : Node3D
         private readonly Tuning _t;
         private readonly TerrainSampler _terrain;
         private readonly float _gladeM, _gladeFrom, _gladeTo, _gladeTrees, _leafM, _leafFrom, _leafTo, _leafShare, _shore, _perTree;
+        private readonly float[] _hut;
+        private readonly float _hutClear;
         private readonly float[][] _meadows;
         private readonly Color _cool, _warm;
         private readonly FastNoiseLite _stands;
@@ -78,6 +116,7 @@ public partial class FarLand : Node3D
             (_gladeM, _gladeFrom, _gladeTo, _gladeTrees) = (F("glade_m"), F("glade_from"), F("glade_to"), F("glade_trees"));
             (_leafM, _leafFrom, _leafTo, _leafShare) = (F("leaf_m"), F("leaf_from"), F("leaf_to"), F("leaf_share"));
             (_shore, _perTree) = (F("shore_clear_m"), F("per_tree"));
+            (_hut, _hutClear) = (t.FArr("far_land.hut.at_xz"), t.F("far_land.hut.clear_m"));
             _meadows = Enumerable.Range(0, t.Count("far_land.forest.meadows")).Select(i => t.FArr($"far_land.forest.meadows.{i}")).ToArray();
             var (cool, warm) = (t.FArr("far_land.forest.stand_cool"), t.FArr("far_land.forest.stand_warm"));
             (_cool, _warm) = (new Color(cool[0], cool[1], cool[2]), new Color(warm[0], warm[1], warm[2]));
@@ -94,6 +133,8 @@ public partial class FarLand : Node3D
                 // Rand ausgefranst, sonst steht der Wald in einer sauberen Ellipse
                 if (dx * dx + dz * dz < 0.7f + 0.6f * Noise(x / 23f, z / 23f)) open = 1f;
             }
+            var (hx, hz) = (x - _hut[0], z - _hut[1]);
+            if (hx * hx + hz * hz < _hutClear * _hutClear) return false;
             return roll > open * (1f - _gladeTrees) && AboveLake(_t, _terrain, x, z) > _shore;
         }
 

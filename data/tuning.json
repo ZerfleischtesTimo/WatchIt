@@ -1035,17 +1035,18 @@
     ]
   },
   "far_land": {
-    "_doc": "Land um die Kernkarte. core_meadow [x, z, halbe Breite, halbe Tiefe]: Uferwiese am Ostrand des Kerns, dort stehen nur core_meadow_trees der Tannen (bake_world.gd --core-meadow, patch_splat_lake.py). tools/world/shape_far.py formt daraus und aus den Rohhoehen das Fern-Gelaende (danach bake_world.gd --only-far und gen_map_image.py): feather_m = so weit laeuft die Hoehe vom Kernrand auf die Rohhoehe aus, edge_smooth_m glaettet den Kernrand dafuer, inner_drop_m / lip_m = so tief liegt das Fernraster unter dem Kern (Mitte / Rand), smooth_cells glaettet Huegel unter smooth_below_m. lake: See im Osten (GDD Kap. 06), Ellipse half_m um center_xz mit gewelltem Rand (wobble, wobble_m), Pegel level_y; Ufer steigt mit shore_slope und geht ueber shore_m ins Land ueber; islands [x, z, Radius, Hoehe ueber dem Pegel]. Wasser zeichnet World/FarLand.cs (lake_water.gdshader): margin_m [x, z] = so weit reicht die Wasserflaeche ueber die Ellipse hinaus (nicht in den Kern); treeline_m = Hoehe des gespiegelten Waldsaums. forest: Fernwald (Scatter.cs, Schicht fir_far) und Bodenfarbe (terrain_far.gdshader) rechnen mit demselben Rauschen: glade_* = Lichtungen, leaf_* = Birkenbestaende (Fleckengroesse m, Rauschwert von/bis), leaf_share = Anteil Birken darin, glade_trees = so viele Baeume bleiben in der Lichtung stehen, shore_clear_m = kein Baum tiefer als so viel ueber dem Pegel, meadows [x, z, halbe Breite, halbe Tiefe] = freie Wiesen (Blick vom Turm aufs Wasser). stand_cool / stand_warm faerben ganze Bestaende (Fleckengroesse stand_m), per_tree streut je Baum.",
+    "_doc": "Land um die Kernkarte. core_meadow [x, z, halbe Breite, halbe Tiefe]: Uferwiese am Ostrand des Kerns, dort stehen nur core_meadow_trees der Tannen (bake_world.gd --core-meadow, patch_splat_lake.py). tools/world/shape_far.py formt daraus und aus den Rohhoehen das Fern-Gelaende (danach bake_world.gd --only-far und gen_map_image.py): feather_m = so weit laeuft die Hoehe vom Kernrand auf die Rohhoehe aus, edge_smooth_m glaettet den Kernrand dafuer, inner_drop_m / lip_m = so tief liegt das Fernraster unter dem Kern (Mitte / Rand), smooth_cells glaettet Huegel unter smooth_below_m. lake: See im Osten (GDD Kap. 06), Ellipse half_m um center_xz mit gewelltem Rand (wobble, wobble_m), Pegel level_y; Ufer steigt mit shore_slope und geht ueber shore_m ins Land ueber; islands [x, z, Radius, Hoehe ueber dem Pegel]. Wasser zeichnet World/FarLand.cs (lake_water.gdshader): margin_m [x, z] = so weit reicht die Wasserflaeche ueber die Ellipse hinaus (nicht in den Kern); treeline_m = Hoehe des gespiegelten Waldsaums. hut: Fischerhaeuschen auf der Insel (Pivot auf dem Wasserspiegel), Fenster (Material glass) leuchten mit den Lampen (glow), ihr Lichtstreifen liegt als streak auf dem Wasser, clear_m haelt Baeume fern. forest: Fernwald (Scatter.cs, Schicht fir_far) und Bodenfarbe (terrain_far.gdshader) rechnen mit demselben Rauschen: glade_* = Lichtungen, leaf_* = Birkenbestaende (Fleckengroesse m, Rauschwert von/bis), leaf_share = Anteil Birken darin, glade_trees = so viele Baeume bleiben in der Lichtung stehen, shore_clear_m = kein Baum tiefer als so viel ueber dem Pegel, meadows [x, z, halbe Breite, halbe Tiefe] = freie Wiesen (Blick vom Turm aufs Wasser). stand_cool / stand_warm faerben ganze Bestaende (Fleckengroesse stand_m), per_tree streut je Baum.",
     "core_meadow": [300.0, 60.0, 88.0, 165.0], "core_meadow_trees": 0.02,
     "feather_m": 150.0, "edge_smooth_m": 12.0, "inner_drop_m": 8.0, "lip_m": 0.35, "smooth_cells": 0.8, "smooth_below_m": 70.0,
     "lake": {
       "center_xz": [705.0, 70.0], "half_m": [280.0, 400.0], "level_y": -5.0, "depth_m": 6.0, "bed_slope": 0.05,
       "shore_slope": 0.018, "shore_m": 260.0, "wobble": 0.24, "wobble_m": 190.0,
-      "islands": [[640.0, -90.0, 42.0, 3.5], [760.0, 210.0, 60.0, 5.0], [700.0, 250.0, 26.0, 2.0]],
+      "islands": [[525.0, -45.0, 36.0, 3.0], [660.0, -150.0, 42.0, 3.5], [760.0, 210.0, 60.0, 5.0], [700.0, 250.0, 26.0, 2.0]],
       "shader": "res://assets/shaders/lake_water.gdshader", "margin_m": [72.0, 130.0],
       "color_deep": [0.035, 0.10, 0.12], "color_tree": [0.11, 0.18, 0.13], "treeline_m": 6.0,
       "wave_m": 7.0, "wave_strength": 0.05, "gust_m": 95.0, "roughness_calm": 0.05, "roughness_gust": 0.2, "speed": 0.35
     },
+    "hut": { "model": "SM_Env_LakeHut", "at_xz": [494.0, -43.0], "yaw_deg": 268.0, "clear_m": 13.0, "glass": "PAL_LampWarm", "glow": 3.2, "glow_color": [1.0, 0.62, 0.28], "streak": 0.9, "lamp_y": 2.6, "check_s": 0.5 },
     "forest": {
       "glade_m": 170.0, "glade_from": 0.68, "glade_to": 0.76, "glade_trees": 0.04,
       "leaf_m": 96.0, "leaf_from": 0.60, "leaf_to": 0.72, "leaf_share": 0.62,
@@ -1058,12 +1059,12 @@
     "center_xz": [-38.5, 47.5], "deepest_xz": [-41.0, 48.0], "depth_m": 1.1, "size_m": [22.0, 14.0], "clear_radius_m": 8.5,
     "shader": "res://assets/shaders/pond_water.gdshader",
     "color_shallow": [0.3, 0.47, 0.4], "color_deep": [0.06, 0.18, 0.2], "color_foam": [0.8, 0.88, 0.84], "color_sky": [0.5, 0.68, 0.78],
-    "deep_m": 1.0, "foam_m": 0.12, "ripple_m": 2.4, "ripple_speed": 0.25, "ripple_strength": 0.07,
+    "deep_m": 1.0, "foam_m": 0.12, "shore_m": 0.10, "depth_cell_m": 0.25, "ripple_m": 2.4, "ripple_speed": 0.25, "ripple_strength": 0.07,
     "alpha_shallow": 0.82, "alpha_deep": 0.97, "wave_m": 3.0, "wave_strength": 0.06, "fresnel_power": 5.0, "sky_mix": 0.2, "roughness": 0.3, "specular": 0.3,
     "props": [
-      { "model": "SM_Env_ReedsA", "at": [[-37.0, 47.5, 65, 1.15], [-40.75, 44.25, 318, 1.1], [-41.25, 49.75, 310, 1.12], [-37.75, 46.75, 157, 0.99], [-42.5, 43.0, 202, 0.98], [-44.75, 46.5, 151, 1.11], [-32.75, 50.0, 21, 0.94], [-38.75, 50.5, 221, 1.12], [-39.5, 45.75, 237, 1.01], [-38.75, 46.25, 93, 0.92], [-32.25, 51.0, 315, 1.0], [-44.0, 43.5, 249, 0.88], [-41.5, 43.75, 284, 1.02], [-44.0, 47.75, 85, 1.14], [-42.0, 49.25, 61, 1.07], [-40.0, 50.25, 4, 1.1]] },
-      { "model": "SM_Env_ReedsB", "at": [[-36.0, 47.75, 96, 1.15], [-45.0, 44.75, 42, 1.04], [-35.25, 48.25, 354, 1.13], [-43.0, 48.75, 15, 1.15], [-40.25, 45.0, 266, 0.89], [-31.25, 51.25, 325, 0.85]] },
-      { "model": "SM_Env_LilyPads", "at": [[-42.5, 47.25, 88, 1.03], [-40.5, 47.5, 349, 1.12], [-44.0, 45.5, 49, 0.97], [-38.0, 49.25, 167, 0.99], [-40.75, 45.5, 164, 0.99], [-42.5, 44.0, 25, 1.25]] },
+      { "model": "SM_Env_ReedsA", "at": [[-40.75, 44.25, 318, 1.1], [-41.25, 49.75, 310, 1.12], [-42.5, 43.0, 202, 0.98], [-44.75, 46.5, 151, 1.11], [-32.75, 50.0, 21, 0.94], [-38.75, 50.5, 221, 1.12], [-39.5, 45.75, 237, 1.01], [-32.25, 51.0, 315, 1.0], [-44.0, 43.5, 249, 0.88], [-41.5, 43.75, 284, 1.02], [-44.0, 47.75, 85, 1.14], [-42.0, 49.25, 61, 1.07], [-40.0, 50.25, 4, 1.1]] },
+      { "model": "SM_Env_ReedsB", "at": [[-45.0, 44.75, 42, 1.04], [-35.25, 48.25, 354, 1.13], [-43.0, 48.75, 15, 1.15], [-40.25, 45.0, 266, 0.89], [-31.25, 51.25, 325, 0.85]] },
+      { "model": "SM_Env_LilyPads", "at": [[-42.5, 47.25, 88, 1.03], [-40.5, 47.5, 349, 1.12], [-44.0, 45.5, 49, 0.97], [-40.75, 45.5, 164, 0.99], [-42.5, 44.0, 25, 1.25]] },
       { "model": "SM_Env_PondStones", "at": [[-33.5, 49.25, 346, 1.07]] },
       { "model": "SM_Env_ReedClump", "at": [[-34.0, 50.75, 253, 0.98], [-37.5, 51.0, 220, 0.94]] },
       { "model": "SM_Env_ShoreStonesA", "at": [[-31.75, 50.5, 92, 1.2], [-44.75, 43.75, 320, 0.85], [-39.5, 45.0, 27, 1.06], [-34.5, 48.5, 160, 1.04], [-30.5, 51.5, 239, 1.12]] },
@@ -1366,7 +1367,7 @@
     "cloud_hours_per_s": 0.012
   },
   "camp": {
-    "_doc": "Lagerplatz beim Turm (Camp.cs): Feuerstelle und Sitzstaemme, reine Stimmung. Feuer brennt, solange die Kabinenlampe brennt (daylight.lamp). seats: x, z, Drehung in Grad. flicker_share = Anteil der Helligkeit, der flackert. flame_tongues: x, z, Hoehe, Radius, Phase je Flammenzunge (Shader fire_flame).",
+    "_doc": "Lagerplatz beim Turm (Camp.cs): Feuerstelle und Sitzstaemme, reine Stimmung. Feuer brennt, solange die Kabinenlampe brennt (daylight.lamp). seats: x, z, Drehung in Grad. flicker_share = Anteil der Helligkeit, der flackert. flame_tongues: x, z, Hoehe, Radius, Phase je Flammenzunge (Shader fire_flame). gear: water true = Hoehe ist der Spiegel des Weihers (Steg, Boot), bob [Hub m, Neigung Grad, Dauer s] = schaukelt auf dem Wasser.",
     "fire_position_xz": [
       -1.2,
       9.0
@@ -1383,7 +1384,9 @@
       { "model": "SM_Prop_StoreShed", "position_xz": [-7.0, 5.5], "yaw_deg": 90.0, "stock": true, "solid": [[0.0, 0.9, -0.71, 2.8, 1.8, 0.08], [-1.4, 0.6, 0.0, 0.08, 1.2, 1.4], [1.4, 1.25, 0.0, 0.08, 0.8, 1.4], [0.0, 0.03, 0.0, 2.8, 0.09, 1.4], [-0.55, 0.3, -0.08, 1.55, 0.6, 1.1], [0.85, 1.0, -0.26, 1.06, 0.5, 0.7], [0.3, 1.0, 0.655, 0.09, 2.0, 0.09], [-1.355, 1.0, 0.655, 0.09, 2.0, 0.09], [1.355, 1.0, 0.655, 0.09, 2.0, 0.09]], "light": { "at": [0.86, 1.9, 0.75], "color": [1.0, 0.68, 0.36], "energy": 1.1, "range_m": 5.0, "attenuation": 1.2 } },
       { "model": "SM_Prop_CampTable", "position_xz": [-0.9, 12.5], "yaw_deg": 176.0, "solid": [[0.0, 0.37, 0.0, 1.3, 0.74, 0.68]], "light": { "at": [0.42, 0.95, -0.2], "color": [1.0, 0.68, 0.36], "energy": 0.7, "range_m": 3.2, "attenuation": 1.3 } },
       { "model": "SM_Prop_ChopPlace", "position_xz": [-4.4, 11.6], "yaw_deg": 140.0, "solid": [[0.0, 0.5, -0.52, 1.85, 1.0, 0.5], [-0.18, 0.21, 0.36, 0.36, 0.42, 0.36]] },
-      { "model": "SM_Prop_LanternPost", "position_xz": [2.6, 11.2], "yaw_deg": 215.0, "solid": [[0.0, 1.0, 0.0, 0.14, 2.1, 0.14]], "light": { "at": [0.0, 1.78, 0.46], "color": [1.0, 0.68, 0.36], "energy": 1.3, "range_m": 6.0, "attenuation": 1.2 } }
+      { "model": "SM_Prop_LanternPost", "position_xz": [2.6, 11.2], "yaw_deg": 215.0, "solid": [[0.0, 1.0, 0.0, 0.14, 2.1, 0.14]], "light": { "at": [0.0, 1.78, 0.46], "color": [1.0, 0.68, 0.36], "energy": 1.3, "range_m": 6.0, "attenuation": 1.2 } },
+      { "model": "SM_Env_Jetty", "position_xz": [-36.6, 47.0], "yaw_deg": 262.0, "water": true, "solid": [[0.0, 0.40, -0.69, 1.14, 0.30, 3.42], [0.0, 0.40, 1.71, 2.16, 0.30, 1.38], [-0.45, 0.75, 1.32, 1.12, 0.40, 0.30], [1.13, 1.2, 1.2, 0.14, 2.2, 0.14]], "light": { "at": [0.70, 1.83, 1.29], "color": [1.0, 0.68, 0.36], "energy": 1.5, "range_m": 7.5, "attenuation": 1.1 } },
+      { "model": "SM_Env_Rowboat", "position_xz": [-37.86, 48.79], "yaw_deg": 168.0, "water": true, "bob": [0.018, 1.1, 4.6], "solid": [[0.0, 0.12, 0.0, 2.9, 0.5, 1.1]] }
     ],
     "ground": {
       "_doc": "Festgetretene Erde als Aufkleber auf dem Gelaende: spots = [x, z, Breite, Tiefe, Drehung Grad]; tint und alpha faerben ihn, height_m = Hoehe des Projektionskastens. Trifft nur die Gelaende-Ebene render.ground_layer.",

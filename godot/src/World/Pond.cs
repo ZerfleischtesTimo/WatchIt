@@ -30,6 +30,20 @@ public partial class Pond : Node3D
         return terrain.HeightAt(low[0], low[1]) + t.F("pond.depth_m");
     }
 
+    /// <summary>Wassertiefe ueber der ganzen Flaeche als Bild (Meter, negativ = Land), Bildmitte je Zelle.</summary>
+    private static ImageTexture DepthMap(TerrainSampler terrain, float[] center, float[] size, float level, float cell)
+    {
+        var (w, h) = (Mathf.CeilToInt(size[0] / cell), Mathf.CeilToInt(size[1] / cell));
+        var img = Image.CreateEmpty(w, h, false, Image.Format.Rf);
+        for (var y = 0; y < h; y++)
+            for (var x = 0; x < w; x++)
+            {
+                var depth = level - terrain.HeightAt(center[0] + ((x + 0.5f) / w - 0.5f) * size[0], center[1] + ((y + 0.5f) / h - 0.5f) * size[1]);
+                img.SetPixel(x, y, new Color(depth, 0f, 0f));
+            }
+        return ImageTexture.CreateFromImage(img);
+    }
+
     public override void _Ready()
     {
         var t = GameData.Tuning;
@@ -45,8 +59,9 @@ public partial class Pond : Node3D
             var v = t.FArr($"pond.{key}");
             material.SetShaderParameter(key, new Color(v[0], v[1], v[2]));
         }
-        foreach (var key in new[] { "deep_m", "foam_m", "ripple_m", "ripple_speed", "ripple_strength", "alpha_shallow", "alpha_deep", "wave_m", "wave_strength", "fresnel_power", "sky_mix", "roughness", "specular" })
+        foreach (var key in new[] { "deep_m", "foam_m", "shore_m", "ripple_m", "ripple_speed", "ripple_strength", "alpha_shallow", "alpha_deep", "wave_m", "wave_strength", "fresnel_power", "sky_mix", "roughness", "specular" })
             material.SetShaderParameter(key, t.F($"pond.{key}"));
+        material.SetShaderParameter("ground_tex", DepthMap(terrain, c, size, level, t.F("pond.depth_cell_m")));
         AddChild(new MeshInstance3D
         {
             Name = "Water", Mesh = new PlaneMesh { Size = new Vector2(size[0], size[1]) }, MaterialOverride = material,

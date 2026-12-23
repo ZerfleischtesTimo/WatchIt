@@ -41,6 +41,16 @@ public partial class SelfTest
         Check(c[0] - size[0] - t.FArr("far_land.lake.margin_m")[0] > half, "Die Wasserflaeche reicht nicht in den Kern");
         Check(ResourceLoader.Exists(t.S("far_land.lake.shader")) && t.I("fire.spawn_tries") > 1, "Wasser-Shader vorhanden, Braende suchen Land");
 
+        // Haeuschen am Ufer der Insel: Boden knapp unter bis knapp ueber dem Wasser, Modell und Fenstermaterial vorhanden
+        var hut = t.FArr("far_land.hut.at_xz");
+        Check(Mathf.Abs(Far(hut[0], hut[1]) - level) < 3f, $"Haeuschen steht am Ufer (Boden {Far(hut[0], hut[1]) - level:0.0} m ueber dem See)");
+        Check(ModelLib.Exists(t.S("far_land.hut.model")), "Modell des Haeuschens vorhanden");
+        // Steg und Boot liegen am Weiher
+        var pond = t.FArr("pond.center_xz");
+        var wet = Enumerable.Range(0, t.Count("camp.gear")).Where(i => t.Has($"camp.gear.{i}.water")).ToArray();
+        Check(wet.Length >= 2 && wet.All(i => new Vector2(t.FArr($"camp.gear.{i}.position_xz")[0] - pond[0], t.FArr($"camp.gear.{i}.position_xz")[1] - pond[1]).Length() < t.FArr("pond.size_m")[0] * 0.5f), "Steg und Boot liegen am Weiher");
+        Check(wet.Where(i => t.Has($"camp.gear.{i}.bob")).All(i => t.FArr($"camp.gear.{i}.bob") is { Length: 3 } b && b[2] > 0f), "Schaukeln: Hub, Neigung, Dauer");
+
         // Uferwiese: fast keine Tannen, sonst sieht man vom Turm aus kein Wasser
         var m = t.FArr("far_land.core_meadow");
         var trees = 0;

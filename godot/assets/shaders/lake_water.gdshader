@@ -15,6 +15,9 @@ uniform float gust_m = 95.0;
 uniform float roughness_calm = 0.05;
 uniform float roughness_gust = 0.2;
 uniform float speed = 0.35;
+uniform vec3 lamp_at;                   // Fenster des Haeuschens (Welt)
+uniform vec3 lamp_color : source_color = vec3(1.0, 0.62, 0.28);
+uniform float lamp_energy = 0.0;
 
 #include "res://assets/shaders/ground_noise.gdshaderinc"
 
@@ -50,6 +53,15 @@ void fragment() {
 	float rise = far_shore * r.y / max(length(r.xz), 0.001);
 	float top = treeline_m * mix(0.7, 1.25, gc_vnoise((p + normalize(r.xz) * far_shore) / 11.0));
 	float tree = 1.0 - smoothstep(top * 0.4, top * 1.6, rise);
+
+	// Lichtstreifen der Fenster: der gespiegelte Strahl kommt nahe an der Lampe vorbei, Wellen ziehen ihn in die Laenge
+	vec2 to_lamp = lamp_at.xz - p;
+	float range = length(to_lamp);
+	vec2 way = normalize(r.xz);
+	float side = abs(way.x * to_lamp.y - way.y * to_lamp.x) / (1.6 + range * 0.012);
+	float high = (r.y / max(length(r.xz), 0.001) * range - (lamp_at.y - wpos.y)) / (2.5 + range * 0.05);
+	float streak = step(0.0, dot(way, to_lamp)) * exp(-side * side - high * high) * smoothstep(260.0, 20.0, range);
+	EMISSION = lamp_color * lamp_energy * streak * mix(0.5, 1.4, gc_vnoise(q * vec2(0.6, 2.4) + t));
 
 	ALBEDO = mix(color_deep, color_tree, tree);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);

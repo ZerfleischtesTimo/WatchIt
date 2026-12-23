@@ -68,7 +68,7 @@ public partial class Camp : Node3D
         }
 
         SetupGround(t, Ground);
-        SetupGear(t, Ground);
+        SetupGear(t, terrain, Ground);
         SetupTent(t, Ground);
 
         var rgb = t.FArr("camp.light_color");
@@ -128,6 +128,7 @@ public partial class Camp : Node3D
     {
         if (_light is null) return;
         UpdateLanterns();
+        Bob();
         _flare = Mathf.Max(0f, _flare - (float)delta);
         Burning = Mathf.Max(DayLight.LampFactor(GameData.Db.Daylight.Lamp, TimeService.Instance.Hour),
             Mathf.Clamp(_flare / Mathf.Max(GameData.Tuning.F("cook.flare_fade_s"), 0.01f), 0f, 1f));
