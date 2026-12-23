@@ -95,7 +95,7 @@ public partial class SelfTest
         foreach (var f in yard)
         {
             Check(entries.Any(e => e.Id == f.Id && !e.Later), $"{f.Id}: im Baumenue und setzbar");
-            Check(ModelLib.Exists($"SM_Furn_{f.Id}"), $"{f.Id}: Modell vorhanden");
+            Check(ModelLib.Exists(f.Model ?? $"SM_Furn_{f.Id}"), $"{f.Id}: Modell vorhanden");
             Check(f.Cost.Keys.All(raw.Contains), $"{f.Id}: kostet nur Rohmaterial");
             Check(f.Boxes is { Count: > 0 } && BuildShapes.Furniture(t, f).Solid.Count > 0, $"{f.Id}: Gestalt aus den Daten");
             var top = f.Boxes!.Max(b => b.At[1] + b.Size[1] / 2f);

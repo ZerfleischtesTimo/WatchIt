@@ -11,8 +11,8 @@ BUDGET = {
     "SM_Tool_Axe": 3400, "SM_Tool_Pickaxe": 3200, "SM_Tool_Hammer": 3700, "SM_Tool_SawBow": 4200, "SM_Tool_Flashlight": 4500, "SM_Tool_Rod": 5700,
     "SM_Tool_BinocularsOld": 5400, "SM_Tool_Binoculars8x": 5800, "SM_Tool_SpottingScope": 7000, "SM_Tool_HandheldRadio": 5000,
     "SM_Tool_CameraPhoto": 5200, "SM_Tool_PaintBrush": 4300, "SM_Tool_PaintRoller": 3900, "SM_Tool_StencilSet": 2400,
-    "SM_Item_Berries": 2900, "SM_Item_Cloth": 2900, "SM_Item_Electronics": 2900, "SM_Item_FishCooked": 2900, "SM_Item_FishRaw": 2900,
-    "SM_Item_Fuel": 2900, "SM_Item_Glass": 2900, "SM_Item_MetalSheet": 2900, "SM_Item_MushroomPan": 2900, "SM_Item_Mushrooms": 2900,
+    "SM_Item_Berries": 8000, "SM_Item_Cloth": 2900, "SM_Item_Electronics": 2900, "SM_Item_FishCooked": 2900, "SM_Item_FishRaw": 2900,
+    "SM_Item_Fuel": 2900, "SM_Item_Glass": 2900, "SM_Item_MetalSheet": 2900, "SM_Item_MushroomPan": 2900, "SM_Item_Mushrooms": 6500,
     "SM_Item_Paint": 2900, "SM_Item_Pancakes": 2900, "SM_Item_Plank": 2900, "SM_Item_Ration": 2900, "SM_Item_Scrap": 2900,
     "SM_Item_SmallParts": 2900, "SM_Item_Stone": 2900, "SM_Item_Wood": 2900,
     "SM_Prop_RangerTent": 17500, "SM_Prop_StoreShed": 9000, "SM_Prop_CampTable": 14000, "SM_Prop_ChopPlace": 12000, "SM_Prop_LanternPost": 6000, "SM_Prop_Backpack": 6000, "SM_Char_Ranger": 28000, "SM_Veh_Pickup": 30000,
@@ -46,5 +46,5 @@ BUDGET = {
     "SM_Prop_GardenStage1": 1800, "SM_Prop_GardenStage2": 1800, "SM_Prop_GardenStage3": 1800, "SM_Prop_Flag": 3000,
     "SM_Furn_fire_bowl": 4000, "SM_Furn_hot_tub": 9000, "SM_Furn_swing_bench": 4000, "SM_Prop_SwingSeat": 7500, "SM_Furn_rose_arch": 10500, "SM_Furn_wind_chime": 3000,
     "SM_Prop_WindChime": 1500, "SM_Furn_rain_barrel": 5000, "SM_Furn_bird_bath": 3000, "SM_Build_fence_drystone": 2200,   # Feierabend (assets_patio.py)
-    "SM_Furn_chicken_coop": 11500, "SM_Furn_cat_basket": 10500, "SM_Prop_Egg": 300, "SM_Item_Eggs": 3300, "SM_Item_FriedEggs": 3600,
+    "SM_Furn_chicken_coop": 11500, "SM_Furn_cat_basket": 10500, "SM_Prop_Egg": 300, "SM_Item_Eggs": 6500, "SM_Item_FriedEggs": 3600,
 }

@@ -154,10 +154,12 @@ FURNITURE_BIRD_BATH,Bird bath,Vogeltränke
 FURNITURE_BOOKSHELF,Bookshelf,Bücherregal
 FURNITURE_BOOK_STACK,Stack of books,Bücherstapel
 FURNITURE_BREAD_BOARD,Bread and cheese,Brotzeit
+FURNITURE_CAMP_TABLE,Camp table,Lagertisch
 FURNITURE_CANDLE_GROUP,Candles,Kerzen
 FURNITURE_CAT_BASKET,Cat basket,Katzenkorb
 FURNITURE_CHAIR_WOOD,Wooden chair,Holzstuhl
 FURNITURE_CHICKEN_COOP,Chicken coop,Hühnerstall
+FURNITURE_CHOP_PLACE,Chopping place,Holzplatz
 FURNITURE_COFFEE_SET,Coffee pot,Kaffeekanne
 FURNITURE_CRATE_STORAGE,Storage crate,Lagerkiste
 FURNITURE_CURTAINS,Curtains,Vorhang
@@ -181,6 +183,7 @@ FURNITURE_LAMP_OIL,Oil lamp,Petroleumlampe
 FURNITURE_LAMP_POST,Lamp post,Laternenpfahl
 FURNITURE_LAMP_STRING,String lights,Lichterkette
 FURNITURE_LIGHTNING_STOOL,Lightning stool,Blitzhocker (Glasfüsse)
+FURNITURE_LOG_SEAT,Log seat,Sitzstumpf
 FURNITURE_MAILBOX,Mailbox,Briefkasten
 FURNITURE_MAP_TABLE,Map table,Kartentisch
 FURNITURE_MONITOR_DESK,Camera desk,Kamerapult
@@ -207,10 +210,12 @@ FURNITURE_TABLE_LONG,Dining table,Esstisch
 FURNITURE_TABLE_RADIO,Portable radio,Kofferradio
 FURNITURE_TABLE_SMALL,Small table,Kleiner Tisch
 FURNITURE_TAPE_PLAYER,Tape player,Kassettenrekorder
+FURNITURE_TOOL_BENCH,Workbench,Werkbank
 FURNITURE_TROPHY_SHELF,Curio shelf,Fundstück-Regal
 FURNITURE_VASE_FLOWERS,Wildflowers,Wiesenblumen
 FURNITURE_WALL_CLOCK,Wall clock,Wanduhr
 FURNITURE_WARDROBE,Wardrobe,Bauernschrank
+FURNITURE_WASH_LINE,Washing line,Wäscheleine
 FURNITURE_WASH_SET,Wash basin set,Waschgeschirr
 FURNITURE_WEATHER_STATION,Weather station,Wetterstation
 FURNITURE_WIND_CHIME,Wind chime,Windspiel

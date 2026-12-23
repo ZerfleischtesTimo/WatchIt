@@ -24,7 +24,7 @@ public partial class BuiltPiece
         AddPatio(_def);
         if (DisplayServer.GetName() == "headless") return; // nur Bild
         if (_def.BareM is { } bare) AddBareGround(bare);
-        if (_def.LightM is { } at && !ModelLib.Exists($"SM_Furn_{Data.Id}")) AddBulb(new Vector3(at[0], at[1], at[2]));
+        if (_def.LightM is { } at && _def.Model is null && !ModelLib.Exists($"SM_Furn_{Data.Id}")) AddBulb(new Vector3(at[0], at[1], at[2]));
         if (_def.Function == FurnitureRules.FunctionFlag && _def.PointM is { } top) AddFlag(new Vector3(top[0], top[1], top[2]));
     }
 

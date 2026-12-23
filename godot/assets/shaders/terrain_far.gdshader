@@ -33,7 +33,7 @@ uniform vec2 lake_center;
 uniform vec2 lake_half = vec2(1.0);
 uniform float lake_level = -1000.0;
 uniform vec4 meadow_at = vec4(0.0, 0.0, 1.0, 1.0);   // Uferwiese: Mitte xz, halbe Breite, halbe Tiefe
-uniform vec4 c_meadow : source_color = vec4(0.47, 0.58, 0.20, 1.0);   // Uferwiese, passend zur Wiese im Kern
+uniform vec4 c_meadow : source_color = vec4(0.43, 0.60, 0.27, 1.0);   // Uferwiese, passend zur Wiese im Kern
 uniform vec4 c_shore : source_color = vec4(0.46, 0.40, 0.29, 1.0);
 uniform vec4 c_floor : source_color = vec4(0.17, 0.22, 0.11, 1.0);    // Waldboden zwischen den Staemmen
 

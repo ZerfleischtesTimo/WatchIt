@@ -1168,13 +1168,13 @@ def ring_like(mb, P, out, hw, mat):
 def _basket(mb):
     """Geflochtener Weidenkorb: Ruten laufen abwechselnd aussen und innen an 14 Staken vorbei, gedrehter Rand, Henkel mit Lederwicklung.
     Rueckgabe: Hoehe des Innenbodens."""
-    n = 28; rows = 6; O = []
-    for j in range(rows + 1):
-        z = .002 + .063 * j / rows; r = .074 + .020 * (j / rows) ** .8
-        for zz in ((z,) if j in (0, rows) else (z,)): O.append([((r + (.0022 if (i // 2 + j) % 2 else -.0016)) * math.cos(TAU * i / n), (r + (.0022 if (i // 2 + j) % 2 else -.0016)) * math.sin(TAU * i / n), zz) for i in range(n)])
-    I = [[(r * math.cos(TAU * i / n), r * math.sin(TAU * i / n), z) for i in range(n)] for r, z in ((.0875, .0650), (.0690, .0110))]
-    skin(mb, O + I, lambda j, k: "PAL_Cork" if j % 2 == 0 else "PAL_WoodDark" if j == 3 else "PAL_Batter", 42)
-    for ph in (0, math.pi): sweep(mb, [((.0915 + .0030 * math.cos(i * 1.4 + ph)) * math.cos(TAU * i / 27), (.0915 + .0030 * math.cos(i * 1.4 + ph)) * math.sin(TAU * i / 27), .0655 + .0030 * math.sin(i * 1.4 + ph)) for i in range(27)], .0032, "PAL_Cork" if ph else "PAL_Batter", 4, 1, closed=True)
+    n = 28; rows = 8; R = lambda z: .074 + .0185 * (z / .063) ** .8                       # 14 Staken: jede zweite Stelle n
+    skin(mb, [[(r * math.cos(TAU * i / n), r * math.sin(TAU * i / n), z) for i in range(n)] for r, z in ((.0730, .0010), (.0745, .004), (.0885, .0600), (.0865, .0610), (.0690, .0110))], "PAL_WoodDark", 60)   # dunkler Grund hinter den Ruten
+    for j in range(rows):
+        z = .0045 + .0575 * j / (rows - 1); pts = [((R(z) + (.0030 if (i // 2 + j) % 2 else -.0008)) * math.cos(TAU * (i + .5) / n), (R(z) + (.0030 if (i // 2 + j) % 2 else -.0008)) * math.sin(TAU * (i + .5) / n), z) for i in range(n)]
+        sweep(mb, pts, .0034, ("PAL_Batter", "PAL_Cork", "PAL_Rope")[(j * 2) % 3] if j != 4 else "PAL_WoodDark", 5, 1, ry=.0041, side=(0, 0, 1), closed=True)
+    for i in range(14): a = TAU * i / 14; sweep(mb, [((R(z) + .0020) * math.cos(a), (R(z) + .0020) * math.sin(a), z) for z in (.002, .032, .064)], .0026, "PAL_Cork", 4, 1)
+    for ph in (0, math.pi): sweep(mb, [((.0935 + .0034 * math.cos(i * TAU * 9 / 54 + ph)) * math.cos(TAU * i / 54), (.0935 + .0034 * math.cos(i * TAU * 9 / 54 + ph)) * math.sin(TAU * i / 54), .0665 + .0034 * math.sin(i * TAU * 9 / 54 + ph)) for i in range(54)], .0036, "PAL_Cork" if ph else "PAL_Batter", 5, 1, closed=True)
     H = [(.0900, 0, .050), (.0925, 0, .085), (.0840, 0, .125), (.0540, 0, .156), (0, 0, .168), (-.0540, 0, .156), (-.0840, 0, .125), (-.0925, 0, .085), (-.0900, 0, .050)]
     sweep(mb, H, .0056, "PAL_WoodDark", 6, 2, ry=.0040, side=(0, 1, 0)); sweep(mb, [(-.030, 0, .1645), (-.015, 0, .1675), (0, 0, .1682), (.015, 0, .1675), (.030, 0, .1645)], .0070, "PAL_Leather", 8, 1, ry=.0056, side=(0, 1, 0))
     return .012
@@ -1192,17 +1192,17 @@ def item_berries(name="SM_Item_Berries"):
     pts = []
     for k in range(1500):
         a = rng.uniform(0, TAU); d = .078 * math.sqrt(rng.random()); r = rng.uniform(.0095, .0125); p = Vector((d * math.cos(a), d * math.sin(a), .068 - 1.6 * d * d + rng.uniform(-.002, .003)))
-        if all((p - q).length > (r + s) * .70 for q, s, _ in pts): pts.append((p, r, 0))
-        if len(pts) >= 30: break
-    for i, (p, r, _) in enumerate(pts): ball(mb, r, p, "PAL_SignalRed" if i % 9 == 4 else ("PAL_BerryBlue" if i % 3 else "PAL_BerryDark"), 6, 4, rot=_rot("X", rng.uniform(0, 90)), sharp=80)
+        if all((p - q).length > (r + s) * .62 for q, s, _ in pts): pts.append((p, r, 0))
+        if len(pts) >= 48: break
+    for i, (p, r, _) in enumerate(pts): ball(mb, r, p, "PAL_SignalRed" if i % 9 == 4 else ("PAL_BerryBlue" if i % 3 else "PAL_BerryDark"), 8, 5, rot=_rot("X", rng.uniform(0, 90)), sharp=80)
     for x, y, yaw in ((.052, .040, 40), (-.060, -.030, 200), (-.020, .064, 110)): _leaf3d(mb, (x, y, .066), yaw, -20, .034, .020, "PAL_LeafBirch" if yaw > 100 else "PAL_Leaf")
     return done(mb, name)
 
-def _mushroom(mb, x, y, z, h, tilt, yaw, cap="PAL_MushroomCap", R=.030, segs=12):
+def _mushroom(mb, x, y, z, h, tilt, yaw, cap="PAL_MushroomCap", R=.030, segs=20):
     """Pilz mit bauchigem Stiel, gewoelbtem Hut und heller Unterseite."""
     M = _mat4((x, y, z), _rot("Z", yaw) @ _rot("X", tilt))
     turn(mb, [(R * .34, 0), (R * .42, h * .12), (R * .28, h * .5), (R * .25, h)], "PAL_CrateStencil", 8, M, sharp=60)
-    turn(mb, [(R * .26, h - .001), (R * .92, h - R * .20), (R, h - R * .06), (R * .93, h + R * .22), (R * .62, h + R * .52), (0, h + R * .66)], lambda j, k: "PAL_WoolCream" if j == 0 else cap, segs, M, sharp=70)
+    turn(mb, [(R * .26, h - .001), (R * .92, h - R * .20), (R, h - R * .06), (R * .93, h + R * .22), (R * .80, h + R * .40), (R * .55, h + R * .55), (R * .26, h + R * .635), (0, h + R * .66)], lambda j, k: "PAL_WoolCream" if j == 0 else cap, segs, M, sharp=70)
 
 def item_mushrooms(name="SM_Item_Mushrooms"):
     """Weidenkorb mit fuenf Pilzen (Steinpilze, Pfifferlinge) auf Moos, die ueber den Rand schauen."""

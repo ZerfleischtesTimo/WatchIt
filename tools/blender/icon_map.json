@@ -18,6 +18,11 @@
   "model": {
     "bed_cot": "SM_Prop_FieldCot",
     "crate_storage": "SM_Prop_StorageCrate",
+    "wash_line": "SM_Prop_WashLine",
+    "log_seat": "SM_Prop_LogSeat",
+    "tool_bench": "SM_Prop_Workbench",
+    "camp_table": "SM_Prop_CampTable",
+    "chop_place": "SM_Prop_ChopPlace",
     "backpack_large": "SM_Prop_Backpack",
     "pickup_paint_job": "SM_Veh_Pickup",
     "engine_parts": "SM_Item_SmallParts"

@@ -63,7 +63,8 @@ public partial class GrassField : Node3D
 
     // Werte aus dem Tuning (einmal gelesen)
     private float _tile, _radius, _keepMargin, _density, _thinStart, _farShare, _thinCurve, _band;
-    private float _half, _roadMax, _rockMax, _towerClear, _minCover, _forestShare, _forestScale, _minScale, _maxScale, _heightJitter, _sink;
+    private float _half, _roadMax, _rockMax, _towerClear, _minCover, _forestShare, _forestScale, _minScale, _maxScale, _heightJitter, _sink, _beyondLevel;
+    private float[] _beyond = Array.Empty<float>();
     private float _flowerShare, _pondLevel = float.NegativeInfinity;
     private float[] _pondCenter = { 0f, 0f }, _pondSize = { 0f, 0f };
     private int _buildsPerFrame, _seed;
@@ -157,6 +158,7 @@ public partial class GrassField : Node3D
         _sink = t.F("grass.sink_m");
         _flowerShare = t.F("grass.flowers.share");
         _half = t.F("scatter.core_half_m");
+        (_beyond, _beyondLevel) = (t.FArr("grass.beyond"), t.F("far_land.lake.level_y") + t.F("grass.beyond_above_m"));
         _roadMax = t.F("scatter.road_max");
         _rockMax = t.F("scatter.rock_max");
         _towerClear = t.F("scatter.tower_clear_m");
@@ -300,6 +302,10 @@ public partial class GrassField : Node3D
         return s.R + s.B < 0.01f ? 1f : s.B / (s.R + s.B);
     }
 
+    /// <summary>Uferwiese hinter dem Kartenrand (<c>grass.beyond</c>): dort gibt es keine Splat-Karte, das Gras laeuft trotzdem weiter bis ans Wasser.</summary>
+    private bool Beyond(float x, float z) =>
+        (Mathf.Abs(x) >= _half || Mathf.Abs(z) >= _half) && x > _beyond[0] && x < _beyond[1] && z > _beyond[2] && z < _beyond[3];
+
     private bool Blocked(float x, float z)
     {
         if (x * x + z * z < _towerClear * _towerClear) return true;
@@ -378,9 +384,11 @@ public partial class GrassField : Node3D
             var (tone, hue, pick, sparse) = (rng.F(), rng.F(), rng.F(), rng.F());
 
             var kind = GroundKind(SplatAt(x, z), _roadMax, _rockMax, _minCover);
+            var beyond = kind == 0 && Beyond(x, z);
+            if (beyond) kind = 1;
             if (kind == 0 || (kind == 2 && sparse > _forestShare) || Blocked(x, z)) continue;
             var y = terrain.HeightAt(x, z);
-            if (y < _pondLevel && InPondArea(x, z)) continue;
+            if ((y < _pondLevel && InPondArea(x, z)) || (beyond && y < _beyondLevel)) continue;
             if (kind == 2) size *= _forestScale;
 
             var flower = kind == 1 && pick < _flowerShare;

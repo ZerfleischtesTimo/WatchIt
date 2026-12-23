@@ -11,7 +11,7 @@ namespace SmokeSpotters.World;
 /// </summary>
 public partial class Ambience : Node3D
 {
-    private ShaderMaterial? _mist, _wings, _sparks;
+    private ShaderMaterial? _mist, _lakeMist, _wings, _sparks;
     private double _timer;
 
     public override void _Ready()
@@ -23,31 +23,40 @@ public partial class Ambience : Node3D
             return;
         }
         var rng = new RandomNumberGenerator { Seed = (ulong)t.I("ambience.seed") };
-        BuildMist(t, ground, rng);
+        _mist = BuildMist(t, "ambience.mist", "Mist", Spots(t, "ambience.mist", ground, rng), rng);
         BuildButterflies(t, ground, rng);
         BuildFireflies(t, ground, rng);
+        _lakeMist = BuildMist(t, "ambience.lake_mist", "LakeMist", OnLake(t, ground, rng), rng);
     }
 
-    private void BuildMist(Tuning t, TerrainSampler ground, RandomNumberGenerator rng)
+    /// <summary>Stellen auf dem See (<c>ambience.lake_mist.area</c>): nur dort, wo wirklich Wasser steht.</summary>
+    private static Vector3[] OnLake(Tuning t, TerrainSampler ground, RandomNumberGenerator rng)
+    {
+        var (area, level) = (t.FArr("ambience.lake_mist.area"), t.F("far_land.lake.level_y"));
+        return Enumerable.Range(0, t.I("ambience.lake_mist.count")).Select(_ => new Vector3(rng.RandfRange(area[0], area[1]), level, rng.RandfRange(area[2], area[3])))
+            .Where(p => FarLand.InLake(t, ground, p.X, p.Z)).ToArray();
+    }
+
+    private ShaderMaterial BuildMist(Tuning t, string p, string name, Vector3[] points, RandomNumberGenerator rng)
     {
         var wind = Vector2.FromAngle(Mathf.DegToRad(t.F("wind.dir_deg")));
-        _mist = new ShaderMaterial { Shader = Res.Load<Shader>(t.S("ambience.mist.shader")) };
-        _mist.SetShaderParameter("noise_tex", Res.Load<Texture2D>(t.S("ambience.mist.noise")));
-        _mist.SetShaderParameter("wind_dir", wind);
-        foreach (var key in new[] { "opacity", "drift_mps", "wander_m", "soft_m", "near_m", "far_m" }) _mist.SetShaderParameter(key, t.F($"ambience.mist.{key}"));
-        var (width, height) = (t.FArr("ambience.mist.width_m"), t.FArr("ambience.mist.height_m"));
-        var points = Spots(t, "ambience.mist", ground, rng);
+        var mist = new ShaderMaterial { Shader = Res.Load<Shader>(t.S($"{p}.shader")) };
+        mist.SetShaderParameter("noise_tex", Res.Load<Texture2D>(t.S($"{p}.noise")));
+        mist.SetShaderParameter("wind_dir", wind);
+        foreach (var key in new[] { "opacity", "drift_mps", "wander_m", "soft_m", "near_m", "far_m" }) mist.SetShaderParameter(key, t.F($"{p}.{key}"));
+        var (width, height) = (t.FArr($"{p}.width_m"), t.FArr($"{p}.height_m"));
         // Die Schwade sitzt zur Haelfte ueber dem Boden; der Shader dreht sie zur Kamera.
-        var mm = Multi(new QuadMesh { Size = Vector2.One, Material = _mist }, points.Length, false);
+        var mm = Multi(new QuadMesh { Size = Vector2.One, Material = mist }, points.Length, false);
         for (var i = 0; i < points.Length; i++)
         {
             var size = new Vector2(rng.RandfRange(width[0], width[1]), rng.RandfRange(height[0], height[1]));
-            mm.Multimesh.SetInstanceTransform(i, new Transform3D(Basis.Identity.Scaled(new Vector3(size.X, size.Y, size.X)), points[i] + Vector3.Up * size.Y * t.F("ambience.mist.lift")));
+            mm.Multimesh.SetInstanceTransform(i, new Transform3D(Basis.Identity.Scaled(new Vector3(size.X, size.Y, size.X)), points[i] + Vector3.Up * size.Y * t.F($"{p}.lift")));
             mm.Multimesh.SetInstanceCustomData(i, new Color(rng.Randf(), 0, 0));
         }
-        mm.ExtraCullMargin = t.F("ambience.mist.wander_m") + width[1];
-        mm.Name = "Mist";
+        mm.ExtraCullMargin = t.F($"{p}.wander_m") + width[1];
+        mm.Name = name;
         AddChild(mm);
+        return mist;
     }
 
     private void BuildButterflies(Tuning t, TerrainSampler ground, RandomNumberGenerator rng)
@@ -136,6 +145,7 @@ public partial class Ambience : Node3D
         var hour = TimeService.Instance.Hour;
         var look = DayLight.WeatherLookNow();
         Show("Mist", _mist, Curve(t, "ambience.mist.hours", hour));
+        Show("LakeMist", _lakeMist, Curve(t, "ambience.lake_mist.hours", hour));
         var dry = 1f - Mathf.Clamp(look.Rain * 4f, 0f, 1f);
         Show("Butterflies", _wings, Curve(t, "ambience.butterflies.hours", hour) * dry);
         Show("Fireflies", _sparks, Curve(t, "ambience.fireflies.hours", hour) * dry);

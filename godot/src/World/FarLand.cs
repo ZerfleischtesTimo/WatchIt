@@ -47,6 +47,7 @@ public partial class FarLand : Node3D
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         });
         PlaceHut(t, level, water);
+        PlantShore(t);
         GD.Print($"[Welt] See bei {c[0]:0}/{c[1]:0}, Pegel {level:0.0}");
     }
 

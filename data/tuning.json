@@ -725,7 +725,7 @@
     "node_trunk_clear_m": 3.0,
     "node_place_attempts": 400,
     "node_endless": ["fishing_spot"],
-    "node_fixed": { "fishing_spot": [[-35.50, 51.00, 230.0]] },
+    "node_fixed": { "fishing_spot": [[-35.50, 51.00, 230.0], [193.97, 32.51, 192.3], [296.9, -3.33, 183.0]] },
     "node_placeholder": {
       "fishing_spot": { "size": [1.6, 0.4, 0.7], "color": [0.45, 0.33, 0.2], "model": "SM_Res_FishingSpot" },
       "branch_pile": {
@@ -1068,6 +1068,22 @@
       "wave_m": 7.0, "wave_strength": 0.05, "gust_m": 95.0, "roughness_calm": 0.05, "roughness_gust": 0.2, "speed": 0.35
     },
     "hut": { "model": "SM_Env_LakeHut", "at_xz": [494.0, -43.0], "yaw_deg": 268.0, "clear_m": 13.0, "glass": "PAL_LampWarm", "glow": 3.2, "glow_color": [1.0, 0.62, 0.28], "streak": 0.9, "lamp_y": 2.6, "check_s": 0.5 },
+    "shore": {
+      "_doc": "Bewuchs am Westufer des Sees (FarLand.Shore.cs), nur Bild. area [x von, bis, z von, bis] wird im Raster cell_m abgesucht, chunk_m = Kachel fuer die Sichtweite. props: above_m = Lage des Bodens ueber dem Seespiegel [von, bis], share = Anteil der Rasterstellen, patch [Fleckengroesse m, Rauschwert ab dem etwas waechst], scale, sink_m = so tief im Boden, cell_m = eigenes, feineres Raster, floats = schwimmt so viel ueber dem Pegel.",
+      "area": [320.0, 520.0, -190.0, 330.0], "cell_m": 2.0, "chunk_m": 48.0,
+      "props": [
+        { "model": "SM_Env_ReedClump", "above_m": [-0.55, 0.10], "share": 0.85, "patch": [17.0, 0.44], "scale": [0.95, 1.6], "sink_m": 0.05, "visibility_m": 650.0 },
+        { "model": "SM_Env_ReedsA", "above_m": [-0.35, 0.25], "share": 0.30, "patch": [11.0, 0.42], "scale": [1.0, 1.5], "sink_m": 0.04, "visibility_m": 260.0 },
+        { "model": "SM_Env_LilyPads", "above_m": [-1.40, -0.45], "share": 0.12, "patch": [15.0, 0.58], "scale": [0.9, 1.5], "sink_m": 0.0, "floats": 0.015, "visibility_m": 260.0 },
+        { "model": "SM_Env_ShoreStonesA", "above_m": [-0.15, 0.25], "share": 0.10, "patch": [21.0, 0.40], "scale": [0.8, 2.0], "sink_m": 0.06, "visibility_m": 300.0 },
+        { "model": "SM_Env_ShoreStonesB", "above_m": [-0.15, 0.30], "share": 0.10, "patch": [21.0, 0.40], "scale": [0.8, 1.9], "sink_m": 0.06, "visibility_m": 300.0 },
+        { "model": "SM_Env_BushA", "above_m": [0.20, 1.10], "share": 0.07, "patch": [26.0, 0.50], "scale": [1.0, 2.0], "sink_m": 0.05, "visibility_m": 500.0 },
+        { "model": "SM_Env_BushA", "above_m": [1.10, 9.0], "share": 0.012, "patch": [40.0, 0.45], "scale": [0.8, 1.7], "sink_m": 0.05, "visibility_m": 500.0 },
+        { "model": "SM_Env_GrassTuft", "cell_m": 1.5, "above_m": [0.12, 9.0], "share": 0.8, "patch": [18.0, 0.60], "scale": [1.2, 2.0], "sink_m": 0.04, "visibility_m": 130.0 },
+        { "model": "SM_Env_FlowersA", "above_m": [0.40, 9.0], "share": 0.35, "patch": [14.0, 0.62], "scale": [1.0, 1.6], "sink_m": 0.03, "visibility_m": 130.0 },
+        { "model": "SM_Env_FlowersB", "above_m": [0.40, 9.0], "share": 0.35, "patch": [12.0, 0.64], "scale": [1.0, 1.6], "sink_m": 0.03, "visibility_m": 130.0 }
+      ]
+    },
     "forest": {
       "glade_m": 170.0, "glade_from": 0.68, "glade_to": 0.76, "glade_trees": 0.04,
       "leaf_m": 96.0, "leaf_from": 0.60, "leaf_to": 0.72, "leaf_share": 0.62,
@@ -1084,7 +1100,7 @@
     "color_shallow": [0.24, 0.42, 0.36], "color_deep": [0.03, 0.17, 0.2], "color_foam": [0.86, 0.93, 0.92],
     "alpha_shallow": 0.35, "alpha_deep": 0.82, "flow_mps": 0.7, "rush_mps": 1.8, "wave_strength": 0.16, "foam_bank": 0.35, "roughness": 0.12, "specular": 0.5,
     "chunk_m": 24.0, "visibility_m": 110.0,
-    "keep_clear": [[231.4, 47.9, 3.0]],
+    "keep_clear": [[231.4, 47.9, 3.0], [193.97, 32.51, 1.6], [296.9, -3.33, 1.6]],
     "props": [
       { "model": "SM_Env_ShoreStonesA", "every_m": 2.5, "off_m": [-0.35, 0.3], "scale": [0.6, 1.25], "sink_m": 0.04, "rush": 3.0, "shadow": true },
       { "model": "SM_Env_ShoreStonesB", "every_m": 2.8, "off_m": [-0.4, 0.35], "scale": [0.6, 1.2], "sink_m": 0.04, "rush": 3.0, "shadow": true },
@@ -1122,7 +1138,7 @@
       "SM_Env_FirA": 0.3, "SM_Env_FirB": 0.3, "SM_Env_FirC": 0.26, "SM_Env_FirMidA": 0.3, "SM_Env_FirMidB": 0.3, "SM_Env_FirMidC": 0.26, "SM_Env_FirFarA": 0.05, "SM_Env_FirFarB": 0.05, "SM_Env_FirFarC": 0.05, "SM_Env_BirchFar": 0.05, "SM_Env_PineA": 0.3, "SM_Env_OakA": 0.14, "SM_Env_BirchA": 0.3,
       "SM_Env_BushA": 0.05, "SM_Env_BushRose": 0.05, "SM_Env_GrassTuft": 0.07, "SM_Env_FernA": 0.06, "SM_Env_FernB": 0.06,
       "SM_Env_FirYoungA": 0.06, "SM_Env_FirYoungB": 0.1, "SM_Env_FlowersA": 0.05, "SM_Env_FlowersB": 0.05, "SM_Env_BerryBush": 0.03,
-      "SM_Env_ReedsA": 0.16, "SM_Env_ReedsB": 0.1
+      "SM_Env_ReedsA": 0.16, "SM_Env_ReedClump": 0.14, "SM_Env_ReedsB": 0.1
     }
   },
   "render": {
@@ -1159,10 +1175,10 @@
     "per_tree": 0.14
   },
   "grass": {
-    "_doc": "Dichtes Gras um die Kamera (GrassField.cs, grass_blade.gdshader), reine Darstellung. Kacheln von tile_m Metern im Umkreis radius_m, je Kachel ein MultiMesh; density_per_m2 Bueschel je m2 (mal Einstellung video/grass_density 0..1). Bis thin_start_m volle Dichte, dann duennt es mit thin_curve bis auf far_share am Rand aus (Bueschel schrumpfen in den Boden, rank_band = Breite dieses Uebergangs), die letzten fade_m blenden alle aus; far_widen macht die Halme nach aussen breiter. tile_keep_m: so weit ueber den Radius hinaus bleibt eine Kachel bestehen. builds_per_frame: neue Kacheln je Bild. Boden: nur wo Gras oder Waldboden mindestens min_cover hat, nicht auf Weg/Fels (scatter.road_max/rock_max), nicht in scatter.clearings, nicht am Turm (scatter.tower_clear_m), nicht unter Wasser (Weiher-Pegel + pond_margin_m), nicht im Umkreis node_clear_m um Sammelstellen (sonst verschwinden Asthaufen und Steine im Gras). Im Wald nur forest_share der Bueschel, auf forest_scale verkleinert. blade: Bueschel-Mesh (count Halme, height_m, width_m am Fuss, tuft_radius_m, lean_m Neigung der Spitze). Farben am Fuss kommen vom Gelaende-Material (terrain_node unter World), tip_* sind die Spitzen. flowers: Anteil share der Wiesen-Bueschel sind Bluetengruppen.",
+    "_doc": "Dichtes Gras um die Kamera (GrassField.cs, grass_blade.gdshader), reine Darstellung. Kacheln von tile_m Metern im Umkreis radius_m, je Kachel ein MultiMesh; density_per_m2 Bueschel je m2 (mal Einstellung video/grass_density 0..1). Bis thin_start_m volle Dichte, dann duennt es mit thin_curve bis auf far_share am Rand aus (Bueschel schrumpfen in den Boden, rank_band = Breite dieses Uebergangs), die letzten fade_m blenden alle aus; far_widen macht die Halme nach aussen breiter. tile_keep_m: so weit ueber den Radius hinaus bleibt eine Kachel bestehen. builds_per_frame: neue Kacheln je Bild. Boden: nur wo Gras oder Waldboden mindestens min_cover hat, nicht auf Weg/Fels (scatter.road_max/rock_max), nicht in scatter.clearings, nicht am Turm (scatter.tower_clear_m), nicht unter Wasser (Weiher-Pegel + pond_margin_m), nicht im Umkreis node_clear_m um Sammelstellen (sonst verschwinden Asthaufen und Steine im Gras). Im Wald nur forest_share der Bueschel, auf forest_scale verkleinert. blade: Bueschel-Mesh (count Halme, height_m, width_m am Fuss, tuft_radius_m, lean_m Neigung der Spitze). Farben am Fuss kommen vom Gelaende-Material (terrain_node unter World), tip_* sind die Spitzen. beyond [x von, bis, z von, bis] = Uferwiese hinter dem Kartenrand, dort waechst Gras ab beyond_above_m ueber dem See. flowers: Anteil share der Wiesen-Bueschel sind Bluetengruppen.",
     "enabled": true,
     "shader": "res://assets/shaders/grass_blade.gdshader",
-    "terrain_node": "Terrain/TerrainCore",
+    "terrain_node": "Terrain/TerrainCore", "beyond": [320.0, 400.0, -190.0, 330.0], "beyond_above_m": 0.15,
     "tile_m": 16.0, "radius_m": 64.0, "tile_keep_m": 8.0, "builds_per_frame": 2,
     "density_per_m2": 7.0, "thin_start_m": 16.0, "far_share": 0.14, "thin_curve": 0.6, "fade_m": 10.0, "rank_band": 0.06, "far_widen": 1.6,
     "min_cover": 0.3, "forest_share": 0.5, "forest_scale": 0.8, "forest_min_scale": 0.45,
@@ -1178,6 +1194,12 @@
     "enabled": true,
     "seed": 4711,
     "update_s": 0.5,
+    "lake_mist": {
+      "_doc": "Schwaden ueber dem See, Felder wie mist; area [x von, bis, z von, bis] = Bereich auf dem Wasser, count = Versuche darin.",
+      "shader": "res://assets/shaders/mist_sheet.gdshader", "noise": "res://assets/env/noise_tile.tres", "count": 110, "area": [400.0, 760.0, -230.0, 330.0],
+      "width_m": [70.0, 150.0], "height_m": [5.0, 11.0], "lift": 0.30, "opacity": 0.55, "drift_mps": 0.6, "wander_m": 45.0, "soft_m": 5.0, "near_m": 25.0, "far_m": 1100.0,
+      "hours": [[0, 0.5], [4.5, 0.8], [6.5, 1.0], [9, 0.45], [11, 0.0], [17.5, 0.0], [20, 0.5], [22, 0.5]]
+    },
     "mist": {
       "shader": "res://assets/shaders/mist_sheet.gdshader",
       "noise": "res://assets/env/noise_tile.tres",

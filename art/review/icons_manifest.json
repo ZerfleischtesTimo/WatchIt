@@ -984,6 +984,46 @@
   "fallback": false
  },
  {
+  "id": "wash_line",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Prop_WashLine",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "log_seat",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Prop_LogSeat",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "tool_bench",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Prop_Workbench",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "camp_table",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Prop_CampTable",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "chop_place",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Prop_ChopPlace",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
   "id": "swing_bench",
   "group": "furniture",
   "kind": "model",

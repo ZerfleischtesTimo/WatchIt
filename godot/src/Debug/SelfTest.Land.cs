@@ -45,6 +45,15 @@ public partial class SelfTest
         var hut = t.FArr("far_land.hut.at_xz");
         Check(Mathf.Abs(Far(hut[0], hut[1]) - level) < 3f, $"Haeuschen steht am Ufer (Boden {Far(hut[0], hut[1]) - level:0.0} m ueber dem See)");
         Check(ModelLib.Exists(t.S("far_land.hut.model")), "Modell des Haeuschens vorhanden");
+        // Bewuchs am Seeufer: Modelle da, Bereich ausserhalb des Kerns und am Wasser
+        var shore = t.FArr("far_land.shore.area");
+        Check(shore[0] >= half && shore[1] > c[0] - size[0] && t.F("far_land.shore.cell_m") > 0f && t.F("far_land.shore.chunk_m") > 0f, "Seeufer liegt am Rand des Kerns und reicht ins Wasser");
+        for (var i = 0; i < t.Count("far_land.shore.props"); i++)
+        {
+            var q = $"far_land.shore.props.{i}";
+            Check(ModelLib.Exists(t.S($"{q}.model")) && t.FArr($"{q}.above_m") is { Length: 2 } a && a[0] < a[1] && t.FArr($"{q}.scale").Length == 2 && t.FArr($"{q}.patch").Length == 2
+                  && t.F($"{q}.share") is > 0f and <= 1f && t.F($"{q}.sink_m") >= 0f && t.F($"{q}.visibility_m") > 0f, $"Uferpflanze {i} vollstaendig");
+        }
         // Steg und Boot liegen am Weiher
         var pond = t.FArr("pond.center_xz");
         var wet = Enumerable.Range(0, t.Count("camp.gear")).Where(i => t.Has($"camp.gear.{i}.water")).ToArray();

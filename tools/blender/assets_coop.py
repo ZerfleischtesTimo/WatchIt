@@ -145,7 +145,7 @@ def item_eggs(name="SM_Item_Eggs"):
         a = rng.uniform(0, TAU); r = rng.uniform(.045, .078); c = V((r * math.cos(a), r * math.sin(a), .055 + rng.uniform(0, .008))); d = polar(a + 1.57 + rng.uniform(-.7, .7)) * rng.uniform(.018, .034); tube(mb, [c - d, c + UP * .005, c + d], .0013, STRAW, 3)
     tone = ("PAL_Skin", "PAL_FlowerWhite", "PAL_Cork")
     for i, (x, y, z, yaw, tilt) in enumerate(((-.036, .026, .064, 20, 82), (.030, .034, .064, 130, 80), (.044, -.020, .066, 250, 84), (-.004, -.044, .064, 300, 80), (-.046, -.022, .065, 190, 86), (0, .000, .080, 60, 62)) ):
-        R = rz(yaw) @ ry(tilt); _egg(mb, at(V((x, y, z)) - R @ V((0, 0, .024)), R), .92, tone[i % 3])
+        R = rz(yaw) @ ry(tilt); _egg(mb, at(V((x, y, z)) - R @ V((0, 0, .024)), R), .92, tone[i % 3], 18)
     return T.done(mb, name)
 
 def item_fried_eggs(name="SM_Item_FriedEggs"):

@@ -311,6 +311,9 @@ public partial class BuildService
         Put("rose_arch", 0, 7.5f, 0f); Put("fire_bowl", 5.5f, 4.2f, 0f); Put("rain_barrel", -3.2f, 4.6f, 90f); Put("bird_bath", 1.8f, 4.4f, 0f); Put("wind_chime", 1.3f, 9.1f, 0f);
         Put("hot_tub", 12.5f, 6f, 270f); Put("swing_bench", 12.5f, 9.2f, 225f);
         for (var i = 11; i <= 15; i++) Put("fence_drystone", i, 3.5f, 0f);
+        // Lagerstuecke: Holzplatz und Waescheleine hinter dem Huehnerhof, Sitzstuempfe um die Feuerschale, Tisch mit Laterne und Werkbank am Zaun
+        Put("chop_place", -7f, 1.4f, 0f); Put("wash_line", -7f, 11.6f, 0f); Put("camp_table", 12.5f, 12f, 200f); Put("tool_bench", -12f, 6f, 90f);
+        Put("log_seat", 4.2f, 3.6f, 0f); Put("log_seat", 4.5f, 5.2f, 0f);
 
         GD.Print($"[Beispiel] Station bei Zelle {cx},{cz}: {placed} Teile gesetzt, {refused} abgelehnt, Boden Haus {Grid.World(0, 0, a).Y:0.00}, Terrasse {Grid.World(0, 0, b).Y:0.00}");
         return $"{placed} Teile gesetzt, {refused} abgelehnt";

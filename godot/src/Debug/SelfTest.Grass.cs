@@ -99,7 +99,11 @@ public partial class SelfTest
             foreach (var h in new[] { 0f, 3f, 6.5f, 12f, 19f, 23.9f })
                 Check(Ambience.Curve(t, $"ambience.{kind}.hours", h) is >= 0f and <= 1f, $"{kind}: Tageskurve um {h} h zwischen 0 und 1");
         }
-        foreach (var path in new[] { "opacity", "drift_mps", "wander_m", "soft_m", "near_m", "far_m", "lift" }) Check(t.F($"ambience.mist.{path}") > 0f, $"tuning 'ambience.mist.{path}' positiv");
+        Check(t.FArr("grass.beyond") is { Length: 4 } edge && edge[0] >= t.F("scatter.core_half_m") && edge[0] < edge[1] && edge[2] < edge[3] && t.F("grass.beyond_above_m") > 0f, "Uferwiese hinter dem Kartenrand vollstaendig");
+        foreach (var layer in new[] { "mist", "lake_mist" })
+            foreach (var path in new[] { "opacity", "drift_mps", "wander_m", "soft_m", "near_m", "far_m", "lift", "count" }) Check(t.F($"ambience.{layer}.{path}") > 0f, $"tuning 'ambience.{layer}.{path}' positiv");
+        Check(t.FArr("ambience.lake_mist.area").Length == 4 && t.FArr("ambience.lake_mist.width_m").Length == 2 && t.FArr("ambience.lake_mist.height_m").Length == 2 && t.Count("ambience.lake_mist.hours") > 1
+              && ResourceLoader.Exists(t.S("ambience.lake_mist.noise")) && ResourceLoader.Exists(t.S("ambience.lake_mist.shader")), "Seenebel vollstaendig");
         foreach (var path in new[] { "span_m", "height_m", "flap_speed", "fly_speed" }) Check(t.F($"ambience.butterflies.{path}") > 0f, $"tuning 'ambience.butterflies.{path}' positiv");
         foreach (var path in new[] { "size_m", "min_angle", "height_m", "fly_speed", "blink_s", "energy", "far_m" }) Check(t.F($"ambience.fireflies.{path}") > 0f, $"tuning 'ambience.fireflies.{path}' positiv");
         Check(t.FArr("ambience.fireflies.radius_m").Length == 2 && Color.HtmlIsValid(t.S("ambience.fireflies.color")) && Mathf.IsZeroApprox(Ambience.Curve(t, "ambience.fireflies.hours", 13f)) &&

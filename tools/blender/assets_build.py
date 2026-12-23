@@ -922,7 +922,7 @@ def util_flower_box(name):
     mb.box((.862, y1 - y0 - .034, .05), (0, yc, h - .045), "PAL_Dirt", 0.0); zs = h - .02
     from assets_garden import leaves, grass     # Bepflanzung wie im Pflanzkuebel: Blattstreifen und Blumenkarten statt einzelner Keile
     for k in range(12): leaves(mb, rng, (-.39 + .78 * (k + .5) / 12, yc + rng.uniform(-.045, .045), zs), 4, .125, .105, "PAL_LeafBush", (.55, 1.15), (.42, 1.05), .20)
-    for x, dy, c, hh, m in ((-.36, .02, 1, .24, 3), (-.25, -.03, 3, .21, 3), (-.15, .03, 0, .25, 3), (-.04, -.02, 2, .23, 3), (.08, .03, 1, .25, 3), (.18, -.03, 3, .22, 3), (.28, .02, 0, .24, 3), (.38, -.01, 2, .22, 3)):
+    for x, dy, c, hh, m in ((-.36, .02, 1, .23, 3), (-.25, -.03, 3, .21, 3), (-.15, .03, 0, .24, 3), (-.04, -.02, 2, .23, 3), (.08, .03, 1, .24, 3), (.18, -.03, 3, .22, 3), (.28, .02, 0, .24, 3), (.38, -.01, 2, .22, 3)):
         grass(mb, rng, (x, yc + dy, zs), m, hh, .15, "PAL_Bloom", c, .40, (.80, 1.15))
     yf = y0 - .014                              # Haengepflanze: kurze Zweige staffeln sich ueber die vordere Leiste
     for i, m in enumerate((3, 1, 2, 3, 1, 2, 3, 2)):

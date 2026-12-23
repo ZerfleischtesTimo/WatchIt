@@ -181,13 +181,13 @@ public partial class ResourceNodes : Node3D
                 break;
             }
         }
-        // Feste Standorte zuletzt, damit die Nummern der gewuerfelten Stellen gleich bleiben. Hoehe: Wasserspiegel am Weiher.
+        // Feste Standorte zuletzt, damit die Nummern der gewuerfelten Stellen gleich bleiben. Hoehe: Wasserspiegel am Weiher oder im Bach.
         foreach (var def in FixedTypes(GameData.Db, t))
             for (var i = 0; i < t.Count($"interact.node_fixed.{def.Id}"); i++)
             {
                 var at = t.FArr($"interact.node_fixed.{def.Id}.{i}");
                 var rgb = t.FArr($"interact.node_placeholder.{def.Id}.color");
-                var y = Mathf.Max(terrain.HeightAt(at[0], at[1]), Pond.InClear(t, at[0], at[1]) ? Pond.Level(t, terrain) : float.MinValue);
+                var y = Mathf.Max(terrain.HeightAt(at[0], at[1]), Pond.InClear(t, at[0], at[1]) ? Pond.Level(t, terrain) : Brook.InBed(at[0], at[1], 0f) ? Brook.LevelAt(at[0], at[1]) : float.MinValue);
                 var node = new ResourceNode();
                 node.Setup(this, _nodes.Count, def, Vec(t.FArr($"interact.node_placeholder.{def.Id}.size")), new Color(rgb[0], rgb[1], rgb[2]), t.S($"interact.node_placeholder.{def.Id}.model"));
                 node.Position = new Vector3(at[0], y, at[1]);
