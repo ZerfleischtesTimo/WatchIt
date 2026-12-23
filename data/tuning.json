@@ -583,12 +583,19 @@
     ]
   },
   "avatar": {
-    "_doc": "Spielfigur fuer die anderen Spieler (PlayerAvatar.cs, Modell aus tools/blender/assets_character.py: neun starre Teile, keine Armature). Farben je Spieler: player.avatar_colors (Hemd = PAINT_A, Halstuch/Hutband = PAINT_B, sRGB 0..1), vergeben nach der Reihenfolge der Peer-Ids. model_yaw_deg dreht das Modell in Blickrichtung. Gang: stride_m = Weg je ganzem Schrittzyklus (zwei Schritte); Ausschlag waechst mit dem Tempo bis full_swing_mps; die Huefte senkt sich so weit, dass die Fuesse am Boden bleiben. speed_smooth_s glaettet das gemessene Tempo, speed_max_mps kappt Spruenge (Teleport). idle_* = ruhiges Atmen im Stehen. head_pitch_limit_deg begrenzt das Nicken. hold_* = rechter Arm mit Werkzeug (nach vorn angewinkelt, schwingt nur anteilig mit); tool_* = Lage des Werkzeugs im Griffpunkt HandR (Modellachsen: x links, y oben, z vorn). preview_* = Dev-Argument --avatar-preview.",
+    "_doc": "Spielfigur fuer die anderen Spieler (PlayerAvatar.cs, Modell aus tools/blender/assets_character.py: dreizehn starre Teile, keine Armature). Farben je Spieler: player.avatar_colors (Hemd = PAINT_A, Halstuch/Hutband = PAINT_B, sRGB 0..1), vergeben nach der Reihenfolge der Peer-Ids. model_yaw_deg dreht das Modell in Blickrichtung. Gang: stride_m = Weg je ganzem Schrittzyklus (zwei Schritte); Ausschlag waechst mit dem Tempo bis full_swing_mps; die Huefte senkt sich so weit, dass die Fuesse am Boden bleiben. speed_smooth_s glaettet das gemessene Tempo, speed_max_mps kappt Spruenge (Teleport). idle_* = ruhiges Atmen im Stehen. knee_*/elbow_* = Beugung in Ruhe und zusaetzlich beim Gehen (das Knie nur beim Vorschwingen), seat_* = Sitzhaltung (Oberschenkel: build.function.sit.leg_angle_deg). head_pitch_limit_deg begrenzt das Nicken. hold_* = rechter Arm mit Werkzeug (nach vorn angewinkelt, schwingt nur anteilig mit); tool_* = Lage des Werkzeugs im Griffpunkt HandR (Modellachsen: x links, y oben, z vorn). preview_* = Dev-Argument --avatar-preview.",
     "model": "SM_Char_Ranger",
     "model_yaw_deg": 180.0,
     "stride_m": 2.3,
     "full_swing_mps": 4.2,
-    "leg_swing_deg": 26.0,
+    "leg_swing_deg": 28.0,
+    "knee_rest_deg": 4.0,
+    "knee_swing_deg": 55.0,
+    "elbow_rest_deg": 12.0,
+    "elbow_swing_deg": 30.0,
+    "seat_knee_deg": 78.0,
+    "seat_arm_deg": 20.0,
+    "seat_elbow_deg": 46.0,
     "arm_swing_deg": 24.0,
     "torso_twist_deg": 5.0,
     "torso_lean_deg": 4.0,
@@ -599,10 +606,12 @@
     "idle_breath_m": 0.006,
     "idle_arm_deg": 1.5,
     "head_pitch_limit_deg": 38.0,
-    "hold_arm_deg": 38.0,
+    "hold_arm_deg": 10.0,
+    "hold_elbow_deg": 55.0,
     "strike_arm_deg": 75.0,
+    "strike_elbow_deg": 20.0,
     "hold_swing_factor": 0.3,
-    "tool_rotation_deg": [70.0, 0.0, 0.0],
+    "tool_rotation_deg": [62.0, 0.0, 0.0],
     "tool_scale": 1.0,
     "tool_item_scale": 0.6,
     "preview_distance_m": 3.0,
@@ -1566,6 +1575,15 @@
     "duty_trust": [0, 0, 0, 1, 1, 2],
     "birds_mult": [1.0, 1.05, 1.1, 1.2, 1.35, 1.5],
     "tips": 3
+  },
+  "wildlife": {
+    "_doc": "Rehe und Hasen als reine Deko (World/Wildlife.cs, Modelle tools/blender/assets_wildlife.py): nur lokal, keine Kollision, kein Einfluss aufs Spiel. kinds: groups = hoechstens so viele Gruppen, hours = Anteil je Uhrzeit [[Stunde, Wert], ...], rain_cut = so viel weniger bei Regen, size = Tiere je Gruppe, male_share = Anteil der Gruppen mit Bock, spawn_m = Abstand vom Spieler beim Erscheinen (im Blickfeld erst ab seen_spawn_m), notice_m = ab da schaut es auf, flee_m = ab da flieht die Gruppe flee_run_m weit. clearance_m = Platz um ein Tier. Gang: stride_* = Weg je Schrittzyklus, swing_*/knee_* = Ausschlag, hop_m und rock_deg = Sprung auf der Flucht, neck_*/head_* = Hals und Kopf beim Aesen und Rennen. probe_m = so hoch wird auf Gebautes geprueft, avoid_m = so weit voraus wird Baeumen ausgewichen. debug_* = Startargument --wildlife-debug.",
+    "enabled": true, "check_s": 3.0, "spawn_tries": 24, "seen_spawn_m": 60.0, "max_slope": 0.45, "probe_m": 9.0, "avoid_m": 2.2, "give_up_s": 14.0,
+    "debug_wait_s": 2.5, "debug_distance_m": 6.5,
+    "kinds": [
+      { "model": "SM_Fauna_Deer", "scale": 1.0, "groups": 2, "size": [1, 3], "male_share": 0.5, "hours": [[4.5, 0.6], [6, 1], [9, 0.9], [12, 0.5], [16, 0.6], [18, 1], [21, 1], [23, 0.5]], "spawn_m": [32, 70], "despawn_m": 115, "spread_m": 4.5, "notice_m": 26, "flee_m": 15, "flee_run_m": [35, 60], "walk_mps": 0.75, "run_mps": 8.5, "accel_mps2": 9, "turn_deg_s": 80, "run_turn_deg_s": 150, "clearance_m": 0.8, "step_m": [3, 8], "graze_s": [6, 15], "look_s": [2, 5], "stride_walk_m": 1.05, "stride_run_m": 3.4, "swing_walk_deg": 17, "swing_run_deg": 42, "knee_walk_deg": 28, "knee_run_deg": 60, "hop_m": 0.32, "rock_deg": 8, "neck_graze_deg": 108, "head_graze_deg": -34, "neck_run_deg": 14, "rain_cut": 0.5, "walk_chance": 0.55 },
+      { "model": "SM_Fauna_Hare", "scale": 1.15, "groups": 2, "size": [1, 2], "male_share": 0, "hours": [[4.5, 1], [8, 1], [11, 0.5], [16, 0.5], [19, 1], [23, 1]], "spawn_m": [16, 38], "despawn_m": 70, "spread_m": 3, "notice_m": 12, "flee_m": 7, "flee_run_m": [18, 32], "walk_mps": 0.6, "run_mps": 8, "accel_mps2": 16, "turn_deg_s": 160, "run_turn_deg_s": 320, "clearance_m": 0.4, "step_m": [1.5, 4], "graze_s": [4, 10], "look_s": [2, 6], "stride_walk_m": 0.45, "stride_run_m": 1.7, "swing_walk_deg": 18, "swing_run_deg": 55, "knee_walk_deg": 0, "knee_run_deg": 0, "hop_m": 0.2, "rock_deg": 14, "neck_graze_deg": 0, "head_graze_deg": 34, "neck_run_deg": 6, "rain_cut": 0.5, "walk_chance": 0.55 }
+    ]
   },
   "birds": {
     "_doc": "Voegel als reine Deko (World/Birds.cs, GDD Kap. 06): nur lokal, nicht synchronisiert, keine Kollision, kein Einfluss aufs Spiel. enabled false schaltet alles ab (ebenso das Startargument --no-birds). activity: Anteil der Hoechstzahl je Tagesphase (time.phases), 0 = keine Voegel; nachts fliegen sie weg. population_check_s: so oft wird nachgefuellt oder ein Schwarm weggeschickt. small = Singvoegel: Modelle (Koerper, ein Fluegel fuer beide Seiten, Sitzmodell), scale = Vergroesserung gegenueber dem Modell (15 cm), wing_mount_m = Fluegelansatz links im Koerpermodell [x, hoch, vor]. Schwarm (flock): size = Voegel je Schwarm, Wegpunkte im Ring roam_radius_m um den Turm oder (Anteil player_share) um die Kamera, height_m ueber dem Gelaende, erreicht ab waypoint_reach_m oder nach waypoint_timeout_s; leader_turn_deg_s = Wendigkeit der Schwarmmitte; spawn_radius_m / despawn_radius_m = dort erscheinen bzw. verschwinden Schwaerme (Abstand zur Kamera), leave_timeout_s = spaetestens dann ist ein wegfliegender Schwarm weg. Flug: speed_mps [langsam, schnell], accel_mps2, cohesion = Zug zum eigenen Platz im Schwarm (1/s), spread_m = Platz um die Schwarmmitte [seitlich, hoch], wander_deg_s = so schnell wandert der Platz, separation_m / separation_gain = Abstand halten, min_clearance_m ueber dem Gelaende, bank_gain / bank_max_deg = Schraeglage aus der Querbeschleunigung, bank_smooth = Traegheit (1/s). Fluegel: flap_hz, flap_deg = Ausschlag, flap_offset_deg = Mittelstellung, flap_s / glide_s = Dauer von Schlag- und Gleitphase, glide_deg = Fluegelstellung im Gleiten, glide_blend = Uebergang zwischen Schlagen und Gleiten (1/s). Turm meiden: avoid_radius_m um die Turmachse bis avoid_top_m ueber dem Turmfuss, avoid_gain. Landen (land): interval_s = Zeit zwischen zwei Landeversuchen je Vogel, search_radius_m = so weit sucht er einen freien Platz, tower_weight = Vorliebe fuer den Turm, approach_out_m / approach_up_m = Anflugpunkt vor und ueber dem Platz, approach_reach_m, speed_mps = Endanflug, reach_m = gelandet, timeout_s = Abbruch, brake_pitch_deg = Aufrichten beim Bremsen. Sitzen (sit): duration_s, idle_gap_s = Pause zwischen zwei Regungen, look_deg / look_s = Kopfdrehen (der ganze Vogel dreht), hop_height_m / hop_s, peck_deg / peck_s / peck_count, flee_radius_m = naeher darf kein Spieler kommen, flee_chain_m = Nachbarn fliegen mit auf, flee_delay_s. Auffliegen (takeoff): time_s, speed_mps, climb_mps, flap_factor = schnellerer Fluegelschlag. perches: tower = Landeplaetze im Koordinatensystem des Turms [x, hoch, z] (Handlauf 10.07, Traufe 11.8, Kaminhut 13.42, Dachspitze 13.93, Antenne 15.5); ein Strahl von snap_up_m darueber bis snap_down_m darunter prueft alle check_s Sekunden, ob dort wirklich ein Bauteil steht (Ruine: fehlende Gelaender und Dachloecher fallen weg, nach einer Reparatur kommen sie dazu) und setzt den Vogel auf die Oberflaeche. nature = MultiMesh-Knoten nach Namensanfang (Tannen, Felsen, Findlinge): der hoechste Punkt des Modells ist der Landeplatz, sink_m tiefer; model = aktuelles Modell statt des gebackenen Meshes (leer = Mesh des Knotens); nature_radius_m um den Turm, nature_max = Obergrenze (die naechsten). hawk = Greifvoegel: count, scale, kreisen um den Turm (center_jitter_m, center_drift_mps) mit radius_m in altitude_m ueber dem Turmfuss, speed_mps, bank_deg, bob_m / bob_period_s = langsames Steigen und Sinken, radial_mps = so schnell kommen und gehen sie, despawn_radius_m. debug: Startargument --birds-debug (nur Debug-Build) setzt einen Schwarm flock_count Voegel flock_distance_m vor die Kamera (flock_height_m ueber Augenhoehe, Wegpunkte im Umkreis flock_radius_m), einen Sitzvogel auf den naechsten Landeplatz im Blick (bis perch_range_m, sonst ground_distance_m vor die Kamera auf den Boden) und einen Greifvogel hawk_height_m ueber die Kamera (Kreis hawk_radius_m). rain_cut = Anteil, um den Regen die Voegel verringert (1 = bei vollem Regen keine). house_weight = Vorliebe fuer gebaute Vogelhaeuser (Natur = 1).",

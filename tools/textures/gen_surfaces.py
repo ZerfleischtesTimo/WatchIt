@@ -175,11 +175,17 @@ def plain(rng):
     a = fbm(rng, 4, 4, 5); f = fbm(rng, 60, 60, 3, .6)
     return mix((1, 1, 1), (.80, .79, .77), np.clip((a - .3) * 1.1 + (f - .5) * .3, 0, 1)), a * .25 + f * .3, .62 + a * .2, 1.0
 
+def fur(rng):
+    """Kurzes Fell: Haare laengs U in gewellten Bueschen, Spitzen hell, dazwischen dunkler Grund."""
+    u, v = grid(); wv = (v + .030 * (fbm(rng, 5, 5, 3) - .5) + .010 * (vnoise(rng, 16, 24) - .5)) % 1; wu = (u + .05 * (vnoise(rng, 6, 40) - .5)) % 1
+    hair = vnoise(rng, 12, 150, wu, wv) * .5 + vnoise(rng, 20, 256, wu, wv) * .5; tuft = vnoise(rng, 9, 44, wu, wv); big = fbm(rng, 3, 3, 3)
+    t = np.clip(1.08 - hair * .75 - tuft * .42 + (.5 - big) * .35, 0, 1); return mix((1, .98, .94), (.52, .45, .40), t), hair * .55 + tuft * .45, .97 + 0 * u, 3.4
+
 # name: (Funktion, Startwert, Kachelgroesse in Metern (laengs, quer))
 SURFACES = {"wood": (wood, 11, (1.6, 0.8)), "wood_old": (wood_old, 12, (1.6, 0.8)), "paint": (paint, 13, (1.8, 0.9)), "bark": (bark, 14, (1.5, 1.0)),
             "bark_birch": (bark_birch, 15, (1.4, 1.0)), "rock": (rock, 16, (1.8, 1.8)), "metal": (metal, 17, (0.9, 0.9)), "rust": (rust, 18, (0.7, 0.7)),
             "cloth": (cloth, 19, (0.35, 0.35)), "rope": (rope, 20, (0.20, 0.08)), "shingle": (shingle, 21, (2.0, 2.0)), "ends": (ends, 22, (1.0, 1.0)),
-            "soil": (soil, 23, (1.5, 1.5)), "plain": (plain, 24, (0.8, 0.8)), "moss": (moss, 25, (0.9, 0.9))}
+            "soil": (soil, 23, (1.5, 1.5)), "plain": (plain, 24, (0.8, 0.8)), "moss": (moss, 25, (0.9, 0.9)), "fur": (fur, 26, (0.26, 0.20))}
 
 def write(name):
     fn, seed, tile = SURFACES[name]; rgb, h, rough, k = fn(np.random.default_rng(seed)); rgb = np.clip(rgb, 0, 1)

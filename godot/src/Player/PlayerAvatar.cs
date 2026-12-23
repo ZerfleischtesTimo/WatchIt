@@ -7,9 +7,9 @@ using SmokeSpotters.Core;
 namespace SmokeSpotters.Player;
 
 /// <summary>
-/// Sichtbare Spielfigur (Modell <c>SM_Char_Ranger</c>: neun starre Teile mit dem Pivot am Gelenk, keine Armature).
+/// Sichtbare Spielfigur (Modell <c>SM_Char_Ranger</c>: dreizehn starre Teile mit dem Pivot am Gelenk, keine Armature).
 /// Haengt als Kind am <see cref="PlayerController"/> und bewegt die Teile per Code: Schrittfrequenz aus dem gemessenen
-/// Tempo, Arme gegengleich, die Huefte senkt sich so weit, dass die Fuesse am Boden bleiben; im Stehen ruhiges Atmen.
+/// Tempo, Arme gegengleich, die Knie beugen beim Vorschwingen, die Huefte senkt sich so weit, dass der tiefere Fuss am Boden bleibt; im Stehen ruhiges Atmen.
 /// Der Kopf folgt dem Nicken (<see cref="PitchSource"/>), das Werkzeug liegt in der rechten Hand. Farben je Spieler aus
 /// <c>player.avatar_colors</c> nach der Reihenfolge der Peer-Ids. Alle Werte: <c>tuning.json</c> → <c>avatar</c>.
 /// Der eigene Spieler sieht seinen Koerper nicht, nur dessen Schatten. Reine Darstellung, nichts davon geht uebers Netz.
@@ -33,9 +33,9 @@ public partial class PlayerAvatar : Node3D
     /// <summary>Das Modell ist geladen; sonst bleibt der Platzhalter des Spielers sichtbar.</summary>
     public bool HasModel => _hips is not null;
 
-    private Node3D? _hips, _torso, _head, _armL, _armR, _legL, _legR, _backpack, _handR;
+    private Node3D? _hips, _torso, _head, _armL, _armR, _legL, _legR, _shinL, _shinR, _foreL, _foreR, _backpack, _handR;
     private Vector3 _hipsRest, _torsoRest;
-    private float _legLength;
+    private float _thighLength, _shinLength;
     private StandardMaterial3D? _shirt, _accent;
     private Node3D? _tool;
     /// <summary>Schlagbewegung (<see cref="PlayerController.SwingPose"/>): 1 = ausgeholt, -1 = durchgeschlagen.</summary>
@@ -52,6 +52,7 @@ public partial class PlayerAvatar : Node3D
     private float _breathHz, _breathM, _idleArm, _pitchLimit, _holdArm, _holdSwing, _strikeArm;
     private float[] _snapRay = { 0f, 0f };
     private float _seatHeight, _seatLegs;
+    private float _kneeRest, _kneeSwing, _elbowRest, _elbowSwing, _holdElbow, _strikeElbow, _seatKnee, _seatArm, _seatElbow;
 
     /// <summary>Haengt die Figur an einen Spieler. <paramref name="local"/>: nur der Schatten ist zu sehen.</summary>
     public static PlayerAvatar Attach(PlayerController player, Node3D head, bool local)
@@ -118,6 +119,15 @@ public partial class PlayerAvatar : Node3D
         _holdSwing = t.F("avatar.hold_swing_factor");
         _strikeArm = Mathf.DegToRad(t.F("avatar.strike_arm_deg"));
         _snapRay = t.FArr("avatar.preview_ray_m");
+        _kneeRest = Mathf.DegToRad(t.F("avatar.knee_rest_deg"));
+        _kneeSwing = Mathf.DegToRad(t.F("avatar.knee_swing_deg"));
+        _elbowRest = Mathf.DegToRad(t.F("avatar.elbow_rest_deg"));
+        _elbowSwing = Mathf.DegToRad(t.F("avatar.elbow_swing_deg"));
+        _holdElbow = Mathf.DegToRad(t.F("avatar.hold_elbow_deg"));
+        _strikeElbow = Mathf.DegToRad(t.F("avatar.strike_elbow_deg"));
+        _seatKnee = Mathf.DegToRad(t.F("avatar.seat_knee_deg"));
+        _seatArm = Mathf.DegToRad(t.F("avatar.seat_arm_deg"));
+        _seatElbow = Mathf.DegToRad(t.F("avatar.seat_elbow_deg"));
         _seatHeight = t.F("build.function.sit.seat_height_m");
         _seatLegs = Mathf.DegToRad(t.F("build.function.sit.leg_angle_deg"));
         if (_shirt is not null) ApplyColor(_colorIndex);
@@ -140,6 +150,7 @@ public partial class PlayerAvatar : Node3D
         Node3D? Part(string part) => model.FindChild(part, true, false) as Node3D;
         _hips = Part("Hips"); _torso = Part("Torso"); _head = Part("Head");
         _armL = Part("ArmL"); _armR = Part("ArmR"); _legL = Part("LegL"); _legR = Part("LegR");
+        _shinL = Part("ShinL"); _shinR = Part("ShinR"); _foreL = Part("ForearmL"); _foreR = Part("ForearmR");
         _backpack = Part("Backpack"); _handR = Part("HandR");
         if (_hips is null || _torso is null || _legL is null)
         {
@@ -150,8 +161,9 @@ public partial class PlayerAvatar : Node3D
         }
         _hipsRest = _hips.Position;
         _torsoRest = _torso.Position;
-        // Beinlaenge = Hoehe des Hueftgelenks ueber dem Boden (Pivot des Modells = Boden-Mitte)
-        _legLength = _hips.Position.Y + _legL.Position.Y;
+        // Hoehe des Hueftgelenks ueber dem Boden (Pivot des Modells = Boden-Mitte), am Knie geteilt
+        _thighLength = -(_shinL?.Position.Y ?? 0f);
+        _shinLength = _hips.Position.Y + _legL.Position.Y - _thighLength;
 
         // Anmal-Slots: je Figur eine eigene Kopie des Materials, damit jeder Spieler seine Farbe bekommt
         foreach (var mesh in model.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
@@ -190,8 +202,11 @@ public partial class PlayerAvatar : Node3D
     /// <summary>Ausschlag 0..1 aus dem Tempo: waechst bis <paramref name="fullSwing"/> und bleibt dann voll.</summary>
     public static float SwingAmount(float speed, float fullSwing) => Mathf.Clamp(speed / Mathf.Max(fullSwing, 0.01f), 0f, 1f);
 
-    /// <summary>So weit senkt sich die Huefte, damit ein starres Bein der Laenge <paramref name="leg"/> beim Winkel <paramref name="angle"/> den Boden beruehrt.</summary>
-    public static float HipDrop(float leg, float angle) => leg * (1f - Mathf.Cos(angle));
+    /// <summary>Beugung des Knies im Schrittzyklus: nur waehrend das Bein nach vorn schwingt (Phase wie das Bein: Ausschlag = sin).</summary>
+    public static float KneeBend(float phase, float rest, float swing) => rest + swing * Mathf.Max(0f, Mathf.Cos(phase));
+
+    /// <summary>Senkrechter Weg von der Huefte zum Knoechel: Oberschenkel um <paramref name="angle"/> nach vorn, Knie um <paramref name="knee"/> gebeugt.</summary>
+    public static float LegReach(float thigh, float shin, float angle, float knee) => thigh * Mathf.Cos(angle) + shin * Mathf.Cos(angle - knee);
 
     /// <summary>Nicken des Kopfs im Modell (vorn = +Z, darum umgekehrtes Vorzeichen), auf <paramref name="limit"/> begrenzt.</summary>
     public static float HeadPitch(float lookPitch, float limit) => -Mathf.Clamp(lookPitch, -limit, limit);
@@ -288,7 +303,12 @@ public partial class PlayerAvatar : Node3D
         var leg = _legSwing * swing;
         _legL!.Rotation = new Vector3(-leg, 0, 0);
         if (_legR is not null) _legR.Rotation = new Vector3(leg, 0, 0);
-        _hips!.Position = _hipsRest + Vector3.Down * HipDrop(_legLength, leg);
+        var (kneeL, kneeR) = (KneeBend(_phase, _kneeRest, _kneeSwing * amount), KneeBend(_phase + Mathf.Pi, _kneeRest, _kneeSwing * amount));
+        Bend(_shinL, kneeL);
+        Bend(_shinR, kneeR);
+        // Der tiefere Fuss steht am Boden: so weit senkt sich die Huefte
+        var reach = Mathf.Max(LegReach(_thighLength, _shinLength, leg, kneeL), LegReach(_thighLength, _shinLength, -leg, kneeR));
+        _hips!.Position = _hipsRest + Vector3.Down * (_thighLength + _shinLength - reach);
         // Becken dreht mit dem vorderen Bein, Schultern gegengleich, der Kopf bleibt geradeaus
         _hips.Rotation = new Vector3(0, -_twist * swing * 0.5f, 0);
         _torso!.Position = _torsoRest + Vector3.Up * (_breathM * breath);
@@ -299,14 +319,24 @@ public partial class PlayerAvatar : Node3D
         if (_armL is not null) _armL.Rotation = new Vector3(arm, 0, rest);
         if (_armR is not null)
             _armR.Rotation = _tool is null ? new Vector3(-arm, 0, -rest) : new Vector3(-_holdArm - arm * _holdSwing - SwingPose * _strikeArm, 0, 0);
+        var elbow = _elbowRest + _elbowSwing * amount;
+        Bend(_foreL, -elbow - _elbowSwing * Mathf.Max(0f, -swing) * 0.5f);
+        Bend(_foreR, _tool is null ? -elbow - _elbowSwing * Mathf.Max(0f, swing) * 0.5f : -_holdElbow - SwingPose * _strikeElbow);
+        if (_backpack is not null) _backpack.Visible = true;
         if (_backpack is not null) _backpack.Rotation = new Vector3(-_sway * Mathf.Abs(swing), 0, _sway * swing * 0.5f);
         if (_head is not null)
             _head.Rotation = new Vector3(HeadPitch(PitchSource?.Rotation.X ?? 0f, _pitchLimit) - _torso.Rotation.X, -_twist * swing * 0.5f, 0);
     }
 
+    /// <summary>Knie (positiv) oder Ellbogen (negativ) beugen; aeltere Modelle ohne diese Teile bleiben steif.</summary>
+    private static void Bend(Node3D? part, float angle)
+    {
+        if (part is not null) part.Rotation = new Vector3(angle, 0, 0);
+    }
+
     /// <summary>
     /// Sitzen: Becken auf <c>build.function.sit.seat_height_m</c> ueber dem Fuss (der Spieler steht am Fuss des Moebels),
-    /// beide Beine um <c>leg_angle_deg</c> nach vorn (die Figur hat keine Knie), Atmen wie im Stehen, Arme ruhig.
+    /// beide Beine um <c>leg_angle_deg</c> nach vorn, Unterschenkel hinunter, Haende auf den Knien. Der Rucksack ist abgelegt (er steckte sonst in der Lehne).
     /// </summary>
     private void AnimateSeated(float dt)
     {
@@ -316,13 +346,17 @@ public partial class PlayerAvatar : Node3D
         var breath = Mathf.Sin(_breath);
         _legL!.Rotation = new Vector3(-_seatLegs, 0, 0);
         if (_legR is not null) _legR.Rotation = new Vector3(-_seatLegs, 0, 0);
+        Bend(_shinL, _seatKnee);
+        Bend(_shinR, _seatKnee);
+        Bend(_foreL, -_seatElbow);
+        Bend(_foreR, _tool is null ? -_seatElbow : -_holdElbow);
         _hips!.Position = new Vector3(_hipsRest.X, _seatHeight, _hipsRest.Z);
         _hips.Rotation = Vector3.Zero;
         _torso!.Position = _torsoRest + Vector3.Up * (_breathM * breath);
         _torso.Rotation = Vector3.Zero;
-        if (_armL is not null) _armL.Rotation = new Vector3(-_seatLegs / 3f, 0, _idleArm * breath);
-        if (_armR is not null) _armR.Rotation = _tool is null ? new Vector3(-_seatLegs / 3f, 0, -_idleArm * breath) : new Vector3(-_holdArm, 0, 0);
-        if (_backpack is not null) _backpack.Rotation = Vector3.Zero;
+        if (_armL is not null) _armL.Rotation = new Vector3(-_seatArm, 0, _idleArm * breath);
+        if (_armR is not null) _armR.Rotation = _tool is null ? new Vector3(-_seatArm, 0, -_idleArm * breath) : new Vector3(-_holdArm, 0, 0);
+        if (_backpack is not null) _backpack.Visible = false;
         if (_head is not null) _head.Rotation = new Vector3(HeadPitch(PitchSource?.Rotation.X ?? 0f, _pitchLimit), 0, 0);
     }
 }

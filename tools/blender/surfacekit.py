@@ -18,8 +18,8 @@ SURF = json.loads(_f.read_text(encoding="utf-8")) if _f.exists() else {}
 PALETTE = json.loads((ROOT / "data/palette.json").read_text(encoding="utf-8"))["world"]
 BASE = 0.78                         # neutrale Vertexfarbe: laesst Luft fuer hellere Kanten und Spitzen (bis 1 / BASE)
 FOLIAGE = ("fir", "pine", "leaf", "oak", "birch", "fern", "grass", "bloom", "trees")   # trees = ganze Baeume fuer die Ferne (render_treecards.py)
-GRAIN = ("wood", "wood_old", "paint"); ROUND = ("bark", "bark_birch", "rope")
-TINT = {"wood": .13, "wood_old": .15, "paint": .05, "rock": .08, "boulder": .08, "bark": .08, "shingle": .10, "metal": .05, "cloth": .04}
+GRAIN = ("wood", "wood_old", "paint"); ROUND = ("bark", "bark_birch", "rope", "fur")
+TINT = {"wood": .13, "wood_old": .15, "paint": .05, "rock": .08, "boulder": .08, "bark": .08, "shingle": .10, "metal": .05, "cloth": .04, "fur": .02}
 FIGURE_PARTS = ("Hips", "Torso", "Head", "Hat", "ArmL", "ArmR", "LegL", "LegR", "Backpack")      # assets_character.py: Anmal-Slots sind Stoff
 GROUNDED = ("SM_Env_", "SM_Res_", "SM_Prop_", "SM_Veh_", "SM_Furn_")
 AO_RAYS = 28; AO_STRENGTH = 0.85
@@ -72,7 +72,7 @@ def _uv_island(isl, uv, surf, rng, bark_axis=None):
             n = f.normal; a = n.orthogonal().normalized(); b = n.cross(a); m = f.calc_center_median(); r = max((l.vert.co - m).length for l in f.loops) or 1.0
             for l in f.loops: d = l.vert.co - m; l[uv].uv = (.5 + d.dot(a) / r * .5, .5 + d.dot(b) / r * .5)
         return ax
-    if surf in ROUND and surf != "rope" and ratio < 1.8 and max(v.co.z for v in verts) - min(v.co.z for v in verts) > .15 and abs(ax.z) < .8: ax = Vector((0, 0, 1)); ratio = 1.8   # Stumpf, Stammfuss: breiter als hoch
+    if surf in ROUND and surf not in ("rope", "fur") and ratio < 1.8 and max(v.co.z for v in verts) - min(v.co.z for v in verts) > .15 and abs(ax.z) < .8: ax = Vector((0, 0, 1)); ratio = 1.8   # Stumpf, Stammfuss: breiter als hoch
     if surf in ROUND and ratio > 1.15:
         a = ax.orthogonal().normalized(); b = ax.cross(a); rad = sum(((v.co - c) - ax * (v.co - c).dot(ax)).length for v in verts) / len(verts)
         around = max(1, round(2 * math.pi * rad / tile[1])) if surf != "rope" else max(1, round(2 * math.pi * rad / tile[1]))

@@ -1,4 +1,4 @@
-"""Exportiert die Spielfigur (assets_character.py) als EINE .glb mit neun starren Teilen nach godot/assets/models/ und
+"""Exportiert die Spielfigur (assets_character.py) als EINE .glb mit dreizehn starren Teilen nach godot/assets/models/ und
 schreibt je Teil Dreieckszahl, Ausdehnung und Materialien ins Log.
 Aufruf (ohne Fenster): bash tools/blender/run_blender.sh tools/blender/export_character.py [--dry] [--shots=<ordner>] [--tag=<text>]
 --dry: nur bauen und pruefen, nichts schreiben.
@@ -89,9 +89,16 @@ def shoot(path, loc, target, res=(720, 960), fov_y=None, lens=70):
 def pose(n, phase, pitch=0.0):
     """Gehpose wie im Spiel: Beine und Arme gegengleich um die Querachse (X), Kopf nickt."""
     s = math.sin(phase)
-    n["LegL"].rotation_euler = Euler((math.radians(28) * s, 0, 0)); n["LegR"].rotation_euler = Euler((-math.radians(28) * s, 0, 0))
-    n["ArmL"].rotation_euler = Euler((-math.radians(24) * s, 0, 0)); n["ArmR"].rotation_euler = Euler((math.radians(24) * s, 0, 0))
-    n["Head"].rotation_euler = Euler((math.radians(pitch), 0, 0))
+    turn = lambda part, deg: setattr(n[part], "rotation_euler", Euler((math.radians(deg), 0, 0)))          # negativ = nach vorn
+    for sx, side in ((1, "L"), (-1, "R")):                                                          # Knie beugt beim Vorschwingen, Ellbogen immer etwas
+        turn(f"Leg{side}", -28 * s * sx); turn(f"Shin{side}", 5 + 52 * max(0, sx * math.cos(phase)) * (phase != 0))
+        turn(f"Arm{side}", 24 * s * sx); turn(f"Forearm{side}", -38 if phase else -12)
+    turn("Head", pitch)
+
+def sit(n):
+    """Sitzhaltung wie im Spiel: Oberschenkel nach vorn, Unterschenkel hinunter, Haende auf den Knien."""
+    for side in "LR":
+        for part, deg in (("Leg", -84), ("Shin", 80), ("Arm", -24), ("Forearm", -48)): n[part + side].rotation_euler = Euler((math.radians(deg), 0, 0))
 
 def clone(dx, colors, tag):
     """Kopie der ganzen Figur, um dx verschoben, mit eigenen Anmal-Farben."""
@@ -119,6 +126,8 @@ if SHOTS:
     pose(nodes, math.pi / 2, pitch=-12)
     shoot(name("gehen_seite"), (d, 0, 1.0), mid)
     shoot(name("gehen_dreiviertel"), (d * 0.62, -d * 0.78, 1.5), mid)
+    pose(nodes, 0.35, pitch=0); shoot(name("schritt"), (d, 0, 1.0), mid)
+    sit(nodes); nodes["Backpack"].hide_render = True; shoot(name("sitzen"), (d * 0.75, -d * 0.62, 1.4), mid); nodes["Backpack"].hide_render = False
     pose(nodes, -math.pi / 2, pitch=20)
     shoot(name("gehen_hinten"), (-d * 0.55, d * 0.83, 1.4), mid)
     pose(nodes, 0)

@@ -4,18 +4,20 @@ einfachen Formen (dunkle ovale Augen mit Glanzpunkt, Brauen, runde Nase, Laechel
 Meter, Z-up, Front -Y, +X = linke Seite der Figur. Material nur PAL_* sowie PAINT_A (Feldhemd) und PAINT_B (Halstuch, Hutband):
 so bekommen vier Spieler vier Farben (godot/src/Player/PlayerAvatar.cs, tuning.json -> player.avatar_colors).
 
-KEINE Armature: neun starre Teile als eigene Meshes in EINER .glb, jedes mit dem Pivot am Gelenk. Das Spiel dreht die Knoten.
+KEINE Armature: dreizehn starre Teile als eigene Meshes in EINER .glb, jedes mit dem Pivot am Gelenk. Das Spiel dreht die Knoten.
   SM_Char_Ranger (leerer Wurzelknoten, Pivot Boden-Mitte)
     Hips      Becken mit Guertel               Pivot Beckenmitte
-      LegL / LegR   Bein mit Stiefel, ein Stueck    Pivot Hueftgelenk
-      Torso     Hemd, Halstuch, Traggurte       Pivot Taille
+      LegL / LegR   Oberschenkel                    Pivot Hueftgelenk
+        ShinL / ShinR   Unterschenkel mit Stiefel       Pivot Knie
+      Torso     Hemd, Weste, Halstuch, Traggurte Pivot Taille
         Head      Kopf mit Hals, Haar, Augen      Pivot Halsansatz
           Hat       Hut mit Krempe und Band         Pivot Krempenmitte
-        ArmL / ArmR   Arm mit Hand, ein Stueck        Pivot Schulter
-          HandL / HandR  leere Knoten = Griffpunkt in der Hand (dort haengt das Spiel das Werkzeug ein)
+        ArmL / ArmR   Oberarm mit gekrempeltem Aermel Pivot Schulter
+          ForearmL / ForearmR  Unterarm mit Hand          Pivot Ellbogen
+            HandL / HandR  leere Knoten = Griffpunkt in der Hand (dort haengt das Spiel das Werkzeug ein)
         Backpack  Rucksack mit Schlafrolle        Pivot oben am Ruecken
 Gelenke: Bein und Arm enden oben in einer Kugel um das Gelenk (im Schnitt quer zur Drehachse X ein Kreis) und stecken im Becken bzw.
-in der Schulter, der Hals steckt im Halstuch: beim Schwingen, auch im Sitzen, geht keine Luecke auf. Alles liegt innerhalb der Spieler-Kapsel (Radius 0.35 m, Hoehe 1.8 m).
+in der Schulter; an Knie und Ellbogen haben beide Teile dieselbe Kugel um den Drehpunkt; der Hals steckt im Halstuch: beim Schwingen, auch im Sitzen, geht keine Luecke auf. Alles liegt innerhalb der Spieler-Kapsel (Radius 0.35 m, Hoehe 1.8 m).
 Aufruf ueber tools/blender/export_character.py."""
 import math, random
 import bpy
@@ -29,6 +31,7 @@ SHIRT, ACCENT = "PAINT_A", "PAINT_B"
 SKIN, HAIR, EYE, CHEEK = "PAL_Skin", "PAL_HairBrown", "PAL_Rubber", "PAL_Cheek"
 PANTS, BELT, BUCKLE = "PAL_Trousers", "PAL_LeatherDark", "PAL_Brass"
 BOOT, SOLE, SOCK, HAT = "PAL_Leather", "PAL_Rubber", "PAL_WoolCream", "PAL_Felt"
+VEST, HEM = "PAL_Canvas", "PAL_Leather"
 PACK, FLAP, STRAP, ROLL = "PAL_CanvasGreen", "PAL_Canvas", "PAL_LeatherDark", "PAL_WoolRed"
 BUTTON = "PAL_CrateStencil"
 X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
@@ -36,10 +39,12 @@ X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
 # Gelenkpunkte (Pivots) in Figur-Koordinaten und der Knotenbaum
 PIVOT = {"Hips": (0, 0, 0.78), "Torso": (0, 0, 0.845), "Head": (0, 0, 1.275), "Hat": (0, 0, 1.585),
          "ArmL": (0.238, 0, 1.20), "ArmR": (-0.238, 0, 1.20), "LegL": (0.096, 0, 0.75), "LegR": (-0.096, 0, 0.75),
+         "ShinL": (0.096, 0, 0.455), "ShinR": (-0.096, 0, 0.455), "ForearmL": (0.271, 0, 0.972), "ForearmR": (-0.271, 0, 0.972),
          "Backpack": (0, 0.12, 1.20), "HandL": (0.282, -0.01, 0.70), "HandR": (-0.282, -0.01, 0.70)}
 PARENT = {"Hips": None, "Torso": "Hips", "Head": "Torso", "Hat": "Head", "ArmL": "Torso", "ArmR": "Torso",
-          "LegL": "Hips", "LegR": "Hips", "Backpack": "Torso", "HandL": "ArmL", "HandR": "ArmR"}
-PARTS = ("Hips", "Torso", "Head", "Hat", "ArmL", "ArmR", "LegL", "LegR", "Backpack")      # Meshes
+          "LegL": "Hips", "LegR": "Hips", "ShinL": "LegL", "ShinR": "LegR", "ForearmL": "ArmL", "ForearmR": "ArmR",
+          "Backpack": "Torso", "HandL": "ForearmL", "HandR": "ForearmR"}
+PARTS = ("Hips", "Torso", "Head", "Hat", "ArmL", "ArmR", "ForearmL", "ForearmR", "LegL", "LegR", "ShinL", "ShinR", "Backpack")      # Meshes
 HEIGHT = 1.75
 
 # --- Bausteine -------------------------------------------------------------------------------
@@ -83,21 +88,41 @@ def _hips(mb):
     # Lederbeutel rechts, Schluessel links
     rbox(mb, (.052, .024, .058), (-.150, -.090, .800), "PAL_Leather", .009, 2, _rot("Z", -36)); rbox(mb, (.055, .028, .026), (-.1505, -.0905, .820), "PAL_Leather", .008, 2, _rot("Z", -36)); rivet(mb, facing((-.1592, -.1022, .813), (-.59, -.81, 0)), .0050, BUCKLE)
 
+TORSO = [(.822, 0, 0, .156, .096, 2.5), (.848, 0, 0, .172, .110, 2.5), (.868, 0, 0, .186, .119, 2.5), (.900, 0, 0, .189, .120, 2.5), (.960, 0, 0, .183, .117, 2.5), (1.040, 0, -.001, .188, .120, 2.5),
+         (1.115, 0, -.002, .200, .124, 2.5), (1.170, 0, 0, .211, .121, 2.4), (1.212, 0, .002, .206, .110, 2.2), (1.240, 0, .003, .178, .098, 2.1), (1.262, 0, .002, .128, .084, 2.0), (1.280, 0, 0, .078, .070, 2.0)]
+
+def _vest(mb):
+    """Offene Weste aus Segeltuch: Mantel um das Hemd mit Innenseite, vorn ein Spalt, der zum Hals hin aufgeht; Lederkante unten und an den Vorderkanten."""
+    prof = spline(TORSO, 6); n = 30
+    def ring(z, out, k=1.0):
+        q = min(prof, key=lambda s: abs(s[0] - z)); g = 10 + 30 * max(0, (z - 1.10) / .15) ** 1.3 - 3 * bump(z, .90, .04)
+        def pts(d):
+            row = []
+            for i in range(n + 1):
+                a = math.radians(-90 + g + (360 - 2 * g) * i / n); c, s = math.cos(a), math.sin(a); e = 2 / q[5]
+                w = d + (.0022 * math.sin(9 * a + 30 * z) * bump(z, .93, .05) + .0020 * math.sin(34 * z + 3 * a) * abs(c) if d > .002 else 0)
+                row.append(Vector((math.copysign(abs(c) ** e, c) * (q[3] + w), q[2] + math.copysign(abs(s) ** e, s) * (q[4] + w), z)))
+            return row
+        return pts(out) + pts(-.004)[::-1]
+    Zs = [(.862, .0085), (.868, .0135), (.884, .0140), (.888, .0105)] + [(z, .0105) for z in (.920, .960, 1.000, 1.040, 1.080, 1.115, 1.150, 1.180, 1.205, 1.225)] + [(1.240, .0085), (1.248, .004)]
+    skin(mb, [ring(z, o) for z, o in Zs], lambda j, k: HEM if j < 3 or k in (0, n - 1) else VEST, 50)
+
 def _torso(mb):
     def fold(a, z):
         front = bump(wrap_a(a, -90), 0, .9); side = abs(math.cos(a))
         return .0042 * math.sin(11 * a + .6) * bump(z, .872, .028) + .0030 * math.sin(38 * z + 4 * a) * side * bump(z, 1.02, .10) + .0035 * math.sin(30 * z - 9 * abs(wrap_a(a, -90))) * front * bump(z, .95, .06)
-    body(mb, [(.822, 0, 0, .160, .098, 2.5), (.848, 0, 0, .178, .112, 2.5), (.868, 0, 0, .193, .122, 2.5), (.900, 0, 0, .196, .123, 2.5), (.960, 0, 0, .190, .120, 2.5), (1.040, 0, -.001, .195, .122, 2.5),
-              (1.115, 0, -.002, .207, .125, 2.5), (1.170, 0, 0, .222, .122, 2.4), (1.212, 0, .002, .222, .112, 2.2), (1.240, 0, .003, .196, .099, 2.1), (1.262, 0, .002, .132, .084, 2.0), (1.280, 0, 0, .078, .070, 2.0)], SHIRT, 24, 2, fold)
+    body(mb, TORSO, SHIRT, 24, 2, fold)
     tr = tree_of(mb); F = lambda x, z, r=0: at((x, -.5, z), FACE_FRONT @ _rot("Z", r))
     patch(mb, F(0, 1.045), .028, .395, SHIRT, .0026, 1, 9, tree=tr)                              # Knopfleiste
     t2 = tree_of(mb)
     for z in (.895, .965, 1.035, 1.105): button(mb, t2, 0, z)
-    for sx in (-1, 1):                                                                              # Brusttaschen mit Klappe
-        patch(mb, F(sx * .072, 1.080), 1, 1, SHIRT, .0026, 4, 4, tree=tr, puff=.0050, shape=lambda s, t: ((s - .5) * .062, -.034 + .064 * t - (.006 * (1 - abs(2 * s - 1)) if t < .05 else 0)))
-        patch(mb, F(sx * .072, 1.117), 1, 1, SHIRT, .0062, 4, 2, tree=tr, sink=.0, shape=lambda s, t: ((s - .5) * .067, .011 - (1 - t) * (.018 + .009 * (1 - abs(2 * s - 1)))))
-        button(mb, tree_of(mb), sx * .072, 1.107, .0050)
-    p, n, _, _ = tr.ray_cast(Vector((.072, -.5, 1.156)), Y)                                        # Stern-Abzeichen links
+    _vest(mb); tr = tree_of(mb)
+    for sx in (-1, 1):                                                                              # Taschen der Weste: oben mit Klappe, unten mit Lederkante
+        patch(mb, F(sx * .084, .925), .066, .066, VEST, .0030, 4, 4, tree=tr, puff=.0060); patch(mb, F(sx * .084, .954), .070, .010, HEM, .0055, 4, 1, tree=tr)
+        patch(mb, F(sx * .077, 1.080), 1, 1, VEST, .0026, 4, 4, tree=tr, puff=.0050, shape=lambda s, t: ((s - .5) * .062, -.034 + .064 * t - (.006 * (1 - abs(2 * s - 1)) if t < .05 else 0)))
+        patch(mb, F(sx * .077, 1.117), 1, 1, VEST, .0062, 4, 2, tree=tr, sink=.0, shape=lambda s, t: ((s - .5) * .067, .011 - (1 - t) * (.018 + .009 * (1 - abs(2 * s - 1)))))
+        button(mb, tree_of(mb), sx * .077, 1.107, .0050, -1, BUCKLE)
+    p, n, _, _ = tr.ray_cast(Vector((.090, -.5, 1.152)), Y)                                        # Stern-Abzeichen links
     M = facing(p + n * .001, n); turn(mb, [(.0145, 0), (.0145, .0022), (.0125, .0034), (0, .0034)], BUCKLE, 14, M); star = [(.0118 * (1 if i % 2 == 0 else .45) * math.sin(math.pi * i / 5), .0118 * (1 if i % 2 == 0 else .45) * math.cos(math.pi * i / 5)) for i in range(10)]
     plate(mb, star, .0016, "PAL_Steel", M, z0=.0032)
     # Traggurte des Rucksacks: liegen auf Brust, Schulter und Ruecken
@@ -181,17 +206,29 @@ def _hat(mb):
         c = f0 + d * (L * t) + X * (.012 * t * t) + side * (.014 * t * t); rows.append([c - side * w, c + up * .0014, c + side * w, c - up * .0014])
     skin(mb, rows, lambda j, k: "PAL_FlowerWhite" if j < 4 else EYE, 40, M=tilt)
 
+ARM_X = lambda sx, z: sx * (.262 + (1.20 - z) * .040)
+
+def joint(z0, x, rx, r, k, up, y=0):
+    """Halbkugel um ein Gelenk als Querschnitte: up = nach oben (Anfang des unteren Teils), sonst nach unten. k = Anteil (der verdeckte Teil etwas kleiner)."""
+    q = [(z0 + (1 if up else -1) * r * k * t, x, y, rx * k * math.sqrt(1 - t * t), r * k * math.sqrt(1 - t * t), 2.0) for t in (.30, .58, .80, .94)]
+    return q if up else q[::-1]
+
 def _arm(mb, sx):
-    c = lambda z: sx * (.262 + (1.20 - z) * .040)
-    fold = lambda a, z: .0030 * math.sin(46 * z + 2 * a) * bump(z, 1.03, .06) + .0028 * math.sin(60 * z - 3 * a) * bump(z, 1.13, .035)
-    # Aermel: oben Kugel um das Gelenk (Kreis im YZ-Schnitt um z = 1.20)
-    S = [(.965, c(.965), 0, .0500, .0560, 2.0), (.990, c(.99), 0, .0540, .0595, 2.0), (1.040, c(1.04), 0, .0555, .0615, 2.0), (1.100, c(1.10), 0, .0565, .0635, 2.0), (1.155, sx * .2560, 0, .0600, .0640, 2.0), (1.200, sx * .2470, 0, .0600, .0620, 2.0),
-         (1.228, sx * .2330, 0, .0550, .0530, 2.0), (1.246, sx * .2200, 0, .0420, .0380, 2.0), (1.256, sx * .2120, 0, .0210, .0200, 2.0)]
-    body(mb, S, SHIRT, 14, 2, fold, top=1.259, sharp=70)
-    for z0, k in ((.944, .0045), (.962, .0070)):                                                     # zweimal umgeschlagen
-        q = lambda d, z: oval((c(z), 0, z), X, Y, .0515 + d, .0575 + d, 16)
-        skin(mb, [q(-.010, z0), q(k - .003, z0 - .001), q(k, z0 + .005), q(k + .0008, z0 + .016), q(k - .002, z0 + .024), q(-.006, z0 + .026)], SHIRT, 60)
-    body(mb, [(.742, c(.742), -.001, .0265, .0325, 2.2), (.775, c(.775), 0, .0285, .0350, 2.2), (.830, c(.83), 0, .0350, .0410, 2), (.890, c(.89), .001, .0405, .0465, 2), (.960, c(.96), 0, .0420, .0480, 2)], SKIN, 12, 1)
+    c = lambda z: ARM_X(sx, z); E = PIVOT["ForearmL"][2]
+    fold = lambda a, z: .0026 * math.sin(60 * z + 2 * a) * bump(z, 1.075, .03) + .0024 * math.sin(60 * z - 3 * a) * bump(z, 1.14, .03)
+    # Aermel: oben Kugel um das Gelenk (Kreis im YZ-Schnitt um z = 1.20), schmaler als die Schulter, damit sie weich auslaeuft
+    S = [(1.030, c(1.03), 0, .0480, .0530, 2.0), (1.050, c(1.05), 0, .0510, .0565, 2.0), (1.100, c(1.10), 0, .0530, .0590, 2.0), (1.155, sx * .2550, 0, .0560, .0605, 2.0), (1.200, sx * .2420, 0, .0560, .0590, 2.0),
+         (1.226, sx * .2260, 0, .0500, .0510, 2.0), (1.243, sx * .2110, 0, .0370, .0370, 2.0), (1.252, sx * .2020, 0, .0190, .0190, 2.0)]
+    body(mb, S, SHIRT, 16, 2, fold, top=1.255, sharp=70)
+    for z0, k in ((1.012, .0035), (1.027, .0060)):                                                   # zweimal umgeschlagen
+        q = lambda d, z: oval((c(z), 0, z), X, Y, .0490 + d, .0545 + d, 16)
+        skin(mb, [q(-.010, z0), q(k - .003, z0 - .001), q(k, z0 + .005), q(k + .0008, z0 + .014), q(k - .002, z0 + .021), q(-.006, z0 + .023)], SHIRT, 60)
+    body(mb, joint(E, c(E), .0405, .0445, .96, False) + [(E, c(E), 0, .0390, .0428, 2), (1.045, c(1.045), 0, .0415, .0465, 2)], SKIN, 14, 1, bottom=E - .0445 * .96)
+
+def _forearm(mb, sx):
+    c = lambda z: ARM_X(sx, z); E = PIVOT["ForearmL"][2]
+    body(mb, [(.742, c(.742), -.001, .0265, .0325, 2.2), (.775, c(.775), 0, .0280, .0345, 2.2), (.830, c(.83), 0, .0345, .0405, 2), (.890, c(.89), .001, .0410, .0465, 2), (.935, c(.935), 0, .0412, .0458, 2), (E, c(E), 0, .0405, .0445, 2)]
+         + joint(E, c(E), .0405, .0445, 1, True), SKIN, 14, 1, top=E + .0445)
     # Hand: lockere Faust um den Griffpunkt (Griffachse laeuft vorn-hinten)
     h = lambda x, y, z: (sx * x, y, z)
     body(mb, [(.688, sx * .2955, -.003, .0130, .0400, 2.6), (.705, sx * .2950, -.004, .0170, .0440, 2.6), (.730, sx * .2905, -.004, .0190, .0430, 2.5), (.755, sx * .2835, -.002, .0215, .0360, 2.3), (.775, c(.775), 0, .0250, .0320, 2.2)], SKIN, 12, 1)
@@ -204,14 +241,19 @@ def _arm(mb, sx):
         plate(mb, [(-.001, -.001), (.001, -.001), (.001, .008), (-.001, .008)], .0008, EYE, W, z0=.0049); plate(mb, [(-.001, -.001), (.001, -.001), (.001, .006), (-.001, .006)], .0008, EYE, W @ _rot("Z", 110).to_4x4(), z0=.0050)
 
 def _leg(mb, sx):
-    x = sx * .096
-    def fold(a, z): return .0038 * math.sin(58 * z + 1.5 * math.sin(a)) * bump(z, .305, .035) + .0026 * math.sin(50 * z + 2 * a) * bump(z, .465, .05) + .0022 * math.sin(40 * z - 2 * a) * bump(z, .66, .05)
-    # Hose: oben Kugel um das Hueftgelenk (Kreis im YZ-Schnitt um z = 0.75)
-    body(mb, [(.262, x, 0, .0600, .0660, 2), (.278, x, 0, .0745, .0820, 2), (.320, x, .001, .0725, .0805, 2), (.390, x, .001, .0700, .0790, 2), (.460, x, -.003, .0730, .0840, 2), (.540, x, -.001, .0775, .0890, 2), (.640, x, 0, .0820, .0945, 2.1), (.710, x, 0, .0835, .0955, 2.1),
-              (.750, x, 0, .0825, .0970, 2.0), (.790, x * .98, 0, .0740, .0884, 2), (.820, x * .95, 0, .0560, .0671, 2), (.840, x * .93, 0, .0300, .0356, 2)], PANTS, 16, 2, fold, top=.847, sharp=70)
+    x = sx * .096; K = PIVOT["ShinL"][2]
+    fold = lambda a, z: .0026 * math.sin(50 * z + 2 * a) * bump(z, .50, .035) + .0024 * math.sin(40 * z - 2 * a) * bump(z, .66, .05)
+    # Oberschenkel: oben Kugel um das Hueftgelenk (Kreis im YZ-Schnitt um z = 0.75), unten um das Knie
+    body(mb, joint(K, x, .0725, .0830, .97, False) + [(K, x, 0, .0703, .0805, 2), (.500, x, -.001, .0745, .0845, 2), (.560, x, -.001, .0775, .0880, 2), (.640, x, 0, .0820, .0935, 2.1), (.710, x, 0, .0835, .0955, 2.1),
+              (.750, x, 0, .0825, .0970, 2.0), (.790, x * .98, 0, .0740, .0884, 2), (.820, x * .95, 0, .0560, .0671, 2), (.840, x * .93, 0, .0300, .0356, 2)], PANTS, 18, 2, fold, top=.847, bottom=K - .0830 * .97, sharp=70)
     tr = tree_of(mb)
-    patch(mb, at((x, -.5, .458), FACE_FRONT), .078, .082, PANTS, .0028, 4, 4, tree=tr, puff=.0012)     # Knieflicken mit Naht
     patch(mb, at((sx * .5, .0, .600), _rot("Z", sx * 90) @ _rot("X", 90)), .070, .080, PANTS, .0030, 4, 3, tree=tr, puff=.0045); patch(mb, at((sx * .5, .0, .640), _rot("Z", sx * 90) @ _rot("X", 90)), .075, .022, PANTS, .0062, 4, 1, tree=tr)    # Beintasche
+
+def _shin(mb, sx):
+    x = sx * .096; K = PIVOT["ShinL"][2]
+    fold = lambda a, z: .0038 * math.sin(58 * z + 1.5 * math.sin(a)) * bump(z, .305, .035) + .0018 * math.sin(50 * z + 2 * a) * bump(z, .40, .03)
+    body(mb, [(.262, x, 0, .0600, .0660, 2), (.278, x, 0, .0720, .0795, 2), (.320, x, .002, .0695, .0780, 2), (.390, x, .003, .0690, .0790, 2), (K, x, 0, .0725, .0830, 2)] + joint(K, x, .0725, .0830, 1, True), PANTS, 18, 2, fold, top=K + .0830, sharp=70)
+    patch(mb, at((x, -.5, .428), FACE_FRONT), .074, .064, PANTS, .0030, 4, 4, tree=tree_of(mb), puff=.0012)     # Knieflicken mit Naht
     # Socke und Stiefel
     sock = lambda d, z: oval((x, 0, z), X, Y, .0655 + d, .0735 + d, 16)
     skin(mb, [sock(-.012, .262), sock(.0015, .263), sock(.0052, .270), sock(.0045, .281), sock(-.004, .286), sock(-.014, .284)], SOCK, 60)
@@ -271,7 +313,8 @@ def even_skin(ob):
     for l in loops: a = uv[l].uv; uv[l].uv = (.5 + (a.x - u0) * k, .5 + (a.y - v0) * k)
 
 BUILD = {"Hips": _hips, "Torso": _torso, "Head": _head, "Hat": _hat, "ArmL": lambda mb: _arm(mb, 1), "ArmR": lambda mb: _arm(mb, -1),
-         "LegL": lambda mb: _leg(mb, 1), "LegR": lambda mb: _leg(mb, -1), "Backpack": _backpack}
+         "ForearmL": lambda mb: _forearm(mb, 1), "ForearmR": lambda mb: _forearm(mb, -1),
+         "LegL": lambda mb: _leg(mb, 1), "LegR": lambda mb: _leg(mb, -1), "ShinL": lambda mb: _shin(mb, 1), "ShinR": lambda mb: _shin(mb, -1), "Backpack": _backpack}
 
 def ranger(name=NAME):
     """Baut die Figur. Rueckgabe: (Wurzelknoten, {Knotenname: Objekt}). Jedes Mesh hat seinen Ursprung am Gelenk."""
@@ -294,4 +337,4 @@ def ranger(name=NAME):
     return root, nodes
 
 # Tri-Budget (Obergrenze); der Validator liest diese Tabelle als Text (validate_models.py, BUDGET_SOURCES)
-BUDGET = {"SM_Char_Ranger": 22000}   # ueber dem Richtwert 9000 aus stil_reich.md: hoechstens vier Figuren im Bild, eine davon oft nah
+BUDGET = {"SM_Char_Ranger": 28000}   # ueber dem Richtwert 9000 aus stil_reich.md: hoechstens vier Figuren im Bild, eine davon oft nah

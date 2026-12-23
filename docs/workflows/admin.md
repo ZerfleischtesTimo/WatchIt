@@ -68,6 +68,7 @@ tools/test/capture.sh res://scenes/game/Game.tscn out.png --solo --bot --bot-wal
 | «Neu» im Baumenü | `--stage-demo=2 --stage-demo-without=bed_cot --tp=0.5,41.2,-1.5,90 --bot --bot-build=bed_cot --give=wood:6,cloth:2 --hud-inventory=HUD_TAB_BUILD --frames=400` |
 | Turm einer Stufe | `--stage-demo=5 --tp=-1.0,41.2,1.5,180` (Kabine) |
 | Spielerfigur sitzend | `--avatar-preview --avatar-seated` |
+| Rehe und Hasen vor dem Spieler | `--wildlife-debug` (zahm) oder `--wildlife-debug=shy` (laufen weg), ganz ohne `--no-wildlife` |
 | Gebauter Raum, Wandecken | `--wall-demo --tp=3.4,33.6,1.4,225` (ohne Eckleisten: `--perf-off=corners`) |
 | Beispiel-Station mit allen Teilen | `--base-demo --tp=4,34,0,0` (Konsole: `base`, `base open`, `base close`) |
 | Wetter | `--weather=clear|haze|rain|fog|storm` (gilt für alle Tage), z. B. `--weather=storm --stage-demo=3 --tp=-1,44.5,0,200` |

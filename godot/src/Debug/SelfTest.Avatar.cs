@@ -9,6 +9,23 @@ namespace SmokeSpotters.Debug;
 /// <summary>Selbsttest fuer die Spielfigur (<see cref="PlayerAvatar"/>): Tuning-Pfade, Spielerfarben, Gang als reine Funktionen.</summary>
 public partial class SelfTest
 {
+    private void TestWildlife(Tuning t)
+    {
+        foreach (var path in new[] { "check_s", "spawn_tries", "seen_spawn_m", "max_slope", "probe_m", "avoid_m", "give_up_s", "debug_wait_s", "debug_distance_m" })
+            Check(t.F($"wildlife.{path}") > 0f, $"tuning 'wildlife.{path}' positiv");
+        for (var i = 0; i < t.Count("wildlife.kinds"); i++)
+        {
+            var kind = World.Wildlife.Kind.Load(t, $"wildlife.kinds.{i}");
+            Check(World.ModelLib.Exists(kind.Model) && kind.Flee < kind.Notice && kind.Notice < kind.SpawnMin && kind.SpawnMax < kind.Despawn && kind.Walk < kind.Run,
+                $"Wildtier {kind.Model}: Modell da, Abstaende und Tempo in der richtigen Reihenfolge");
+            Check(World.Ambience.Curve(t, $"{kind.Path}.hours", 12f) is >= 0f and <= 1f, $"Wildtier {kind.Model}: Tageskurve 0..1");
+        }
+        Check(World.Wildlife.TargetGroups(2, 1f, 0f, 0.5f) == 2 && World.Wildlife.TargetGroups(2, 1f, 1f, 0.5f) == 1 && World.Wildlife.TargetGroups(2, 0f, 0f, 0.5f) == 0, "Wildtiere: weniger bei Regen und zur falschen Stunde");
+        Check(World.Wildlife.React(World.Wildlife.Mood.Graze, 30f, 26f, 15f) == World.Wildlife.Mood.Graze && World.Wildlife.React(World.Wildlife.Mood.Graze, 20f, 26f, 15f) == World.Wildlife.Mood.Look
+              && World.Wildlife.React(World.Wildlife.Mood.Look, 10f, 26f, 15f) == World.Wildlife.Mood.Flee && World.Wildlife.React(World.Wildlife.Mood.Flee, 20f, 26f, 15f) == World.Wildlife.Mood.Flee, "Wildtiere: aesen, sichern, fluechten");
+        Check(World.Wildlife.Step(0f, 0.5f, 1f) is (0f, 1f) && World.Wildlife.Step(Mathf.Pi, 0.5f, 1f).Bend == 0f, "Wildtiere: Lauf beugt nur beim Vorschwingen");
+    }
+
     private void TestAvatar()
     {
         var t = GameData.Tuning;
@@ -17,7 +34,8 @@ public partial class SelfTest
                  {
                      "avatar.stride_m", "avatar.full_swing_mps", "avatar.leg_swing_deg", "avatar.arm_swing_deg", "avatar.speed_smooth_s",
                      "avatar.speed_max_mps", "avatar.idle_breath_hz", "avatar.head_pitch_limit_deg", "avatar.tool_scale", "avatar.tool_item_scale",
-                     "avatar.preview_distance_m", "avatar.preview_speed_mps", "avatar.preview_snap_s",
+                     "avatar.preview_distance_m", "avatar.preview_speed_mps", "avatar.preview_snap_s", "avatar.knee_rest_deg", "avatar.knee_swing_deg", "avatar.elbow_rest_deg",
+                     "avatar.elbow_swing_deg", "avatar.hold_elbow_deg", "avatar.strike_elbow_deg", "avatar.seat_knee_deg", "avatar.seat_arm_deg", "avatar.seat_elbow_deg",
                  })
             Check(t.Has(path) && t.F(path) > 0f, $"tuning '{path}' vorhanden und positiv");
         foreach (var path in new[]
@@ -57,9 +75,12 @@ public partial class SelfTest
         Check(PlayerAvatar.AdvancePhase(6f, walk, stride, 1f) is >= 0f and < Mathf.Tau, "Die Phase bleibt im Kreis");
         Check(PlayerAvatar.SwingAmount(0f, walk) == 0f && PlayerAvatar.SwingAmount(walk * 3f, walk) == 1f &&
               PlayerAvatar.SwingAmount(walk / 2f, walk) is > 0.4f and < 0.6f, "Der Ausschlag waechst mit dem Tempo von 0 bis 1");
-        Check(Mathf.IsZeroApprox(PlayerAvatar.HipDrop(0.75f, 0f)) && PlayerAvatar.HipDrop(0.75f, Mathf.DegToRad(t.F("avatar.leg_swing_deg"))) is > 0f and < 0.2f,
-            "Die Huefte senkt sich im Schritt um einige Zentimeter");
+        var (thigh, shin, swing) = (0.3f, 0.45f, Mathf.DegToRad(t.F("avatar.leg_swing_deg")));
+        Check(Mathf.IsEqualApprox(PlayerAvatar.LegReach(thigh, shin, 0f, 0f), thigh + shin) && PlayerAvatar.LegReach(thigh, shin, swing, 0f) is > 0.55f and < 0.75f
+              && PlayerAvatar.LegReach(thigh, shin, 0f, Mathf.DegToRad(t.F("avatar.knee_swing_deg"))) < thigh + shin, "Bein: gestreckt am laengsten, Schritt und Knie verkuerzen");
+        Check(PlayerAvatar.KneeBend(0f, 0.1f, 1f) > 1f && Mathf.IsEqualApprox(PlayerAvatar.KneeBend(Mathf.Pi, 0.1f, 1f), 0.1f), "Knie beugt nur beim Vorschwingen");
         var limit = Mathf.DegToRad(t.F("avatar.head_pitch_limit_deg"));
+        TestWildlife(t);
         Check(Mathf.IsEqualApprox(PlayerAvatar.HeadPitch(0.2f, limit), -0.2f) && Mathf.IsEqualApprox(PlayerAvatar.HeadPitch(3f, limit), -limit) &&
               Mathf.IsEqualApprox(PlayerAvatar.HeadPitch(-3f, limit), limit), "Der Kopf folgt dem Blick bis zur Grenze");
 

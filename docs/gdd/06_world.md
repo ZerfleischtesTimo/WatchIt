@@ -43,6 +43,14 @@ Vögel machen die Kuppe lebendig und haben **keinen Einfluss aufs Spiel**: Sie s
 - **Tageslauf:** morgens am meisten, mittags weniger, **nachts keine** (`birds.activity` je Tagesphase). Schwärme kommen von aussen angeflogen und ziehen ab, sie erscheinen nicht aus dem Nichts.
 - **Klang:** Der Tagesteppich `audio.ambience.birds` läuft bereits über dieselben Tageszeiten. Einzelne Rufe an sitzenden Vögeln sind vorbereitet, aber noch nicht gebaut (Kap. 11).
 
+## Rehe und Hasen (reine Deko)
+
+Wie die Vögel ohne Einfluss aufs Spiel: keine Jagd, keine Kollision, nicht synchronisiert. Umsetzung: `World/Wildlife.cs`, Werte in `tuning.json` → `wildlife`, abschaltbar (`wildlife.enabled`, Startargument `--no-wildlife`).
+
+- **Rehe:** Rudel von 1–3 Tieren (Bock mit Gehörn, Geiss ohne) äsen zwischen den Bäumen, ziehen langsam weiter und heben ab und zu den Kopf. Unter 26 m schauen sie zum Spieler, unter 15 m springt das ganze Rudel ab.
+- **Hasen:** einzeln oder zu zweit nahe an der Lichtung, sie hoppeln und lassen den Spieler bis auf 7 m heran.
+- **Tageslauf:** am meisten in der Dämmerung, mittags halb so viele, bei Regen halb so viele. Sie erscheinen und verschwinden nur ausserhalb des Blickfelds oder weit weg.
+
 ## Forstwege & Abes Pickup
 
 **Wegenetz** (`world.terrain.roads`, Breite 4.6 m inkl. Bankett, Catmull-Rom-Spline, **max. 11 % Steigung**, in den Hang eingeschnitten): Fahrspuren dunkel, grasiger Mittelstreifen, weicher Rand ins Gelände. Umgesetzt ist bisher die Serpentine (544 m, 6 Kehren) bis in den Talgrund. Weitere Äste: Von der Kuppe führen Äste zu Wiese/Landeplatz-Abwurf, Bach, Holzfällerlager, Lasterwrack → Steinbruch, Zeltplatz. Zum Alten Hain führt nur ein **Fusspfad**, das Mysterium bleibt zu Fuss.

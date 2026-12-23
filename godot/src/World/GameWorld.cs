@@ -33,6 +33,7 @@ public partial class GameWorld : Node3D
         if (GetNodeOrNull<Node3D>("World/FX") is { } demoFx) demoFx.Visible = false;
 
         AddChild(new Birds { Name = "Birds" });   // Voegel: reine Deko, nur lokal
+        AddChild(new Wildlife { Name = "Wildlife" }); // Rehe und Hasen: ebenso
 
         // Reine Darstellung, haengt sich selbst an die Kamera: dichtes Gras, fallendes Laub, Schwebeteilchen, Nebel, Schmetterlinge.
         AddChild(new GrassField { Name = "GrassField" });

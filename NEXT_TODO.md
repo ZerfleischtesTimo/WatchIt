@@ -26,6 +26,8 @@ Auftrag des Users: «überarbeite alle 3d modelle nochmals, es ist noch zu low p
 | Felsen mit der Spitzhacke wegschlagen, Meldung «Ein Fels steht im Weg» | fertig, von Hand geprüft (Anvisieren, 8 Schläge, +6 Stein, Fels weg); im Netz und beim Laden läuft es über denselben Code wie Bäume, eigens geprüft ist nur der Baum |
 | Einrichtung für eigene Häuser: elf neue Möbel, Steinkamin mit Feuer, Beispielhäuser als Küche, Stube, Kammer | fertig (GDD Kap. 05); Sitzen im Schaukelstuhl und Kochen am Kamin von Hand geprüft |
 | Warmes Licht in geschlossenen Räumen, Leiter auf der richtigen Seite der Wand | fertig, Leiter von Hand bestiegen |
+| Spielfigur mit Weste, Knien und Ellbogen | fertig (GDD Kap. 11), Gehen, Sitzen und Werkzeug im Bild geprüft |
+| Rehe und Hasen im Wald, eigene Felltextur | fertig (GDD Kap. 06, `World/Wildlife.cs`), Äsen, Sichern und Flucht im Bild geprüft |
 | Leistung im Wald | 12–17 ms → 9–13 ms GPU bei 1280×720 (RTX 2070): Kacheln 32 statt 64 m, einfaches Tannenmodell ab 50 m |
 | «Handle is not initialized» beim Laden (selten) | behoben: Ressourcen immer über `Res.Load`, nie `GD.Load` |
 

@@ -329,6 +329,26 @@
       "roughness": 0.8,
       "surface": "plain"
     },
+    "FurRed": {
+      "hex": "#A5683A",
+      "roughness": 0.95,
+      "surface": "fur"
+    },
+    "FurCream": {
+      "hex": "#EADCC2",
+      "roughness": 0.95,
+      "surface": "fur"
+    },
+    "FurDark": {
+      "hex": "#4B3527",
+      "roughness": 0.95,
+      "surface": "fur"
+    },
+    "FurGrey": {
+      "hex": "#94795A",
+      "roughness": 0.95,
+      "surface": "fur"
+    },
     "Batter": {
       "hex": "#DDAA62",
       "roughness": 0.85,
