@@ -90,7 +90,7 @@ Dazu der Abschnitt `fireflies` (Glühwürmchen über der Lichtung, `DayLight.Bui
 | `godot/assets/shaders/terrain_far.gdshader` | Fernwald / Bergzug: Höhenfarbe, Detail aus dem Dunst |
 | `godot/assets/shaders/road.gdshader` | Forstweg |
 | `godot/assets/shaders/smoke_plume.gdshader` | Rauchsäule (4 Stufen) |
-| `godot/assets/shaders/fire_flame.gdshader` | Flammenzungen am Lagerfeuer (`Camp.cs`) |
+| `godot/assets/shaders/fire_flame.gdshader` | Flammen an allen Feuerstellen (`Camp.Flames`): Karten, die sich zur Kamera drehen, Rand aus gerechnetem Rauschen |
 | `godot/assets/shaders/pond_water.gdshader` | Wasserfläche des Weihers (`Pond.cs`, Werte aus `tuning.pond`) |
 | `godot/assets/shaders/vegetation_wind.gdshader` | Wind in der Vegetation (`Wind.cs`, Werte aus `tuning.wind`) |
 | `godot/assets/env/*.tres` | `evening.tres`, Materialien (`mat_terrain`, `mat_terrain_far`, `mat_road`, `mat_cable`), `noise_tile.tres`, `theme_main.tres` |

@@ -204,7 +204,7 @@ public partial class SelfTest : Node
         Check(t.I("render.shelter_layer") is > 1 and <= 20 && t.I("render.shelter_layer") != t.I("render.bulk_layer"), "Render-Ebene fuer Gebautes gueltig");
         Check(t.I("render.bulk_layer") is > 1 and <= 20, "Render-Ebene fuer Wald und Streuung gueltig (nicht die Standard-Ebene 1)");
         Check(t.F("camp.light_energy") > 0f && t.F("camp.light_range_m") > 0f && t.F("camp.light_attenuation") > 0f && t.F("camp.light_height_m") > 0f && t.F("camp.flicker_share") is >= 0f and < 1f && t.F("camp.flicker_speed") > 0f, "Lagerfeuer-Licht plausibel");
-        Check(t.Count("camp.flame_tongues") > 0 && Enumerable.Range(0, t.Count("camp.flame_tongues")).All(i => t.FArr($"camp.flame_tongues.{i}") is { Length: 5 } f && f[2] > 0f && f[3] > 0f) && t.I("camp.flame_sides") >= 3, "Flammenzungen haben Lage, Hoehe, Radius, Phase");
+        Check(t.Count("camp.flame_tongues") > 0 && Enumerable.Range(0, t.Count("camp.flame_tongues")).All(i => t.FArr($"camp.flame_tongues.{i}") is { Length: 5 } f && f[2] > 0f && f[3] > 0f), "Flammenzungen haben Lage, Hoehe, Radius, Phase");
         Check(t.FArr("camp.flame_color_core").Length == 3 && t.FArr("camp.flame_color_mid").Length == 3 && t.FArr("camp.flame_color_tip").Length == 3 && t.F("camp.flame_energy") > 0f && t.F("camp.flame_sway_m") >= 0f && t.F("camp.flame_speed") > 0f && t.F("camp.flame_stretch") is >= 0f and < 1f && t.F("camp.flame_height_m") >= 0f, "Flammen plausibel");
         Check(t.I("camp.spark_amount") > 0 && t.F("camp.spark_lifetime_s") > 0f && t.F("camp.spark_size_m") > 0f && t.F("camp.spark_speed") > 0f && t.F("camp.spark_near_m") > 0f, "Funken plausibel");
     }

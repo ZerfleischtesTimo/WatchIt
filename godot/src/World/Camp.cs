@@ -5,7 +5,7 @@ namespace SmokeSpotters.World;
 
 /// <summary>
 /// Lagerplatz beim Turm: Feuerstelle mit Sitzstaemmen. Das Feuer brennt abends und nachts (gleiche Blendzeiten wie
-/// die Kabinenlampe), mit kantigen Flammenzungen (Shader fire_flame), Funken und flackerndem Licht. Gekocht wird hier ueber
+/// die Kabinenlampe), mit zuengelnden Flammen (Shader fire_flame), Funken und flackerndem Licht. Gekocht wird hier ueber
 /// <see cref="Build.CraftService"/> (Kochstelle, <c>tuning.cook</c>); dabei lodert das Feuer kurz auf (<see cref="Flare"/>), auch am Tag.
 /// Lage und Werte: <c>tuning.json</c> → <c>camp</c>.
 /// </summary>
@@ -109,13 +109,13 @@ public partial class Camp : Node3D
             foreach (var name in new[] { "energy", "sway_m", "speed", "stretch" }) mat.SetShaderParameter(name, t.F($"camp.flame_{name}"));
         }
         var root = new Node3D { Name = "Flames" };
-        var sides = t.I("camp.flame_sides");
         for (var i = 0; i < t.Count("camp.flame_tongues"); i++)
         {
             var f = t.FArr($"camp.flame_tongues.{i}");   // x, z, Hoehe, Radius, Phase
             var tongue = new MeshInstance3D
             {
-                Name = $"Tongue{i}", Mesh = TongueMesh(f[2], f[3], sides, i), MaterialOverride = mat,
+                Name = $"Tongue{i}", Mesh = TongueMesh(f[2], f[3]), MaterialOverride = mat,
+                CustomAabb = new Aabb(new Vector3(-f[2], -0.1f, -f[2]), new Vector3(2f * f[2], 2f * f[2] + 0.1f, 2f * f[2])), // die Karte dreht der Shader
                 Position = new Vector3(f[0], 0f, f[1]), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             };
             tongue.SetInstanceShaderParameter("phase", f[4]);
@@ -172,34 +172,25 @@ public partial class Camp : Node3D
     }
 
     /// <summary>
-    /// Eine Flammenzunge: vier Ringe (Fuss, Bauch, Hals, Spitze) mit wenigen Seiten, jede Flaeche mit eigenen
-    /// Ecken (flach schattiert). UV.y = Hoehe 0..1, damit der Shader faerben und wiegen kann.
+    /// Eine Flammenzunge: Karte, etwas groesser als Hoehe und Radius (den Rand zerfranst der Shader), unterteilt, damit sie sich biegen kann.
+    /// UV.y = Hoehe 0 (Fuss) bis 1 (Spitze). Zur Kamera dreht sie der Shader.
     /// </summary>
-    private static ArrayMesh TongueMesh(float height, float radius, int sides, int seed)
+    private static ArrayMesh TongueMesh(float height, float radius)
     {
-        // Hoehe und Radius der Ringe als Anteil; die Spitze ist ein einzelner Punkt.
-        (float h, float r)[] rings = { (0f, 0.62f), (0.26f, 1f), (0.62f, 0.5f) };
+        const int rows = 6;
+        var (wide, high) = (radius * 1.6f, height * 1.3f);
         var st = new SurfaceTool();
         st.Begin(Mesh.PrimitiveType.Triangles);
-        Vector3 P(int ring, int k)
+        for (var i = 0; i < rows; i++)
         {
-            var a = Mathf.Tau * (k + ring * 0.5f + seed * 0.37f) / sides;   // Ringe gegeneinander verdreht
-            return new Vector3(Mathf.Cos(a) * radius * rings[ring].r, height * rings[ring].h, Mathf.Sin(a) * radius * rings[ring].r);
-        }
-        void V(Vector3 p) { st.SetUV(new Vector2(0f, p.Y / height)); st.AddVertex(p); }
-        void Tri(Vector3 a, Vector3 b, Vector3 c) { V(a); V(b); V(c); }
-        var tip = new Vector3(0f, height, 0f);
-        for (var k = 0; k < sides; k++)
-        {
-            var n = (k + 1) % sides;
-            for (var ring = 0; ring < rings.Length - 1; ring++)
+            void V(int side, int row)
             {
-                Tri(P(ring, k), P(ring + 1, k), P(ring, n));
-                Tri(P(ring, n), P(ring + 1, k), P(ring + 1, n));
+                st.SetUV(new Vector2(side, row / (float)rows));
+                st.AddVertex(new Vector3((side * 2 - 1) * wide, high * row / rows, 0f));
             }
-            Tri(P(rings.Length - 1, k), tip, P(rings.Length - 1, n));
+            V(0, i); V(0, i + 1); V(1, i);
+            V(1, i); V(0, i + 1); V(1, i + 1);
         }
-        st.GenerateNormals();
         return st.Commit();
     }
 }

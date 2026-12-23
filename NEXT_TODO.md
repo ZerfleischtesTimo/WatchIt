@@ -62,6 +62,7 @@ Auftrag des Users: «überarbeite alle 3d modelle nochmals, es ist noch zu low p
 | Körbe (Beeren, Pilze, Eier) aus einzelnen Weidenruten | fertig |
 | Regen: Ringe und Spritzer am Boden, dichter; regnete oberhalb von 32 m über null durch jedes Dach (Lichtung, Häuser, Turmkabine) | behoben (`DayLight.Weather.cs`, Höhenfeld folgt der Kamera jetzt auch in der Höhe) |
 | Katze setzt sich vor geschlossene Türen und miaut; Steingrill mit Flammen, Licht und Rauch | fertig (GDD Kap. 05/06), Test `basebuild` |
+| Flammen (Lagerfeuer, Feuerschale, Kamin, Grill): züngelnde Zungen mit Verlauf statt kantiger Klötze | fertig (`fire_flame.gdshader`, `camp.flame_*`) |
 | Leistung im Wald | 12–17 ms → 9–13 ms GPU bei 1280×720 (RTX 2070): Kacheln 32 statt 64 m, einfaches Tannenmodell ab 50 m |
 | «Handle is not initialized» beim Laden (selten) | behoben: Ressourcen immer über `Res.Load`, nie `GD.Load` |
 
