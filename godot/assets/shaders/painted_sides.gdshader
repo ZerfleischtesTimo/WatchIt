@@ -28,6 +28,7 @@ void fragment() {
 	ALBEDO = tex * COLOR.rgb;
 	ROUGHNESS = orm.g * surface.x;
 	METALLIC = surface.z;
+	SPECULAR = 0.5 - 0.35 * clamp((surface.x / 1.1 - 0.5) / 0.4, 0.0, 1.0); // wie tools/textures/gen_materials.py
 	AO = orm.r;
 	AO_LIGHT_AFFECT = ao_light;
 	NORMAL_MAP = front ? texture(normal_a, UV).rgb : texture(normal_b, UV).rgb;

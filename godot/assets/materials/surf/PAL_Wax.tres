@@ -10,6 +10,7 @@ vertex_color_use_as_albedo = true
 albedo_color = Color(1.1043, 1.0202, 0.8278, 1)
 albedo_texture = ExtResource("1")
 roughness = 0.660
+metallic_specular = 0.413
 roughness_texture = ExtResource("3")
 roughness_texture_channel = 1
 normal_enabled = true

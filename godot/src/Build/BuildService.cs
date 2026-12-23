@@ -124,10 +124,7 @@ public partial class BuildService : Node3D
     public PlayerController? LocalPlayer => PlayerOf(Multiplayer.GetUniqueId());
 
     /// <summary>Taste einer Aktion fuer Hinweise («E», «X»).</summary>
-    public static string KeyName(string action) =>
-        InputMap.HasAction(action)
-            ? InputMap.ActionGetEvents(action).OfType<InputEventKey>().Select(k => OS.GetKeycodeString(k.PhysicalKeycode)).FirstOrDefault() ?? "?"
-            : "?";
+    public static string KeyName(string action) => InputSetup.KeyName(action);
 
     // ------------------------------------------------------------------ Katalog (lokaler Spieler)
 
@@ -332,16 +329,17 @@ public partial class BuildService : Node3D
     // ------------------------------------------------------------------ Anfragen
 
     /// <summary>Lokaler Spieler will ein Teil setzen.</summary>
-    public void RequestPlace(string id, Vector3 pos, float yawDeg)
+    public void RequestPlace(string id, Vector3 pos, float yawDeg, int paint = 0)
     {
-        if (NetSession.Instance.IsHost) Place(Multiplayer.GetUniqueId(), id, pos, yawDeg);
-        else RpcId(MultiplayerPeer.TargetPeerServer, MethodName.PlaceRequest, id, pos, yawDeg);
+        Expect(id, pos, paint);
+        if (NetSession.Instance.IsHost) Place(Multiplayer.GetUniqueId(), id, pos, yawDeg, paint);
+        else RpcId(MultiplayerPeer.TargetPeerServer, MethodName.PlaceRequest, id, pos, yawDeg, paint);
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    private void PlaceRequest(string id, Vector3 pos, float yawDeg)
+    private void PlaceRequest(string id, Vector3 pos, float yawDeg, int paint)
     {
-        if (NetSession.Instance.IsHost) Place(Multiplayer.GetRemoteSenderId(), id, pos, yawDeg);
+        if (NetSession.Instance.IsHost) Place(Multiplayer.GetRemoteSenderId(), id, pos, yawDeg, paint);
     }
 
     /// <summary>Lokaler Spieler will ein aufgehobenes Moebel an einen neuen Ort stellen (ohne Kosten).</summary>
@@ -394,7 +392,7 @@ public partial class BuildService : Node3D
         return false;
     }
 
-    private void Place(long peer, string id, Vector3 pos, float yawDeg)
+    private void Place(long peer, string id, Vector3 pos, float yawDeg, int paint)
     {
         if (BuildCatalog.Find(_entries, id) is not { } entry || PlayerOf(peer) is not { } player) return;
         if (BuildCatalog.LockOf(GameData.Db, entry, Context()).Locked)
@@ -424,6 +422,7 @@ public partial class BuildService : Node3D
         // Erst die Zeile, dann der Stand: Eine Reparaturstelle, die damit erledigt ist, meldet sich danach.
         GD.Print($"[Bau] Peer {peer} setzt {id} bei {Fmt(pos)} ({Stockpile.Describe(entry.Cost)})");
         Publish(peer, piece);
+        PaintFresh(peer, player, piece.Uid, paint);
         Built?.Invoke(id);
     }
 
@@ -584,6 +583,7 @@ public partial class BuildService : Node3D
     private void ApplyPlace(int uid, string id, Vector3 pos, float yawDeg, string state, string tag, int flag, int paint)
     {
         Add(new Placed(uid, id, pos, yawDeg, PartState.Placeable(state) ? state : PartState.Ok, tag, flag, paint));
+        Arrived(uid, id, pos);
         Act(BuildAct.Placed, id, uid, pos);
         Changed?.Invoke();
     }

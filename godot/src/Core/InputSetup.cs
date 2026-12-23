@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 
 namespace SmokeSpotters.Core;
@@ -30,6 +31,10 @@ public static class InputSetup
     public const string Dismantle = "dismantle";
     /// <summary>Bauplanphase: Vorschau drehen (zusaetzlich zum Mausrad).</summary>
     public const string Rotate = "rotate";
+    /// <summary>Angeschautes Teil samt Farbe nochmals bauen, ohne Ziel das zuletzt gebaute.</summary>
+    public const string BuildAgain = "build_again";
+    /// <summary>Bauplanphase: das zuletzt selbst gesetzte Teil zuruecknehmen.</summary>
+    public const string BuildUndo = "build_undo";
     /// <summary>Den gewaehlten Stapel aus dem Rucksack vor die Fuesse legen (<see cref="Items.GroundItems"/>).</summary>
     public const string Drop = "drop";
     /// <summary>Inventar-Fenster des HUD oeffnen und schliessen.</summary>
@@ -63,6 +68,10 @@ public static class InputSetup
         for (var i = 0; i < HotbarKeys; i++) Bind(Hotbar(i), Key.Key1 + i);
         Bind(Dismantle, Key.X);
         Bind(Rotate, Key.R);
+        Bind(BuildAgain, Key.B);
+        // Nach Beschriftung, nicht nach Lage: Z liegt auf der Schweizer Tastatur an anderer Stelle
+        Bind(BuildUndo);
+        InputMap.ActionAddEvent(BuildUndo, new InputEventKey { Keycode = Key.Z });
         Bind(Drop, Key.G);
         Bind(Inventory, Key.Tab, Key.I);
         Bind(Pause, Key.Escape);
@@ -75,7 +84,7 @@ public static class InputSetup
     public static string KeyName(string action)
     {
         if (!InputMap.HasAction(action) || InputMap.ActionGetEvents(action).Count == 0) return "?";
-        return InputMap.ActionGetEvents(action)[0] is InputEventKey key
+        return InputMap.ActionGetEvents(action).OfType<InputEventKey>().FirstOrDefault() is { } key
             ? OS.GetKeycodeString(key.PhysicalKeycode != Key.None ? key.PhysicalKeycode : key.Keycode)
             : InputMap.ActionGetEvents(action)[0].AsText();
     }

@@ -74,6 +74,7 @@ public partial class SelfTest
         Check(Enumerable.Range(0, t.Count("build.place.stair_parts")).All(i => db.PartById.TryGetValue(t.S($"build.place.stair_parts.{i}"), out var s) && s.Slot == BuildCatalog.SlotStair),
             "build.place.stair_parts nennt Treppen");
         Check(InputMap.HasAction(InputSetup.Dismantle) && InputMap.HasAction(InputSetup.Rotate) && BuildService.KeyName(InputSetup.Dismantle) != "?", "Tasten fuers Abbauen und Drehen sind belegt");
+        Check(BuildService.KeyName(InputSetup.BuildAgain) == "B" && BuildService.KeyName(InputSetup.BuildUndo) == "Z" && t.I("build.place.undo_max") > 0 && t.F("build.place.undo_match_m") > 0f, "Tasten fuer nochmals bauen und zuruecknehmen");
 
         // Raster: Hoehen passen zusammen (Wand plus Boden = ganze Stufen, eine Ebene = ganze Stufen), Tuer passt zum Spieler
         var (cell, step) = (t.F("build.grid_cell_m"), t.F("build.place.height_snap_m"));

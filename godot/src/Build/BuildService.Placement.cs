@@ -92,7 +92,7 @@ public partial class BuildService
         EndPaint();
         _ghostEntry = entry;
         _movedUid = movedUid;
-        _yawSteps = 0;
+        _yawSteps = _ghostPaint = 0;
         _cladAt = null;
         _ghostCladding = "";
         _ghostProblem = _missingText = "";
@@ -127,7 +127,14 @@ public partial class BuildService
 
     public override void _Input(InputEvent e)
     {
-        if (!Busy || Input.MouseMode != Input.MouseModeEnum.Captured) return;
+        if (Input.MouseMode != Input.MouseModeEnum.Captured) return;
+        if (!Busy)
+        {
+            if (!e.IsActionPressed(InputSetup.BuildAgain) || LocalPlayer is not { NetSeated: false } || World.SleepService.Current?.LocalSleeping == true) return;
+            BuildAgain();
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (Painting)
         {
             if (PaintInput(e)) GetViewport().SetInputAsHandled();
@@ -147,6 +154,8 @@ public partial class BuildService
         else if (e.IsActionPressed(InputSetup.Rotate)) _yawSteps++;
         // Getragenes Moebel zerlegen: Es bleibt getragen, bis der Host antwortet (ApplyRemove beendet die Bauplanphase; lehnt er ab, sagt er warum).
         else if (_movedUid != 0 && e.IsActionPressed(InputSetup.Dismantle)) RequestDismantle(_movedUid);
+        else if (e.IsActionPressed(InputSetup.BuildAgain)) BuildAgain();
+        else if (_movedUid == 0 && e.IsActionPressed(InputSetup.BuildUndo)) Undo();
         else if (e.IsActionPressed(InputSetup.Pause)) CancelPlace();
         else return;
         GetViewport().SetInputAsHandled();
@@ -442,12 +451,7 @@ public partial class BuildService
         BuiltPiece? target = null;
         if (holding)
         {
-            var cam = me.Camera;
-            var from = cam.GlobalPosition;
-            var query = PhysicsRayQueryParameters3D.Create(from, from - cam.GlobalBasis.Z * GameData.Tuning.F("build.place.range_m"), WorldLayer | Interactor.InteractLayer);
-            var hit = GetWorld3D().DirectSpaceState.IntersectRay(query);
-            target = hit.Count > 0 ? hit["collider"].AsGodotObject() as BuiltPiece : null;
-            if (target is not null) target = InsertAt(target, hit["position"].AsVector3());
+            target = LookedAt(me);
         }
         if (!holding) _dismantleFired = false;
         if (target is null || !ReferenceEquals(target, _dismantleTarget))
@@ -471,13 +475,14 @@ public partial class BuildService
     // ------------------------------------------------------------------ Test-Bot
 
     private float _botTime, _botWait;
-    private int _botBuildIndex, _botTries, _botCountBefore = -1, _botDismantleTries, _botNodeTries, _botReplaceTries;
+    private int _botBuildIndex, _botTries, _botCountBefore = -1, _botDismantleTries, _botNodeTries, _botReplaceTries, _botUndoTries;
 
     /// <summary>
     /// Test-Bot (Startargumente, nur mit <c>--bot</c>):
     /// <c>--bot-build=a,b,c</c> setzt die Teile der Reihe nach <c>build.place.bot_distance_m</c> vor sich (Boden in die Zelle dort,
     /// Kantenteile an deren ferne Kante, Treppe an die nahe); <c>--bot-dismantle</c> baut danach das zuletzt gesetzte Teil ab;
     /// <c>--bot-replace=alt:neu,…</c> wertet danach das zuletzt gesetzte Teil <c>alt</c> auf;
+    /// <c>--bot-undo=N</c> nimmt danach N-mal das zuletzt selbst Gesetzte zurueck;
     /// <c>--bot-dismantle-node=Wall3,Win3</c> baut Startteile des Turms ueber ihren Knotennamen ab (der Reihe nach, je Durchgang
     /// alle noch stehenden; der Bot muss in Reichweite stehen); <c>--bot-repair-node=Win1</c> repariert kaputte Startteile ebenso;
     /// <c>--bot-use=&lt;moebel&gt;</c> und <c>--bot-cook=&lt;rezept&gt;</c> benutzen gesetzte Moebel (<see cref="BotUseTick"/>).
@@ -500,12 +505,13 @@ public partial class BuildService
                 _botTries = 0;
                 _botCountBefore = -1;
             }
-            if (_botBuildIndex < builds.Length && BuildCatalog.Find(_entries, builds[_botBuildIndex]) is { } entry)
+            if (_botBuildIndex < builds.Length && BuildCatalog.Find(_entries, builds[_botBuildIndex].Split(':')[0]) is { } entry)
             {
                 _botCountBefore = _pieces.Count;
                 _botTries++;
                 var (pos, yaw) = BotTarget(me, entry);
-                RequestPlace(entry.Id, pos, yaw);
+                var color = PaintRules.Find(GameData.Db, builds[_botBuildIndex].Split(':')[^1])?.Index ?? 0;
+                RequestPlace(entry.Id, pos, yaw, color); // <id>:<PAINT_KEY> = gleich gestrichen
             }
             else if (_botBuildIndex < builds.Length)
             {
@@ -515,6 +521,11 @@ public partial class BuildService
             return;
         }
         if (BotPaintTick()) return;
+        if (CmdArgs.Has("bot-undo") && _botUndoTries++ < CmdArgs.Get("bot-undo").ToInt())
+        {
+            Undo();
+            return;
+        }
         if (CmdArgs.Has("bot-replace") && _botReplaceTries < 3)
         {
             // Je Paar das zuletzt selbst gesetzte Teil <alt> durch <neu> ersetzen

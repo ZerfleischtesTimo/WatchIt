@@ -591,6 +591,10 @@ HUD_PLACE_SET,place,setzen
 HUD_PLACE_ROW,"place, hold for a row","setzen, halten: Reihe"
 HUD_PLACE_ROTATE,rotate,drehen
 HUD_PLACE_CANCEL,cancel,abbrechen
+HUD_PLACE_AGAIN,take the piece you look at,angeschautes Teil übernehmen
+HUD_PLACE_UNDO,undo last,letztes zurücknehmen
+HUD_AGAIN_NOTHING,Look at a piece to build it again,"Schau ein Teil an, um es nochmals zu bauen"
+HUD_UNDO_NOTHING,Nothing to undo,Nichts zurückzunehmen
 PAUSE_ADMIN,Admin,Admin
 ADMIN_TITLE,Admin,Admin
 ADMIN_KEYS,{0} console · {1} admin,{0} Konsole · {1} Admin

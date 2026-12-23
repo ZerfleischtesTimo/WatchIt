@@ -80,10 +80,7 @@ public partial class RadioCaption : Control
     }
 
     /// <summary>Name der ersten Taste einer Eingabe-Aktion («E», «Tab»); unbekannt = «?».</summary>
-    public static string KeyName(string action) =>
-        InputMap.HasAction(action)
-            ? InputMap.ActionGetEvents(action).OfType<InputEventKey>().Select(k => OS.GetKeycodeString(k.PhysicalKeycode)).FirstOrDefault() ?? "?"
-            : "?";
+    public static string KeyName(string action) => InputSetup.KeyName(action);
 
     /// <summary>Wie lange ein Satz steht: Zeit je Zeichen, mindestens <paramref name="minS"/> (reine Funktion, Selbsttest).</summary>
     public static float ReadTime(int chars, float minS, float perCharS) => Mathf.Max(minS, chars * perCharS);

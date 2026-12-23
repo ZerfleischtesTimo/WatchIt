@@ -646,6 +646,10 @@ if step basebuild "Basebuilding (Solo, headless): setzen, aufwerten, abbauen, be
   brun paint --no-save --tp=-12,32.6,-8,90 --give=wood:2,paint:1 --bot-build=fence_wood --bot-paint=fence_wood:PAINT_BARN_RED --quit-after=12
   [[ "$(grep -c -E "\[Bau\] Peer 1 streicht 1x fence_wood \(Face\) PAINT_BARN_RED \(Farbe 1, offen 3\)" "$LOG/base_paint.log")" == 1 ]] && grep -o -E "inv=- .*painted=1/\S+" "$LOG/base_paint.log" | tail -1 | grep -o -E "painted=\S+" \
     || { echo "Streichen: Farbe oder Anstrich falsch, Log: $LOG/base_paint.log"; exit 1; }
+  # Gleich gestrichen setzen (Teil uebernehmen), dann zuruecknehmen: Holz wieder da, Farbe verbraucht, ein zweites Mal ist nichts mehr da.
+  brun again --no-save --tp=-12,32.6,-8,90 --give=wood:2,paint:1 --bot-build=fence_wood:PAINT_BARN_RED --bot-undo=2 --quit-after=12
+  grep -E "setzt fence_wood gestrichen \(1 Flaechen, offen 3\)" "$LOG/base_again.log" && [[ "$(grep -c "baut ab fence_wood" "$LOG/base_again.log")" == 1 ]] && grep -o -E "inv=wood=2 .*painted=0/" "$LOG/base_again.log" | tail -1 | cut -c1-20 \
+    || { echo "Gestrichen setzen oder zuruecknehmen falsch, Log: $LOG/base_again.log"; exit 1; }
   # Beispiel-Station: jedes Teil geht durch die echten Regeln, keines wird abgelehnt. Danach speichern und laden.
   BASE_SAVE="$(cygpath -m "$LOG" 2>/dev/null || echo "$LOG")/base_save"; rm -rf "$BASE_SAVE"
   brun demo --base-demo --tp=-12,32.6,-8,180 --give=wood:6,stone:2 --bot-build=raised_bed --bot-use=raised_bed --save-dir="$BASE_SAVE" --quit-after=14

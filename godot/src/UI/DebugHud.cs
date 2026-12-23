@@ -223,8 +223,7 @@ public partial class DebugHud : CanvasLayer
         }
     }
 
-    private static string KeyName(string action) =>
-        InputMap.ActionGetEvents(action).OfType<InputEventKey>().Select(k => OS.GetKeycodeString(k.PhysicalKeycode)).FirstOrDefault() ?? "?";
+    private static string KeyName(string action) => InputSetup.KeyName(action);
 
     public override void _Process(double delta)
     {

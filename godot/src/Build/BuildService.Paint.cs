@@ -229,25 +229,43 @@ public partial class BuildService
         var used = 0;
         if (color != 0)
         {
-            var per = GameData.Tuning.I("build.paint.strokes_per_unit");
-            var units = _inventory.Of(peer).Count(PaintRules.Material);
-            if (Stockpile.Current is { } storage && Stockpile.OnStation(player.GlobalPosition)) units += storage.Stock.GetValueOrDefault(PaintRules.Material);
-            var enough = Math.Min(strokes.Count, _paintOpen + units * per);
-            used = PaintRules.UnitsFor(enough, _paintOpen, per);
-            var cost = new Dictionary<string, int> { [PaintRules.Material] = Math.Max(used, 1) };
-            if (enough == 0 || (used > 0 && Stockpile.Current?.TakeCombined(peer, cost, player.GlobalPosition) != true))
-            {
-                _inventory.TellMissing(peer, Stockpile.Current?.Missing(peer, cost, player.GlobalPosition));
-                return;
-            }
-            _paintOpen += used * per - enough;
+            (var enough, used) = PayPaint(peer, player, strokes.Count, true);
+            if (enough == 0) return;
             strokes = strokes.OrderBy(s => _pieces[s.Uid].Pos.DistanceSquaredTo(piece.Pos)).Take(enough).ToList();
         }
         GD.Print($"[Bau] Peer {peer} streicht {strokes.Count}x {piece.Id} ({slot}) {PaintRules.Find(GameData.Db, color)?.Key ?? "natur"} (Farbe {used}, offen {_paintOpen})");
         var (uids, paints) = (strokes.Select(s => s.Uid).ToArray(), strokes.Select(s => s.Paint).ToArray());
+        SharePaint(uids, paints, color);
+        if (color != 0) Painted?.Invoke(strokes.Count);
+    }
+
+    /// <summary>
+    /// Host: Farbe fuer <paramref name="wanted"/> Flaechen bezahlen (offene Dose, Rucksack, Lager). Reicht sie nicht fuer alle, gilt mit
+    /// <paramref name="partly"/> der bezahlte Teil, sonst nichts. Rueckgabe: bezahlte Flaechen und neu angebrochene Einheiten.
+    /// </summary>
+    private (int Strokes, int Units) PayPaint(long peer, PlayerController player, int wanted, bool partly)
+    {
+        var per = GameData.Tuning.I("build.paint.strokes_per_unit");
+        var units = _inventory.Of(peer).Count(PaintRules.Material);
+        if (Stockpile.Current is { } storage && Stockpile.OnStation(player.GlobalPosition)) units += storage.Stock.GetValueOrDefault(PaintRules.Material);
+        var enough = Math.Min(wanted, _paintOpen + units * per);
+        if (!partly && enough < wanted) enough = 0;
+        var used = PaintRules.UnitsFor(enough, _paintOpen, per);
+        var cost = new Dictionary<string, int> { [PaintRules.Material] = Math.Max(used, 1) };
+        if (enough == 0 || (used > 0 && Stockpile.Current?.TakeCombined(peer, cost, player.GlobalPosition) != true))
+        {
+            _inventory.TellMissing(peer, Stockpile.Current?.Missing(peer, cost, player.GlobalPosition));
+            return (0, 0);
+        }
+        _paintOpen += used * per - enough;
+        return (enough, used);
+    }
+
+    /// <summary>Host: neuen Anstrich an alle verteilen.</summary>
+    private void SharePaint(int[] uids, int[] paints, int color)
+    {
         ApplyPaint(uids, paints, color, _paintOpen);
         if (!NetSession.Instance.IsSolo) Rpc(MethodName.ApplyPaint, uids, paints, color, _paintOpen);
-        if (color != 0) Painted?.Invoke(strokes.Count);
     }
 
     /// <summary>Host: so viele Flaechen hat jemand gerade gestrichen (Auftraege).</summary>

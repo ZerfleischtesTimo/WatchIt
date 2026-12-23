@@ -77,7 +77,7 @@ public partial class BuildService
     private void SendPlace(BuildEntry entry)
     {
         if (_upgradeUid != 0) RequestReplace(_upgradeUid, entry.Id, _ghostYaw);
-        else RequestPlace(entry.Id, _ghostPos, _ghostYaw);
+        else RequestPlace(entry.Id, _ghostPos, _ghostYaw, _ghostPaint);
     }
 
     // ------------------------------------------------------------------ Aufwerten: Vorschau

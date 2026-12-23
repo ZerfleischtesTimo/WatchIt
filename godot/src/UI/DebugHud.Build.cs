@@ -17,6 +17,7 @@ public partial class DebugHud
     private Label _buildSet = null!;
     private Label _buildRotateKey = null!;
     private Label _buildProblem = null!;
+    private HBoxContainer _buildMore = null!;
     private HudGlyph _dismantleRing = null!;
     private string _hudPlace = "";
 
@@ -41,6 +42,14 @@ public partial class DebugHud
         Dot(row);
         HudTheme.MakeKeyCap(row, Tr("HUD_MOUSE_RIGHT"));
         Word(row, "HUD_PLACE_CANCEL");
+
+        _buildMore = HudTheme.MakeRow(col);
+        _buildMore.Alignment = BoxContainer.AlignmentMode.Center;
+        HudTheme.MakeKeyCap(_buildMore, KeyName(InputSetup.BuildAgain));
+        Word(_buildMore, "HUD_PLACE_AGAIN");
+        Dot(_buildMore);
+        HudTheme.MakeKeyCap(_buildMore, KeyName(InputSetup.BuildUndo));
+        Word(_buildMore, "HUD_PLACE_UNDO");
 
         _buildProblem = HudTheme.MakeLabel(col, HudTheme.FontSmallPx, HudTheme.Warn);
         _buildProblem.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
@@ -88,7 +97,8 @@ public partial class DebugHud
         _buildHelp.Visible = placing;
         if (placing)
         {
-            _buildName.Text = build!.PlacingEntry is { } entry ? build.UpgradeText.Length > 0 ? $"{Tr(entry.NameKey)} · {build.UpgradeText}" : Tr(entry.NameKey) : "";
+            _buildName.Text = build!.PlacingEntry is { } entry ? build.UpgradeText.Length > 0 ? $"{Tr(entry.NameKey)} · {build.UpgradeText}" : build.PlacingPaint is > 0 and var paint ? $"{Tr(entry.NameKey)} · {BuildTab.PaintName(paint)}" : Tr(entry.NameKey) : "";
+            _buildMore.Visible = !build.Carrying;
             _buildSet.Text = build.PlacingRow ? "HUD_PLACE_ROW" : "HUD_PLACE_SET";
             _buildRotateKey.Text = KeyName(InputSetup.Rotate);
             var problem = build.PlacingProblem;

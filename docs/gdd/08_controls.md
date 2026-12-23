@@ -48,12 +48,14 @@ Stand: Gehen 4.2 m/s, Sprinten 6.5 m/s (nur vorwärts und am Boden, Ausdauer 100
 | `build_book` | Tab | Y / Dreieck (halten = Radial) |
 | `rotate` | R / Mausrad | Schultertasten |
 | `free_place` | Shift (im Baumodus) | L3 im Baumodus |
-| `eyedropper` | Q | Steuerkreuz oben |
+| `eyedropper` | Q (beim Streichen: Farbe aufnehmen) | Steuerkreuz oben |
+| `build_again` | B (angeschautes Teil samt Farbe nochmals bauen) | – |
+| `build_undo` | Z (beim Bauen: letztes Teil zurücknehmen) | – |
 | `hotbar_1..6` | 1–6 | Steuerkreuz links/rechts zum Blättern |
 | `mark` | Mittlere Maustaste / F (mit Fernglas) | RB / R1 mit Fernglas |
 | `logbook` | J | Select / Touchpad |
 | `map` | M | Steuerkreuz unten |
-| `ping` | Z (Ort pingen, Coop) | Steuerkreuz oben halten |
+| `ping` | Taste offen, Z ist beim Bauen belegt (Ort pingen, Coop) | Steuerkreuz oben halten |
 | `voice` | V (Push-to-Talk, Option: offen) | – |
 | `pause` | Esc | Start / Options |
 | `photo` | P | – (über Pausenmenü) |
