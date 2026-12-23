@@ -142,7 +142,11 @@ public partial class DayLight : Node
         RenderingServer.GlobalShaderParameterSet("day_haze", _env.FogLightColor);
         RenderingServer.GlobalShaderParameterSet("day_sun_dir", toLight);
         ApplyWeather();
+        SunNow = (toLight, _sun.LightColor, isDay ? _sun.LightEnergy : 0f);
     }
+
+    /// <summary>Sonne jetzt, nach dem Wetter: Richtung zu ihr, Farbe, Staerke (nachts 0). Fuer Tageslicht durch Fenster (<c>build.daylight</c>).</summary>
+    public static (Vector3 ToSun, Color Color, float Energy) SunNow { get; private set; } = (Vector3.Up, Colors.White, 0f);
 
     /// <summary>0 = aus, 1 = brennt voll. Blendet abends ein und morgens aus.</summary>
     public static float LampFactor(LampDef l, float hour)

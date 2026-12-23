@@ -657,6 +657,8 @@ if step basebuild "Basebuilding (Solo, headless): setzen, aufwerten, abbauen, be
   grep -qE "\[Bau\] Verkleidung: ([1-9]|[1-9][0-9]+) Waende" "$LOG/base_hang.log" || { echo "Waende mit Oeffnung passen sich den Nachbarn nicht an, Log: $LOG/base_hang.log"; exit 1; }
   # Bewohnt: Rohre der drei Oefen gehen durchs Dach, Fenster neben Lampe oder Ofen leuchten
   grep -qE "\[Bau\] Bewohnt: 3 Kamine, [1-9][0-9]* helle Fenster" "$LOG/base_demo.log" || { echo "Ofenrohre oder helle Fenster fehlen, Log: $LOG/base_demo.log"; exit 1; }
+  # Tageslicht: verglaste Fenster fuehren in geschlossene Raeume (dazu Strahlen in der Kabine)
+  grep -qE "\[Bau\] Tageslicht: [1-9][0-9]* Fenster in Raeume, [1-9][0-9]* Strahlen" "$LOG/base_demo.log" || { echo "Tageslicht durch Fenster fehlt, Log: $LOG/base_demo.log"; exit 1; }
   grep -E "\[Gemuetlich\] Stufe [3-5] " "$LOG/base_demo.log" | tail -1 || { echo "Beispiel-Station ist nicht gemuetlich, Log: $LOG/base_demo.log"; exit 1; }
   if grep -q -F "[Garten] Peer 1 erntet" "$LOG/base_demo.log"; then echo "Frisches Hochbeet liess sich ernten, Log: $LOG/base_demo.log"; exit 1; fi
   # Haustreppe zu Fuss: vom Podest auf die eigene Decke (+2.5 m), hinunter und wieder hinauf.

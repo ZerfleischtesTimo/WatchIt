@@ -41,6 +41,7 @@ public partial class BuildService
             var (warm, level) = DayLight.IndoorAmbient;
             foreach (var room in _rooms) (room.AmbientColor, room.AmbientColorEnergy) = (warm, level * t.F("build.rooms.gain"));
         }
+        UpdateDaylight(dt);
         if (_fires.Count == 0 && _windowGlow is null) return;
         _hearthTime += dt;
         var home = DayLight.LampNow();
@@ -97,6 +98,7 @@ public partial class BuildService
             AddChild(probe);
             _rooms.Add(probe);
         }
+        RebuildDaylight(t, found);
         RoomsChanged?.Invoke();
     }
 

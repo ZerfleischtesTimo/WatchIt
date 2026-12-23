@@ -233,6 +233,9 @@ public partial class SelfTest
         Check(HouseRooms.Best(db, roomGrid, hut.Take(5), closed, _ => false) is { Walls: 3, WallsNeeded: 5, Covered: 0, CoverNeeded: 2 } && HouseRooms.Best(db, roomGrid, hut.Take(2), closed, _ => true) is null,
             "Angefangenes Haus: Der Stand nennt Waende und Dach");
         foreach (var path in new[] { "closed_share", "height_m", "grow_m", "blend_m", "reflection", "gain", "max" }) Check(t.F($"build.rooms.{path}") > 0f, $"tuning 'build.rooms.{path}' positiv");
+        foreach (var path in new[] { "probe_m", "range_m", "angle_deg", "attenuation", "down", "energy", "sun_tint", "sun_boost", "shaft.strength", "shaft.density", "shaft.forward", "shaft.bar_m", "shaft.fade", "shaft.visible_m" })
+            Check(t.F($"build.daylight.{path}") > 0f, $"tuning 'build.daylight.{path}' positiv");
+        Check(t.FArr("build.daylight.sky_color").Length == 3 && t.F("build.daylight.probe_m") <= roomGrid.Cell, "Tageslicht: Himmelsfarbe und Probe hinter der Scheibe im Nachbarfeld");
         Check(t.F("felling.rock_share") is > 0f and <= 1f, "Felsen: Anteil des Radius, der beim Bauen stoert");
         foreach (var kind in new[] { "rock", "moss_rock" })
             Check(t.I($"felling.kinds.{kind}.hits") > 0 && t.I($"felling.kinds.{kind}.stone") > 0 && World.TreeFelling.MaterialOf(t, kind) == "stone" && Tr($"TREE_{kind}".ToUpperInvariant()) != $"TREE_{kind}".ToUpperInvariant(), $"Felsen wegschlagen: {kind} vollstaendig");

@@ -33,6 +33,7 @@ Auftrag des Users: «überarbeite alle 3d modelle nochmals, es ist noch zu low p
 | **Aufträge fürs Bauen:** Häuschen, Fenster, Streichen, Zaun, Gemütlichkeit wechseln sich mit den Turmstufen ab; Material als Lohn; HUD zeigt, was dem Häuschen fehlt | fertig (GDD Kap. 04), Tests `quests` |
 | Wände und Geländer springen an die freie Bodenkante, Dachfeld über das Haus; Meldung, wenn das Lager zu weit weg ist | fertig (GDD Kap. 05), von Hand ein Häuschen mit drei Wänden und Dach gebaut |
 | Schatten weniger blau, Sockel und Grill aus warmem Feldstein, Eckleisten in Wandfarbe | fertig, im Bild geprüft |
+| **Tageslicht durch Fenster:** Räume hell von der Scheibe her, sichtbare Sonnenstrahlen im Haus und in der Kabine | fertig (GDD Kap. 11), unter 0.1 ms |
 | Leistung im Wald | 12–17 ms → 9–13 ms GPU bei 1280×720 (RTX 2070): Kacheln 32 statt 64 m, einfaches Tannenmodell ab 50 m |
 | «Handle is not initialized» beim Laden (selten) | behoben: Ressourcen immer über `Res.Load`, nie `GD.Load` |
 

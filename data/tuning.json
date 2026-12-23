@@ -262,6 +262,12 @@
       "_doc": "Geschlossene Raeume in selbst gebauten Haeusern (Build/HouseRooms.cs): warmes Umgebungslicht wie in der Kabine (daylight.json interior) mal gain. closed_share = Anteil Waende an den Aussenkanten und gedeckte Felder, height_m = Hoehe des Raums, grow_m = so weit ueber die Wandmitte hinaus (die Innenseite muss ganz drin liegen), blend_m = Uebergang am Rand, reflection = Staerke der (leeren) Spiegelung, bei 0 wirkt die Sonde gar nicht, max = hoechstens so viele.",
       "closed_share": 0.8, "height_m": 2.9, "grow_m": 0.045, "blend_m": 0.04, "reflection": 0.1, "gain": 1.7, "max": 24
     },
+    "daylight": {
+      "_doc": "Tageslicht durch Fenster (Build/BuildService.Daylight.cs): je Scheibe eines geschlossenen Raums ein weiches Licht nach innen (energy je m2 Scheibe mal Sonnenstaerke, sky_color, sun_tint = Anteil Sonnenfarbe, sun_boost = Zuschlag bei direkter Sonne, down = Neigung). shaft: sichtbarer Strahl, auch in der Kabine (strength mal Sonnenstaerke, density je m, forward = Zuschlag gegen die Sonne, bar_m = Sprossenschatten, fade = schwaecher am Ende).",
+      "probe_m": 0.5, "range_m": 5.0, "angle_deg": 72.0, "attenuation": 0.8, "down": 0.25,
+      "energy": 1.6, "sky_color": [0.86, 0.93, 1.0], "sun_tint": 0.8, "sun_boost": 1.2,
+      "shaft": { "strength": 0.16, "density": 0.55, "forward": 1.2, "bar_m": 0.03, "fade": 0.7, "visible_m": 30.0 }
+    },
     "cladding": {
       "_doc": "Waende mit Oeffnung in der Verkleidung der Nachbarwaende (Build/WallCladding.cs). insert_out_m: so weit rueckt ein Fenster in dieser Verkleidung nach aussen (Fluegel und Laeden sitzen vor den runden Bohlen).",
       "insert_out_m": {"planks": 0.0, "logs": 0.065, "shingles": 0.0, "metal": 0.0}
