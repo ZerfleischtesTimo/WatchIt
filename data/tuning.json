@@ -1959,7 +1959,9 @@
       "fog": {"sun": 0.2, "ambient": 0.85, "grey": 0.55, "sky": 0.92, "fog_end_m": 110.0, "fog_add": 0.24, "vol_fog": 1.6, "sky_fog": 0.92, "clouds": 0.75, "rain": 0.0, "flash": 0.0, "wet": 0.3, "wind": 0.45, "lamp": 0.7, "veil": 0.85},
       "storm": {"sun": 0.08, "ambient": 0.48, "grey": 0.7, "sky": 0.55, "fog_end_m": 500.0, "fog_add": 0.14, "vol_fog": 1.5, "sky_fog": 0.4, "clouds": 0.96, "rain": 1.0, "flash": 1.0, "wet": 1.0, "wind": 2.6, "lamp": 1.0, "veil": 0.0}
     },
-    "rain": {"amount": 7000, "radius_m": 22.0, "height_m": 16.0, "speed_mps": 16.0, "wind_mps": [1.6, 0.6], "spread_deg": 3.0, "drop_m": [0.02, 0.6], "near_fade_m": [1.2, 5.0], "color": [0.8, 0.84, 0.9, 0.5]},
+    "rain": {"amount": 13000, "radius_m": 22.0, "height_m": 16.0, "speed_mps": 16.0, "wind_mps": [1.6, 0.6], "spread_deg": 3.0, "drop_m": [0.02, 0.6], "near_fade_m": [1.2, 5.0], "color": [0.8, 0.84, 0.9, 0.5],
+      "_splash": "Aufschlag je Tropfen: flacher Ring ring_m und Kroenchen crown_m (Breite, Hoehe), waechst in life_s und vergeht; visible_m = weiter weg nicht mehr zu sehen.",
+      "splash": {"amount": 4500, "life_s": 0.36, "ring_m": 0.20, "crown_m": [0.13, 0.10], "color": [0.86, 0.90, 0.96, 0.62], "visible_m": [14.0, 20.0]}},
     "flash": {"interval_s": [9.0, 28.0], "length_s": 0.09, "brightness": 1.35, "double_chance": 0.45, "repeat_gap_s": 0.14},
     "bolt": {
       "_doc": "Sichtbare Blitze (World/Lightning.cs), nur Darstellung. distance_m = Abstand zur Kamera, view_share faellt hoechstens view_half_deg neben die Blickrichtung, sonst irgendwo. cloud_m = Hoehe der Wolke ueber dem Einschlag, lean_m = Versatz oben. splits = Verfeinerungen des Zickzacks, rough = Ausschlag als Anteil der Strecke, width_deg = Breite im Blickwinkel. Steht ein Bauteil rod_id naeher als rod_reach_m, trifft rod_chance der Blitze dessen Spitze (rod_tip_m) und leuchtet die Umgebung aus. Probe mit --bolt: Blitz bleibt stehen.",

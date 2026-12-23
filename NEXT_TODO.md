@@ -60,6 +60,8 @@ Auftrag des Users: «überarbeite alle 3d modelle nochmals, es ist noch zu low p
 | Gewitter: verzweigte Blitze über dem Wald, Donner nach Entfernung, Blitzableiter fängt Einschläge | fertig (`World/Lightning.cs`, `weather_look.bolt`; Probe mit Startargument `--bolt`); Donner nur über Zahlen geprüft |
 | Vier Bau-Aufträge mehr: Briefkasten, Hühnerstall, Feuerschale, Katzenkorb (30 Aufträge, Grenze im Selbsttest) | fertig (GDD Kap. 04) |
 | Körbe (Beeren, Pilze, Eier) aus einzelnen Weidenruten | fertig |
+| Regen: Ringe und Spritzer am Boden, dichter; regnete oberhalb von 32 m über null durch jedes Dach (Lichtung, Häuser, Turmkabine) | behoben (`DayLight.Weather.cs`, Höhenfeld folgt der Kamera jetzt auch in der Höhe) |
+| Katze setzt sich vor geschlossene Türen und miaut; Steingrill mit Flammen, Licht und Rauch | fertig (GDD Kap. 05/06), Test `basebuild` |
 | Leistung im Wald | 12–17 ms → 9–13 ms GPU bei 1280×720 (RTX 2070): Kacheln 32 statt 64 m, einfaches Tannenmodell ab 50 m |
 | «Handle is not initialized» beim Laden (selten) | behoben: Ressourcen immer über `Res.Load`, nie `GD.Load` |
 

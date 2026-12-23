@@ -34,6 +34,7 @@ public partial class DayLight
     private double _flashWait, _flashLeft;
     private int _flashRepeat;
     private Lightning? _lightning;
+    private GpuParticlesCollisionHeightField3D? _rainField;
     private readonly RandomNumberGenerator _flashRng = new();
 
     /// <summary>Aktuelle Wetter-Mischung (fuer die Anzeige und Tests).</summary>
@@ -116,7 +117,12 @@ public partial class DayLight
     private void ProcessWeather(double delta)
     {
         if (_rain is not null && GetViewport().GetCamera3D() is { } cam)
-            _rain.GlobalPosition = cam.GlobalPosition + Vector3.Up * GameData.Tuning.F("weather_look.rain.height_m");
+        {
+            var up = GameData.Tuning.F("weather_look.rain.height_m");
+            _rain.GlobalPosition = cam.GlobalPosition + Vector3.Up * up;
+            // Das Hoehenfeld folgt der Kamera von selbst nur seitlich; ohne diese Zeile endet es 32 m ueber null und es regnet durch jedes Dach darueber.
+            if (_rainField is not null && Mathf.Abs(_rainField.GlobalPosition.Y - cam.GlobalPosition.Y) > up / 4f) _rainField.GlobalPosition = _rainField.GlobalPosition with { Y = cam.GlobalPosition.Y };
+        }
         if (_look.Flash <= 0.01f)
         {
             _flashLeft = 0;
@@ -154,7 +160,7 @@ public partial class DayLight
     }
 
     /// <summary>Regen: Striche, die von oben fallen und an der ersten Flaeche verschwinden.</summary>
-    private static GpuParticles3D BuildRain(Node world)
+    private GpuParticles3D BuildRain(Node world)
     {
         var t = GameData.Tuning;
         const string p = "weather_look.rain";
@@ -191,8 +197,13 @@ public partial class DayLight
         };
         rain.CollisionBaseSize = 0.02f;
         world.AddChild(rain);
+        var splash = BuildSplash();
+        rain.AddChild(splash);
+        process.SubEmitterMode = ParticleProcessMaterial.SubEmitterModeEnum.AtCollision;
+        process.SubEmitterAmountAtCollision = 1;
+        rain.SubEmitter = rain.GetPathTo(splash);
         // Hoehenfeld fuer die Kollision: folgt der Kamera, faengt Dach, Baeume und Boden ab.
-        world.AddChild(new GpuParticlesCollisionHeightField3D
+        world.AddChild(_rainField = new GpuParticlesCollisionHeightField3D
         {
             Name = "RainHeightField", Size = new Vector3(radius * 2.4f, height * 4f, radius * 2.4f), FollowCameraEnabled = true,
             Resolution = GpuParticlesCollisionHeightField3D.ResolutionEnum.Resolution512,
@@ -202,6 +213,67 @@ public partial class DayLight
     }
 
     /// <summary>Weicher Fleck (Deckkraft faellt zum Rand auf 0) fuer Tropfen und Gluehwuermchen.</summary>
+    /// <summary>Aufschlag der Tropfen auf Boden, Dach und Wasser: ein flacher Ring und ein Kroenchen, beides waechst kurz und vergeht.</summary>
+    private static GpuParticles3D BuildSplash()
+    {
+        var t = GameData.Tuning;
+        const string p = "weather_look.rain.splash";
+        var (color, crown, seen) = (t.FArr($"{p}.color"), t.FArr($"{p}.crown_m"), t.FArr($"{p}.visible_m"));
+        var (reach, high) = (t.F("weather_look.rain.radius_m"), t.F("weather_look.rain.height_m"));
+        var grow = new Curve();
+        grow.AddPoint(new Vector2(0f, 0.25f));
+        grow.AddPoint(new Vector2(0.45f, 0.85f));
+        grow.AddPoint(new Vector2(1f, 1f));
+        var fade = new Gradient { Offsets = new[] { 0f, 0.3f, 1f }, Colors = new[] { Colors.White, new Color(1, 1, 1, 0.8f), new Color(1, 1, 1, 0) } };
+        StandardMaterial3D Look(Texture2D texture, BaseMaterial3D.BillboardModeEnum turn) => new()
+        {
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.PerVertex, Transparency = BaseMaterial3D.TransparencyEnum.Alpha, VertexColorUseAsAlbedo = true,
+            AlbedoColor = new Color(color[0], color[1], color[2], color[3]), AlbedoTexture = texture, CullMode = BaseMaterial3D.CullModeEnum.Disabled, BillboardMode = turn, BillboardKeepScale = true,
+            DisableReceiveShadows = true, DistanceFadeMode = BaseMaterial3D.DistanceFadeModeEnum.PixelAlpha, DistanceFadeMinDistance = seen[1], DistanceFadeMaxDistance = seen[0],
+        };
+        return new GpuParticles3D
+        {
+            Name = "Splash", Amount = t.I($"{p}.amount"), Lifetime = t.F($"{p}.life_s"), FixedFps = 0, Interpolate = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            ProcessMaterial = new ParticleProcessMaterial
+            {
+                Gravity = Vector3.Zero, InitialVelocityMin = 0f, InitialVelocityMax = 0f, ScaleMin = 0.6f, ScaleMax = 1.2f,
+                // Der Tropfen ist beim Bemerken des Aufpralls schon bis 0.3 m im Boden: der Aufschlag kollidiert selbst und wird an die Oberflaeche geschoben.
+                CollisionMode = ParticleProcessMaterial.CollisionModeEnum.Rigid, CollisionBounce = 0f, CollisionFriction = 1f,
+                ScaleCurve = new CurveTexture { Curve = grow }, ColorRamp = new GradientTexture1D { Gradient = fade },
+            },
+            CollisionBaseSize = 0.05f, DrawPasses = 2,
+            DrawPass1 = new PlaneMesh { Size = Vector2.One * t.F($"{p}.ring_m"), CenterOffset = Vector3.Up * 0.012f, Material = Look(SplashImage(false), BaseMaterial3D.BillboardModeEnum.Disabled) },
+            DrawPass2 = new QuadMesh { Size = new Vector2(crown[0], crown[1]), CenterOffset = Vector3.Up * crown[1] * 0.45f, Material = Look(SplashImage(true), BaseMaterial3D.BillboardModeEnum.FixedY) },
+            VisibilityAabb = new Aabb(new Vector3(-reach, -high * 2.5f, -reach), new Vector3(reach * 2f, high * 3f, reach * 2f)),
+        };
+    }
+
+    /// <summary>Bild des Aufschlags, gerechnet: Ring von oben oder Kroenchen von der Seite (fuenf Tropfen auf Boegen).</summary>
+    private static ImageTexture SplashImage(bool crown)
+    {
+        const int size = 48;
+        var image = Image.CreateEmpty(size, size, true, Image.Format.Rgba8);
+        for (var y = 0; y < size; y++)
+            for (var x = 0; x < size; x++)
+            {
+                var at = new Vector2((x + 0.5f) / size * 2f - 1f, (y + 0.5f) / size * 2f - 1f); // -1..1, unten = +1
+                var a = 0f;
+                if (!crown) a = Mathf.Clamp(1f - Mathf.Abs(at.Length() - 0.8f) / 0.14f, 0f, 1f);
+                else
+                    for (var i = -2; i <= 2; i++)
+                    {
+                        var tip = new Vector2(i * 0.38f, -0.62f + 0.22f * Mathf.Abs(i) * Mathf.Abs(i) * 0.6f);
+                        a = Mathf.Max(a, Mathf.Clamp((0.17f - at.DistanceTo(tip)) / 0.06f, 0f, 1f)); // Tropfen
+                        var foot = new Vector2(i * 0.16f, 0.95f);
+                        var k = Mathf.Clamp((at - foot).Dot(tip - foot) / (tip - foot).LengthSquared(), 0f, 1f);
+                        a = Mathf.Max(a, 0.75f * Mathf.Clamp((0.10f * (1.2f - k) - at.DistanceTo(foot.Lerp(tip, k))) / 0.05f, 0f, 1f)); // Strahl
+                    }
+                image.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+            }
+        image.GenerateMipmaps();
+        return ImageTexture.CreateFromImage(image);
+    }
+
     private static GradientTexture2D SoftDot(Vector2I size) => new()
     {
         Width = size.X, Height = size.Y, Fill = GradientTexture2D.FillEnum.Radial, FillFrom = new Vector2(0.5f, 0.5f), FillTo = new Vector2(1f, 0.5f),
