@@ -149,13 +149,17 @@ Seit 22.12.2026 sind die ersten elf Aufträge die Einführung (`tutorial: true`)
 | 17 | `radio_station` | Funkstation im Turm aufstellen (`repaired`) | 2 CR |
 | 18 | `tower_stage_1` | Turmstufe 1 (`tower_stage`) | 2 V, 4 CR |
 | 19 | `yard_fence` | 6 Zaunstücke (`built`) | 3 Altmetall |
-| 20 | `cozy_2` | Station gemütlich, Stufe 2 (`cozy`) | 3 Stoff |
-| 21 | `tower_stage_2` | Turmstufe 2 | keine |
-| 22 | `cozy_3` | Gemütlichkeit Stufe 3 | 4 Glas |
-| 23 | `tower_stage_3` | Turmstufe 3 | keine |
-| 24 | `tower_stage_4` | Turmstufe 4 | keine |
-| 25 | `cozy_4` | Gemütlichkeit Stufe 4 | 8 Farbe |
-| 26 | `tower_stage_5` | Turmstufe 5 | keine |
+| 20 | `yard_mailbox` | Briefkasten bauen (`built`) | 4 Stein |
+| 21 | `cozy_2` | Station gemütlich, Stufe 2 (`cozy`) | 3 Stoff |
+| 22 | `tower_stage_2` | Turmstufe 2 | keine |
+| 23 | `yard_coop` | Hühnerstall bauen (`built`) | 2 Stoff |
+| 24 | `cozy_3` | Gemütlichkeit Stufe 3 | 4 Glas |
+| 25 | `yard_fire_bowl` | Feuerschale bauen (`built`) | 8 Holz |
+| 26 | `tower_stage_3` | Turmstufe 3 | keine |
+| 27 | `house_cat` | Katzenkorb bauen (`built`) | 2 Stoff |
+| 28 | `tower_stage_4` | Turmstufe 4 | keine |
+| 29 | `cozy_4` | Gemütlichkeit Stufe 4 | 8 Farbe |
+| 30 | `tower_stage_5` | Turmstufe 5 | keine |
 
 **Haus, Hof und Turm wechseln sich ab** (23.12.2026, Richtung Basebuilding). Der Lohn dafür ist Material (`reward.items`): Es liegt sofort im Lager und ist genau das, was der nächste Schritt braucht (Glas vor dem Fenster, Farbe vor dem Streichen). Beim Häuschen zeigt das HUD unter dem Auftrag, was fehlt: «Wände 3/4 · Dach 0/1» (`HouseRooms.Best`).
 

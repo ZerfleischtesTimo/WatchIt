@@ -431,12 +431,12 @@ public partial class AudioService : Node3D
         return filter;
     }
 
-    /// <summary>Blitz: Donner nach einer zufaelligen Laufzeit (ein Donner zur Zeit).</summary>
-    private void OnFlash()
+    /// <summary>Blitz: Donner nach der Laufzeit des Schalls (ein Donner zur Zeit).</summary>
+    private void OnFlash(float distance)
     {
         if (_thunderIn >= 0f) return;
         var range = GameData.Tuning.FArr("audio.ambience.thunder.delay_s");
-        _thunderIn = _rng.RandfRange(range[0], range[1]);
+        _thunderIn = Mathf.Clamp(distance / GameData.Tuning.F("audio.ambience.thunder.sound_mps"), range[0], range[1]);
     }
 
     private void OnNotice(string text)

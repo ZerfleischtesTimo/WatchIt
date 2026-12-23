@@ -181,7 +181,7 @@ public partial class BuildService
         }
         Put("stair_ladder", 7, 1.5f, 0f, b);
         Put("util_flower_box", 5, 1.5f, 0f, b, ceiling);
-        Put("util_solar_mount", 7, -1, 0f, b, ceiling);
+        Put("util_solar_mount", 7, -1, 0f, b, ceiling); Put("util_lightning_rod", 5, -1, 0f, b, ceiling);
         Put("util_balcony_cell", 4, 0, 0f, b, ceiling);
         Put("util_pulley", 6, 1.5f, 0f, b, ceiling);
 

@@ -1607,7 +1607,7 @@
         "paths": ["res://assets/audio/thunder_1.wav", "res://assets/audio/thunder_2.wav", "res://assets/audio/thunder_3.wav"],
         "volume_db": -6.0,
         "volume_jitter_db": 4.0,
-        "delay_s": [0.4, 4.5],
+        "delay_s": [0.15, 4.5], "sound_mps": 340.0,
         "pitch_jitter": 0.08
       }
     },
@@ -1959,7 +1959,12 @@
       "storm": {"sun": 0.08, "ambient": 0.48, "grey": 0.7, "sky": 0.55, "fog_end_m": 500.0, "fog_add": 0.14, "vol_fog": 1.5, "sky_fog": 0.4, "clouds": 0.96, "rain": 1.0, "flash": 1.0, "wet": 1.0, "wind": 2.6, "lamp": 1.0, "veil": 0.0}
     },
     "rain": {"amount": 7000, "radius_m": 22.0, "height_m": 16.0, "speed_mps": 16.0, "wind_mps": [1.6, 0.6], "spread_deg": 3.0, "drop_m": [0.02, 0.6], "near_fade_m": [1.2, 5.0], "color": [0.8, 0.84, 0.9, 0.5]},
-    "flash": {"interval_s": [9.0, 28.0], "length_s": 0.09, "brightness": 2.4, "double_chance": 0.45, "repeat_gap_s": 0.14}
+    "flash": {"interval_s": [9.0, 28.0], "length_s": 0.09, "brightness": 1.35, "double_chance": 0.45, "repeat_gap_s": 0.14},
+    "bolt": {
+      "_doc": "Sichtbare Blitze (World/Lightning.cs), nur Darstellung. distance_m = Abstand zur Kamera, view_share faellt hoechstens view_half_deg neben die Blickrichtung, sonst irgendwo. cloud_m = Hoehe der Wolke ueber dem Einschlag, lean_m = Versatz oben. splits = Verfeinerungen des Zickzacks, rough = Ausschlag als Anteil der Strecke, width_deg = Breite im Blickwinkel. Steht ein Bauteil rod_id naeher als rod_reach_m, trifft rod_chance der Blitze dessen Spitze (rod_tip_m) und leuchtet die Umgebung aus. Probe mit --bolt: Blitz bleibt stehen.",
+      "distance_m": [180.0, 700.0], "view_share": 0.55, "view_half_deg": 38.0, "cloud_m": 640.0, "sink_m": 25.0, "lean_m": 110.0, "splits": 7, "rough": 0.17, "branches": 7, "width_deg": 0.20, "life_s": 0.28, "color": [0.80, 0.88, 1.0],
+      "rod_id": "util_lightning_rod", "rod_reach_m": 120.0, "rod_chance": 0.35, "rod_tip_m": 2.55, "light_up_m": 1.5, "light_energy": 14.0, "light_range_m": 34.0
+    }
   },
   "ground": {
     "_doc": "Ablegen in die Welt (Items/GroundItems.cs): Taste G legt den gewaehlten Stapel aus dem Rucksack drop_ahead_m vor die Fuesse (auf den Boden darunter); liegt in merge_m schon ein Haufen derselben Sache, kommt es dazu. E hebt auf, soweit es in den Rucksack passt. box_m = Interaktions-Quader [Breite, Hoehe, Tiefe] (nicht im Weg), model_scale = Groesse des Modells (wie in der Hand: SM_Item_*), reach_extra_m = Zuschlag auf die Reichweite (der Haufen liegt am Boden, das Auge ist hoch). Werkzeuge und Handgeraete legt man nicht ab.",

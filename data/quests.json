@@ -185,6 +185,23 @@
       "radio": "RADIO_Q_YARD_FENCE"
     },
     {
+      "id": "yard_mailbox",
+      "goal": {
+        "type": "built",
+        "target": "mailbox"
+      },
+      "reward": {
+        "trust": 0,
+        "credits": 0,
+        "items": {
+          "stone": 4
+        }
+      },
+      "label_de": "Stell einen Briefkasten auf",
+      "label_en": "Put up a mailbox",
+      "radio": "RADIO_Q_YARD_MAILBOX"
+    },
+    {
       "id": "cozy_2",
       "goal": {"type": "cozy", "count": 2},
       "reward": {"trust": 0, "credits": 0, "items": {"cloth": 3}},
@@ -205,6 +222,23 @@
       "hint_actions": ["inventory"]
     },
     {
+      "id": "yard_coop",
+      "goal": {
+        "type": "built",
+        "target": "chicken_coop"
+      },
+      "reward": {
+        "trust": 0,
+        "credits": 0,
+        "items": {
+          "cloth": 2
+        }
+      },
+      "label_de": "Bau einen Hühnerstall",
+      "label_en": "Build a chicken coop",
+      "radio": "RADIO_Q_YARD_COOP"
+    },
+    {
       "id": "cozy_3",
       "goal": {"type": "cozy", "count": 3},
       "reward": {"trust": 0, "credits": 0, "items": {"glass": 4}},
@@ -213,12 +247,46 @@
       "radio": "RADIO_Q_COZY_3"
     },
     {
+      "id": "yard_fire_bowl",
+      "goal": {
+        "type": "built",
+        "target": "fire_bowl"
+      },
+      "reward": {
+        "trust": 0,
+        "credits": 0,
+        "items": {
+          "wood": 8
+        }
+      },
+      "label_de": "Bau eine Feuerschale",
+      "label_en": "Build a fire bowl",
+      "radio": "RADIO_Q_YARD_FIRE_BOWL"
+    },
+    {
       "id": "tower_stage_3",
       "goal": {"type": "tower_stage", "count": 3},
       "reward": {"trust": 0, "credits": 0},
       "label_de": "Richte die Wachstation ein (Stufe 3)",
       "label_en": "Set up the watch station (stage 3)",
       "radio": "RADIO_Q_TOWER_STAGE_3"
+    },
+    {
+      "id": "house_cat",
+      "goal": {
+        "type": "built",
+        "target": "cat_basket"
+      },
+      "reward": {
+        "trust": 0,
+        "credits": 0,
+        "items": {
+          "cloth": 2
+        }
+      },
+      "label_de": "Stell einen Katzenkorb hin",
+      "label_en": "Put out a cat basket",
+      "radio": "RADIO_Q_HOUSE_CAT"
     },
     {
       "id": "tower_stage_4",

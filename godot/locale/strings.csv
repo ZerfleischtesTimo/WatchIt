@@ -277,6 +277,7 @@ QUESTS_COZY_3,Make the station cosy (level 3),Mach die Station gemütlich (Stufe
 QUESTS_COZY_4,Make the station cosy (level 4),Mach die Station gemütlich (Stufe 4)
 QUESTS_FIRST_REPORT,Report a smoke by radio,Melde einen Rauch per Funk
 QUESTS_GATHER_WOOD,Gather 8 wood,Sammle 8 Holz
+QUESTS_HOUSE_CAT,Put out a cat basket,Stell einen Katzenkorb hin
 QUESTS_HOUSE_ROOM,Build yourself a small house,Bau dir ein Häuschen
 QUESTS_HOUSE_WINDOW,Put in a window,Setz ein Fenster ein
 QUESTS_PAINT_HOUSE,Paint four surfaces,Streich vier Flächen
@@ -292,7 +293,10 @@ QUESTS_TOWER_STAGE_2,Turn the tower into a shelter (stage 2),Mach den Turm zum U
 QUESTS_TOWER_STAGE_3,Set up the watch station (stage 3),Richte die Wachstation ein (Stufe 3)
 QUESTS_TOWER_STAGE_4,Fit out the tower (stage 4),Bau den Turm aus (Stufe 4)
 QUESTS_TOWER_STAGE_5,Make the tower the main lookout (stage 5),Mach den Turm zur Hauptwache (Stufe 5)
+QUESTS_YARD_COOP,Build a chicken coop,Bau einen Hühnerstall
 QUESTS_YARD_FENCE,Put up a fence,Zieh einen Zaun
+QUESTS_YARD_FIRE_BOWL,Build a fire bowl,Bau eine Feuerschale
+QUESTS_YARD_MAILBOX,Put up a mailbox,Stell einen Briefkasten auf
 TOWER_,Dachausguck,Dachausguck
 TOWER_BROKEN_WINDOWS,Kaputte Fenster (Glas gebrochen),Kaputte Fenster (Glas gebrochen)
 TOWER_DAMAGED_WALLS,Wände mit losen/fehlenden Brettern,Wände mit losen/fehlenden Brettern
@@ -606,6 +610,10 @@ RADIO_Q_PAINT_HOUSE,"Some paint for you, left over from the depot. Margit would 
 RADIO_Q_RADIO_STATION,The field radio is a stopgap. The radio station belongs in the tower. You will find scrap metal in the old crates in the woods.,Das Feldfunkgerät ist ein Notbehelf. Die Funkstation gehört in den Turm. Altmetall findest du in den alten Kisten im Wald.
 RADIO_Q_TOWER_STAGE_1,"Braces, floorboards, radio. Then the tower counts as walkable.","Streben, Dielen, Funk. Dann gilt der Turm als begehbar."
 RADIO_Q_YARD_FENCE,A fence keeps the deer out of your flowers. Six pieces will do.,Ein Zaun hält dir die Rehe von den Blumen fern. Sechs Stück reichen.
+RADIO_Q_YARD_MAILBOX,People in the valley have been asking where to send their letters. Put a mailbox by the path.,"Die Leute im Tal fragen, wohin sie dir schreiben sollen. Stell einen Briefkasten an den Weg."
+RADIO_Q_YARD_COOP,The farm down the road has hens to spare. Build a coop and they are yours.,"Der Hof unten an der Strasse hat Hennen übrig. Bau einen Stall, dann gehören sie dir."
+RADIO_Q_YARD_FIRE_BOWL,"The evenings are getting longer. A fire bowl and a few seats around it, that is all you need.","Die Abende werden länger. Eine Feuerschale und ein paar Sitze darum, mehr braucht es nicht."
+RADIO_Q_HOUSE_CAT,There is a cat at the depot that wants to be outdoors. Put out a basket and we will bring it up.,"Im Depot sitzt eine Katze, die nach draussen will. Stell einen Korb hin, wir bringen sie hoch."
 RADIO_Q_COZY_2,"You are staying the whole season. Make it nice: light, a bench, something on the walls.","Du bleibst die ganze Saison. Mach es dir schön: Licht, eine Bank, etwas an die Wände."
 RADIO_Q_COZY_3,Hikers say the light on the ridge looks inviting now. Keep going.,"Wanderer sagen, das Licht auf dem Grat sehe einladend aus. Mach weiter so."
 RADIO_Q_COZY_4,People here ask who lives up there. The rest of the paint is yours.,"Hier unten fragen sie, wer da oben wohnt. Die restliche Farbe gehört dir."

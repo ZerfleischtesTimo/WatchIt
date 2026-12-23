@@ -57,10 +57,13 @@ Auftrag des Users: «überarbeite alle 3d modelle nochmals, es ist noch zu low p
 | **Veranda:** offene Wandfelder mit Kopfbändern, wahlweise mit Brüstung aus ausgesägten Brettern; tragen das Dach weiter nach vorn (Beispiel am Langhaus) | fertig (GDD Kap. 05), Selbsttest |
 | **Feldstein- und Fachwerkwand** mit eigenen Fenster- und Türwänden, Kalkputz als neue Oberfläche, richtige Hausecken (verkämmte Stämme, Eckquader, Eckpfosten), zwei neue Beispielhäuser, weichere Schatten von Feuer und Lampen | fertig (GDD Kap. 05), Selbsttest |
 | Matte Oberflächen spiegeln den Himmel nicht mehr: sattere Farben, kein blauer Schleier | fertig, Vergleichsbilder |
+| Gewitter: verzweigte Blitze über dem Wald, Donner nach Entfernung, Blitzableiter fängt Einschläge | fertig (`World/Lightning.cs`, `weather_look.bolt`; Probe mit Startargument `--bolt`); Donner nur über Zahlen geprüft |
+| Vier Bau-Aufträge mehr: Briefkasten, Hühnerstall, Feuerschale, Katzenkorb (30 Aufträge, Grenze im Selbsttest) | fertig (GDD Kap. 04) |
+| Körbe (Beeren, Pilze, Eier) aus einzelnen Weidenruten | fertig |
 | Leistung im Wald | 12–17 ms → 9–13 ms GPU bei 1280×720 (RTX 2070): Kacheln 32 statt 64 m, einfaches Tannenmodell ab 50 m |
 | «Handle is not initialized» beim Laden (selten) | behoben: Ressourcen immer über `Res.Load`, nie `GD.Load` |
 
-**Offen aus dem Umbau:** Blitzableiter und Solarhalter ohne Wirkung; `monitor_desk` gesperrt (Kameras fehlen); Grill-Glut leuchtet immer; Kassettengerät und Hutständer nur Deko; Katze geht durch geschlossene Türen; Schablonen und eigene Farbe beim Streichen.
+**Offen aus dem Umbau:** Solarhalter ohne Wirkung; `monitor_desk` gesperrt (Kameras fehlen); Grill-Glut leuchtet immer; Kassettengerät und Hutständer nur Deko; Katze geht durch geschlossene Türen; Schablonen und eigene Farbe beim Streichen.
 
 **Entscheid des Users nötig:** 77 früher gepushte Commits tragen eine private Mail-Adresse als Autor. Neue Commits nutzen die noreply-Adresse. Entfernen ginge nur mit umgeschriebener Geschichte und Force-Push.
 

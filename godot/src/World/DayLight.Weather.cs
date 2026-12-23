@@ -33,6 +33,7 @@ public partial class DayLight
     private Look _look;
     private double _flashWait, _flashLeft;
     private int _flashRepeat;
+    private Lightning? _lightning;
     private readonly RandomNumberGenerator _flashRng = new();
 
     /// <summary>Aktuelle Wetter-Mischung (fuer die Anzeige und Tests).</summary>
@@ -47,11 +48,13 @@ public partial class DayLight
         _flashRng.Randomize();
         _flashWait = NextFlashWait();
         // Ohne Grafik (headless) kein Regen: die Partikel braeuchten einen Renderer.
-        if (DisplayServer.GetName() != "headless") _rain = BuildRain(world);
+        if (DisplayServer.GetName() == "headless") return;
+        _rain = BuildRain(world);
+        world.AddChild(_lightning = new Lightning { Name = "Lightning" });
     }
 
-    /// <summary>Ein Blitz beginnt (fuer den Donner). Nur Darstellung, jeder Peer hat seine eigenen.</summary>
-    public static event System.Action? Flashed;
+    /// <summary>Ein Blitz schlaegt ein, Abstand in Metern (fuer den Donner). Nur Darstellung, jeder Peer hat seine eigenen.</summary>
+    public static event System.Action<float>? Flashed;
 
     /// <summary>Wetter-Aussehen jetzt (Mischung Vortag/heute), auch fuer den Ton.</summary>
     public static Look WeatherLookNow()
@@ -136,7 +139,9 @@ public partial class DayLight
         _env.AdjustmentBrightness = t.F("weather_look.flash.brightness");
         if (_flashRepeat <= 0)
         {
-            Flashed?.Invoke();
+            var far = GameData.Tuning.FArr("weather_look.bolt.distance_m");
+            var away = _lightning?.Strike() ?? _flashRng.RandfRange(far[0], far[1]); // vor dem Aufruf: ohne Zuhoerer (Ton aus) wuerde Strike sonst nie laufen
+            Flashed?.Invoke(away);
             _flashRepeat = _flashRng.Randf() < t.F("weather_look.flash.double_chance") ? 1 : 0;
             _flashWait = NextFlashWait();
         }
@@ -145,7 +150,7 @@ public partial class DayLight
     private double NextFlashWait()
     {
         var range = GameData.Tuning.FArr("weather_look.flash.interval_s");
-        return _flashRng.RandfRange(range[0], range[1]);
+        return CmdArgs.Has("bolt") ? 0.25 : _flashRng.RandfRange(range[0], range[1]); // --bolt: Probe, viermal je Sekunde
     }
 
     /// <summary>Regen: Striche, die von oben fallen und an der ersten Flaeche verschwinden.</summary>

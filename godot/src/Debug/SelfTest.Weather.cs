@@ -38,6 +38,13 @@ public partial class SelfTest
               && inside.WarmShare is >= 0f and <= 1f && inside.Reflection is >= 0f and <= 1f, "Licht im Kabineninneren vollstaendig");
         var near = t.FArr("weather_look.rain.near_fade_m");
         Check(near.Length == 2 && near[0] > 0f && near[1] > near[0], "Regen: Ausblenden vor der Kamera");
+        // Blitze: Weg laeuft von der Wolke zum Einschlag, Ableiter gibt es als Bauteil
+        const string bolt = "weather_look.bolt";
+        var way = Lightning.Path(new Vector3(0, 300, 0), new Vector3(40, 0, 10), t.I($"{bolt}.splits"), t.F($"{bolt}.rough"), new RandomNumberGenerator { Seed = 3 });
+        Check(way.Length == (1 << t.I($"{bolt}.splits")) + 1 && way[0].Y == 300f && way[^1] == new Vector3(40, 0, 10) && way.All(p => p.Y is > -30f and < 330f), "Blitz laeuft gezackt von der Wolke zum Einschlag");
+        Check(t.FArr($"{bolt}.distance_m") is { Length: 2 } reach && reach[0] < reach[1] && t.FArr($"{bolt}.color").Length == 3 && t.F($"{bolt}.rod_chance") is > 0f and <= 1f && t.F($"{bolt}.view_share") is >= 0f and <= 1f
+              && new[] { "view_half_deg", "cloud_m", "sink_m", "lean_m", "branches", "width_deg", "life_s", "rod_reach_m", "rod_tip_m", "light_up_m", "light_energy", "light_range_m" }.All(k => t.F($"{bolt}.{k}") > 0f)
+              && GameData.Db.PartById.ContainsKey(t.S($"{bolt}.rod_id")) && t.F("audio.ambience.thunder.sound_mps") > 0f, "Blitze: Tuning vollstaendig, Blitzableiter vorhanden");
         var iv = t.FArr("weather_look.flash.interval_s");
         Check(iv.Length == 2 && iv[0] > 0f && iv[1] >= iv[0] && t.F("weather_look.flash.length_s") > 0f && t.F("weather_look.flash.brightness") > 1f
               && t.F("weather_look.flash.double_chance") is >= 0f and <= 1f && t.F("weather_look.flash.repeat_gap_s") > 0f, "Blitze: Tuning vollstaendig");
