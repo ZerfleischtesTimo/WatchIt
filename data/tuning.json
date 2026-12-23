@@ -60,7 +60,7 @@
     ]
   },
   "fire": {
-    "_doc": "Spawnrate pro Spielstunde = base_rate_per_game_hour[phase] * risk_mult[risk-1] * (1 + coop_rate_per_extra_player*(n-1)). Max. gleichzeitige Braende: max_concurrent. storm_night: bei diesem Wetter zwischen from_hour und to_hour (ueber Mitternacht) mal mult (Blitzschlag), in Spiel und Sim. Wachstum nachts (21-06 Uhr) mit night_growth_mult (Feuer 'legt sich' nachts). Gefahrenstufe des Tages (risk) = Grundwert aus world.weather.risk_by_day_band + risk_mod des Tageswetters, geklemmt; das Spiel zieht das Tageswetter fest aus danger_seed und Tag (Markov-Kette world.weather.transition, Tag 1 = erster Wettertyp). risk_default gilt nur, wenn kein Band zum Tag passt. Alle *_s-Werte der Braende laufen in Spielminuten (wie fires.json). mark_cone_deg = halber Winkel, in dem ein Rauch beim Markieren im Blick liegen muss. Gemeldete Braende erloeschen nach extinguish_after_report_s.",
+    "_doc": "Spawnrate pro Spielstunde = base_rate_per_game_hour[phase] * risk_mult[risk-1] * (1 + coop_rate_per_extra_player*(n-1)). Max. gleichzeitige Braende: max_concurrent. storm_night: bei diesem Wetter zwischen from_hour und to_hour (ueber Mitternacht) mal mult (Blitzschlag), in Spiel und Sim. Wachstum nachts (21-06 Uhr) mit night_growth_mult (Feuer 'legt sich' nachts). Gefahrenstufe des Tages (risk) = Grundwert aus world.weather.risk_by_day_band + risk_mod des Tageswetters, geklemmt; das Spiel zieht das Tageswetter fest aus danger_seed und Tag (Markov-Kette world.weather.transition, Tag 1 = erster Wettertyp). risk_default gilt nur, wenn kein Band zum Tag passt. Alle *_s-Werte der Braende laufen in Spielminuten (wie fires.json). mark_cone_deg = halber Winkel, in dem ein Rauch beim Markieren im Blick liegen muss. Gemeldete Braende erloeschen nach extinguish_after_report_s. spawn_tries = so oft wird eine Stelle neu gezogen, wenn sie im See liegt.",
     "base_rate_per_game_hour": {
       "morning": 0.04,
       "midday": 0.1,
@@ -79,6 +79,7 @@
     "max_concurrent": 3,
     "storm_night": {"weather": "storm", "from_hour": 21.0, "to_hour": 3.0, "mult": 1.5},
     "min_spawn_gap_s": 60,
+    "spawn_tries": 12,
     "no_fire_before_day": 2,
     "tutorial_fire_day": 1,
     "tutorial_fire_hour": 15.0,
@@ -839,7 +840,7 @@
     "visibility_margin_m": 12.0,
     "layers": [
       {
-        "id": "fir_far",
+        "id": "fir_far", "leaf_model": "SM_Env_BirchFar",
         "models": [
           "SM_Env_FirFarA",
           "SM_Env_FirFarB",
@@ -1033,6 +1034,25 @@
       [-7.6, 2.4, 1.9]
     ]
   },
+  "far_land": {
+    "_doc": "Land um die Kernkarte. core_meadow [x, z, halbe Breite, halbe Tiefe]: Uferwiese am Ostrand des Kerns, dort stehen nur core_meadow_trees der Tannen (bake_world.gd --core-meadow, patch_splat_lake.py). tools/world/shape_far.py formt daraus und aus den Rohhoehen das Fern-Gelaende (danach bake_world.gd --only-far und gen_map_image.py): feather_m = so weit laeuft die Hoehe vom Kernrand auf die Rohhoehe aus, edge_smooth_m glaettet den Kernrand dafuer, inner_drop_m / lip_m = so tief liegt das Fernraster unter dem Kern (Mitte / Rand), smooth_cells glaettet Huegel unter smooth_below_m. lake: See im Osten (GDD Kap. 06), Ellipse half_m um center_xz mit gewelltem Rand (wobble, wobble_m), Pegel level_y; Ufer steigt mit shore_slope und geht ueber shore_m ins Land ueber; islands [x, z, Radius, Hoehe ueber dem Pegel]. Wasser zeichnet World/FarLand.cs (lake_water.gdshader): margin_m [x, z] = so weit reicht die Wasserflaeche ueber die Ellipse hinaus (nicht in den Kern); treeline_m = Hoehe des gespiegelten Waldsaums. forest: Fernwald (Scatter.cs, Schicht fir_far) und Bodenfarbe (terrain_far.gdshader) rechnen mit demselben Rauschen: glade_* = Lichtungen, leaf_* = Birkenbestaende (Fleckengroesse m, Rauschwert von/bis), leaf_share = Anteil Birken darin, glade_trees = so viele Baeume bleiben in der Lichtung stehen, shore_clear_m = kein Baum tiefer als so viel ueber dem Pegel, meadows [x, z, halbe Breite, halbe Tiefe] = freie Wiesen (Blick vom Turm aufs Wasser). stand_cool / stand_warm faerben ganze Bestaende (Fleckengroesse stand_m), per_tree streut je Baum.",
+    "core_meadow": [300.0, 60.0, 88.0, 165.0], "core_meadow_trees": 0.02,
+    "feather_m": 150.0, "edge_smooth_m": 12.0, "inner_drop_m": 8.0, "lip_m": 0.35, "smooth_cells": 0.8, "smooth_below_m": 70.0,
+    "lake": {
+      "center_xz": [705.0, 70.0], "half_m": [280.0, 400.0], "level_y": -5.0, "depth_m": 6.0, "bed_slope": 0.05,
+      "shore_slope": 0.018, "shore_m": 260.0, "wobble": 0.24, "wobble_m": 190.0,
+      "islands": [[640.0, -90.0, 42.0, 3.5], [760.0, 210.0, 60.0, 5.0], [700.0, 250.0, 26.0, 2.0]],
+      "shader": "res://assets/shaders/lake_water.gdshader", "margin_m": [72.0, 130.0],
+      "color_deep": [0.035, 0.10, 0.12], "color_tree": [0.11, 0.18, 0.13], "treeline_m": 6.0,
+      "wave_m": 7.0, "wave_strength": 0.05, "gust_m": 95.0, "roughness_calm": 0.05, "roughness_gust": 0.2, "speed": 0.35
+    },
+    "forest": {
+      "glade_m": 170.0, "glade_from": 0.68, "glade_to": 0.76, "glade_trees": 0.04,
+      "leaf_m": 96.0, "leaf_from": 0.60, "leaf_to": 0.72, "leaf_share": 0.62,
+      "shore_clear_m": 1.2, "meadows": [[355.0, 60.0, 90.0, 235.0]],
+      "stand_m": 150.0, "stand_cool": [0.72, 0.86, 0.90], "stand_warm": [1.22, 1.16, 0.80], "per_tree": 0.14
+    }
+  },
   "pond": {
     "_doc": "Weiher in der Mulde der Strassenkehre (Pond.cs). Pegel = Gelaendehoehe bei deepest_xz + depth_m; die Wasserflaeche (size_m) ist ein Rechteck um center_xz, das Gelaende schneidet das Ufer aus. Im Umkreis clear_radius_m um center_xz stehen keine Tannen und keine Streuung. props: Ufermodelle mit Standorten [x, z, Drehung Grad, Skala], Hoehe = Pegel. Wasser (pond_water.gdshader): Farbe und Deckkraft nach Tiefe (alpha_shallow bis alpha_deep, hoch genug, dass der kantige Grund nicht durchscheint), flach angeschaut spiegelt es color_sky (fresnel_power, sky_mix), sanfte Wellen wave_m/wave_strength biegen den Glanz, roughness/specular gegen grelle Sonnenflecken.",
     "center_xz": [-38.5, 47.5], "deepest_xz": [-41.0, 48.0], "depth_m": 1.1, "size_m": [22.0, 14.0], "clear_radius_m": 8.5,
@@ -1055,7 +1075,7 @@
     "enabled": true, "shader": "res://assets/shaders/vegetation_wind.gdshader",
     "dir_deg": 25.0, "speed": 1.1, "gust_len_m": 70.0, "gust_speed": 0.45, "flutter": 0.18,
     "models": {
-      "SM_Env_FirA": 0.3, "SM_Env_FirB": 0.3, "SM_Env_FirC": 0.26, "SM_Env_FirMidA": 0.3, "SM_Env_FirMidB": 0.3, "SM_Env_FirMidC": 0.26, "SM_Env_FirFarA": 0.05, "SM_Env_FirFarB": 0.05, "SM_Env_FirFarC": 0.05, "SM_Env_PineA": 0.3, "SM_Env_OakA": 0.14, "SM_Env_BirchA": 0.3,
+      "SM_Env_FirA": 0.3, "SM_Env_FirB": 0.3, "SM_Env_FirC": 0.26, "SM_Env_FirMidA": 0.3, "SM_Env_FirMidB": 0.3, "SM_Env_FirMidC": 0.26, "SM_Env_FirFarA": 0.05, "SM_Env_FirFarB": 0.05, "SM_Env_FirFarC": 0.05, "SM_Env_BirchFar": 0.05, "SM_Env_PineA": 0.3, "SM_Env_OakA": 0.14, "SM_Env_BirchA": 0.3,
       "SM_Env_BushA": 0.05, "SM_Env_GrassTuft": 0.07, "SM_Env_FernA": 0.06, "SM_Env_FernB": 0.06,
       "SM_Env_FirYoungA": 0.06, "SM_Env_FirYoungB": 0.1, "SM_Env_FlowersA": 0.05, "SM_Env_FlowersB": 0.05, "SM_Env_BerryBush": 0.03,
       "SM_Env_ReedsA": 0.16, "SM_Env_ReedsB": 0.1

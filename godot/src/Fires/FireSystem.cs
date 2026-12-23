@@ -124,9 +124,12 @@ public partial class FireSystem : Node3D
         // Tutorial-Brand: einmal, im Nah-Ring.
         if (!_tutorialDone && time.Day == t.I("fire.tutorial_fire_day") && time.Hour >= t.F("fire.tutorial_fire_hour"))
         {
-            _tutorialDone = true;
             var near = db.World.Rings.First(r => r.Id == "near");
-            Spawn(_rng.Randf() * 360f, _rng.RandfRange(t.F("fire.min_tower_distance_m"), near.ToM), tutorial: true);
+            if (OnLand(0f, 360f, t.F("fire.min_tower_distance_m"), near.ToM) is { } first)
+            {
+                _tutorialDone = true;
+                Spawn(first.Bearing, first.Distance, tutorial: true);
+            }
         }
 
         // Zufaellige Braende
@@ -182,11 +185,24 @@ public partial class FireSystem : Node3D
         var ring = Pick(db.World.Rings, r => db.World.RingFireWeight.GetValueOrDefault(r.Id));
         var sector = Pick(db.World.Sectors, s => s.FireWeight);
         var span = Mathf.PosMod(sector.BearingTo - sector.BearingFrom, 360f);
-        var bearing = sector.BearingFrom + _rng.Randf() * span;
-        var distance = _rng.RandfRange(Mathf.Max(ring.FromM, t.F("fire.min_tower_distance_m")), ring.ToM);
+        if (OnLand(sector.BearingFrom, span, Mathf.Max(ring.FromM, t.F("fire.min_tower_distance_m")), ring.ToM) is not { } spot) return;
+        var (bearing, distance) = spot;
         var pos = _tower + FireRules.Direction(bearing) * distance;
         if (_fires.Values.Any(f => f.Position.DistanceTo(pos) < t.F("fire.min_distance_m"))) return;
         Spawn(bearing, distance, tutorial: false);
+    }
+
+    /// <summary>Zufaellige Stelle im Kreisabschnitt, nicht im See. Null, wenn nach <c>fire.spawn_tries</c> Versuchen alles Wasser war.</summary>
+    private (float Bearing, float Distance)? OnLand(float bearingFrom, float span, float fromM, float toM)
+    {
+        var t = GameData.Tuning;
+        for (var i = 0; i < t.I("fire.spawn_tries"); i++)
+        {
+            var (bearing, distance) = (bearingFrom + _rng.Randf() * span, _rng.RandfRange(fromM, toM));
+            var pos = _tower + FireRules.Direction(bearing) * distance;
+            if (_terrain is null || !FarLand.InLake(t, _terrain, pos.X, pos.Z)) return (bearing, distance);
+        }
+        return null;
     }
 
     private T Pick<T>(IReadOnlyList<T> items, Func<T, float> weight)

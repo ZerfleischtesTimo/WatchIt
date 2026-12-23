@@ -92,6 +92,7 @@ def fir_mid(name, variant, mat="PAL_FirBough"):
 
 # Fernbild je Atlasfeld (render_treecards.py): Modellhoehe samt Wipfel; die Karte ist quadratisch, der Baum steht unten in der Mitte
 CARDS = {"A": (0, 11.45), "B": (1, 14.45), "C": (2, 8.3)}
+LEAF_CARD = (3, 8.5)                                                           # Birke im vierten Feld
 CARD_LOW = .03                                                                 # Anteil der Kartenhoehe unter dem Boden
 
 def fir_far(name, variant):
@@ -101,6 +102,14 @@ def fir_far(name, variant):
         d = polar(k * math.pi / 3 + .3); q = [d * -W * .5 + UP * lo, d * W * .5 + UP * lo, d * W * .5 + UP * (lo + S), d * -W * .5 + UP * (lo + S)]
         n = [(d * -.7 + UP * .75), (d * .7 + UP * .75), (d * .35 + UP), (d * -.35 + UP)]
         mb.card(q, [surf.cell_uv(cell, u, w) for u, w in ((.25, 0), (.75, 0), (.75, 1), (.25, 1))], "PAL_TreeCard", (1, 1, 1), n)
+    return mb.build_object(name)
+
+def birch_far(name):
+    """Fern-Birke: Karten wie fir_far, ein Viertel groesser als das Nahmodell, sonst verschwindet sie zwischen den Tannen."""
+    cell, H = LEAF_CARD; mb = MeshBuilder(); S = H * 1.02 * 1.25; lo = -S * CARD_LOW; W = S * .5
+    for k in range(3):
+        d = polar(k * math.pi / 3 + .3); q = [d * -W * .5 + UP * lo, d * W * .5 + UP * lo, d * W * .5 + UP * (lo + S), d * -W * .5 + UP * (lo + S)]
+        mb.card(q, [surf.cell_uv(cell, u, w) for u, w in ((.25, 0), (.75, 0), (.75, 1), (.25, 1))], "PAL_TreeCardBirch", (1, 1, 1), [(d * -.7 + UP * .75), (d * .7 + UP * .75), (d * .35 + UP), (d * -.35 + UP)])
     return mb.build_object(name)
 
 def tuft_card(mb, rng, c, size, mat, normal, bright, along=None, tilt=1.0):

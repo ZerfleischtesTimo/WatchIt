@@ -84,6 +84,13 @@ public partial class Scatter : Node3D
             var nodeClear = collide is null ? 0f : t.F("scatter.node_clear_m");
             var chunk = t.F($"{p}.chunk_m");
             var far = ground == "far";
+            var woods = far ? new FarLand.Forest(t, terrain) : null;
+            var tones = new Dictionary<(int Model, int X, int Z), List<Color>>();
+            // Laubbestaende im Fernwald: eigenes Modell, haengt hinten an der Liste
+            var leafModel = t.Has($"{p}.leaf_model") ? t.S($"{p}.leaf_model") : "";
+            if (leafModel != "" && LoadMesh(leafModel) is { Mesh: not null } leaf) meshes.Add(leaf);
+            else leafModel = "";
+            string ModelName(int i) => leafModel != "" && i == meshes.Count - 1 ? leafModel : t.S($"{p}.models.{i}");
             var bias = t.F($"{p}.inward_bias");
             var rng = new RandomNumberGenerator { Seed = (ulong)(t.I("scatter.seed") + li * 7919) };
             var cells = new Dictionary<(int Model, int X, int Z), List<(Transform3D At, Vector3 Foot)>>();
@@ -100,10 +107,15 @@ public partial class Scatter : Node3D
                 var (x, z) = (Mathf.Sin(a) * r, -Mathf.Cos(a) * r);
                 var yaw = rng.Randf() * Mathf.Tau;
                 var scale = Mathf.Lerp(smin, smax, rng.Randf());
-                var model = rng.RandiRange(0, meshes.Count - 1);
+                var model = rng.RandiRange(0, meshes.Count - (leafModel != "" ? 2 : 1));
                 var inCore = Mathf.Abs(x) < half && Mathf.Abs(z) < half;
                 var inFarZone = Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)) > half - farInset;
                 if (far ? !inFarZone : !inCore) continue;
+                if (woods is not null)
+                {
+                    if (!woods.Grows(x, z, rng.Randf())) continue;
+                    if (leafModel != "" && woods.Leafy(x, z, rng.Randf())) model = meshes.Count - 1;
+                }
                 if (!far)
                 {
                     if (x * x + z * z < towerClear * towerClear) continue;
@@ -124,8 +136,13 @@ public partial class Scatter : Node3D
                 var key = (model, Mathf.FloorToInt(x / chunk), Mathf.FloorToInt(z / chunk));
                 if (!cells.TryGetValue(key, out var list)) cells[key] = list = new List<(Transform3D At, Vector3 Foot)>();
                 var at = new Transform3D(basis, pos) * meshes[model].Local;
-                if (collide is not null) forest?.AddTrunk(pos, collide[0] * scale, collide[1] * scale, t.S($"{p}.id"), t.S($"{p}.models.{model}"), at);
+                if (collide is not null) forest?.AddTrunk(pos, collide[0] * scale, collide[1] * scale, t.S($"{p}.id"), ModelName(model), at);
                 list.Add((at, pos));
+                if (woods is not null)
+                {
+                    if (!tones.TryGetValue(key, out var shades)) tones[key] = shades = new List<Color>();
+                    shades.Add(woods.TintAt(x, z, rng.Randf()));
+                }
                 placed++;
             }
 
@@ -135,16 +152,16 @@ public partial class Scatter : Node3D
             foreach (var (key, list) in cells)
             {
                 // Optionaler Farbfaktor je Schicht ("tint": [r, g, b]), z. B. gruenere Grasbueschel auf der Wiese.
-                var tinted = tint is not null && DisplayServer.GetName() != "headless";
+                var tinted = (tint is not null || woods is not null) && DisplayServer.GetName() != "headless";
                 var mm = new MultiMesh
                 {
                     TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = tinted,
-                    Mesh = tinted ? VegetationTint.WithInstanceColor(Wind.For(t.S($"{p}.models.{key.Model}"), meshes[key.Model].Mesh)) : Wind.For(t.S($"{p}.models.{key.Model}"), meshes[key.Model].Mesh), InstanceCount = list.Count,
+                    Mesh = tinted ? VegetationTint.WithInstanceColor(Wind.For(ModelName(key.Model), meshes[key.Model].Mesh)) : Wind.For(ModelName(key.Model), meshes[key.Model].Mesh), InstanceCount = list.Count,
                 };
                 for (var i = 0; i < list.Count; i++)
                 {
                     mm.SetInstanceTransform(i, list[i].At);
-                    if (tinted) mm.SetInstanceColor(i, new Color(tint![0], tint[1], tint[2]));
+                    if (tinted) mm.SetInstanceColor(i, woods is not null ? tones[key][i] : new Color(tint![0], tint[1], tint[2]));
                     if (far) continue;
                     if (collide is null) Remember(mm, i, list[i].At, Transform3D.Identity);
                     else TreeFelling.Current?.Show(list[i].Foot, mm, i, list[i].At);

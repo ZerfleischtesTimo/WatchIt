@@ -1,0 +1,21 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/surf/trees_albedo.png" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/surf/trees_normal.png" id="2"]
+
+[resource]
+resource_name = "PAL_TreeCardBirch"
+transparency = 2
+alpha_scissor_threshold = 0.4
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_color = Color(1.0314, 1.1782, 0.7288, 1)
+albedo_texture = ExtResource("1")
+roughness = 1.000
+metallic_specular = 0.150
+normal_enabled = true
+normal_scale = 1.0
+normal_texture = ExtResource("2")
+backlight_enabled = true
+backlight = Color(0.383, 0.444, 0.249, 1)
+metadata/gain = Color(3.0945, 3.0715, 3.4007, 1)

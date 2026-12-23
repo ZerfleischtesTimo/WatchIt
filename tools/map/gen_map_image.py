@@ -18,12 +18,8 @@ Datenquellen (alle nur gelesen):
                                      zuerst), Stuetzpunkte auf linspace(-core/2, core/2, core_n), Welthoehe in m
                                      (wie tools/world/gen_map_source.py schreibt und TerrainSampler.cs liest;
                                      Turmkuppe (0, 0) = 32.2 m, der Weiher ist schon eingetieft).
-  godot/assets/map/heights_far.bin   float32 LE, far_n x far_n, gleiche Ordnung auf linspace(-far/2, far/2, far_n).
-                                     Achtung: gen_map_source.py hebt das Fernraster ausserhalb r > core/2 - 20 um
-                                     FAR_CANOPY_M (Kronendach-Look) und senkt es innen um 30 m (dort liegt der Kern
-                                     darueber). Fuer die Karte wird darum (far - FAR_CANOPY_M) als Bodenhoehe genommen
-                                     und nur ausserhalb des Kernquadrats verwendet; die verbleibende Stufe an der
-                                     Kerngrenze (bis ~18 m) wird in SEAM_FEATHER_M Metern nach aussen ausgeglichen.
+  godot/assets/map/heights_land.bin  float32 LE, far_n x far_n, gleiche Ordnung auf linspace(-far/2, far/2, far_n):
+                                     fertiges Fern-Gelaende mit See (tools/world/shape_far.py), schliesst an den Kern an.
   godot/assets/map/splat_core.png    RGBA8 auf demselben Raster wie heights_core: R = Wiese/Gras, G = Weg/Erde,
                                      B = Waldboden (Nadelstreu), A = Fels (so liest Scatter.GroundFits es).
                                      Ausserhalb des Kerns gilt alles als Wald.
@@ -47,11 +43,6 @@ ROOT = Path(__file__).resolve().parents[2]
 MAP_DIR = ROOT / "godot/assets/map"
 
 # ---------------------------------------------------------------- Annahmen ueber die Quelldaten
-FAR_CANOPY_M = 10.0        # gen_map_source.py: FH + 10.0 ausserhalb r > core/2 - 20 (Kronendach-Look)
-FAR_INNER_DROP_M = 30.0    # gen_map_source.py: FH - 30.0 innerhalb (dort liegt der Kern darueber)
-FAR_INNER_RING_M = 20.0    # gen_map_source.py: mask = hypot > CORE / 2 - 20
-FAR_SMOOTH_CELLS = 0.8     # Gauss auf dem Fernraster (in Rasterzellen zu 18.75 m)
-SEAM_FEATHER_M = 90.0      # so weit nach aussen wird die Stufe Kern -> Fernraster ausgeglichen
 CONTOUR_SMOOTH_M = 5.0     # Glaettung des Hoehenfelds fuer die Linien (Kern gleich ruhig wie das Fernraster)
 SHADE_SMOOTH_M = 10.0      # Glaettung fuer die Schummerung
 
@@ -89,20 +80,13 @@ def load_world() -> dict:
     meta = json.loads((MAP_DIR / "map.json").read_text(encoding="utf-8"))
     cn, fn = int(meta["core_n"]), int(meta["far_n"])
     core = np.fromfile(MAP_DIR / "heights_core.bin", "<f4").reshape(cn, cn).astype(np.float64)
-    far = np.fromfile(MAP_DIR / "heights_far.bin", "<f4").reshape(fn, fn).astype(np.float64)
-    # Fernraster vereinheitlichen: innen (r <= core/2 - 20) hat der Erzeuger 30 m abgesenkt, aussen 10 m angehoben.
-    # Innen +40 -> ueberall "Boden + FAR_CANOPY_M", danach Kronendach abziehen und leicht glaetten (das 18.75-m-Raster
-    # enthaelt Rauschen feiner als seine Maschenweite, das als Kruemel in Schummerung und Linien auftaucht).
-    fl = np.linspace(-float(meta["far_size"]) / 2, float(meta["far_size"]) / 2, fn)
-    fx, fz = np.meshgrid(fl, fl)
-    inner = np.hypot(fx, fz) <= float(meta["core_size"]) / 2 - FAR_INNER_RING_M
-    far = np.where(inner, far + FAR_INNER_DROP_M + FAR_CANOPY_M, far) - FAR_CANOPY_M
-    far = blur(far, FAR_SMOOTH_CELLS)
+    far = np.fromfile(MAP_DIR / "heights_land.bin", "<f4").reshape(fn, fn).astype(np.float64)
     splat = np.asarray(Image.open(MAP_DIR / "splat_core.png").convert("RGBA")).astype(np.float64) / 255.0
     if splat.shape[:2] != (cn, cn):
         raise SystemExit(f"splat_core.png hat {splat.shape[:2]}, erwartet {cn} x {cn}")
-    pond = json.loads((ROOT / "data/tuning.json").read_text(encoding="utf-8"))["pond"]
-    return {"meta": meta, "core": core, "far": far, "splat": splat, "pond": pond,
+    tuning = json.loads((ROOT / "data/tuning.json").read_text(encoding="utf-8"))
+    return {"meta": meta, "core": core, "far": far, "splat": splat, "pond": tuning["pond"], "lake": tuning["far_land"]["lake"],
+            "meadow": tuning["far_land"]["forest"]["meadows"][0],
             "core_size": float(meta["core_size"]), "far_size": float(meta["far_size"])}
 
 
@@ -167,20 +151,11 @@ def blur(a: np.ndarray, sigma: float) -> np.ndarray:
 
 
 def world_height(w: dict, x: np.ndarray, z: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Bodenhoehe in m: Kern im Kernquadrat, sonst Fernraster ohne Kronendach, Stufe an der Grenze ausgeglichen.
-    Gibt (Hoehe, Kern-Maske) zurueck."""
+    """Bodenhoehe in m: Kern im Kernquadrat, sonst Fernraster. Gibt (Hoehe, Kern-Maske) zurueck."""
     half = w["core_size"] / 2
     in_core = (np.abs(x) <= half) & (np.abs(z) <= half)
     h_core = sample_bilinear(w["core"], w["core_size"], x, z)
-    far = lambda xx, zz: sample_bicubic(w["far"], w["far_size"], xx, zz)  # noqa: E731  (schon ohne Kronendach)
-    h_far = far(x, z)
-    # naechster Punkt auf dem Kernrand und Stufe dort, nach aussen weich auslaufend
-    cx, cz = np.clip(x, -half, half), np.clip(z, -half, half)
-    dist = np.hypot(x - cx, z - cz)
-    near = ~in_core & (dist < SEAM_FEATHER_M)
-    if near.any():
-        step = sample_bilinear(w["core"], w["core_size"], cx[near], cz[near]) - far(cx[near], cz[near])
-        h_far[near] += step * (1 - smoothstep(0, SEAM_FEATHER_M, dist[near]))
+    h_far = sample_bicubic(w["far"], w["far_size"], x, z)
     return np.where(in_core, h_core, h_far), in_core
 
 
@@ -283,6 +258,8 @@ def render(w: dict, size_m: float, px: int, ss: int, seed: int) -> tuple[Image.I
     # --- Bodenbedeckung
     sp = sample_bilinear(w["splat"], w["core_size"], X, Z)
     sp = np.where(in_core[..., None], sp, np.array([0.0, 0.0, 1.0, 0.0]))
+    mx, mz, mrx, mrz = w["meadow"]                                      # Uferwiese laeuft ueber den Kernrand hinaus
+    sp = np.where((~in_core & (np.hypot((X - mx) / mrx, (Z - mz) / mrz) < 1))[..., None], np.array([1.0, 0.0, 0.0, 0.0]), sp)
     sp = sp / np.maximum(sp.sum(-1, keepdims=True), 1e-6)
     sp = np.stack([blur(sp[..., i], 1.0) for i in range(4)], -1)
     tint = (sp[..., 0:1] * TINT_MEADOW + sp[..., 1:2] * TINT_DIRT + sp[..., 2:3] * TINT_FOREST + sp[..., 3:4] * TINT_ROCK)
@@ -305,14 +282,17 @@ def render(w: dict, size_m: float, px: int, ss: int, seed: int) -> tuple[Image.I
     rel = shade / ly - 1.0                                             # 0 = flach
     col = col * np.clip(1 + SHADE_STRENGTH * rel, 0.6, 1.15)[..., None]
 
-    # --- Weiher
+    # --- Weiher und See
     pond = w["pond"]
     pcx, pcz = pond["center_xz"]
     psx, psz = pond["size_m"]
     dx, dz = pond["deepest_xz"]
     level = float(sample_bilinear(w["core"], w["core_size"], np.array([dx]), np.array([dz]))[0]) + float(pond["depth_m"])
     rect = (np.abs(X - pcx) <= psx / 2) & (np.abs(Z - pcz) <= psz / 2)
-    wet = (rect & (H < level)).astype(np.float64)
+    lake = w["lake"]
+    (lx0, lz0), (lhx, lhz), (lmx, lmz) = lake["center_xz"], lake["half_m"], lake["margin_m"]
+    sea = (np.abs(X - lx0) <= lhx + lmx) & (np.abs(Z - lz0) <= lhz + lmz) & (H < lake["level_y"])
+    wet = ((rect & (H < level)) | sea).astype(np.float64)
     water = smoothstep(0.3, 0.7, blur(wet, 0.5 * ss))
     # Uferlinie: dunkler Saum von WATER_SHORE_M Breite ausserhalb der Wasserflaeche (die Flaeche ist klein,
     # so bleibt der Weiher auf der Karte als Punkt mit Rand lesbar)

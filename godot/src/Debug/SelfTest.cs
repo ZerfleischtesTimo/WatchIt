@@ -284,6 +284,7 @@ public partial class SelfTest : Node
 
     private void TestScatter()
     {
+        TestLand();
         var t = GameData.Tuning;
         Check(t.I("scatter.seed") > 0 && t.I("scatter.attempts_per_item") > 0 && t.F("scatter.core_half_m") > t.F("scatter.far_inset_m"), "Streuung hat Startwert und Kerngroesse");
         Check(ResourceLoader.Exists(t.S("scatter.splat")), "Splat-Karte der Streuung vorhanden");

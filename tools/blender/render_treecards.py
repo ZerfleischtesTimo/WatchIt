@@ -1,5 +1,5 @@
 """Fernbilder der Tannen: rendert SM_Env_FirA/B/C orthografisch ohne Licht (Textur * Palettenfarbe * Vertexfarbe) in einen 2x2-Atlas
-<out>/trees_raw.png (Feld 3 frei). tools/textures/gen_treecards.py macht daraus trees_albedo.png und trees_normal.png.
+<out>/trees_raw.png (Feld 3: Birke). tools/textures/gen_treecards.py macht daraus trees_albedo.png und trees_normal.png.
 Aufruf: bash tools/blender/run_blender.sh tools/blender/render_treecards.py --out=<Ordner>"""
 import math, sys
 from pathlib import Path
@@ -22,7 +22,7 @@ def flat(m):
     else: L.new(em.outputs[0], out.inputs["Surface"])
 sk.clear_scene(); sc = bpy.context.scene; cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam")); sc.collection.objects.link(cam); sc.camera = cam; cam.data.type = "ORTHO"; cam.rotation_euler = (math.radians(86), 0, 0)
 sc.render.film_transparent = True; sc.render.resolution_x = sc.render.resolution_y = 1024; sc.view_settings.view_transform = "Standard"; sc.render.image_settings.color_mode = "RGBA"; sc.world = None
-for v, (cell, H) in T.CARDS.items():
-    ob = T.fir("Card" + v, v, "PAL_FirBoughBlue" if v == "C" else "PAL_FirBough"); [flat(m) for m in ob.data.materials]
+for v, (cell, H) in {**T.CARDS, "Birch": T.LEAF_CARD}.items():
+    ob = T.birch("CardBirch") if v == "Birch" else T.fir("Card" + v, v, "PAL_FirBoughBlue" if v == "C" else "PAL_FirBough"); [flat(m) for m in ob.data.materials]
     S = H * 1.02; cam.data.ortho_scale = S; z = S * (.5 - T.CARD_LOW); cam.location = (0, -40, z + 40 * math.tan(math.radians(-4)) * -1); cam.location.z = z - 40 * math.tan(math.radians(-4)); sc.render.filepath = str(OUT / f"card_{cell}.png"); bpy.ops.render.render(write_still=True); bpy.data.objects.remove(ob, do_unlink=True)
 print("TREECARDS OK")

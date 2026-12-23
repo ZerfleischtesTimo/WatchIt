@@ -94,6 +94,12 @@ Spielbare Grenze: r = 1500 m (weiche Grenze: Dickicht, Felsen, Funkspruch „Zu 
 | W | Felsen | 0.8 | Lasterwrack (700 m, Schrott), Steinbruch (1100 m, Steine) |
 | NW | Kiefern | 1.0 | – |
 
+## Land um die Kernkarte
+
+Der Kern (640 × 640 m) ist begehbar, rundherum liegt ein grobes Fern-Gelände von 6 × 6 km. `tools/world/shape_far.py` formt es aus den Rohhöhen: Am Kernrand schliesst es ohne Stufe an, im Osten liegt der **See** (560 × 800 m, Pegel −5 m, drei Inseln). Am Ostrand des Kerns ist eine **Uferwiese** frei, damit man vom Turm aus das Wasser sieht. Der Fernwald hat Lichtungen, Birkenbestände und kühle und warme Bestände; Boden und Bäume rechnen mit demselben Rauschen. Im See brennt nichts, Brände suchen sich eine Stelle an Land. Werte: `tuning.json → far_land`, Code `World/FarLand.cs`.
+
+Nach Änderungen an `far_land`: `python tools/world/shape_far.py`, `bake_world.gd -- --only-far` (bei der Uferwiese auch `--core-meadow` und `patch_splat_lake.py`), dann `python tools/map/gen_map_image.py --out godot/assets/map/map_paper.png --size-m 3200`.
+
 ## Seeds (nur Brände/Wetter/Ereignisse)
 
 - `world_seed` (uint64) wird beim Erstellen einer Saison im Lobby-Raum gewürfelt oder eingegeben. Er steht im Savegame.

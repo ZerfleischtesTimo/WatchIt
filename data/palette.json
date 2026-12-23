@@ -395,7 +395,12 @@
       "surface": "grass"
     },
     "TreeCard": {
-      "hex": "#42633D",
+      "hex": "#41623D",
+      "roughness": 0.95,
+      "surface": "trees"
+    },
+    "TreeCardBirch": {
+      "hex": "#9FB76A",
       "roughness": 0.95,
       "surface": "trees"
     },

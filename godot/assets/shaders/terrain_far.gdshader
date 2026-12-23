@@ -21,6 +21,21 @@ uniform float stand_m = 150.0;         // Groesse der Baumbestaende
 uniform float crown_m = 7.5;           // Abstand der Baumspitzen
 uniform float crown_fade_m = 1500.0;   // so weit sind einzelne Spitzen zu sehen
 uniform float relief = 1.0;            // Staerke der Rinnen in der Normalen
+uniform float crown_start_m = 420.0;   // naeher stehen richtige Baeume, dort ist der Boden Boden
+// Lichtungen, Birkenbestaende und See setzt FarLand.cs aus tuning.json -> far_land (der Fernwald rechnet gleich)
+uniform float glade_m = 170.0;
+uniform float glade_from = 0.68;
+uniform float glade_to = 0.76;
+uniform float leaf_m = 96.0;
+uniform float leaf_from = 0.60;
+uniform float leaf_to = 0.72;
+uniform vec2 lake_center;
+uniform vec2 lake_half = vec2(1.0);
+uniform float lake_level = -1000.0;
+uniform vec4 meadow_at = vec4(0.0, 0.0, 1.0, 1.0);   // Uferwiese: Mitte xz, halbe Breite, halbe Tiefe
+uniform vec4 c_meadow : source_color = vec4(0.47, 0.58, 0.20, 1.0);   // Uferwiese, passend zur Wiese im Kern
+uniform vec4 c_shore : source_color = vec4(0.46, 0.40, 0.29, 1.0);
+uniform vec4 c_floor : source_color = vec4(0.17, 0.22, 0.11, 1.0);    // Waldboden zwischen den Staemmen
 
 varying vec3 wpos;
 varying vec3 wnormal;
@@ -68,13 +83,25 @@ void fragment() {
 
 	// Kronendach
 	vec3 forest = mix(c_canopy.rgb, c_canopy2.rgb, smoothstep(0.30, 0.70, broad));
-	float birch = smoothstep(0.68, 0.76, gc_vnoise(p / 96.0 + 31.0)) * (1.0 - rock);
+	float birch = smoothstep(leaf_from, leaf_to, gc_vnoise(p / leaf_m + 31.0)) * (1.0 - rock);
 	forest = mix(forest, c_birch.rgb, birch * 0.55);
 	float near = 1.0 - smoothstep(crown_fade_m * 0.45, crown_fade_m, dist);
+	float woods = smoothstep(crown_start_m, crown_start_m * 1.7, dist);
 	vec2 cr = crown(p);
 	forest *= mix(0.86, mix(0.48, 1.22, cr.x) * mix(0.86, 1.14, cr.y), near);
-	float glade = smoothstep(0.70, 0.78, gc_vnoise(p / 170.0 + 71.0)) * (1.0 - smoothstep(0.10, 0.22, slope));
-	forest = mix(forest, c_glade.rgb * mix(0.9, 1.1, gc_vnoise(p / 12.0)), glade * 0.75);
+	float grain = gc_vnoise(p / 5.0) * 0.6 + gc_vnoise(p / 1.7) * 0.4;
+	forest = mix(c_floor.rgb * mix(0.75, 1.3, grain), forest, max(woods, rock));
+	float glade = smoothstep(glade_from, glade_to, gc_vnoise(p / glade_m + 71.0)) * (1.0 - smoothstep(0.10, 0.22, slope));
+	// Ums Wasser: Kies am Saum, dahinter offene Uferwiese
+	float at_lake = 1.0 - smoothstep(1.35, 1.6, length((p - lake_center) / lake_half));
+	float above = wpos.y - lake_level + (gc_vnoise(p / 9.0) - 0.5) * 0.5;
+	float bank = at_lake * (1.0 - smoothstep(1.4, 3.2, above));
+	glade = max(glade, bank);
+	float open = 1.0 - smoothstep(0.85, 1.15, length((p - meadow_at.xy) / meadow_at.zw) + (grain - 0.5) * 0.2);
+	glade = max(glade, open);
+	vec3 meadow = mix(c_glade.rgb, c_meadow.rgb, max(open, bank)) * mix(0.78, 1.2, gc_vnoise(p / 12.0) * 0.6 + grain * 0.4);
+	forest = mix(forest, meadow, glade * mix(0.95, 0.75, woods));
+	forest = mix(forest, c_shore.rgb * mix(0.8, 1.15, grain), (1.0 - smoothstep(1.24, 1.30, length((p - lake_center) / lake_half))) * (1.0 - smoothstep(0.15, 0.45, above)));
 
 	// Fels: Baender in der Senkrechten, dunkle Rinnen; flache Stellen Alpwiese, am Wandfuss Schutt
 	float strata = gc_vnoise(vec2(wpos.y / 9.0 + gc_vnoise(p / 60.0) * 5.0, broad * 4.0));

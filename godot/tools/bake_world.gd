@@ -4,6 +4,8 @@ extends SceneTree
 ##   ohne Schalter:    nur Ressourcen neu backen (Szene, Environment und Materialien bleiben unangetastet)
 ##   --env:            Environment (evening.tres) und Materialien (mat_*.tres) aus den Werten unten neu schreiben
 ##   --scene:          wie --env, dazu scenes/world/KettleRidge.tscn neu aufbauen
+##   --only-far:       nur das Fern-Gelaende (terrain_far.res) aus heights_land.bin, nach tools/world/shape_far.py
+##   --core-meadow:    nur die Tannen der Uferwiese (tuning.json -> far_land.core_meadow) aus den gebackenen forest_*.res nehmen
 ##   --force:          erst damit ueberschreiben --env/--scene die echten Dateien.
 ## SCHUTZ: Ohne --force sind --env/--scene ein VERGLEICHSLAUF. Er schreibt nichts nach res://, sondern legt
 ## evening.tres, mat_*.tres und KettleRidge.tscn nach user://bake_preview/ (Pfad steht in der Ausgabe). Diese Dateien
@@ -24,7 +26,7 @@ const CAM_OVERRIDES := {
 }
 const DEMO_SMOKE_POS := Vector3(-330.0, 15.0, -720.0)     # Stufe 1 (nicht mehr am POI fire_demo)
 const DEMO_SMOKE2_POS := Vector3(260.0, 13.8, -950.0)     # Stufe 2
-const WORLD_SCRIPTS := {"Backdrop": "res://src/World/Backdrop.cs", "Scatter": "res://src/World/Scatter.cs"}
+const WORLD_SCRIPTS := {"Backdrop": "res://src/World/Backdrop.cs", "Scatter": "res://src/World/Scatter.cs", "FarLand": "res://src/World/FarLand.cs"}
 
 var meta: Dictionary
 var env_dir := ENV_DIR        # im Vergleichslauf PREVIEW_DIR
@@ -36,6 +38,10 @@ func _init() -> void:
 	var want_env := want_scene or "--env" in args
 	var preview := want_env and not ("--force" in args)
 	meta = JSON.parse_string(FileAccess.get_file_as_string(MAP + "map.json"))
+	if "--only-far" in args:
+		_bake_terrain_far(); print("BAKE OK (Fern-Gelaende)"); quit(); return
+	if "--core-meadow" in args:
+		_clear_core_meadow(); print("BAKE OK (Uferwiese)"); quit(); return
 	if preview:
 		# Vergleichslauf: nichts in res:// anfassen, auch die gebackenen Ressourcen nicht.
 		env_dir = PREVIEW_DIR; scene_dir = PREVIEW_DIR
@@ -117,7 +123,7 @@ func _bake_terrain_core() -> void:
 
 func _bake_terrain_far() -> void:
 	var n: int = meta["far_n"]; var size: float = meta["far_size"]
-	ResourceSaver.save(_grid_mesh(_heights("heights_far.bin", n), n, size), MAP + "terrain_far.res")
+	ResourceSaver.save(_grid_mesh(_heights("heights_land.bin", n), n, size), MAP + "terrain_far.res")
 
 # ------------------------------------------------------------------ Weg (Querprofil 9 Punkte: Rand-weich, Spuren dunkel, Mittelstreifen grasig)
 func _bake_road() -> void:
@@ -212,6 +218,7 @@ func _bake_multimeshes() -> void:
 	var trees: Dictionary = meta["trees"]
 	for k in trees.keys():
 		ResourceSaver.save(_mm(_mesh_from_glb("res://assets/models/SM_Env_%s.glb" % k), trees[k], "xyzrs"), MAP + "forest_%s.res" % k)
+	_clear_core_meadow()
 	ResourceSaver.save(_mm(_mesh_from_glb("res://assets/models/SM_Env_BushA.glb"), meta["bushes"], "xyzrs"), MAP + "bushes.res")
 	ResourceSaver.save(_mm(_mesh_from_glb("res://assets/models/SM_Env_GrassTuft.glb"), meta["grass"], "xyzrs"), MAP + "grass.res")
 	for rk in ["RockA", "RockB"]:
@@ -219,6 +226,29 @@ func _bake_multimeshes() -> void:
 		for r in meta["rocks"]:
 			if r[0] == rk: items.append(r)
 		ResourceSaver.save(_mm(_mesh_from_glb("res://assets/models/SM_Env_%s.glb" % rk), items, "kxyzrs"), MAP + "rocks_%s.res" % rk)
+
+## Tannen in der Uferwiese weglassen. Arbeitet auf dem Rohpuffer, alle anderen Instanzen bleiben auf das Bit gleich.
+func _clear_core_meadow() -> void:
+	var land: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../data/tuning.json")))["far_land"]
+	var m: Array = land["core_meadow"]
+	var edge := FastNoiseLite.new(); edge.seed = 8; edge.frequency = 1.0 / 26.0; edge.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	for k in meta["trees"].keys():
+		var path := MAP + "forest_%s.res" % k
+		var mm: MultiMesh = load(path)
+		var buf := mm.buffer; var w := buf.size() / mm.instance_count
+		var kept := PackedFloat32Array(); var gone := 0
+		for i in mm.instance_count:
+			var x := buf[i * w + 3]; var z := buf[i * w + 11]
+			var d := Vector2((x - m[0]) / m[2], (z - m[1]) / m[3]).length() + edge.get_noise_2d(x, z) * 0.18
+			# Fester Zufall je Stelle: einzelne Tannen bleiben stehen
+			if d < 1.0 and (hash(Vector2i(roundi(x * 10.0), roundi(z * 10.0))) % 1000) / 1000.0 > land["core_meadow_trees"]:
+				gone += 1; continue
+			kept.append_array(buf.slice(i * w, (i + 1) * w))
+		if gone == 0: continue
+		mm.instance_count = kept.size() / w
+		mm.buffer = kept
+		ResourceSaver.save(mm, path)
+		print("  %s: %d Tannen weg, %d bleiben" % [k, gone, mm.instance_count])
 
 # ------------------------------------------------------------------ Umgebung + Materialien (als Ressourcen -> im Editor anpassbar)
 func _save_env() -> void:
