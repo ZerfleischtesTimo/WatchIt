@@ -66,6 +66,9 @@ public partial class CozyService : Node
     public int Stage { get; private set; }
     public IReadOnlyDictionary<string, int> Counts { get; private set; } = new Dictionary<string, int>();
 
+    /// <summary>Die Stufe hat sich geaendert (jeder Peer).</summary>
+    public event Action? StageChanged;
+
     private BuildService _build = null!;
     private World.SleepService? _sleep;
     private bool _dirty = true, _quiet = true;
@@ -118,6 +121,7 @@ public partial class CozyService : Node
         if (Stage > _best && !_quiet) Items.InventoryService.Current?.ShowLocal(string.Format(Tr("HUD_COZY_REACHED"), Tr(CozyRules.NameKey(Stage)), EffectText(Stage)));
         _best = _quiet ? Stage : Math.Max(_best, Stage);
         _quiet = false;
+        if (Stage != before) StageChanged?.Invoke();
     }
 
     // ------------------------------------------------------------------ Wirkung

@@ -181,7 +181,7 @@ public partial class SelfTest
         var g = BaseGrid(t);
         foreach (var path in new[] { "build.roof.overhang_m", "build.roof.eave_m", "build.ladder.half_width_m", "build.ladder.stand_m", "build.ladder.depth_m", "build.ladder.climb_mps", "build.ladder.rung_gap_m", "build.ladder.reach_up_m", "build.ladder.reach_down_m",
                      "build.spiral.pole_m", "build.spiral.segments", "build.door.swing_s", "build.door.trap_rim_m", "build.door.trap_open_deg",
-                     "build.ground.max_slope", "build.place.join_steps", "build.feedback.drop_m", "build.feedback.drop_s", "build.feedback.range_m", "build.feedback.min_reach_m",
+                     "build.ground.max_slope", "build.place.join_steps", "build.place.roof_open_m", "build.feedback.drop_m", "build.feedback.drop_s", "build.feedback.range_m", "build.feedback.min_reach_m",
                      "build.feedback.amount", "build.feedback.size_m", "build.feedback.speed_mps", "build.feedback.lifetime_s", "build.feedback.color.0", "build.feedback.alpha",
                      "audio.build.voices", "audio.build.unit_size_m", "audio.build.max_distance_m", "audio.build.pitch_jitter", "build.ground.clear_m", "build.place.sky_m", "build.statics.balcony_extra_cells" })
             Check(t.Has(path) && t.F(path) > 0f, $"tuning '{path}' vorhanden und positiv");
@@ -230,6 +230,8 @@ public partial class SelfTest
         var closed = t.F("build.rooms.closed_share");
         Check(HouseRooms.Find(db, roomGrid, hut, closed, _ => true) is [{ MinX: 0, MaxX: 1, MinZ: 0, MaxZ: 0, H: 1 }] && HouseRooms.Find(db, roomGrid, hut, closed, _ => false).Count == 0
               && HouseRooms.Find(db, roomGrid, hut.Take(5), closed, _ => true).Count == 0, "Raeume: geschlossen und gedeckt zaehlt, offen oder ohne Dach nicht");
+        Check(HouseRooms.Best(db, roomGrid, hut.Take(5), closed, _ => false) is { Walls: 3, WallsNeeded: 5, Covered: 0, CoverNeeded: 2 } && HouseRooms.Best(db, roomGrid, hut.Take(2), closed, _ => true) is null,
+            "Angefangenes Haus: Der Stand nennt Waende und Dach");
         foreach (var path in new[] { "closed_share", "height_m", "grow_m", "blend_m", "reflection", "gain", "max" }) Check(t.F($"build.rooms.{path}") > 0f, $"tuning 'build.rooms.{path}' positiv");
         Check(t.F("felling.rock_share") is > 0f and <= 1f, "Felsen: Anteil des Radius, der beim Bauen stoert");
         foreach (var kind in new[] { "rock", "moss_rock" })
@@ -251,6 +253,13 @@ public partial class SelfTest
               && Audio.AudioService.BuildGroup(t, parts["floor_planks"].Cost) == "wood" && Audio.AudioService.BuildGroup(t, parts["path_stones"].Cost) == "stone"
               && Audio.AudioService.BuildGroup(t, parts["roof_corrugated"].Cost) == "metal", "Bauklaenge: Holz, Stein und Blech klingen verschieden");
 
+        // Waende springen an die naechste freie Aussenkante des Bodens daneben
+        var snap = new Vector3(t.F("build.place.edge_snap_m"), t.F("build.place.edge_snap_up_m"), t.F("build.place.edge_snap_view"));
+        var deck = new List<Placed> { new(1, "floor_planks", g.World(0, 0, 1), 0f), new(2, "floor_planks", g.World(2, 0, 1), 0f), new(3, "wall_planks", g.World(0, -1, 1), 0f) };
+        (int, int, int, int)? Edge(float x, float z, Vector3 view, int? line = null) => BuildRules.SnapEdge(db, g, g.World(0, 0, 0) + new Vector3(x, 0f, z), view, deck, snap, line);
+        Check(Edge(0f, 0.7f, Vector3.Forward) == (0, 1, 1, 2) && Edge(1f, -0.8f, Vector3.Forward) == (2, -1, 1, 0) && Edge(1.7f, 0f, Vector3.Left) == (3, 0, 1, 3), "Wand neben dem Boden: springt an seine Aussenkante auf seiner Hoehe");
+        Check(Edge(0f, -0.6f, Vector3.Forward) is not (0, -1, 1, 0) && Edge(0.5f, 0f, Vector3.Forward) is not (1, 0, 1, _) && Edge(0f, 2.5f, Vector3.Forward) is null, "Belegte Kante, Kante zwischen zwei Boeden und weit weg: kein Sprung dorthin");
+        Check(Edge(1f, 0f, Vector3.Forward) == (2, -1, 1, 0) && Edge(1f, 0f, Vector3.Back) == (2, 1, 1, 2) && Edge(1.6f, 0f, Vector3.Forward, 0) is (_, _, _, 0 or 2), "Mitte der Zelle: Kante in Blickrichtung; beim Ziehen bleibt die Richtung");
         // Hoehe vom Nachbarn: neuer Boden und Wand gehen auf seine Stufe, aber nur bis join_steps und nur direkt daneben
         var join = t.I("build.place.join_steps");
         Check(BuildRules.JoinFloor(db, g, (4, 0), 0, join, room) == 1 && BuildRules.JoinFloor(db, g, (4, 0), 1 + join, join, room) == 1, "Boden neben einem Boden: gleiche Stufe");

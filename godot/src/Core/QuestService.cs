@@ -23,7 +23,10 @@ public static class QuestRules
     /// <summary>Jemand aus dem Team war an einem Ort (target = Id aus <c>quests.places</c>); der Host merkt es sich als Zaehler.</summary>
     public const string Reach = "reach";
 
-    public static readonly string[] Types = { Gathered, Stored, Built, Repaired, Reported, Checkin, Slept, OwnsTool, TowerStage, Reach };
+    /// <summary>Gestrichene Flaechen (zaehlt seit Spielbeginn), geschlossene Raeume im eigenen Haus (Zustand), Gemuetlichkeit der Station (Zustand, Stufe).</summary>
+    public const string Painted = "painted", Rooms = "rooms", Cozy = "cozy";
+
+    public static readonly string[] Types = { Gathered, Stored, Built, Repaired, Reported, Checkin, Slept, OwnsTool, TowerStage, Reach, Painted, Rooms, Cozy };
 
     /// <summary>
     /// Was die Regeln von der Welt wissen muessen. <see cref="Counters"/> zaehlen Ereignisse seit Spielbeginn
@@ -31,13 +34,13 @@ public static class QuestRules
     /// </summary>
     public sealed record State(
         IReadOnlyDictionary<string, int> Counters, Func<string, int> Stored,
-        Func<string, bool> Repaired, Func<string, bool> OwnsTool, int TowerStage);
+        Func<string, bool> Repaired, Func<string, bool> OwnsTool, int TowerStage, int Rooms = 0, int Cozy = 0);
 
     /// <summary>Zaehlerschluessel eines Ereignis-Ziels («gathered:wood», «reported»); null = das Ziel liest einen Zustand.</summary>
     public static string? CounterKey(string type, string? target = null) => type switch
     {
         Gathered or Built or Reach => $"{type}:{target}",
-        Reported or Checkin or Slept => type,
+        Reported or Checkin or Slept or Painted => type,
         _ => null,
     };
 
@@ -52,6 +55,8 @@ public static class QuestRules
             OwnsTool => s.OwnsTool(target) ? goal.Count : 0,
             // Die Stufe ist kein Zaehlwert: erreicht oder nicht.
             TowerStage => s.TowerStage >= goal.Count ? goal.Count : 0,
+            Rooms => s.Rooms,
+            Cozy => s.Cozy,
             _ => CounterKey(goal.Type, goal.Target) is { } key ? s.Counters.GetValueOrDefault(key) : 0,
         };
         return Math.Clamp(raw, 0, goal.Count);
@@ -151,7 +156,13 @@ public partial class QuestService : Node
 
         // Zaehler: Ereignisse der Dienste. Zustand: deren Changed, danach wird neu gerechnet.
         if (_nodes is not null) _nodes.Gathered += OnGathered;
-        if (BuildService.Current is { } build) build.Built += OnBuilt;
+        if (BuildService.Current is { } build) 
+        {
+            build.Built += OnBuilt;
+            build.Painted += OnPainted;
+            build.RoomsChanged += Evaluate;
+        }
+        if (CozyService.Current is { } cozy) cozy.StageChanged += Evaluate;
         if (FireSystem.Current is { } fires) fires.Reported += OnReported;
         if (DutyService.Current is { } duty) duty.CheckinMade += OnCheckin;
         if (SleepService.Current is { } sleep) sleep.NightSlept += OnNightSlept;
@@ -189,7 +200,13 @@ public partial class QuestService : Node
     {
         NetSession.Instance.PlayerJoined -= OnPlayerJoined;
         if (_nodes is not null) _nodes.Gathered -= OnGathered;
-        if (BuildService.Current is { } build) build.Built -= OnBuilt;
+        if (BuildService.Current is { } build) 
+        {
+            build.Built -= OnBuilt;
+            build.Painted -= OnPainted;
+            build.RoomsChanged -= Evaluate;
+        }
+        if (CozyService.Current is { } cozy) cozy.StageChanged -= Evaluate;
         if (FireSystem.Current is { } fires) fires.Reported -= OnReported;
         if (DutyService.Current is { } duty) duty.CheckinMade -= OnCheckin;
         if (SleepService.Current is { } sleep) sleep.NightSlept -= OnNightSlept;
@@ -230,6 +247,7 @@ public partial class QuestService : Node
 
     private void OnGathered(string material, int amount) => Count(QuestRules.CounterKey(QuestRules.Gathered, material), amount);
     private void OnBuilt(string id) => Count(QuestRules.CounterKey(QuestRules.Built, id), 1);
+    private void OnPainted(int faces) => Count(QuestRules.CounterKey(QuestRules.Painted), faces);
     private void OnReported() => Count(QuestRules.CounterKey(QuestRules.Reported), 1);
     private void OnCheckin() => Count(QuestRules.CounterKey(QuestRules.Checkin), 1);
     private void OnNightSlept(int day) => Count(QuestRules.CounterKey(QuestRules.Slept), 1);
@@ -247,7 +265,7 @@ public partial class QuestService : Node
         material => Stockpile.Current?.Stock.GetValueOrDefault(material) ?? 0,
         spot => TowerRepair.Current?.DoneIds.Contains(spot) ?? false,
         tool => ToolService.Current is { } tools && NetSession.Instance.Players.Keys.Any(peer => tools.Owns(peer, tool)),
-        TowerRepair.Current?.Stage ?? 0);
+        TowerRepair.Current?.Stage ?? 0, BuildService.Current?.RoomCount ?? 0, CozyService.Current?.Stage ?? 0);
 
     /// <summary>Host: Erfuellte Auftraege abschliessen (auch mehrere hintereinander), Fortschritt nachfuehren, Stand verteilen.</summary>
     private void Evaluate()
@@ -259,13 +277,14 @@ public partial class QuestService : Node
         {
             var quest = _quests[i];
             _economy.Add(quest.Reward.Trust, quest.Reward.Credits);
-            GD.Print($"[Auftrag] {quest.Id} erledigt: +{quest.Reward.Trust} V, +{quest.Reward.Credits} CR{(quest.Reward.Tool is { } tool ? $", {tool}" : "")}");
+            GD.Print($"[Auftrag] {quest.Id} erledigt: +{quest.Reward.Trust} V, +{quest.Reward.Credits} CR{(quest.Reward.Tool is { } tool ? $", {tool}" : "")}{(quest.Reward.Items.Count > 0 ? $", {Stockpile.Describe(quest.Reward.Items)}" : "")}");
             // Faellt eine ganze Kette auf einmal, spricht die Zentrale nur zum letzten.
             Finished(i, i == next - 1);
             if (!NetSession.Instance.IsSolo) Rpc(MethodName.Finished, i, i == next - 1);
         }
         var progress = next < _quests.Count ? QuestRules.Progress(_quests[next].Goal, state) : 0;
         var finished = next > Index;
+        var goods = _quests.Skip(Index).Take(next - Index).SelectMany(q => q.Reward.Items).ToList();
         if (next == Index && progress == Progress)
         {
             Announce(); // erster Auftrag eines neuen Spiels: aktiv, ohne dass sich der Stand aendert
@@ -274,6 +293,14 @@ public partial class QuestService : Node
         Publish(next, progress);
         // Erst jetzt: Jedes Werkzeug loest OwnedChanged und damit diese Pruefung wieder aus, der Stand muss dann schon stimmen.
         if (finished) GrantAll(notify: true);
+        foreach (var (id, count) in goods) Send(id, count);
+    }
+
+    /// <summary>Host: Material der Zentrale ins Lager legen; ist es voll, in den eigenen Rucksack.</summary>
+    private static void Send(string id, int count)
+    {
+        var stored = Stockpile.Current?.Give(id, count) ?? 0;
+        if (stored < count && InventoryService.Current is { } bag) bag.Give(NetSession.Instance.Multiplayer.GetUniqueId(), id, count - stored);
     }
 
     /// <summary>Host: einem Spieler die Werkzeuge aller erledigten Auftraege geben (was er schon hat, bleibt).</summary>

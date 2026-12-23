@@ -659,6 +659,8 @@ public sealed record QuestRewardDef
     public int Credits { get; init; }
     /// <summary>Werkzeug (<c>equipment.tools</c>), das jeder im Team bekommt, auch wer spaeter beitritt.</summary>
     public string? Tool { get; init; }
+    /// <summary>Material, das die Zentrale mitschickt: ins gemeinsame Lager, was nicht passt in den Rucksack des Hosts.</summary>
+    public Dictionary<string, int> Items { get; init; } = new();
 }
 
 /// <summary>Ein Auftrag der festen Reihe aus <c>quests.json</c> (nicht zu verwechseln mit <see cref="QuestDef"/> aus progression.json).</summary>

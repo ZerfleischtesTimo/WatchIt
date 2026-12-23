@@ -133,11 +133,11 @@ public static class PaintMaterials
     /// Ungestrichene Flaeche eines Bauteils: das erste Muster aus <c>build.paint.raw</c>, das im Modellnamen vorkommt (Wellblech: Zink,
     /// Schindeln: graues Holz, sonst rohes Holz). Null = das Material des Modells bleibt.
     /// </summary>
-    public static BaseMaterial3D? Raw(Tuning t, string model)
+    public static BaseMaterial3D? Raw(Tuning t, string model, PaintSlot slot = PaintSlot.Face)
     {
         for (var i = 0; i < t.Count("build.paint.raw"); i++)
             if (model.Contains(t.S($"build.paint.raw.{i}.match"), StringComparison.OrdinalIgnoreCase))
-                return Res.Load<Material>(Dir + t.S($"build.paint.raw.{i}.material") + ".tres") as BaseMaterial3D;
+                return Res.Load<Material>(Dir + t.S($"build.paint.raw.{i}.{(slot == PaintSlot.Trim ? "trim" : "material")}") + ".tres") as BaseMaterial3D;
         return null;
     }
 
@@ -167,12 +167,12 @@ public static class PaintMaterials
     /// <summary>
     /// Anstrich auf ein gesetztes Teil legen. <paramref name="fallback"/> = Farben der Startteile des Turms (Ruine), sonst rohe Oberflaeche.
     /// </summary>
-    public static void Apply(Node visual, int paint, bool wall, BaseMaterial3D? raw, (Color A, Color B)? fallback)
+    public static void Apply(Node visual, int paint, bool wall, BaseMaterial3D? raw, BaseMaterial3D? rawTrim, (Color A, Color B)? fallback)
     {
         var db = GameData.Db;
         BaseMaterial3D? Of(PaintSlot slot) => PaintRules.Find(db, PaintRules.Get(paint, slot)) is { } c ? Painted(c.Color) : null;
         var plain = fallback is { } f ? Painted(f.A) : raw;
-        var (face, trim, inside) = (Of(PaintSlot.Face) ?? plain, Of(PaintSlot.Trim) ?? (fallback is { } g ? Painted(g.B) : null), Of(PaintSlot.Inside) ?? plain);
+        var (face, trim, inside) = (Of(PaintSlot.Face) ?? plain, Of(PaintSlot.Trim) ?? (fallback is { } g ? Painted(g.B) : rawTrim), Of(PaintSlot.Inside) ?? plain);
         Walk(visual);
 
         void Walk(Node node)

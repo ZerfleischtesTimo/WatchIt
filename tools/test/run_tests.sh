@@ -481,6 +481,19 @@ if step quests "Auftraege (Solo, headless)"; then
   if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/quest4.log"; then echo "Fehler im Log: $LOG/quest4.log"; exit 1; fi
   grep -o -E "inv=- .*tool=[a-z_]+:[a-z_,]*axe\S* .*quest=build_floor:1/3 " "$LOG/quest4.log" \
     || { echo "Gesetzte Diele zaehlt nicht oder Axt fehlt nach dem Sprung, Log: $LOG/quest4.log"; exit 1; }
+  # Eigenes Haus, Farbe, Gemuetlichkeit an der Beispiel-Station: Zustand zaehlt sofort, Material der Zentrale liegt im Lager.
+  qrun() { local name="$1"; shift
+    "$GODOT" --headless --path "$ROOT/godot" -- --no-steam --no-save --solo --bot --bot-turn=0 --bot-walk-s=0 --base-demo "$@" --settings=user://nettest_host$SLOT_TAG.cfg >"$LOG/$name.log" 2>&1 || true
+    if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/$name.log"; then echo "Fehler im Log: $LOG/$name.log"; exit 1; fi; }
+  qrun quest5 --quest=house_room --quit-after=7
+  grep -F "[Auftrag] house_room erledigt: +0 V, +0 CR, glass=2" "$LOG/quest5.log" && grep -o -E "quest=house_window:0/1 store=glass=2 " "$LOG/quest5.log" \
+    || { echo "Geschlossenes Haus zaehlt nicht oder Glas fehlt im Lager, Log: $LOG/quest5.log"; exit 1; }
+  qrun quest6 --quest=paint_house --tp=8.5,33,-9.7,0 --give=paint:3 --tools=paint_roller --bot-paint=wall_planks:PAINT_TEAL:Face:all --quit-after=9
+  grep -E "\[Bau\] Peer 1 streicht [2-9]x wall_planks" "$LOG/quest6.log" && grep -o -E "quest=(paint_house:[2-3]/4|radio_station:0/1) " "$LOG/quest6.log" \
+    || { echo "Gestrichene Waende zaehlen nicht, Log: $LOG/quest6.log"; exit 1; }
+  qrun quest7 --quest=cozy_2 --quit-after=7
+  grep -F "[Auftrag] cozy_2 erledigt: +0 V, +0 CR, cloth=3" "$LOG/quest7.log" && grep -o -E "quest=tower_stage_2:0/2 store=cloth=3 " "$LOG/quest7.log" \
+    || { echo "Gemuetlichkeit zaehlt nicht, Log: $LOG/quest7.log"; exit 1; }
 fi
 
 if step orders "Bestellen und Lieferung (Solo, headless)"; then

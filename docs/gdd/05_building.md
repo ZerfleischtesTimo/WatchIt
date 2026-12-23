@@ -96,6 +96,8 @@ Regeln der frei gesetzten Teile (`Build/BuildGrid.cs → BuildRules`, Raster 1 m
 
 Noch nicht umgesetzt aus den Regeln oben: Dächer, Falltüren, Deko, Wandmöbel, Strom, Limits je Ebene, «Platz machen» für Bauteile, Hinsetzen, Komfort. Die Statik prüft nur beim Abbauen (Auflage, 2-Zellen-Auskragung), nicht beim Setzen von Treppen und ohne Lasten.
 
+**Zielen an der Bodenkante (23.12.2026):** Wände und Geländer springen an die nächste freie Aussenkante des Bodens, auf oder neben den man schaut, auf dessen Höhe und egal aus welcher Richtung (`BuildRules.SnapEdge`, `build.place.edge_snap_*`). In der Zellmitte gewinnt die Kante in Blickrichtung, beim Ziehen einer Reihe bleibt die Richtung. Mit R gedreht gilt die alte Regel (Kante in Blickrichtung), so setzt man Zwischenwände. Ein Dachfeld legt sich von aussen gezielt über den Boden hinter der Wand (`roof_open_m`). Liegt genug im Lager, das aber hier nicht gilt, sagt die Meldung das.
+
 ## Varianten (Auszug, vollständig in `buildparts.json`)
 
 | Kategorie | Varianten |

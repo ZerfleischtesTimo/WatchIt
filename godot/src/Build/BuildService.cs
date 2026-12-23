@@ -813,7 +813,11 @@ public partial class BuildService : Node3D
             if (n is null) return;
             if (n is MeshInstance3D { Mesh: ArrayMesh mesh } instance)
                 for (var i = 0; i < mesh.GetSurfaceCount(); i++)
-                    if (instance.GetActiveMaterial(i) is { } m && mesh.SurfaceGetArrayLen(i) > count) (best, count) = (m, mesh.SurfaceGetArrayLen(i));
+                {
+                    // Die Flaeche zaehlt vor allem anderen: Bei Bretterwaenden haben die Naegel mehr Punkte als die Bretter.
+                    var size = mesh.SurfaceGetMaterial(i)?.ResourceName.EndsWith(BuildVisual.PaintA) == true ? int.MaxValue : mesh.SurfaceGetArrayLen(i);
+                    if (size > count && instance.GetActiveMaterial(i) is { } m) (best, count) = (m, size);
+                }
             foreach (var child in n.GetChildren()) Walk(child);
         }
     }

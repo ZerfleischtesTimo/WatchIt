@@ -15,7 +15,7 @@ public partial class SelfTest
         var db = GameData.Db;
         var t = GameData.Tuning;
         var quests = db.QuestLine.Quests;
-        Check(quests.Count is >= 12 and <= 20, $"12 bis 20 Auftraege geladen (sind {quests.Count})");
+        Check(quests.Count is >= 12 and <= 30, $"12 bis 30 Auftraege geladen (sind {quests.Count})");
         Check(quests.Select(q => q.Id).Distinct().Count() == quests.Count, "Auftrags-Ids sind eindeutig");
         Check(db.QuestLine.DoneNoticeS > 0f, "quests.done_notice_s ist positiv");
 
@@ -38,6 +38,7 @@ public partial class SelfTest
                 QuestRules.Repaired => spotIds.Contains(target),
                 QuestRules.OwnsTool => ToolService.IsCarried(db, target),
                 QuestRules.TowerStage => db.Tower.Stages.Any(s => s.Stage == g.Count),
+                QuestRules.Cozy => g.Target is null && g.Count <= CozyRules.Stages(t),
                 QuestRules.Reach => db.QuestLine.Places.Any(p => p.Id == target) && g.Count == 1,
                 _ => g.Target is null,
             };
@@ -75,6 +76,17 @@ public partial class SelfTest
         }
         Check(QuestRules.Advance(quests, 0, world.State()) == quests.Count, "Nach allen Zielen ist die Reihe erledigt");
         Check(QuestRules.Advance(quests, quests.Count, new FakeWorld().State()) == quests.Count, "Hinter dem letzten Auftrag bleibt es dabei");
+
+        // Haus, Hof und Turm wechseln sich ab; was der Lohn an Material verspricht, liegt danach im Lager
+        Check(quests.SelectMany(q => q.Reward.Items).All(kv => Stockpile.IsStorable(db, kv.Key) && kv.Value > 0), "Material als Lohn passt ins Lager");
+        int At(string type) => quests.ToList().FindIndex(q => q.Goal.Type == type);
+        Check(At(QuestRules.Rooms) > QuestRules.TutorialEnd(quests) && At(QuestRules.Rooms) < At(QuestRules.TowerStage) && At(QuestRules.Painted) < At(QuestRules.TowerStage) && At(QuestRules.Cozy) > 0,
+            "Eigenes Haus und Farbe kommen vor den Turmstufen");
+        var windowAt = quests.ToList().FindIndex(q => q.Goal is { Type: QuestRules.Built, Target: "window_single" });
+        Check(windowAt > 0 && db.PartById["window_single"].Cost.All(kv => kv.Key == "wood" || quests.Take(windowAt).Sum(q => q.Reward.Items.GetValueOrDefault(kv.Key)) >= kv.Value), "Glas fuers erste Fenster kommt vorher von der Zentrale");
+        var paintAt = At(QuestRules.Painted);
+        Check(quests.Take(paintAt).Sum(q => q.Reward.Items.GetValueOrDefault(PaintRules.Material)) * t.I("build.paint.strokes_per_unit") >= quests[paintAt].Goal.Count, "Farbe fuer den ersten Anstrich kommt vorher von der Zentrale");
+        foreach (var key in new[] { "HUD_QUEST_HOUSE", "HUD_QUEST_GOODS" }) Check(Tr(key) != key, $"Text {key} vorhanden");
 
         // Fortschritt als reine Funktion
         var w = new FakeWorld();
@@ -162,10 +174,10 @@ public partial class SelfTest
         public readonly Dictionary<string, int> Counters = new();
         public readonly Dictionary<string, int> Stock = new();
         public readonly HashSet<string> Repaired = new(), Tools = new();
-        public int Stage;
+        public int Stage, Rooms, Cozy;
 
         public QuestRules.State State() =>
-            new(Counters, id => Stock.GetValueOrDefault(id), Repaired.Contains, Tools.Contains, Stage);
+            new(Counters, id => Stock.GetValueOrDefault(id), Repaired.Contains, Tools.Contains, Stage, Rooms, Cozy);
 
         /// <summary>Erfuellt genau dieses Ziel, so wie es im Spiel geschaehe (eine Reparatur zieht ihre Voraussetzungen nicht mit).</summary>
         public void Fulfil(QuestGoalDef goal, IReadOnlyList<RepairSpotDef> spots, GameDb db)
@@ -175,6 +187,8 @@ public partial class SelfTest
             {
                 case QuestRules.Stored: Stock[target] = goal.Count; break;
                 case QuestRules.Repaired: Repaired.Add(target); break;
+                case QuestRules.Rooms: Rooms = goal.Count; break;
+                case QuestRules.Cozy: Cozy = goal.Count; break;
                 case QuestRules.OwnsTool: Tools.Add(target); break;
                 case QuestRules.TowerStage:
                     // Der Weg zur Stufe: alle Stellen reparieren, die Stufe folgt aus den Turmregeln. Hoehere Stufen haengen an

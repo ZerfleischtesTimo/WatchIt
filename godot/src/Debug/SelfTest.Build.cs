@@ -294,7 +294,7 @@ public partial class SelfTest
         // Texte
         foreach (var key in new[]
                  {
-                     UI.BuildTab.Title, "BUILD_TILE_COST", "BUILD_TAB_HINT", "HUD_BUILD_MISSING", "HUD_BUILD_LOCKED", "HUD_BUILD_LIMIT",
+                     UI.BuildTab.Title, "BUILD_TILE_COST", "BUILD_TAB_HINT", "HUD_BUILD_MISSING", "HUD_BUILD_FAR", "HUD_BUILD_LOCKED", "HUD_BUILD_LIMIT",
                      "HUD_BUILD_NO_ROOM", "HUD_BUILD_CARRY", "BUILD_PROMPT_FURNITURE", "BUILD_PROMPT_PART", "HUD_TOO_FAR", "HUD_REPAIR_MISSING",
                  })
             Check(Tr(key) != key, $"Text {key} vorhanden");

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
@@ -64,11 +65,22 @@ public partial class BuildService
     private readonly List<ReflectionProbe> _rooms = new();
     private float _roomWait;
 
+    /// <summary>Geschlossene Raeume in selbst gebauten Haeusern (jeder Peer rechnet selbst).</summary>
+    public int RoomCount { get; private set; }
+    /// <summary>Stand des angefangenen Hauses; null = keines angefangen oder schon ein Raum fertig.</summary>
+    public HouseRooms.Progress? HouseProgress { get; private set; }
+    /// <summary>Raeume neu gerechnet (kurz nach jedem Bau).</summary>
+    public event Action? RoomsChanged;
+
     /// <summary>Geschlossene Raeume in selbst gebauten Haeusern (<see cref="HouseRooms"/>): dort gilt das warme Umgebungslicht der Kabine statt Himmelsblau.</summary>
     private void RebuildRooms(Tuning t)
     {
         const string p = "build.rooms";
-        var found = HouseRooms.Find(GameData.Db, Grid, _pieces.Values, t.F($"{p}.closed_share"), at => Sheltered(at + Vector3.Up * t.F("build.hearth.middle_m")));
+        bool Covered(Vector3 at) => Sheltered(at + Vector3.Up * t.F("build.hearth.middle_m"));
+        var found = HouseRooms.Find(GameData.Db, Grid, _pieces.Values, t.F($"{p}.closed_share"), Covered);
+        RoomCount = found.Count;
+        // Was dem ersten Haeuschen noch fehlt, interessiert nur, solange keines steht (Auftrag «rooms»).
+        HouseProgress = found.Count > 0 ? null : HouseRooms.Best(GameData.Db, Grid, _pieces.Values, t.F($"{p}.closed_share"), Covered);
         if (found.Count != _rooms.Count) GD.Print($"[Bau] Raeume: {found.Count}");
         foreach (var old in _rooms) old.QueueFree();
         _rooms.Clear();
@@ -85,6 +97,7 @@ public partial class BuildService
             AddChild(probe);
             _rooms.Add(probe);
         }
+        RoomsChanged?.Invoke();
     }
 
     private void RebuildHearths(Tuning t)

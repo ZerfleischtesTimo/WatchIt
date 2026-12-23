@@ -56,6 +56,21 @@
       "roughness": 0.95,
       "surface": "rock"
     },
+    "Fieldstone": {
+      "hex": "#938672",
+      "roughness": 0.95,
+      "surface": "rock"
+    },
+    "FieldstoneLight": {
+      "hex": "#A79A82",
+      "roughness": 0.95,
+      "surface": "rock"
+    },
+    "FieldstoneDark": {
+      "hex": "#6F6555",
+      "roughness": 0.95,
+      "surface": "rock"
+    },
     "RockDark": {
       "hex": "#57564F",
       "roughness": 0.95,

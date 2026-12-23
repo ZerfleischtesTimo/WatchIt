@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using SmokeSpotters.Core;
+using SmokeSpotters.Items;
 using SmokeSpotters.Player;
 
 namespace SmokeSpotters.Build;
@@ -207,7 +208,7 @@ public partial class BuildService
         var cost = upgrade?.Pay ?? entry.Cost;
         var missing = _movedUid != 0 ? new Dictionary<string, int>() : BuildCatalog.Missing(cost, LocalHave);
         ShowUpgrade(upgrade?.Pay);
-        var text = missing.Count > 0 ? string.Format(Tr("HUD_BUILD_MISSING"), MaterialList(missing)) : "";
+        var text = missing.Count > 0 ? string.Format(Tr(StockTooFar(me, cost) ? "HUD_BUILD_FAR" : "HUD_BUILD_MISSING"), MaterialList(missing)) : "";
         // Fehlendes Material meldet sich einmal von selbst, sobald es auffaellt (vor dem Klick, nicht danach).
         if (text.Length > 0 && text != _missingText) _inventory.ShowLocal(text);
         _missingText = text;
@@ -221,6 +222,10 @@ public partial class BuildService
         var color = BuildShapes.Rgb(t.FArr(_ghostValid ? "build.place.ghost_ok" : "build.place.ghost_bad"));
         _ghostMaterial.AlbedoColor = new Color(color, t.F("build.place.ghost_alpha"));
     }
+
+    /// <summary>Im Lager laege genug, aber es gilt hier nicht (ausserhalb der Station).</summary>
+    private static bool StockTooFar(PlayerController me, IReadOnlyDictionary<string, int> cost) =>
+        Stockpile.Current is { } storage && !Stockpile.OnStation(me.GlobalPosition) && BuildCatalog.Missing(cost, id => storage.Stock.GetValueOrDefault(id)).Count == 0;
 
     private (Vector3 Pos, float Yaw)? _cladAt;
     private string _ghostCladding = "";
@@ -327,6 +332,13 @@ public partial class BuildService
         // Kantenteile: Wand, Gelaender, Einsatz, Treppe
         cellPoint = hasHit && !top ? point - flat * Nudge : point;
         var cell = Grid.CellOf(cellPoint);
+        // Wand und Gelaender: neben einem Boden an dessen naechste freie Aussenkante, egal wie man steht (R schaltet es aus).
+        if (part.Slot is BuildCatalog.SlotWall or BuildCatalog.SlotRailing && hasHit && hitPart?.Slot is not (BuildCatalog.SlotWall or BuildCatalog.SlotRailing) && _yawSteps % 4 == 0 &&
+            BuildRules.SnapEdge(db, Grid, point, flat, _pieces.Values, new Vector3(t.F("build.place.edge_snap_m"), t.F("build.place.edge_snap_up_m"), t.F("build.place.edge_snap_view")), _dragging ? _dragQuarter : null) is { } edge)
+        {
+            if (!_dragging) _aimQuarter = edge.Quarter;
+            return (Grid.World(edge.X2, edge.Z2, edge.H), edge.Quarter * 90f, true);
+        }
         // Treppe: Antritt an der nahen Kante; alles andere an der Kante in Blickrichtung.
         var side = part.Slot == BuildCatalog.SlotStair && part.Shape != "ladder" ? -1 : 1;
         var yawDeg = Mathf.PosMod(quarter, 4) * 90f;

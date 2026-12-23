@@ -499,7 +499,7 @@ def planter(name="SM_Furn_planter"):
     return mb.build_object(name)
 
 # --- Steingrill -----------------------------------------------------------------------------------------------------------
-def _course(mb, rng, axis, a0, a1, c, t, z0, z1, n, shift, mats=("PAL_Rock", "PAL_RockDark", "PAL_Ash", "PAL_Rock")):
+def _course(mb, rng, axis, a0, a1, c, t, z0, z1, n, shift, mats=("PAL_Fieldstone", "PAL_FieldstoneDark", "PAL_FieldstoneLight", "PAL_Fieldstone")):
     """Eine Steinlage entlang X (axis 0) oder Y (axis 1): n Steine ungleicher Laenge, Dicke t um c."""
     cut = [a0] + [a0 + (a1 - a0) * ((i + 1) / n + shift + rng.uniform(-.045, .045)) for i in range(n - 1)] + [a1]
     for p, q in zip(cut, cut[1:]):
@@ -511,13 +511,13 @@ def grill_stone(name="SM_Furn_grill_stone"):
     """Gemauerter Grill: Rueckwand und zwei Wangen aus behauenen Steinen, Herdplatte mit Asche und Glut, verschraubter Rost, Holzfach mit Scheiten, Zange und
     Schaufel am Haken, kariertes Tuch an der linken Wange, Emailtasse auf der Mauer, Moos und Gras."""
     mb = MeshBuilder(); rng = random.Random(101); Y0, Y1 = -.395, .262
-    for lo, hi in (((-.485, .275, -.30), (.485, .385, .88)), ((-.485, -.385, -.30), (-.375, .27, .78)), ((.375, -.385, -.30), (.485, .27, .78))): bit(mb, [b - a for a, b in zip(lo, hi)], [(a + b) / 2 for a, b in zip(lo, hi)], "PAL_RockDark")   # Moertelkern
+    for lo, hi in (((-.485, .275, -.30), (.485, .385, .88)), ((-.485, -.385, -.30), (-.375, .27, .78)), ((.375, -.385, -.30), (.485, .27, .78))): bit(mb, [b - a for a, b in zip(lo, hi)], [(a + b) / 2 for a, b in zip(lo, hi)], "PAL_FieldstoneDark")   # Moertelkern
     zs = [-.02, .150, .305, .470, .625, .798]
     for i, (a, b) in enumerate(zip(zs, zs[1:])):
         for s in (-1, 1): _course(mb, rng, 1, Y0, Y1, s * .43, .138, a, b, 2 + (i % 2 == (s > 0)), 0)
         _course(mb, rng, 0, -.498, .498, .330, .134, a, b, 3 + i % 2, 0)
-    _course(mb, rng, 0, -.498, .498, .330, .134, .798, .905, 3, 0); block(mb, rng, (-.33, .272, .905), (-.06, .390, .955), "PAL_Rock"); block(mb, rng, (.02, .268, .905), (.36, .392, .985), "PAL_RockDark")
-    block(mb, rng, (-.358, -.392, -.20), (.358, .255, .018), "PAL_RockDark", .003); block(mb, rng, (-.356, -.405, .372), (.356, .256, .448), "PAL_Ash", .003); bit(mb, (.70, .02, .36), (0, .250, .19), "PAL_WoodCharred")
+    _course(mb, rng, 0, -.498, .498, .330, .134, .798, .905, 3, 0); block(mb, rng, (-.33, .272, .905), (-.06, .390, .955), "PAL_Fieldstone"); block(mb, rng, (.02, .268, .905), (.36, .392, .985), "PAL_FieldstoneDark")
+    block(mb, rng, (-.358, -.392, -.20), (.358, .255, .018), "PAL_FieldstoneDark", .003); block(mb, rng, (-.356, -.405, .372), (.356, .256, .448), "PAL_Ash", .003); bit(mb, (.70, .02, .36), (0, .250, .19), "PAL_WoodCharred")
     for i, (x, z, r) in enumerate(drop_pack(rng, -.350, .350, .024, .345, (.044, .066))): billet(mb, rng, x, -.105, z, r, .44, (1, 2, 3, 2)[i % 4] if r > .05 else 1, 9)
     turn(mb, [(.260, 0), (.22, .020), (.12, .040), (0, .046)], "PAL_Ash", at((0, -.06, .444)) @ Matrix.Diagonal((1.18, .95, 1, 1)), 16, sharp=None, wob=.07, rng=rng)
     for k in range(14): a = 2.4 * k; q = .056 * math.sqrt(k); chip_stone(mb, rng, (math.cos(a) * q * 1.10, -.06 + math.sin(a) * q), (rng.uniform(.045, .066), rng.uniform(.036, .050), rng.uniform(.042, .060)), cuts=1, mats=(("PAL_Ember",) * 3 if k % 3 == 0 or k % 7 == 1 else ("PAL_WoodCharred",) * 3), dark=.2, ground=.470 - .10 * q)
@@ -541,7 +541,7 @@ def grill_stone(name="SM_Furn_grill_stone"):
 
 def _footing(name, seed):
     """Sockelmauer unter einem Bodenrand: 1 m lang, 0.9 m hoch (Oberkante = Unterseite des Bodens), vier Lagen Feldstein im Verband, Moertel zurueckgesetzt."""
-    mb = MeshBuilder(); rng = random.Random(seed); bit(mb, (1.0, .125, .895), (0, 0, -.450), "PAL_RockDark")
+    mb = MeshBuilder(); rng = random.Random(seed); bit(mb, (1.0, .125, .895), (0, 0, -.450), "PAL_FieldstoneDark")
     zs = [0, -.185, -.420, -.640, -.900]
     for i, (hi, lo) in enumerate(zip(zs, zs[1:])): _course(mb, rng, 0, -.5, .5, 0, .165 + .012 * i, lo, hi, 3 + (i + seed) % 2, 0)
     return mb.build_object(name)
@@ -555,9 +555,9 @@ def footing_b(name="SM_Prop_FootingB"): return _footing(name, 20)
 
 def footing_pier(name="SM_Prop_FootingPier"):
     """Eckpfeiler zur Sockelmauer: Laeufer und Binder im Wechsel, etwas breiter als die Mauer."""
-    mb = MeshBuilder(); rng = random.Random(33); zs = [0, -.16, -.34, -.53, -.71, -.90]; bit(mb, (.19, .19, .895), (0, 0, -.450), "PAL_RockDark")
+    mb = MeshBuilder(); rng = random.Random(33); zs = [0, -.16, -.34, -.53, -.71, -.90]; bit(mb, (.19, .19, .895), (0, 0, -.450), "PAL_FieldstoneDark")
     for i, (hi, lo) in enumerate(zip(zs, zs[1:])):
-        w = .125 + .004 * i; m = ("PAL_Rock", "PAL_Ash", "PAL_RockDark")
+        w = .125 + .004 * i; m = ("PAL_Fieldstone", "PAL_FieldstoneLight", "PAL_FieldstoneDark")
         if i % 3 == 0: block(mb, rng, (-w, -w, lo + .003), (w, w, hi - .004), m[i % 3], .008, .010); continue
         c = rng.uniform(-.03, .03)
         for a, b in ((-w, c - .004), (c + .004, w)):

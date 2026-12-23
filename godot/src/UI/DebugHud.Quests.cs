@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 using SmokeSpotters.Core;
 
@@ -20,10 +21,12 @@ public partial class DebugHud
         if (QuestService.Current is not { } quests) return;
         quests.Changed += RefreshQuestLine;
         quests.Completed += ShowQuestDone;
+        if (Build.BuildService.Current is { } build) build.RoomsChanged += RefreshQuestLine;
         TreeExiting += () =>
         {
             quests.Changed -= RefreshQuestLine;
             quests.Completed -= ShowQuestDone;
+            if (Build.BuildService.Current is { } gone) gone.RoomsChanged -= RefreshQuestLine;
         };
         RefreshQuestLine();
     }
@@ -37,12 +40,22 @@ public partial class DebugHud
         if (_questDoneLeft > 0f) return; // die Abschluss-Meldung bleibt stehen, bis ihre Zeit um ist
         var quests = QuestService.Current;
         _quest.Text = quests?.Active is { } quest
-            ? QuestLine(QuestFormat, QuestCountFormat, Tr(QuestRules.LabelKey(quest)), quests.Progress, quest.Goal.Count)
+            ? QuestLine(QuestFormat, QuestCountFormat, Tr(QuestRules.LabelKey(quest)), quests.Progress, quest.Goal.Count) + HouseLine(quest)
             : "";
         _questGlyph.SetKind(HudGlyph.Kind.Task, HudTheme.Accent);
         RefreshStatus();
         RefreshActiveTab();
     }
+
+    /// <summary>Beim Auftrag «rooms» zweite Zeile mit dem Stand des angefangenen Hauses: «Wände 4/5 · Dach 0/2».</summary>
+    public static string HouseLine(QuestStepDef quest) =>
+        quest.Goal.Type == QuestRules.Rooms && Build.BuildService.Current?.HouseProgress is { } house
+            ? "\n" + string.Format(Hud.T("HUD_QUEST_HOUSE"), house.Walls, house.WallsNeeded, house.Covered, house.CoverNeeded)
+            : "";
+
+    /// <summary>«Glas ×2, Farbe ×3» aus dem Lohn eines Auftrags.</summary>
+    public static string RewardItems(QuestStepDef quest) =>
+        string.Join(", ", quest.Reward.Items.Select(kv => $"{HudIcons.NameOf(GameData.Db, kv.Key)} ×{kv.Value}"));
 
     private void ShowQuestDone(QuestStepDef quest)
     {
@@ -50,6 +63,7 @@ public partial class DebugHud
         _quest.Text = quest.Reward.Trust == 0 && quest.Reward.Credits == 0
             ? string.Format(Tr("HUD_QUEST_DONE_PLAIN"), Tr(QuestRules.LabelKey(quest)))
             : string.Format(Tr("HUD_QUEST_DONE"), Tr(QuestRules.LabelKey(quest)), quest.Reward.Trust, quest.Reward.Credits);
+        if (quest.Reward.Items.Count > 0) _quest.Text += "\n" + string.Format(Tr("HUD_QUEST_GOODS"), RewardItems(quest));
         _questDoneLeft = GameData.Db.QuestLine.DoneNoticeS;
         _questGlyph.SetKind(HudGlyph.Kind.Check, HudTheme.Accent);
         RefreshStatus();

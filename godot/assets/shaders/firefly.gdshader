@@ -28,7 +28,7 @@ void vertex() {
 	float blink = smoothstep(0.0, 0.10, p) * (1.0 - smoothstep(0.32, 0.72, p));
 	float s = size_m * (0.8 + 0.4 * b);
 	float shown = max(s, d * min_angle);
-	v_glow = blink * smoothstep(0.0, 0.15, amount - b * 0.85) * (1.0 - smoothstep(far_m * 0.7, far_m, d)) * smoothstep(0.4, 1.2, d);
+	v_glow = blink * smoothstep(0.0, 0.15, amount - b * 0.85) * (1.0 - smoothstep(far_m * 0.7, far_m, d)) * smoothstep(1.5, 4.0, d);
 	v_glow *= mix(1.0, s / shown, 0.5);
 	vec3 q = at + (INV_VIEW_MATRIX[0].xyz * VERTEX.x + INV_VIEW_MATRIX[1].xyz * VERTEX.y) * (v_glow > 0.002 ? shown : 0.0);
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(q, 1.0)).xyz;

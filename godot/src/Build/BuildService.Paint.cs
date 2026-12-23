@@ -247,7 +247,11 @@ public partial class BuildService
         var (uids, paints) = (strokes.Select(s => s.Uid).ToArray(), strokes.Select(s => s.Paint).ToArray());
         ApplyPaint(uids, paints, color, _paintOpen);
         if (!NetSession.Instance.IsSolo) Rpc(MethodName.ApplyPaint, uids, paints, color, _paintOpen);
+        if (color != 0) Painted?.Invoke(strokes.Count);
     }
+
+    /// <summary>Host: so viele Flaechen hat jemand gerade gestrichen (Auftraege).</summary>
+    public event Action<int>? Painted;
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
     private void ApplyPaint(int[] uids, int[] paints, int color, int open)
@@ -289,8 +293,9 @@ public partial class BuildService
     private bool BotPaintTick()
     {
         if (!CmdArgs.Has("bot-paint") || _botPaintTries++ >= 2) return false;
+        var here = PlayerOf(Multiplayer.GetUniqueId())?.GlobalPosition ?? Vector3.Zero;
         foreach (var job in CmdArgs.Get("bot-paint").Split(',').Select(x => x.Split(':')).Where(x => x.Length >= 2))
-            if (_pieces.Values.Where(p => p.Tag.Length == 0 && p.Id == job[0]).OrderBy(p => p.Uid).LastOrDefault() is { } piece)
+            if (_pieces.Values.Where(p => p.Tag.Length == 0 && p.Id == job[0]).OrderBy(p => p.Pos.DistanceSquaredTo(here)).FirstOrDefault() is { } piece)
                 RequestPaint(piece.Uid, job.Length > 2 && Enum.TryParse<PaintSlot>(job[2], true, out var slot) ? slot : PaintSlot.Face,
                     PaintRules.Find(GameData.Db, job[1])?.Index ?? 0, job.Length > 2 && job[^1] == "all");
         return true;

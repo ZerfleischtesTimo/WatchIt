@@ -72,7 +72,8 @@ public partial class SelfTest
 
         // Materialien: rohe Oberflaechen gibt es, zwei Seiten ergeben ein eigenes Material, gleiche nicht
         for (var i = 0; i < t.Count("build.paint.raw"); i++)
-            Check(ResourceLoader.Exists($"res://assets/materials/surf/{t.S($"build.paint.raw.{i}.material")}.tres"), $"Rohe Oberflaeche {t.S($"build.paint.raw.{i}.material")} vorhanden");
+            foreach (var part in new[] { "material", "trim" })
+                Check(ResourceLoader.Exists($"res://assets/materials/surf/{t.S($"build.paint.raw.{i}.{part}")}.tres"), $"Rohe Oberflaeche {t.S($"build.paint.raw.{i}.{part}")} vorhanden");
         Check(PaintMaterials.Raw(t, "SM_Build_wall_metal") != PaintMaterials.Raw(t, "SM_Build_wall_planks") && PaintMaterials.Raw(t, "SM_Build_wall_window_large_Shingles") == PaintMaterials.Raw(t, "SM_Build_wall_shingles"),
             "Ungestrichen: Blech, Schindeln und Holz unterscheiden sich");
         var (red, white) = (PaintMaterials.Painted(colors[3].Color), PaintMaterials.Painted(colors[8].Color));

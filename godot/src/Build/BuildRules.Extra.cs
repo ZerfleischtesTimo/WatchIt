@@ -76,6 +76,41 @@ public static partial class BuildRules
         return best ?? h;
     }
 
+    /// <summary>
+    /// Naechste freie Aussenkante eines Bodens zum angeschauten Punkt, fuer Waende und Gelaender (<c>build.place.edge_snap_*</c>). Quarter = Richtung nach aussen.
+    /// </summary>
+    /// <param name="view">Waagrechte Blickrichtung (Laenge 1); die Kante dorthin bekommt einen kleinen Vorsprung.</param>
+    /// <param name="snap">X = Abstand waagrecht, Y = senkrecht, Z = Vorsprung in Blickrichtung (Meter).</param>
+    /// <param name="line">Beim Ziehen einer Reihe: nur Kanten in dieser Richtung.</param>
+    public static (int X2, int Z2, int H, int Quarter)? SnapEdge(GameDb db, BuildGrid g, Vector3 point, Vector3 view, IEnumerable<Placed> pieces, Vector3 snap, int? line = null)
+    {
+        var (floors, taken) = (new HashSet<(int X2, int Z2, int H)>(), new HashSet<(int, int, int)>());
+        var near = snap.X + 2f * g.Cell;
+        foreach (var p in pieces)
+        {
+            if (Math.Abs(p.Pos.X - point.X) > near || Math.Abs(p.Pos.Z - point.Z) > near || Math.Abs(p.Pos.Y - point.Y) > snap.Y + g.Step || !db.PartById.TryGetValue(p.Id, out var part)) continue;
+            if (BuildCatalog.FloorLike(part.Slot)) floors.Add(g.Key(p.Pos));
+            else if (EdgeClass(part.Slot)) taken.Add(g.Key(p.Pos));
+        }
+        ((int, int, int, int) Edge, float Score)? best = null;
+        foreach (var (x2, z2, h) in floors.OrderBy(f => f))
+            for (var quarter = 0; quarter < 4; quarter++)
+            {
+                if (line is { } l && (l - quarter) % 2 != 0) continue;
+                var (dx, dz) = BuildGrid.Forward(quarter);
+                if (floors.Contains((x2 + 2 * dx, z2 + 2 * dz, h)) || taken.Contains((x2 + dx, z2 + dz, h))) continue;
+                var away = point - g.World(x2 + dx, z2 + dz, h);
+                var half = g.Cell / 2f;
+                // Abstand zur Kante als Strecke von einer Zelle Laenge
+                var (along, across) = dx != 0 ? (away.Z, away.X) : (away.X, away.Z);
+                var gap = new Vector2(Math.Max(0f, Math.Abs(along) - half), across).Length();
+                if (gap > snap.X || Math.Abs(away.Y) > snap.Y) continue;
+                var score = gap - snap.Z * (view.X * dx + view.Z * dz);
+                if (best is null || score < best.Value.Score - 0.0001f) best = ((x2 + dx, z2 + dz, h, quarter), score);
+            }
+        return best?.Edge;
+    }
+
     private static bool Covers(BuildPartDef part, (int X2, int Z2, int H) key, int quarter, (int X2, int Z2, int H) cell)
     {
         if (key.H != cell.H) return false;

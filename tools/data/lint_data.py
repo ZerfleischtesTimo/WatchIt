@@ -415,7 +415,7 @@ QUEST_TARGETS = {  # goal.type -> erlaubte Ziele (None = kein target)
     "stored": {m["id"] for m in mats["materials"]},
     "repaired": spot_ids, "owns_tool": tool_ids,
     "built": furn_ids | part_ids,  # frei gesetztes Moebel oder Bauteil (Build/BuildService.cs)
-    "reported": None, "checkin": None, "slept": None, "tower_stage": None,
+    "reported": None, "checkin": None, "slept": None, "tower_stage": None, "painted": None, "rooms": None, "cozy": None,
     "reach": {p.get("id") for p in quests.get("places", [])},  # Ort aus quests.places (Core/QuestService.cs)
 }
 if not (isinstance(quests.get("reach_check_s"), (int, float)) and quests["reach_check_s"] > 0): err("quests.reach_check_s muss > 0 sein")
@@ -459,6 +459,7 @@ for q in quests["quests"]:
     if not isinstance(n, int) or n < 1: err(f"{w}: goal.count muss int >= 1 sein")
     if typ in ("repaired", "owns_tool") and n != 1: err(f"{w}: goal.count muss bei '{typ}' 1 sein")
     if typ == "tower_stage" and not any(s["stage"] == n for s in tower["stages"]): err(f"{w}: Turmstufe {n} gibt es nicht")
+    if typ == "cozy" and n > len(tuning["cozy"]["stages"]): err(f"{w}: Gemuetlichkeit {n} gibt es nicht")
     if typ == "gathered" and g.get("target") not in node_mats: err(f"{w}: '{g.get('target')}' liegt an keiner Sammelstelle")
     for k in g:
         if k not in ("type", "target", "count"): err(f"{w}: goal: unbekanntes Feld '{k}'")
@@ -470,6 +471,10 @@ for q in quests["quests"]:
             elif tl.get("start") or "price" in tl: err(f"{w}: reward.tool '{v}' ist Startwerkzeug oder bestellbar")
             if v in quest_tools: err(f"{w}: reward.tool '{v}' gibt schon ein anderer Auftrag")
             quest_tools.add(v)
+        elif k == "items":
+            for mid, cnt in v.items():
+                if mid not in {m["id"] for m in mats["materials"]}: err(f"{w}: reward.items: Material '{mid}' unbekannt")
+                if not isinstance(cnt, int) or cnt < 1: err(f"{w}: reward.items.{mid} muss int >= 1 sein")
         elif k not in ("trust", "credits"): err(f"{w}: reward: unbekanntes Feld '{k}'")
         elif not isinstance(v, int) or v < 0: err(f"{w}: reward.{k} muss int >= 0 sein")
     q_trust += rw.get("trust", 0); q_credits += rw.get("credits", 0)

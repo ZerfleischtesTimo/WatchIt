@@ -258,7 +258,7 @@ public sealed class HudQuestsTab : IHudTab
 
         if (quests?.Active is { } quest)
         {
-            _active.Text = Hud.T(QuestRules.LabelKey(quest));
+            _active.Text = Hud.T(QuestRules.LabelKey(quest)) + DebugHud.HouseLine(quest);
             var counted = quest.Goal.Count > 1;
             _progress.GetParent<Control>().Visible = true;
             _progress.MaxValue = System.Math.Max(1, quest.Goal.Count);

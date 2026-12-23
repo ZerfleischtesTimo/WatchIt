@@ -30,6 +30,9 @@ Auftrag des Users: «überarbeite alle 3d modelle nochmals, es ist noch zu low p
 | Rehe und Hasen im Wald, eigene Felltextur | fertig (GDD Kap. 06, `World/Wildlife.cs`), Äsen, Sichern und Flucht im Bild geprüft |
 | **Streichen:** 25 Farben, Vorschau am Teil, innen und aussen getrennt, Rahmen extra, Farbroller für ganze Wände, Farbmuster im Katalog; ungestrichenes Holz, Blech und Schindeln unterscheiden sich | fertig (GDD Kap. 05), von Hand gestrichen und gerollt, Tests `basebuild`, `net-basebuild`, Selbsttest; Pinselklang nur über Zahlen geprüft |
 | Beispielhäuser bunt, mit Fenster neben der Haustür | fertig (`--base-demo`) |
+| **Aufträge fürs Bauen:** Häuschen, Fenster, Streichen, Zaun, Gemütlichkeit wechseln sich mit den Turmstufen ab; Material als Lohn; HUD zeigt, was dem Häuschen fehlt | fertig (GDD Kap. 04), Tests `quests` |
+| Wände und Geländer springen an die freie Bodenkante, Dachfeld über das Haus; Meldung, wenn das Lager zu weit weg ist | fertig (GDD Kap. 05), von Hand ein Häuschen mit drei Wänden und Dach gebaut |
+| Schatten weniger blau, Sockel und Grill aus warmem Feldstein, Eckleisten in Wandfarbe | fertig, im Bild geprüft |
 | Leistung im Wald | 12–17 ms → 9–13 ms GPU bei 1280×720 (RTX 2070): Kacheln 32 statt 64 m, einfaches Tannenmodell ab 50 m |
 | «Handle is not initialized» beim Laden (selten) | behoben: Ressourcen immer über `Res.Load`, nie `GD.Load` |
 

@@ -271,8 +271,8 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
             var floorLike = _entry.Slot == BuildCatalog.SlotFloor || Data.State == PartState.Boarded;
             start = (BuildShapes.Rgb(t.FArr(floorLike ? "build.place.start_paint.floor_a" : "build.place.start_paint.wall_a")), BuildShapes.Rgb(t.FArr("build.place.start_paint.wall_b")));
         }
-        var raw = _furniture ? null : PaintMaterials.Raw(t, WallCladding.Model(BuildVisual.ModelName(db, _entry, Data.State), _cladding));
-        PaintMaterials.Apply(_visual, paint, IsWall, raw, start);
+        var model = WallCladding.Model(BuildVisual.ModelName(db, _entry, Data.State), _cladding);
+        PaintMaterials.Apply(_visual, paint, IsWall, _furniture ? null : PaintMaterials.Raw(t, model), _furniture ? null : PaintMaterials.Raw(t, model, PaintSlot.Trim), start);
     }
 
     /// <summary>Einsatz (Fenster) um <paramref name="shift"/> verschoben zeichnen (Weltrichtung). Kollision und Blickziel bleiben.</summary>

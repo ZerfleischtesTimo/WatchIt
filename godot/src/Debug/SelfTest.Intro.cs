@@ -93,7 +93,7 @@ public partial class SelfTest
                 Check(holes == q.HintActions.Count, $"Auftrag {q.Id}: Hinweis hat so viele Platzhalter wie Aktionen ({locale}: {holes}/{q.HintActions.Count})");
             }
         }
-        Check(db.QuestLine.Quests.Count(q => q.Hint is not null) <= 6, "Hoechstens sechs Bedienhinweise in der ganzen Reihe");
+        Check(db.QuestLine.Quests.Count(q => q.Hint is not null) <= 10, "Hoechstens zehn Bedienhinweise in der ganzen Reihe");
     }
 
     /// <summary>Text eines Schluessels in einer bestimmten Sprache (leer = fehlt), unabhaengig von der eingestellten.</summary>

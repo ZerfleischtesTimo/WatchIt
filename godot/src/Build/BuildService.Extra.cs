@@ -134,6 +134,9 @@ public partial class BuildService
         var (nx, nz) = BuildRules.RoofSize(part, quarter);
         var near = _pieces.Values.Where(p => new Vector2(p.Pos.X - from.X, p.Pos.Z - from.Z).Length() < range + Mathf.Max(nx, nz) + 1f).ToList();
         var levels = new HashSet<int>();
+        // Ein Dachfeld gehoert eher ueber einen Boden als davor (von aussen auf die Wand geschaut)
+        var rooms = near.Where(p => db.PartById.TryGetValue(p.Id, out var def) && BuildCatalog.FloorLike(def.Slot)).Select(p => Grid.CellOf(p.Pos)).ToHashSet();
+        var open = nx == 1 && nz == 1 ? t.F("build.place.roof_open_m") : 0f;
         foreach (var p in near)
         {
             if (!db.PartById.TryGetValue(p.Id, out var def)) continue;
@@ -158,7 +161,7 @@ public partial class BuildService
             for (var dz = -2; dz <= 2; dz++)
             {
                 var at = Grid.World(2 * (cx + dx), 2 * (cz + dz), h);
-                var score = penalty + new Vector2(at.X - seen.X, at.Z - seen.Z).Length();
+                var score = penalty + new Vector2(at.X - seen.X, at.Z - seen.Z).Length() + (rooms.Contains((cx + dx, cz + dz)) ? 0f : open);
                 if (score >= bestScore || at.DistanceTo(from) > range + t.F("build.place.host_slack_m")) continue;
                 if (BuildRules.PartProblem(db, t, Grid, part, at, quarter * 90f, near, (_, _) => null).Length > 0) continue;
                 (best, bestScore) = (at, score);

@@ -618,8 +618,8 @@
         "wood": 3
       },
       "paint_m2": 1,
-      "label_de": "Vordach (Zelle)",
-      "label_en": "Awning (cell)",
+      "label_de": "Dachfeld (flach)",
+      "label_en": "Roof panel (flat)",
       "footprint": [1, 1],
       "shape": "flat"
     },

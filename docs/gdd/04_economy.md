@@ -143,8 +143,21 @@ Seit 22.12.2026 sind die ersten elf Aufträge die Einführung (`tutorial: true`)
 | 11 | `checkin` | Morgenmeldung (`checkin`) | 1 CR, Spitzhacke |
 | 12 | `build_chair` | Holzstuhl bauen (`built`) | 1 CR |
 | 13 | `store_wood` | 6 Holz im Lager (`stored`) | 1 CR |
-| 14 | `radio_station` | Funkstation im Turm aufstellen (`repaired`) | 2 CR |
-| 15 | `tower_stage_1` | Turmstufe 1 (`tower_stage`) | 2 V, 4 CR |
+| 14 | `house_room` | ein geschlossener Raum mit Dach im eigenen Haus (`rooms`) | 2 Glas |
+| 15 | `house_window` | ein Fenster einsetzen (`built`) | 4 Farbe |
+| 16 | `paint_house` | 4 Flächen streichen (`painted`) | keine |
+| 17 | `radio_station` | Funkstation im Turm aufstellen (`repaired`) | 2 CR |
+| 18 | `tower_stage_1` | Turmstufe 1 (`tower_stage`) | 2 V, 4 CR |
+| 19 | `yard_fence` | 6 Zaunstücke (`built`) | 3 Altmetall |
+| 20 | `cozy_2` | Station gemütlich, Stufe 2 (`cozy`) | 3 Stoff |
+| 21 | `tower_stage_2` | Turmstufe 2 | keine |
+| 22 | `cozy_3` | Gemütlichkeit Stufe 3 | 4 Glas |
+| 23 | `tower_stage_3` | Turmstufe 3 | keine |
+| 24 | `tower_stage_4` | Turmstufe 4 | keine |
+| 25 | `cozy_4` | Gemütlichkeit Stufe 4 | 8 Farbe |
+| 26 | `tower_stage_5` | Turmstufe 5 | keine |
+
+**Haus, Hof und Turm wechseln sich ab** (23.12.2026, Richtung Basebuilding). Der Lohn dafür ist Material (`reward.items`): Es liegt sofort im Lager und ist genau das, was der nächste Schritt braucht (Glas vor dem Fenster, Farbe vor dem Streichen). Beim Häuschen zeigt das HUD unter dem Auftrag, was fehlt: «Wände 3/4 · Dach 0/1» (`HouseRooms.Best`).
 
 Summe 4 V und 19 CR, bewusst höchstens etwa zwei Tagesdienste. Die Funkaufträge der Zentrale aus `progression.json → quests` (`q_first_report` +5 V / +20 CR, `q_shelter`, `q_firefinder` …, zusammen 69 V und 375 CR) sind **nicht** im Spiel.
 

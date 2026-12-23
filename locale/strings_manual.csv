@@ -145,6 +145,8 @@ HUD_TOWER_STAGE,Tower stage {0}: {1},Turmstufe {0}: {1}
 HUD_QUEST,Task: {0},Auftrag: {0}
 HUD_QUEST_COUNT,Task: {0} ({1}/{2}),Auftrag: {0} ({1}/{2})
 HUD_QUEST_DONE,Done: {0} · +{1} trust · +{2} credits,Erledigt: {0} · +{1} Vertrauen · +{2} Gutschriften
+HUD_QUEST_HOUSE,Walls {0}/{1} · Roof {2}/{3},Wände {0}/{1} · Dach {2}/{3}
+HUD_QUEST_GOODS,In storage: {0},Ins Lager: {0}
 HUD_QUEST_DONE_PLAIN,Done: {0},Erledigt: {0}
 HUD_SATIETY,Fed {0} %,Satt {0} %
 HUD_EAT_HINT,[{0}] Eat,[{0}] Essen
@@ -195,6 +197,7 @@ BUILD_LOCK_TAPE,find the tape first,erst Tonband finden
 BUILD_LOCK_LATER,coming later,kommt später
 BUILD_TILE_COST,{2}/{0} {1},{2}/{0} {1}
 BUILD_TAB_HINT,Click: start the blueprint · red = material missing · lock = not available yet,Klick: Bauplan beginnen · Rot = Material fehlt · Schloss = noch nicht verfügbar
+HUD_BUILD_FAR,Storage does not reach this far: {0} missing,Das Lager reicht nicht bis hierher: {0} fehlt
 HUD_BUILD_MISSING,Missing: {0},Es fehlt: {0}
 HUD_BUILD_LOCKED,Not unlocked yet,Noch nicht freigeschaltet
 HUD_BUILD_LIMIT,Too many built parts,Zu viele gebaute Teile
@@ -241,13 +244,23 @@ RADIO_Q_CHECKIN,Every morning between eight and ten: check in on the radio.,Jede
 RADIO_Q_CHECKIN_DONE,Dispatch copies. The pickaxe is for you. It splits the big rocks.,Zentrale hört. Die Spitzhacke ist für dich. Damit gehen die grossen Brocken auf.
 RADIO_Q_BUILD_CHAIR,A chair will not hurt. You will be sitting here a while.,Ein Stuhl schadet nicht. Du sitzt hier noch lange.
 RADIO_Q_STORE_WOOD,"Build up a stock. What is in storage, you do not have to carry.","Leg dir einen Vorrat an. Was im Lager liegt, musst du nicht tragen."
+RADIO_Q_HOUSE_ROOM,"You have the floor and a wall already. Close it up and put a roof on, then you have a place of your own.","Boden und eine Wand hast du schon. Mach rundum zu und setz ein Dach drauf, dann hast du etwas Eigenes."
+RADIO_Q_HOUSE_WINDOW,"Two panes of glass are on their way to your storage. Take a wall with an opening and put the window in.","Zwei Scheiben liegen bei dir im Lager. Nimm eine Wand mit Öffnung und setz das Fenster ein."
+RADIO_Q_PAINT_HOUSE,"Some paint for you, left over from the depot. Margit would have picked red.","Etwas Farbe für dich, Reste aus dem Depot. Margit hätte Rot genommen."
 RADIO_Q_RADIO_STATION,The field radio is a stopgap. The radio station belongs in the tower. You will find scrap metal in the old crates in the woods.,Das Feldfunkgerät ist ein Notbehelf. Die Funkstation gehört in den Turm. Altmetall findest du in den alten Kisten im Wald.
 RADIO_Q_TOWER_STAGE_1,"Braces, floorboards, radio. Then the tower counts as walkable.","Streben, Dielen, Funk. Dann gilt der Turm als begehbar."
+RADIO_Q_YARD_FENCE,"A fence keeps the deer out of your flowers. Six pieces will do.","Ein Zaun hält dir die Rehe von den Blumen fern. Sechs Stück reichen."
+RADIO_Q_COZY_2,"You are staying the whole season. Make it nice: light, a bench, something on the walls.","Du bleibst die ganze Saison. Mach es dir schön: Licht, eine Bank, etwas an die Wände."
+RADIO_Q_COZY_3,"Hikers say the light on the ridge looks inviting now. Keep going.","Wanderer sagen, das Licht auf dem Grat sehe einladend aus. Mach weiter so."
+RADIO_Q_COZY_4,"People here ask who lives up there. The rest of the paint is yours.","Hier unten fragen sie, wer da oben wohnt. Die restliche Farbe gehört dir."
 RADIO_Q_TOWER_STAGE_2,"Next the cabin has to keep the weather out: roof patched, walls closed, a bed up there.","Als Nächstes muss die Kabine dicht sein: Dach geflickt, Wände zu, oben ein Bett."
 RADIO_Q_TOWER_STAGE_3,"For a proper watch station you need a map table, a fire finder stand and glass in the windows.","Für eine richtige Wachstation brauchst du Kartentisch, Feuerpeiler-Sockel und Glas in den Fenstern."
 RADIO_Q_TOWER_STAGE_4,"Make it a place to stay: full floor, railing all round, something to sit on.","Mach einen Ort zum Bleiben daraus: Boden ganz, Geländer rundum, etwas zum Sitzen."
 RADIO_Q_TOWER_STAGE_5,"Stove, storage, glass all round. Then it is the main lookout of the district.","Ofen, Lager, rundum Glas. Dann ist es die Hauptwache im Bezirk."
 HINT_TOWER_NEEDS,"[{0}] Tasks: shows what the tower still needs","[{0}] Aufträge: dort steht, was dem Turm noch fehlt"
+HINT_HOUSE,"Walls on every side, one of them with a door frame, and a roof on top","Wände auf jeder Seite, eine davon mit Türrahmen, und oben ein Dach"
+HINT_PAINT,"[{0}] Build, then Paint at the bottom of the list","[{0}] Bauen, dann ganz unten in der Liste Farbe"
+HINT_COZY,"[{0}] Build shows how cosy the station is and what helps","[{0}] Bauen zeigt, wie gemütlich die Station ist und was hilft"
 HINT_PICKUP,[{0}] pick up,[{0}] aufheben
 HINT_REPAIR,[{0}] hold: repair,[{0}] halten: reparieren
 HINT_BUILD,[{0}] build · [{1}] rotate · [{2}] take down,[{0}] bauen · [{1}] drehen · [{2}] abbauen
