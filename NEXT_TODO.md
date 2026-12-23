@@ -11,7 +11,7 @@ Auftrag des Users: «überarbeite alle 3d modelle nochmals, es ist noch zu low p
 | Oberflächen: selbst erzeugte Bilder für Holz, Stein, Blech, Stoff, Boden, Blattwerk; Verschattung in den Vertexfarben | fertig (`tools/textures/`, `tools/blender/surfacekit.py`, Ablauf in `docs/workflows/neues_modell.md`) |
 | Natur: Tannen in drei Stufen, Föhre, Eiche, Birke, Büsche, Farn, Gras, Blumen, Felsen, Totholz, Schilf, Pilze | fertig (`assets_trees.py`, `assets_forest.py`) |
 | Licht und Himmel: plastische Wolken, Glutband, Schatten kühl gegen warmes Licht, Lichtdunst je Tageszeit, hellere Nacht | fertig (`data/daylight.json`, `sky_stylized.gdshader`); Abnahme durch den User offen |
-| Bodennebel morgens und abends, Schmetterlinge am Tag | fertig (`World/Ambience.cs`, `tuning.ambience`) |
+| Bodennebel morgens und abends, Schmetterlinge am Tag, Glühwürmchen in der Nacht | fertig (`World/Ambience.cs`, `tuning.ambience`) |
 | Turm und Bauteile neu modelliert | fertig |
 | Möbel, Lager, Sammelstellen, Werkzeuge, Figur, Pickup, Vögel neu modelliert | fertig; alle Icons aus den neuen Modellen |
 | Zwischenprodukte und Rezepte weg, Werkzeuge über Aufträge und Katalog | fertig; alte Spielstände werden umgerechnet (`Save/SaveMigration`) |
@@ -28,6 +28,8 @@ Auftrag des Users: «überarbeite alle 3d modelle nochmals, es ist noch zu low p
 | Warmes Licht in geschlossenen Räumen, Leiter auf der richtigen Seite der Wand | fertig, Leiter von Hand bestiegen |
 | Spielfigur mit Weste, Knien und Ellbogen | fertig (GDD Kap. 11), Gehen, Sitzen und Werkzeug im Bild geprüft |
 | Rehe und Hasen im Wald, eigene Felltextur | fertig (GDD Kap. 06, `World/Wildlife.cs`), Äsen, Sichern und Flucht im Bild geprüft |
+| **Streichen:** 25 Farben, Vorschau am Teil, innen und aussen getrennt, Rahmen extra, Farbroller für ganze Wände, Farbmuster im Katalog; ungestrichenes Holz, Blech und Schindeln unterscheiden sich | fertig (GDD Kap. 05), von Hand gestrichen und gerollt, Tests `basebuild`, `net-basebuild`, Selbsttest; Pinselklang nur über Zahlen geprüft |
+| Beispielhäuser bunt, mit Fenster neben der Haustür | fertig (`--base-demo`) |
 | Leistung im Wald | 12–17 ms → 9–13 ms GPU bei 1280×720 (RTX 2070): Kacheln 32 statt 64 m, einfaches Tannenmodell ab 50 m |
 | «Handle is not initialized» beim Laden (selten) | behoben: Ressourcen immer über `Res.Load`, nie `GD.Load` |
 

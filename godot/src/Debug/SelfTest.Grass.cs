@@ -92,7 +92,7 @@ public partial class SelfTest
         // Bodennebel und Schmetterlinge (Ambience.cs)
         Check(t.B("ambience.enabled") || !t.B("ambience.enabled"), "tuning 'ambience.enabled' ist ein Wahrheitswert");
         Check(t.I("ambience.seed") > 0 && t.F("ambience.update_s") > 0f && ResourceLoader.Exists(t.S("ambience.mist.noise")), "Ambiente: Seed, Takt und Rauschbild vorhanden");
-        foreach (var kind in new[] { "mist", "butterflies" })
+        foreach (var kind in new[] { "mist", "butterflies", "fireflies" })
         {
             Check(ResourceLoader.Exists(t.S($"ambience.{kind}.shader")), $"Shader fuer {kind} vorhanden");
             Check(t.I($"ambience.{kind}.count") > 0 && t.I($"ambience.{kind}.low_bias") > 0 && t.F($"ambience.{kind}.inner_m") < t.F($"ambience.{kind}.outer_m"), $"{kind}: Menge und Ring plausibel");
@@ -101,6 +101,9 @@ public partial class SelfTest
         }
         foreach (var path in new[] { "opacity", "drift_mps", "wander_m", "soft_m", "near_m", "far_m", "lift" }) Check(t.F($"ambience.mist.{path}") > 0f, $"tuning 'ambience.mist.{path}' positiv");
         foreach (var path in new[] { "span_m", "height_m", "flap_speed", "fly_speed" }) Check(t.F($"ambience.butterflies.{path}") > 0f, $"tuning 'ambience.butterflies.{path}' positiv");
+        foreach (var path in new[] { "size_m", "min_angle", "height_m", "fly_speed", "blink_s", "energy", "far_m" }) Check(t.F($"ambience.fireflies.{path}") > 0f, $"tuning 'ambience.fireflies.{path}' positiv");
+        Check(t.FArr("ambience.fireflies.radius_m").Length == 2 && Color.HtmlIsValid(t.S("ambience.fireflies.color")) && Mathf.IsZeroApprox(Ambience.Curve(t, "ambience.fireflies.hours", 13f)) &&
+              Mathf.IsEqualApprox(Ambience.Curve(t, "ambience.fireflies.hours", 22.5f), 1f), "Gluehwuermchen nur am Abend und nachts");
         Check(t.FArr("ambience.mist.width_m").Length == 2 && t.FArr("ambience.mist.height_m").Length == 2 && t.FArr("ambience.butterflies.radius_m").Length == 2 && t.Count("ambience.butterflies.colors") > 0, "Ambiente: Bereiche und Farben vorhanden");
         Check(Mathf.IsZeroApprox(Ambience.Curve(t, "ambience.butterflies.hours", 2f)) && Mathf.IsEqualApprox(Ambience.Curve(t, "ambience.butterflies.hours", 13f), 1f), "Schmetterlinge am Tag, nicht nachts");
         Check(t.Has("wind.dir_deg"), "Laub und Gras lesen die Windrichtung");

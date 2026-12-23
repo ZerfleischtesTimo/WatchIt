@@ -104,15 +104,41 @@ public partial class BuildService
             for (var i = -1; i <= 1; i++)
             {
                 Put(i == 0 ? "wall_window_large" : wall, fx + i, fz - 1.5f, 0f, h);
-                Put(i == 0 ? "wall_door_frame" : wall, fx + i, fz + 1.5f, 180f, h);
+                Put(i == 0 ? "wall_door_frame" : i == -1 ? "wall_window_small" : wall, fx + i, fz + 1.5f, 180f, h);
                 Put(i == 0 ? "wall_window_small" : wall, fx - 1.5f, fz + i, 90f, h);
                 Put(wall, fx + 1.5f, fz + i, 270f, h);
             }
             Put("window_cross", fx, fz - 1.5f, 0f, h);
             Put("window_single", fx - 1.5f, fz, 90f, h);
+            Put("window_single", fx - 1, fz + 1.5f, 180f, h);
             Put("door_plank", fx, fz + 1.5f, 180f, h);
             Put(roof, fx, fz, roofYaw, h, ceiling);
+            // Nichts vor der Haustuer
+            var porch = Grid.World(2 * (cx + fx), 2 * (cz + fz) + 5, h);
+            foreach (var tree in (World.TreeFelling.Current?.InWay(new Vector3(-1f, -1f, -1f), new Vector3(1f, 2f, 1f), porch, 0f, 0.2f, 1f) ?? System.Array.Empty<World.ForestCollision.Tree>()).ToList())
+                World.TreeFelling.Current?.HostClear(tree.Key);
             return h;
+        }
+
+        // Alles seit dem Teil first streichen (leer = roh): aussen, Rahmen, innen, Dach, Haustuer
+        void Coat(int first, string face, string trim, string inside = "", string roof = "", string door = "")
+        {
+            var db = GameData.Db;
+            int Color(string name) => PaintRules.Find(db, $"PAINT_{name}")?.Index ?? 0;
+            var pieces = _pieces.Values.Where(p => p.Uid >= first && db.PartById.ContainsKey(p.Id)).ToList();
+            var paints = pieces.Select(p =>
+            {
+                var part = db.PartById[p.Id];
+                var paint = PaintRules.With(0, PaintSlot.Trim, Color(trim));
+                if (part.Slot == BuildCatalog.SlotWall) paint = PaintRules.With(PaintRules.With(paint, PaintSlot.Face, Color(face)), PaintSlot.Inside, Color(inside));
+                else if (BuildCatalog.RoofLike(part.Slot)) paint = PaintRules.With(paint, PaintSlot.Face, Color(roof));
+                else if (part.Slot == BuildCatalog.SlotInsert) paint = PaintRules.With(paint, PaintSlot.Face, Color(door));
+                else if (BuildCatalog.FloorLike(part.Slot)) paint = 0;
+                return paint;
+            }).ToArray();
+            var uids = pieces.Select(p => p.Uid).ToArray();
+            ApplyPaint(uids, paints, 0, _paintOpen);
+            if (!NetSession.Instance.IsSolo) Rpc(MethodName.ApplyPaint, uids, paints, 0, _paintOpen);
         }
 
         // An die Innenseite einer Wandkante haengen (yaw = wohin die Front schaut)
@@ -133,7 +159,9 @@ public partial class BuildService
             placed++;
         }
 
+        var first = _nextUid;
         var a = Room(0, 0, "wall_logs", "roof_gable");
+        Coat(first, "", "RANGER_GREEN", door: "RANGER_GREEN");
         Hang("curtains", 0, -1.5f, 0f, a, 1.4f); Hang("curtains", -1.5f, 0, 90f, a, 1.4f);
         Hang("shelf_wall", 1.5f, -0.5f, 270f, a, 1.2f); Hang("wall_clock", 1.5f, 1, 270f, a, 1.3f);
         Hang("photo_frame", -1, -1.5f, 0f, a, 1.2f);
@@ -141,6 +169,7 @@ public partial class BuildService
         Put("util_bell", 1, 1.5f, 0f, a);
         Put("util_flower_box", -1, 1.5f, 0f, a);
 
+        first = _nextUid;
         var b = Room(6, 0, "wall_planks", "roof_deck");
         Hang("trophy_shelf", 7.5f, 0, 270f, b, 1.2f); Hang("curtains", 6, -1.5f, 0f, b, 1.4f); Hang("curtains", 4.5f, 0, 90f, b, 1.4f);
         for (var i = -1; i <= 1; i++)
@@ -155,8 +184,13 @@ public partial class BuildService
         Put("util_balcony_cell", 4, 0, 0f, b, ceiling);
         Put("util_pulley", 6, 1.5f, 0f, b, ceiling);
 
+        Coat(first, "BARN_RED", "CREAM", "CREAM", door: "TEAL");
+        first = _nextUid;
         var c = Room(0, -6, "wall_shingles", "roof_pyramid");
+        Coat(first, "LAKE_BLUE", "WHITE", "CREAM", door: "MUSTARD");
+        first = _nextUid;
         var d = Room(6, -6, "wall_metal", "roof_corrugated");
+        Coat(first, "OCHRE", "CHARCOAL", "SAGE", door: "CHARCOAL");
 
         // Bewohnt: Ofen, Bett, Tisch und Lampen
         Put("stove_wood", 0.9f, -0.95f, 0f, a); Put("bed_wood", -0.85f, -0.35f, 0f, a); Put("lamp_oil", 1.2f, 1.2f, 0f, a);

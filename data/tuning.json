@@ -322,7 +322,7 @@
       ]
     },
     "menu": {
-      "_doc": "Baumenue im Inventar (UI/BuildTab.cs): columns = Kacheln je Reihe, tile_width_px = Breite einer Kachel, icon_px = Kantenlaenge des Icons, lock_px = Kantenlaenge des Schlosses auf gesperrten Kacheln, category_width_px = Breite der Kategorienliste links, locked_alpha = Deckkraft gesperrter Kacheln. tile_height_px = Mindesthoehe (alle Kacheln gleich hoch), category_icon_px = Icon vor der Kategorie, cost_icon_px = Icon der Kosten-Paare (Icon + vorhanden/noetig), name_lines = hoechstens so viele Zeilen fuer den Namen.",
+      "_doc": "Baumenue im Inventar (UI/BuildTab.cs): columns = Kacheln je Reihe, tile_width_px = Breite einer Kachel, icon_px = Kantenlaenge des Icons, lock_px = Kantenlaenge des Schlosses auf gesperrten Kacheln, category_width_px = Breite der Kategorienliste links, locked_alpha = Deckkraft gesperrter Kacheln. tile_height_px = Mindesthoehe (alle Kacheln gleich hoch), category_icon_px = Icon vor der Kategorie, cost_icon_px = Icon der Kosten-Paare (Icon + vorhanden/noetig), name_lines = hoechstens so viele Zeilen fuer den Namen. paint_* = Felder der Kategorie «Farbe» (je Reihe, Groesse, Hoehe des Farbfelds).",
       "columns": 4,
       "tile_width_px": 200,
       "tile_height_px": 260,
@@ -332,6 +332,7 @@
       "category_icon_px": 30,
       "cost_icon_px": 26,
       "name_lines": 2,
+      "paint_columns": 5, "paint_tile_px": [156, 124], "paint_swatch_px": 74,
       "locked_alpha": 0.55
     },
     "feedback": {
@@ -349,6 +350,22 @@
       "normal_y_max": 0.25,
       "facing_min": 0.96,
       "search_m": 3.0
+    },
+    "paint": {
+      "_doc": "Streichen (Build/BuildService.Paint.cs, PaintKit.cs, GDD Kap. 05). strokes_per_unit = so viele Flaechen schafft eine Einheit Farbe (Rest bleibt in der offenen Dose). repeat_s = kuerzester Abstand zweier Striche mit gehaltener Maustaste. roller_max = Teile je Strich mit dem Farbroller. set_stage = Farbmuster, die ab einer Turmstufe offen sind (base immer, uebrige aus dem Katalog: equipment unlocks_palette). raw = Oberflaeche ungestrichener Bauteile: das erste Muster, das im Modellnamen vorkommt, gewinnt (leeres Muster = Vorgabe), material = Datei in assets/materials/surf. splash = Farbspritzer (Werte wie build.feedback, Farbe = Anstrich). swatches = so viele Farbfelder zeigt die Hilfe-Tafel, Mitte = gewaehlt.",
+      "strokes_per_unit": 4,
+      "repeat_s": 0.16,
+      "roller_max": 40,
+      "swatches": 9, "swatch_px": 22, "swatch_big_px": 34,
+      "set_stage": { "gold": 5 },
+      "raw": [
+        { "match": "metal", "material": "PAL_Zinc" },
+        { "match": "corrugated", "material": "PAL_Zinc" },
+        { "match": "grate", "material": "PAL_MetalGrey" },
+        { "match": "shingle", "material": "PAL_WoodWeathered" },
+        { "match": "", "material": "PAL_WoodRaw" }
+      ],
+      "splash": { "color": [1.0, 1.0, 1.0], "amount": 14, "lifetime_s": 0.45, "size_m": 0.035, "speed_mps": 1.1, "min_reach_m": 0.08, "alpha": 0.95 }
     },
     "place": {
       "_doc": "Freies Bausystem (Build/BuildService.cs, GDD Kap. 05, docs/plan_bausystem.md). Das Baumenue ist ein Reiter im Inventar; Auswahl = Bauplanphase mit Vorschau. deconstruct_refund (oben) = Anteil der Kosten, der beim Abbauen zurueckkommt (User-Entscheid 21.12.2026: alles). range_m = so weit reicht der Blickstrahl der Vorschau, distance_m = Abstand der Vorschau ohne Treffer, host_slack_m = Zugabe bei der Reichweitenpruefung des Hosts. Raster der Bauteile: grid_cell_m (Zellen, Mitte auf ganzen Metern ab Turmmitte), height_snap_m (Hoehenstufen ab Turmfuss), Drehung part_rot_snap_deg; Moebel: furniture_snap_m / furniture_rot_snap_deg. ground_tolerance_m = so tief darf Boden/Gelaende unter einem Bauteil liegen, damit es als aufliegend gilt; support_tolerance_m = Toleranz beim Andocken an fremde Geometrie (Turm); occupied_tolerance_m = liegt fremde Geometrie so knapp unter der Oberkante, ist der Platz belegt; furniture_overhang_m = so tief darf der Grund unter den vier Ecken eines Moebels liegen (sonst «haengt ueber», z. B. Bett auf der Gelaenderkante); probe_up_m = Starthoehe der Tastrays ueber dem Teil. floor_thickness_m / wall_thickness_m / railing_height_m / furniture_height_m (Moebel ohne height_m) = Masse der Platzhalter-Quader und der Kollision. door_* / window_* = Oeffnungen in Wandteilen (Breite, Hoehe, Bruestung). stair_* = Rampe der Treppe (wie World/TowerCollision.cs): Lauf = footprint[1] Zellen, Steigung level_height_m. slots = Bauteil-Slots, die das System heute setzen kann; stair_parts = Treppen, die es heute gibt; hidden = Moebel, die nicht im Katalog stehen (alte Stationen); alles andere bleibt sichtbar mit Schloss «kommt spaeter». dismantle_hold_s / pickup_hold_s = Haltezeit zum Abbauen (Taste dismantle) bzw. Aufheben (Interagieren). max_pieces = Obergrenze gesetzter Teile (Netz, Spielstand). colors = Platzhalterfarbe je Material der Kosten (erstes Material zaehlt), glass = Scheiben; ghost_ok / ghost_bad / ghost_alpha = Vorschau. bot_distance_m = Abstand, in dem der Test-Bot setzt (--bot-build). Turm als Startteile (data/tower_parts.json): dock_cells = ein neues Bauteil uebernimmt die Hoehe des naechsten gesetzten Teils derselben Hoehenstufe, wenn eines hoechstens so viele Zellen entfernt liegt (Podeste 3.045 / 6.045 statt 3.0 / 6.0); start_paint = Anstrich der Startteile (PAINT_A / PAINT_B der Modelle; Waende und Fenster wall_a / wall_b, Boeden und Treppen floor_a). Modelle: SM_Build_<id>[_Broken|_Boarded] bzw. SM_Furn_<id>, Quader nur als Rueckfall. join_steps: Ein neuer Boden oder eine Wand uebernimmt die Hoehe des Bodens daneben, wenn er hoechstens so viele Stufen (height_snap_m) abweicht.",
@@ -384,7 +401,7 @@
       "stair_rail_thickness_m": 0.06,
       "stair_rail_start_m": 0.75,
       "start_paint": {
-        "_doc": "Farben der Anmal-Slots an den Startteilen des Turms (Ruine, aus tower_parts.json _doc): wall_a / wall_b = PAINT_A / PAINT_B an Waenden, Fenstern, Gelaendern; floor_a = PAINT_A an Boeden und vernagelten Fenstern. RGB 0..1 (sRGB). Selbst gesetzte Teile behalten die Farben des Modells, bis es das Anmalen gibt.",
+        "_doc": "Farben der Anmal-Slots an den Startteilen des Turms (Ruine, aus tower_parts.json _doc): wall_a / wall_b = PAINT_A / PAINT_B an Waenden, Fenstern, Gelaendern; floor_a = PAINT_A an Boeden und vernagelten Fenstern. RGB 0..1 (sRGB). Selbst gesetzte Teile sind ungestrichen (build.paint.raw), bis man sie streicht.",
         "wall_a": [0.549, 0.329, 0.275],
         "wall_b": [0.812, 0.765, 0.667],
         "floor_a": [0.557, 0.478, 0.4]
@@ -1127,6 +1144,13 @@
         ]
       ]
     },
+    "fireflies": {
+      "shader": "res://assets/shaders/firefly.gdshader",
+      "count": 480, "inner_m": 7.0, "outer_m": 55.0, "low_bias": 2,
+      "radius_m": [0.5, 2.2], "height_m": 1.7, "size_m": 0.26, "min_angle": 0.0085, "fly_speed": 0.35, "blink_s": 3.4, "energy": 2.6, "far_m": 60.0,
+      "color": "#DBFF6B",
+      "hours": [[0, 0.7], [2.5, 0.2], [4, 0], [20, 0], [21.3, 0.8], [22.5, 1]]
+    },
     "butterflies": {
       "shader": "res://assets/shaders/butterfly.gdshader",
       "count": 90,
@@ -1452,7 +1476,7 @@
       "_doc": "Klaenge des Bausystems (AudioService.Build.cs), am Ort des Teils. material = erstes Material der Kosten -> Klanggruppe (fehlt es: wood). volume_db + gain_db je Gruppe. voices = so viele klingen gleichzeitig (Reihen).",
       "voices": 5, "volume_db": -7.0, "unit_size_m": 3.5, "max_distance_m": 45.0, "pitch_jitter": 0.06,
       "material": { "wood": "wood", "stone": "stone", "scrap": "metal", "small_parts": "metal", "glass": "metal", "cloth": "wood" },
-      "gain_db": { "wood": 0.0, "stone": 0.0, "metal": -3.0, "remove": 2.0, "door": 0.0, "chop": 1.0, "pick": -1.0, "crack": 4.0, "thud": 6.0 },
+      "gain_db": { "wood": 0.0, "stone": 0.0, "metal": -3.0, "remove": 2.0, "door": 0.0, "chop": 1.0, "pick": -1.0, "crack": 4.0, "thud": 6.0, "paint": -5.0 },
       "sounds": {
         "wood": ["res://assets/audio/build_wood_1.wav", "res://assets/audio/build_wood_2.wav", "res://assets/audio/build_wood_3.wav", "res://assets/audio/build_wood_4.wav"],
         "stone": ["res://assets/audio/build_stone_1.wav", "res://assets/audio/build_stone_2.wav", "res://assets/audio/build_stone_3.wav"],
@@ -1462,7 +1486,8 @@
         "pick": ["res://assets/audio/pick_stone_1.wav", "res://assets/audio/pick_stone_2.wav"],
         "crack": ["res://assets/audio/tree_crack.wav"],
         "thud": ["res://assets/audio/tree_thud.wav"],
-        "door": ["res://assets/audio/door_move_1.wav", "res://assets/audio/door_move_2.wav"]
+        "door": ["res://assets/audio/door_move_1.wav", "res://assets/audio/door_move_2.wav"],
+        "paint": ["res://assets/audio/paint_stroke_1.wav", "res://assets/audio/paint_stroke_2.wav", "res://assets/audio/paint_stroke_3.wav"]
       }
     },
     "steps": {

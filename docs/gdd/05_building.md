@@ -2,7 +2,7 @@
 
 Werte: `data/buildparts.json`, `data/furniture.json`, `data/tower.json`, `tuning.build`, `tuning.repair`, `tuning.cook`, `tuning.storage`, `materials.json → food`, `palette.paint_sets`.
 
-**Stand der Umsetzung (21.12.2026):** Das freie Bausystem (Raster, Baubuch, Varianten, Anmalen, Möbel, Gemütlichkeit) ist nicht umgesetzt. Bis dahin laufen **feste Stellen** am Turm:
+**Stand der Umsetzung (21.12.2026):** Das freie Bausystem (Raster, Baubuch, Varianten, Anmalen, Möbel, Gemütlichkeit) war damals nicht umgesetzt (heute gebaut, siehe Abschnitte unten). Bis dahin laufen **feste Stellen** am Turm:
 
 - **Reparatur** (`Build/TowerRepair.cs`, `RepairSpot.cs`, `TowerRules.cs`, Knoten `Repair`): elf Stellen aus `tuning.repair.spots` (Treppenläufe 2 und 3, Strebe, 3 Böden, 3 Wände, Dach, Funkstation in der Kabine). E halten; der Hammer muss im Besitz sein (Startwerkzeug). Bezahlt wird aus dem Rucksack, dann aus dem Lager, überall auf dem Stationsgelände (waagrecht höchstens `build.station_radius_m` = 16 m vom Turm), egal wie weit die Kiste weg ist. Eine erledigte Stelle tauscht die Bauteile gegen die des ausgebauten Turms und baut die Kollision neu. Turmstufe 1 ist erreichbar (`tower=1:7/11`), höhere Stufen noch nicht.
 - **Lager** (`Items/Stockpile.cs`, `StorageCrate.cs`, Knoten `Storage`): eine gemeinsame Lagerkiste am Turmfuss, 8 Plätze; «[E] Einlagern» legt alles ausser Nahrung ab.
@@ -117,12 +117,18 @@ Noch nicht umgesetzt aus den Regeln oben: Dächer, Falltüren, Deko, Wandmöbel,
 
 ## Anmalen
 
-- **Pinsel** (Start) malt ein Teil komplett mit der gewählten Farbe in **Slot A (Haupt)** oder **Slot B (Akzent)**. Welche Bereiche B sind, legt das Modell über die Material-Slots `PAINT_A`/`PAINT_B` fest (z. B. Fensterrahmen, Türfüllung, Geländerknäufe).
-- **Farbroller** (40 CR) füllt alle zusammenhängenden Teile gleicher Kategorie auf einer Ebene, etwa die ganze Aussenwand.
-- **Schablonen** (Rang 1): Streifen, Tannen, Sterne, Chevron und Punkte als Decal-Overlay (Decal3D) in einer dritten Farbe.
-- **Kosten:** `Farbe = paint_m2 × 0.5` pro Slot und Anstrich (Bretterwand ≈ 1.2 Farbe). Neu anmalen kostet erneut Farbe. Die Pipette (Q) übernimmt Farbe und Slot eines Teils.
-- **Paletten:** 16 Grundfarben (`paint_sets.base`), dazu kaufbare Sets Herbst und Retro-Parkdienst sowie Gold nach Ende 1. Zusätzlich gibt es eine **eigene Farbe** per HSV-Rad. Sie ist ab Rang 2 freigeschaltet und auf den Bereich zwischen den Palettenfarben begrenzt (kein Neon, Sättigung ≤ 0.8), damit der Stil zusammenhält.
-- Verwitterung: Unbemalte Holzteile verblassen langsam von WoodFresh zu WoodWeathered (Shader-Parameter, 20 Tage). Ein Anstrich stoppt das. Das gibt einen sichtbaren Grund zum Streichen.
+**Stand 23.12.2026: gebaut** (`Build/PaintKit.cs`, `BuildService.Paint.cs`, `UI/BuildTab.Paint.cs`, `UI/DebugHud.Paint.cs`, Werte `tuning.build.paint`).
+
+- **Bedienung:** Im Reiter «Bauen» steht zuunterst die Kategorie **Farbe**. Ein Klick nimmt die Farbe in die Hand, das angeschaute Teil zeigt sie sofort als Vorschau. Linksklick streicht, gehalten jedes weitere Teil im Blick. Mausrad wechselt die Farbe, R zwischen **Fläche** (`PAINT_A`) und **Rahmen** (`PAINT_B`: Fensterrahmen, Leisten, Pfosten), Q nimmt die Farbe eines Teils auf, Rechtsklick hört auf. Teile mit nur einem Slot (Fenster, Sprossen) brauchen kein Umschalten.
+- **Innen und aussen getrennt:** Bei Wänden zählt die Seite, auf der man steht. Eckleisten übernehmen die Aussenfarbe.
+- **Was geht:** alle Bauteile und Möbel mit Anmal-Slots, auch die Startteile des Turms. Wege, Steinböden und einfache Treppen haben keine.
+- **Ungestrichen** zeigen Bauteile ihre rohe Oberfläche (`build.paint.raw`): Holz, graue Schindeln, Zink. Möbel behalten die Farben ihres Modells. «Natur» nimmt Farbe wieder weg, kostenlos.
+- **Farbroller** (40 CR) mit Umschalt: die ganze zusammenhängende Wand auf dieser Höhe, Zäune und Geländer über die Pfosten auch um die Ecke, Böden Zelle an Zelle.
+- **Kosten:** 1 Farbe reicht für 4 Flächen (`strokes_per_unit`), der Rest bleibt in der offenen Dose der Gruppe (nicht im Spielstand). Gleiche Farbe nochmals kostet nichts. `paint_m2` der Bauteile bleibt für später.
+- **Paletten:** 16 Grundfarben (`paint_sets.base`), Herbst und Retro-Parkdienst aus dem Katalog (gelten mit der Lieferung), Gold ab Turmstufe 5 (`set_stage`).
+- Aufwerten und Versetzen behalten den Anstrich, Abbauen nicht. Im Netz prüft der Host Farbe, Reichweite und Vorrat; im Spielstand stehen Farbnamen.
+- **Noch offen:** Schablonen (Rang 1: Streifen, Tannen, Sterne, Chevron, Punkte), eigene Farbe per HSV-Rad (ab Rang 2, ohne Neon, Sättigung ≤ 0.8).
+- **Noch offen:** Verwitterung: Unbemalte Holzteile verblassen langsam von WoodFresh zu WoodWeathered (Shader-Parameter, 20 Tage). Ein Anstrich stoppt das. Das gibt einen sichtbaren Grund zum Streichen.
 - Verkohlte Teile zeigen den Shader-Zustand „charred“ (Farbe → WoodCharred, Risse) bis zur Reparatur.
 
 ## Material, Werkzeuge, Kochstelle (Stand 23.12.2026)

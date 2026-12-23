@@ -433,8 +433,8 @@ public partial class BuildService : Node3D
         LastActor = actor;
         try
         {
-            ApplyPlace(piece.Uid, piece.Id, piece.Pos, piece.YawDeg, piece.State, piece.Tag, piece.Flag);
-            if (!NetSession.Instance.IsSolo) Rpc(MethodName.ApplyPlace, piece.Uid, piece.Id, piece.Pos, piece.YawDeg, piece.State, piece.Tag, piece.Flag);
+            ApplyPlace(piece.Uid, piece.Id, piece.Pos, piece.YawDeg, piece.State, piece.Tag, piece.Flag, piece.Paint);
+            if (!NetSession.Instance.IsSolo) Rpc(MethodName.ApplyPlace, piece.Uid, piece.Id, piece.Pos, piece.YawDeg, piece.State, piece.Tag, piece.Flag, piece.Paint);
         }
         finally { LastActor = 0; }
     }
@@ -581,9 +581,9 @@ public partial class BuildService : Node3D
     // ------------------------------------------------------------------ Stand verteilen (alle Peers)
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    private void ApplyPlace(int uid, string id, Vector3 pos, float yawDeg, string state, string tag, int flag)
+    private void ApplyPlace(int uid, string id, Vector3 pos, float yawDeg, string state, string tag, int flag, int paint)
     {
-        Add(new Placed(uid, id, pos, yawDeg, PartState.Placeable(state) ? state : PartState.Ok, tag, flag));
+        Add(new Placed(uid, id, pos, yawDeg, PartState.Placeable(state) ? state : PartState.Ok, tag, flag, paint));
         Act(BuildAct.Placed, id, uid, pos);
         Changed?.Invoke();
     }
@@ -625,16 +625,17 @@ public partial class BuildService : Node3D
     private void ApplyAll(Godot.Collections.Array data)
     {
         EndPlacement(restore: false);
+        ClearPaintPreview();
         foreach (var uid in _pieces.Keys.ToList()) Remove(uid);
         for (var i = 0; i + Stride - 1 < data.Count; i += Stride)
             Add(new Placed(data[i].AsInt32(), data[i + 1].AsString(), data[i + 2].AsVector3(), data[i + 3].AsSingle(),
-                data[i + 4].AsString() is var state && PartState.Placeable(state) ? state : PartState.Ok, data[i + 5].AsString(), data[i + 6].AsInt32()));
+                data[i + 4].AsString() is var state && PartState.Placeable(state) ? state : PartState.Ok, data[i + 5].AsString(), data[i + 6].AsInt32(), data[i + 7].AsInt32()));
         CozyService.Current?.Baseline();
         Changed?.Invoke();
     }
 
-    /// <summary>Felder je Teil in der Liste von <see cref="ApplyAll"/>: Kennung, Id, Lage, Drehung, Zustand, Knotenname, eigener Stand.</summary>
-    private const int Stride = 7;
+    /// <summary>Felder je Teil in der Liste von <see cref="ApplyAll"/>: Kennung, Id, Lage, Drehung, Zustand, Knotenname, eigener Stand, Anstrich.</summary>
+    private const int Stride = 8;
 
     private Godot.Collections.Array ToVariant() => ToVariant(_pieces.Values.OrderBy(p => p.Uid));
 
@@ -650,6 +651,7 @@ public partial class BuildService : Node3D
             data.Add(p.State);
             data.Add(p.Tag);
             data.Add(p.Flag);
+            data.Add(p.Paint);
         }
         return data;
     }
@@ -722,13 +724,29 @@ public partial class BuildService : Node3D
     {
         _cornersQueued = false;
         if (!IsInsideTree()) return;
+        RebuildFootings();
+        RebuildCladding(GameData.Tuning);
+        QueueHearths();
+        RebuildPosts();
+    }
+
+    private bool _postsQueued;
+
+    /// <summary>Nur die Leisten neu (ein Anstrich hat gewechselt).</summary>
+    private void QueuePosts()
+    {
+        if (_postsQueued) return;
+        _postsQueued = true;
+        Callable.From(RebuildPosts).CallDeferred();
+    }
+
+    private void RebuildPosts()
+    {
+        _postsQueued = false;
+        if (!IsInsideTree()) return;
         var t = GameData.Tuning;
         if (_corners is null) AddChild(_corners = new Node3D { Name = "WallCorners" });
         foreach (var child in _corners.GetChildren()) child.QueueFree();
-
-        RebuildFootings();
-        RebuildCladding(t);
-        QueueHearths();
         var walls = new List<(Vector3 Pos, float Height, int Uid)>();
         foreach (var piece in _pieces.Values)
             if (GameData.Db.PartById.TryGetValue(piece.Id, out var part) && part.Slot == BuildCatalog.SlotWall)
@@ -788,14 +806,14 @@ public partial class BuildService : Node3D
     {
         var (best, count) = ((Material?)null, -1);
         Walk(node);
-        return best is null ? null : World.Surfaces.ForPlainBody(best);
+        return best is null ? null : World.Surfaces.ForPlainBody(PaintMaterials.Outer(best));
 
         void Walk(Node? n)
         {
             if (n is null) return;
-            if (n is MeshInstance3D { Mesh: ArrayMesh mesh })
+            if (n is MeshInstance3D { Mesh: ArrayMesh mesh } instance)
                 for (var i = 0; i < mesh.GetSurfaceCount(); i++)
-                    if (mesh.SurfaceGetMaterial(i) is { } m && mesh.SurfaceGetArrayLen(i) > count) (best, count) = (m, mesh.SurfaceGetArrayLen(i));
+                    if (instance.GetActiveMaterial(i) is { } m && mesh.SurfaceGetArrayLen(i) > count) (best, count) = (m, mesh.SurfaceGetArrayLen(i));
             foreach (var child in n.GetChildren()) Walk(child);
         }
     }
@@ -804,6 +822,7 @@ public partial class BuildService : Node3D
     {
         if (!NetSession.Instance.IsHost || peer == Multiplayer.GetUniqueId()) return;
         RpcId(peer, MethodName.ApplyAll, ToVariant());
+        RpcId(peer, MethodName.ApplyPaintOpen, _paintOpen);
     }
 
     // ------------------------------------------------------------------ Startteile und Spielstand
@@ -830,7 +849,7 @@ public partial class BuildService : Node3D
 
     /// <summary>Host: gesetzte Teile fuer den Spielstand (Startteile des Turms eingeschlossen, mit Zustand und Knotenname).</summary>
     public List<Save.BuiltSave> Snapshot() => _pieces.Values.OrderBy(p => p.Uid)
-        .Select(p => new Save.BuiltSave { Id = p.Id, Pos = new[] { p.Pos.X, p.Pos.Y, p.Pos.Z }, YawDeg = p.YawDeg, State = p.State, Node = p.Tag, Flag = p.Flag }).ToList();
+        .Select(p => new Save.BuiltSave { Id = p.Id, Pos = new[] { p.Pos.X, p.Pos.Y, p.Pos.Z }, YawDeg = p.YawDeg, State = p.State, Node = p.Tag, Flag = p.Flag, Paint = PaintRules.ToKeys(GameData.Db, p.Paint) }).ToList();
 
     /// <summary>
     /// Host: Stand aus einem Spielstand uebernehmen. Unbekannte Ids (Daten geaendert) fallen weg.
@@ -844,7 +863,7 @@ public partial class BuildService : Node3D
         var start = pieces.Count;
         foreach (var s in FromSave(_entries, saved))
             pieces.Add(new Placed(pieces.Count + 1, s.Id, new Vector3(s.Pos[0], s.Pos[1], s.Pos[2]), s.YawDeg,
-                PartState.Placeable(s.State) ? s.State : PartState.Ok, s.Node ?? "", s.Flag));
+                PartState.Placeable(s.State) ? s.State : PartState.Ok, s.Node ?? "", s.Flag, PaintRules.FromKeys(GameData.Db, s.Paint)));
         _nextUid = pieces.Count + 1;
         var data = ToVariant(pieces);
         ApplyAll(data);

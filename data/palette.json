@@ -26,6 +26,16 @@
       "roughness": 0.8,
       "surface": "wood"
     },
+    "WoodRaw": {
+      "hex": "#B08A62",
+      "roughness": 0.85,
+      "surface": "wood"
+    },
+    "Zinc": {
+      "hex": "#98A09F",
+      "roughness": 0.5,
+      "surface": "metal"
+    },
     "WoodWeathered": {
       "hex": "#8E7A66",
       "roughness": 0.9,

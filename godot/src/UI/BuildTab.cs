@@ -14,7 +14,7 @@ namespace SmokeSpotters.UI;
 /// «ab Turmstufe 2», «kommt spaeter»). Klick auf ein Moebel oder
 /// Bauteil schliesst das Inventar und beginnt die Bauplanphase (<see cref="BuildService.BeginPlace"/>).
 /// </summary>
-public sealed class BuildTab : IHudTab
+public sealed partial class BuildTab : IHudTab
 {
     public const string Title = "HUD_TAB_BUILD";
     public string TitleKey => Title;
@@ -59,6 +59,8 @@ public sealed class BuildTab : IHudTab
         return root;
     }
 
+    private static string CategoryName(string id) => Hud.T(id == PaintCategory ? "PAINT_CATEGORY" : BuildCatalog.CategoryKey(id));
+
     private static void OnBuildChanged()
     {
         if (Hud.InventoryOpen) Hud.RefreshTabs();
@@ -67,7 +69,7 @@ public sealed class BuildTab : IHudTab
     public void Refresh()
     {
         if (BuildService.Current is not { } build) return;
-        var categories = build.Categories();
+        var categories = build.Categories().Append(PaintCategory).ToList();
         if (!categories.Contains(_category) && categories.Count > 0) _category = categories[0];
 
         if (_buttons.Count != categories.Count)
@@ -78,10 +80,10 @@ public sealed class BuildTab : IHudTab
             {
                 var button = new Button
                 {
-                    Text = Hud.T(BuildCatalog.CategoryKey(id)), ToggleMode = true, FocusMode = Control.FocusModeEnum.None,
+                    Text = CategoryName(id), ToggleMode = true, FocusMode = Control.FocusModeEnum.None,
                     Alignment = HorizontalAlignment.Left, AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled,
                     // Kleines Icon: das erste Ding der Kategorie steht fuer sie
-                    Icon = build.Rows(id).Select(r => HudIcons.TextureOf(r.Entry.Id)).FirstOrDefault(tex => tex is not null),
+                    Icon = id == PaintCategory ? HudIcons.TextureOf("paint_can") : build.Rows(id).Select(r => HudIcons.TextureOf(r.Entry.Id)).FirstOrDefault(tex => tex is not null),
                     ExpandIcon = true,
                 };
                 button.AddThemeConstantOverride("icon_max_width", GameData.Tuning.I("build.menu.category_icon_px"));
@@ -101,16 +103,23 @@ public sealed class BuildTab : IHudTab
             button.SetPressedNoSignal(id == _category);
             // Kategorie mit frisch Freigeschaltetem: «Moebel · Neu»
             var fresh = build.Rows(id).Any(r => r.State != BuildState.Locked && BuildCatalog.RecentUnlocks.Contains(r.Entry.Id));
-            button.Text = fresh ? $"{Hud.T(BuildCatalog.CategoryKey(id))} · {Hud.T("HUD_BUILD_NEW")}" : Hud.T(BuildCatalog.CategoryKey(id));
+            button.Text = fresh ? $"{CategoryName(id)} · {Hud.T("HUD_BUILD_NEW")}" : CategoryName(id);
         }
 
+        Clear(_grid);
+        if (_category == PaintCategory)
+        {
+            RefreshPaint(build);
+            return;
+        }
+        _grid.Columns = GameData.Tuning.I("build.menu.columns");
+        _hint.Text = "BUILD_TAB_HINT";
         if (CozyService.Current is { } cozy)
         {
             _cozy.Text = cozy.MenuText();
             _cozy.TooltipText = cozy.EffectText(cozy.Stage) is { Length: > 0 } effect ? effect : Hud.T("COZY_EFFECT_NONE");
         }
 
-        Clear(_grid);
         // Baubares zuerst, Gesperrtes dahinter, «kommt spaeter» ganz am Ende (OrderBy ist stabil: sonst Reihenfolge der Daten).
         foreach (var row in build.Rows(_category).OrderBy(r => r.State != BuildState.Locked ? 0 : r.Entry.Later ? 2 : 1))
             _grid.AddChild(Tile(build, row));

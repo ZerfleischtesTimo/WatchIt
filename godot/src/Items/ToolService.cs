@@ -269,6 +269,7 @@ public partial class ToolService : Node
         // Wer eine Stelle anschaut, die ein Werkzeug braucht, hat es von selbst in der Hand; sonst den Hotbar-Eintrag.
         var work = me.GetNodeOrNull<Interactor>("Interactor")?.Target is IToolUser user ? user.ToolId : null;
         var held = work is { Length: > 0 } && _local.Contains(work) ? work : Selected.Length > 0 ? Selected : Hands;
+        if (Build.BuildService.Current?.PaintTool is { } brush) held = brush;
         if (me.NetTool == held) return;
         me.NetTool = held;
     }

@@ -396,3 +396,50 @@ TREE_SNAG,Dead tree,Totholz
 TREE_STUMP,Stump,Baumstumpf
 TREE_ROCK,Rock,Fels
 TREE_MOSS_ROCK,Mossy boulder,Bemooster Findling
+HUD_MOUSE_WHEEL,Wheel,Mausrad
+HUD_PAINT_NOTHING,Nothing to paint here,Hier gibt es nichts zu streichen
+HUD_PAINT_STROKE,"paint, hold to keep going","streichen, halten: weiter"
+HUD_PAINT_COLOR,colour,Farbe
+HUD_PAINT_DONE,done,fertig
+HUD_PAINT_TRIM,switch to trim,zum Rahmen
+HUD_PAINT_FACE,switch to surface,zur Fläche
+HUD_PAINT_PICK,pick up colour,Farbe aufnehmen
+HUD_PAINT_WHOLE,whole wall,ganze Wand
+PAINT_CATEGORY,Paint,Farbe
+PAINT_TAB_HINT,"Click: pick a colour, then paint walls, roofs, fences and furniture","Klick: Farbe nehmen, dann Wände, Dächer, Zäune und Möbel streichen"
+PAINT_STOCK,"Paint: {0} in stock, enough for {1} surfaces","Farbe: {0} vorrätig, reicht für {1} Flächen"
+PAINT_ROLLER_HAVE,Paint roller: hold Shift to paint a whole wall at once,Farbroller: mit Umschalt die ganze Wand auf einmal
+PAINT_ROLLER_TIP,The paint roller from the catalogue does whole walls in one go,Mit dem Farbroller aus dem Katalog geht eine ganze Wand auf einmal
+PAINT_LEFT,enough for {0} surfaces,reicht für {0} Flächen
+PAINT_REMOVE_FREE,"back to bare wood, costs nothing","zurück zum rohen Holz, kostet nichts"
+PAINT_SLOT_FACE,surface,Fläche
+PAINT_SLOT_OUTSIDE,outside,aussen
+PAINT_SLOT_INSIDE,inside,innen
+PAINT_SLOT_TRIM,trim,Rahmen
+UNLOCK_HINT_PALETTE,{0} has arrived. New colours are in the build menu under Paint.,{0} ist da. Die neuen Farben stehen im Baumenü unter Farbe.
+COLOR_NATURAL,Bare,Natur
+COLOR_RANGER_GREEN,Ranger green,Rangergrün
+COLOR_PINE,Pine,Tannengrün
+COLOR_SAGE,Sage,Salbei
+COLOR_BARN_RED,Barn red,Scheunenrot
+COLOR_SIGNAL_RED,Signal red,Signalrot
+COLOR_OCHRE,Ochre,Ocker
+COLOR_MUSTARD,Mustard,Senfgelb
+COLOR_CREAM,Cream,Creme
+COLOR_WHITE,White,Weiss
+COLOR_STONE_GREY,Stone grey,Steingrau
+COLOR_CHARCOAL,Charcoal,Anthrazit
+COLOR_LAKE_BLUE,Lake blue,Seeblau
+COLOR_SKY,Sky,Himmelblau
+COLOR_TEAL,Teal,Petrol
+COLOR_WALNUT,Walnut,Nussbaum
+COLOR_HONEY,Honey,Honig
+COLOR_PUMPKIN,Pumpkin,Kürbis
+COLOR_MAPLE,Maple,Ahornrot
+COLOR_PLUM,Plum,Pflaume
+COLOR_MOSS,Moss,Moosgrün
+COLOR_PARK_BROWN,Park brown,Parkbraun
+COLOR_PARK_GOLD,Park gold,Parkgold
+COLOR_PARK_TEAL,Park teal,Parktürkis
+COLOR_PARK_ROSE,Park rose,Parkrosa
+COLOR_LOOKOUT_GOLD,Lookout gold,Wachturmgold

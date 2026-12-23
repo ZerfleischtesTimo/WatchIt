@@ -88,6 +88,7 @@ public partial class BuildService
     {
         var t = GameData.Tuning;
         var db = GameData.Db;
+        EndPaint();
         _ghostEntry = entry;
         _movedUid = movedUid;
         _yawSteps = 0;
@@ -125,7 +126,12 @@ public partial class BuildService
 
     public override void _Input(InputEvent e)
     {
-        if (!Placing || Input.MouseMode != Input.MouseModeEnum.Captured) return;
+        if (!Busy || Input.MouseMode != Input.MouseModeEnum.Captured) return;
+        if (Painting)
+        {
+            if (PaintInput(e)) GetViewport().SetInputAsHandled();
+            return;
+        }
         if (e is InputEventMouseButton { Pressed: true } click)
         {
             switch (click.ButtonIndex)
@@ -177,6 +183,7 @@ public partial class BuildService
         if (CmdArgs.Has("bot-row")) BotRowTick(me, dt);
         if (Placing) UpdateGhost(me);
         UpdateDrag(dt);
+        UpdatePaint(me, dt);
         UpdateDismantle(me, dt);
     }
 
@@ -419,7 +426,7 @@ public partial class BuildService
     /// </summary>
     private void UpdateDismantle(PlayerController me, float dt)
     {
-        var holding = !Placing && !CmdArgs.Has("bot") && Input.MouseMode == Input.MouseModeEnum.Captured && Input.IsActionPressed(InputSetup.Dismantle);
+        var holding = !Busy && !CmdArgs.Has("bot") && Input.MouseMode == Input.MouseModeEnum.Captured && Input.IsActionPressed(InputSetup.Dismantle);
         BuiltPiece? target = null;
         if (holding)
         {
@@ -495,6 +502,7 @@ public partial class BuildService
             }
             return;
         }
+        if (BotPaintTick()) return;
         if (CmdArgs.Has("bot-replace") && _botReplaceTries < 3)
         {
             // Je Paar das zuletzt selbst gesetzte Teil <alt> durch <neu> ersetzen

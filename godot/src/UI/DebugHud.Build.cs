@@ -46,6 +46,8 @@ public partial class DebugHud
         _buildProblem.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
         _buildProblem.Visible = false;
 
+        SetupPaintHelp();
+
         _dismantleRing = HudGlyph.Make(root, HudGlyph.Kind.Ring, HudTheme.Accent, HudTheme.RingPx);
         _dismantleRing.RingWidth = HudTheme.RingWidth;
         // Erst die Groesse, dann mittig verankern (sonst waechst der Ring vom Mittelpunkt nach rechts unten)
@@ -93,6 +95,8 @@ public partial class DebugHud
             if (_buildProblem.Text != problem) _buildProblem.Text = problem;
             _buildProblem.Visible = problem.Length > 0;
         }
+
+        RefreshPaintHelp();
 
         var progress = build is { DismantleTarget: not null } ? build.DismantleProgress : 0f;
         _dismantleRing.Visible = progress > 0f;

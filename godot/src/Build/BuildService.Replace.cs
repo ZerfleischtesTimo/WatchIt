@@ -177,7 +177,7 @@ public partial class BuildService
         }
         if (!InReach(peer, player, _nodes.TryGetValue(uid, out var node) ? node.AimPoint : old.Pos)) return;
         var usesDoor = FurnitureRules.UseOf(db, GameData.Tuning, old.Id) == FurnitureUse.Door;
-        var fresh = new Placed(_nextUid, id, old.Pos, ReplaceYaw(part, yawDeg, old.YawDeg), Flag: usesDoor ? old.Flag : StartFlag(entry));
+        var fresh = new Placed(_nextUid, id, old.Pos, ReplaceYaw(part, yawDeg, old.YawDeg), Flag: usesDoor ? old.Flag : StartFlag(entry), Paint: old.Paint);
         var bodies = new Godot.Collections.Array<Rid>(_nodes.Values.Select(n => n.GetRid()));
         if (BuildRules.ReplaceProblem(db, GameData.Tuning, Grid, old, fresh, _pieces.Values, p => Anchored(p, bodies)) is { Length: > 0 } problem)
         {
@@ -208,18 +208,18 @@ public partial class BuildService
         LastActor = peer;
         try
         {
-            ApplyReplace(uid, fresh.Uid, fresh.Id, fresh.Pos, fresh.YawDeg, fresh.Flag);
-            if (!NetSession.Instance.IsSolo) Rpc(MethodName.ApplyReplace, uid, fresh.Uid, fresh.Id, fresh.Pos, fresh.YawDeg, fresh.Flag);
+            ApplyReplace(uid, fresh.Uid, fresh.Id, fresh.Pos, fresh.YawDeg, fresh.Flag, fresh.Paint);
+            if (!NetSession.Instance.IsSolo) Rpc(MethodName.ApplyReplace, uid, fresh.Uid, fresh.Id, fresh.Pos, fresh.YawDeg, fresh.Flag, fresh.Paint);
         }
         finally { LastActor = 0; }
         Built?.Invoke(id);
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    private void ApplyReplace(int oldUid, int uid, string id, Vector3 pos, float yawDeg, int flag)
+    private void ApplyReplace(int oldUid, int uid, string id, Vector3 pos, float yawDeg, int flag, int paint)
     {
         Remove(oldUid);
-        Add(new Placed(uid, id, pos, yawDeg, Flag: flag));
+        Add(new Placed(uid, id, pos, yawDeg, Flag: flag, Paint: paint));
         Act(BuildAct.Placed, id, uid, pos);
         Changed?.Invoke();
     }

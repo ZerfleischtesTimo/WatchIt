@@ -24,6 +24,7 @@ public partial class SelfTest
         TestYard(t, entries);
         TestMenu(entries);
         TestCozy(t, entries);
+        TestPaint(t);
     }
 
     private void TestMenu(IReadOnlyList<BuildEntry> entries)

@@ -19,7 +19,7 @@ public partial class AudioService
     private int _nextVoice;
 
     /// <summary>Klanggruppen in <c>audio.build.sounds</c>.</summary>
-    public static readonly string[] BuildGroups = { "wood", "stone", "metal", "remove", "door", "chop", "pick", "crack", "thud" };
+    public static readonly string[] BuildGroups = { "wood", "stone", "metal", "remove", "door", "chop", "pick", "crack", "thud", "paint" };
 
     /// <summary>Klanggruppe fuers Setzen: das erste Material der Kosten entscheidet (<c>audio.build.material</c>), sonst Holz.</summary>
     public static string BuildGroup(Tuning t, IReadOnlyDictionary<string, int> cost) =>
@@ -92,6 +92,7 @@ public partial class AudioService
         {
             BuildAct.Removed => "remove",
             BuildAct.Moved => "door",
+            BuildAct.Painted => "paint",
             _ => BuildGroup(GameData.Tuning, GameData.Db.PartById.TryGetValue(id, out var part) ? part.Cost : GameData.Db.FurnitureById[id].Cost),
         };
         PlayWorld(group, at);

@@ -58,7 +58,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
     /// Ziel der Interaktionstaste sind Moebel (Lagerkiste, Bett und Ofen: ihre Funktion; alle anderen: aufheben) und kaputte Bauteile
     /// (reparieren). Heile Bauteile zeigen keinen Hinweis (sonst stuende an jeder Wand einer).
     /// </summary>
-    public bool Available => (_furniture || Repairable || Usable) && !_owner.Placing;
+    public bool Available => (_furniture || Repairable || Usable) && !_owner.Busy;
     public string? ToolId => Repairable ? "hammer" : null;
 
     /// <summary>Hinweis der Funktion, mit denselben Texten wie an den festen Start-Objekten (Lagerkiste, Feldbett, Lagerfeuer).</summary>
@@ -110,7 +110,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
         CollisionMask = 0;
         CollisionLayer = entry.OnWall ? Interactor.InteractLayer : WorldLayer | Interactor.InteractLayer; // Wandmoebel stehen niemandem im Weg
 
-        var visual = BuildVisual.Create(GameData.Db, GameData.Tuning, entry, shape, ghost: null, data.State, startPart: data.Tag.Length > 0, closed: Closed);
+        var visual = BuildVisual.Create(GameData.Db, GameData.Tuning, entry, shape, ghost: null, data.State, closed: Closed);
         var shear = owner.ShearOf(data);
         visual.Basis = shear;
         var (min, max) = (Vector3.Inf, -Vector3.Inf);
@@ -140,6 +140,8 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
         Reach = new Vector2(max.X - min.X, max.Z - min.Z).Length() / 2f;
         AddChild(visual);
         _visual = visual;
+        (CanPaintFace, CanPaintTrim) = PaintMaterials.SlotsOf(visual);
+        ShowPaint(data.Paint);
         World.RenderLayers.MarkShelter(visual);
         _leaf = visual.GetNodeOrNull<Node3D>("Leaf");
         AddYard(shape);
@@ -232,13 +234,45 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
         if (_cladding == cladding || _visual is not { } old || Data.State != PartState.Ok) return;
         _cladding = cladding;
         var (db, t) = (GameData.Db, GameData.Tuning);
-        var visual = BuildVisual.Create(db, t, _entry, BuildShapes.Part(t, db.PartById[Data.Id]), ghost: null, Data.State, startPart: Data.Tag.Length > 0, cladding: cladding);
+        var visual = BuildVisual.Create(db, t, _entry, BuildShapes.Part(t, db.PartById[Data.Id]), ghost: null, Data.State, cladding: cladding);
         (visual.Basis, visual.Visible) = (old.Basis, old.Visible);
         World.RenderLayers.MarkShelter(visual);
         RemoveChild(old);
         old.QueueFree();
         AddChild(visual);
         _visual = visual;
+        ShowPaint(Data.Paint);
+    }
+
+    /// <summary>Hat das Modell eine Flaeche bzw. Rahmen und Leisten zum Streichen?</summary>
+    public bool CanPaintFace { get; private set; }
+    public bool CanPaintTrim { get; private set; }
+    /// <summary>Wand: Aussen- und Innenseite sind getrennt gestrichen.</summary>
+    public bool IsWall => !_furniture && _entry.Slot == BuildCatalog.SlotWall;
+
+    /// <summary>Neuer Anstrich (alle Peers).</summary>
+    public void SetPaint(int paint)
+    {
+        Data = Data with { Paint = paint };
+        ShowPaint(paint);
+    }
+
+    /// <summary>
+    /// Anstrich zeigen, ohne ihn zu uebernehmen (Vorschau). Ungestrichen zeigen Startteile des Turms die Farben der Ruine
+    /// (<c>build.place.start_paint</c>), Bauteile ihre rohe Oberflaeche (<c>build.paint.raw</c>) und Moebel die Farben ihres Modells.
+    /// </summary>
+    public void ShowPaint(int paint)
+    {
+        if (_visual is null || (!CanPaintFace && !CanPaintTrim)) return;
+        var (db, t) = (GameData.Db, GameData.Tuning);
+        (Color, Color)? start = null;
+        if (Data.Tag.Length > 0 && !_furniture)
+        {
+            var floorLike = _entry.Slot == BuildCatalog.SlotFloor || Data.State == PartState.Boarded;
+            start = (BuildShapes.Rgb(t.FArr(floorLike ? "build.place.start_paint.floor_a" : "build.place.start_paint.wall_a")), BuildShapes.Rgb(t.FArr("build.place.start_paint.wall_b")));
+        }
+        var raw = _furniture ? null : PaintMaterials.Raw(t, WallCladding.Model(BuildVisual.ModelName(db, _entry, Data.State), _cladding));
+        PaintMaterials.Apply(_visual, paint, IsWall, raw, start);
     }
 
     /// <summary>Einsatz (Fenster) um <paramref name="shift"/> verschoben zeichnen (Weltrichtung). Kollision und Blickziel bleiben.</summary>
@@ -290,8 +324,7 @@ public static partial class BuildVisual
     }
 
     /// <param name="ghost">Null = echtes Teil; sonst das halbtransparente Material der Vorschau (gruen/rot, liegt ueber dem ganzen Modell).</param>
-    /// <param name="startPart">Startteil des Turms: Anmal-Slots in den Farben der Ruine (<c>build.place.start_paint</c>).</param>
-    public static Node3D Create(GameDb db, Tuning t, BuildEntry entry, BuildShape shape, Material? ghost, string state = PartState.Ok, bool startPart = false, bool closed = true,
+    public static Node3D Create(GameDb db, Tuning t, BuildEntry entry, BuildShape shape, Material? ghost, string state = PartState.Ok, bool closed = true,
         string? cladding = null)
     {
         var root = new Node3D { Name = "Visual" };
@@ -300,12 +333,6 @@ public static partial class BuildVisual
             var node = Res.Load<PackedScene>(ModelLib.Path(model)).Instantiate<Node3D>();
             AddModel(root, node, entry, shape, model, closed);
             if (ghost is not null) Tint(root, ghost);
-            else if (startPart && entry.Kind == BuildKind.Part)
-            {
-                var floorLike = entry.Slot == BuildCatalog.SlotFloor || state == PartState.Boarded;
-                Paint(node, BuildShapes.Rgb(t.FArr(floorLike ? "build.place.start_paint.floor_a" : "build.place.start_paint.wall_a")),
-                    BuildShapes.Rgb(t.FArr("build.place.start_paint.wall_b")));
-            }
             return root;
         }
         var main = new StandardMaterial3D { AlbedoColor = BuildShapes.MainColor(t, entry.Cost), Roughness = 0.9f };
@@ -329,25 +356,6 @@ public static partial class BuildVisual
             geo.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
         }
         foreach (var child in node.GetChildren()) Tint(child, material);
-    }
-
-    /// <summary>
-    /// Anmal-Slots faerben: Flaechen mit dem Material <c>PAINT_A</c> / <c>PAINT_B</c> bekommen eine Kopie in der Farbe
-    /// (Godot stellt beim Import nichts voran: der Materialname ist der aus Blender).
-    /// </summary>
-    public static void Paint(Node node, Color a, Color b)
-    {
-        if (node is MeshInstance3D { Mesh: { } mesh } instance)
-            for (var i = 0; i < mesh.GetSurfaceCount(); i++)
-            {
-                if (mesh.SurfaceGetMaterial(i) is not BaseMaterial3D material) continue;
-                var slot = material.ResourceName;
-                if (!slot.EndsWith(PaintA) && !slot.EndsWith(PaintB)) continue;
-                var copy = (BaseMaterial3D)material.Duplicate();
-                World.Surfaces.SetColor(copy, slot.EndsWith(PaintA) ? a : b);
-                instance.SetSurfaceOverrideMaterial(i, copy);
-            }
-        foreach (var child in node.GetChildren()) Paint(child, a, b);
     }
 
     /// <summary>Dreiecksnetze aller Meshes unter <paramref name="visual"/> als Kollision, im Koordinatensystem von <paramref name="visual"/>s Elternteil.</summary>

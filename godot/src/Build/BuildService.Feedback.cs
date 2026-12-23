@@ -5,8 +5,8 @@ using SmokeSpotters.Core;
 
 namespace SmokeSpotters.Build;
 
-/// <summary>Was gerade mit einem Teil geschah (fuer Klang und Staub). <see cref="Moved"/> = Tuer, Tor oder Falltuer bewegt.</summary>
-public enum BuildAct { Placed, Removed, Moved }
+/// <summary>Was gerade mit einem Teil geschah (fuer Klang und Staub). <see cref="Moved"/> = Tuer, Tor oder Falltuer bewegt, <see cref="Painted"/> = Pinselstrich.</summary>
+public enum BuildAct { Placed, Removed, Moved, Painted }
 
 /// <summary>Rueckmeldung beim Bauen: Das Teil faellt das letzte Stueck an seinen Platz, am Fuss staubt es kurz. Nur Darstellung.</summary>
 public partial class BuildService
@@ -46,9 +46,9 @@ public partial class BuildService
         return trees.InWay(min, max, pos, yawDeg, clear, rockShare);
     }
 
-    private static CpuParticles3D Dust(Tuning t, Vector3 at, float reach)
+    /// <param name="p">Pfad der Werte: Staub <c>build.feedback</c>, Farbspritzer <c>build.paint.splash</c>.</param>
+    private static CpuParticles3D Dust(Tuning t, Vector3 at, float reach, string p = "build.feedback", Color? tint = null)
     {
-        const string p = "build.feedback";
         _dustMaterial ??= new StandardMaterial3D
         {
             ShadingMode = BaseMaterial3D.ShadingModeEnum.PerVertex, VertexColorUseAsAlbedo = true, Roughness = 1f, SpecularMode = BaseMaterial3D.SpecularModeEnum.Disabled,
@@ -59,7 +59,7 @@ public partial class BuildService
                 Gradient = new Gradient { Offsets = new[] { 0f, 1f }, Colors = new[] { Colors.White, new Color(1, 1, 1, 0) } },
             },
         };
-        var color = BuildShapes.Rgb(t.FArr($"{p}.color"));
+        var color = tint ?? BuildShapes.Rgb(t.FArr($"{p}.color"));
         var side = Mathf.Max(reach, t.F($"{p}.min_reach_m"));
         var size = t.F($"{p}.size_m");
         var speed = t.F($"{p}.speed_mps");

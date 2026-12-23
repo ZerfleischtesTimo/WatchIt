@@ -572,6 +572,20 @@ def door_move(rng):
     return normalize(fade_ends(out), -7.0)
 
 
+def paint_stroke(rng):
+    """Pinselstrich auf Holz: Borsten streifen hin und zurueck, feucht und leise, beim Absetzen ein kleiner Tupfer."""
+    n = int(0.46 * SR)
+    out = np.zeros(n)
+    for at, d, g in ((0.0, 0.20, 0.8), (0.19, 0.23, 1.0)):
+        m = int(d * SR)
+        t = np.linspace(0, 1, m)
+        bristle = band(rng.standard_normal(m), 700, rng.uniform(3000, 3600), 1.0) * (0.55 + 0.45 * slow(m, rng, 55, 0.5))
+        wet = band(rng.standard_normal(m), 260, 800, 1.0) * (0.4 + 0.6 * slow(m, rng, 24, 0.5))
+        place(out, at * SR, (unit(bristle) * 0.6 + unit(wet) * 0.5) * np.sin(np.pi * t ** 0.7) ** 1.4 * g, 1.0, wrap=False)
+    place(out, 0.40 * SR, _knock(rng, rng.uniform(210, 260), 0.05, 0.010, 0.05), 0.12, wrap=False)
+    return normalize(fade_ends(out), -9.0)
+
+
 def axe_chop(rng):
     """Axt im Stamm: trockener, heller Biss, dumpfer Stamm darunter, ein paar Spaene."""
     n = int(0.42 * SR)
@@ -664,6 +678,7 @@ SOUNDS = [
     *[(f"build_metal_{i}", build_metal, False) for i in range(1, 3)],
     *[(f"build_remove_{i}", build_remove, False) for i in range(1, 3)],
     *[(f"door_move_{i}", door_move, False) for i in range(1, 3)],
+    *[(f"paint_stroke_{i}", paint_stroke, False) for i in range(1, 4)],
     ("bell_ring", bell_ring, False),
     *[(f"axe_chop_{i}", axe_chop, False) for i in range(1, 4)],
     *[(f"pick_stone_{i}", pick_stone, False) for i in range(1, 3)],

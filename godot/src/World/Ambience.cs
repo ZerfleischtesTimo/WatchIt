@@ -6,12 +6,12 @@ namespace SmokeSpotters.World;
 
 /// <summary>
 /// Leben ueber dem Boden (<c>tuning.json</c> → <c>ambience</c>): Nebelschwaden, die morgens und abends ueber Wiese und Wald
-/// ziehen, und Schmetterlinge am Tag. Beides haengt an festen Stellen im Gelaende (gleicher Zufall bei allen), bewegt sich nur
+/// ziehen, Schmetterlinge am Tag, Gluehwuermchen am Abend. Alles haengt an festen Stellen im Gelaende (gleicher Zufall bei allen), bewegt sich nur
 /// im Shader und blendet nach Uhrzeit und Wetter. Reine Darstellung; ohne Renderer (Tests) passiert nichts.
 /// </summary>
 public partial class Ambience : Node3D
 {
-    private ShaderMaterial? _mist, _wings;
+    private ShaderMaterial? _mist, _wings, _sparks;
     private double _timer;
 
     public override void _Ready()
@@ -25,6 +25,7 @@ public partial class Ambience : Node3D
         var rng = new RandomNumberGenerator { Seed = (ulong)t.I("ambience.seed") };
         BuildMist(t, ground, rng);
         BuildButterflies(t, ground, rng);
+        BuildFireflies(t, ground, rng);
     }
 
     private void BuildMist(Tuning t, TerrainSampler ground, RandomNumberGenerator rng)
@@ -67,6 +68,25 @@ public partial class Ambience : Node3D
         mm.ExtraCullMargin = radius[1] * 2f;
         mm.VisibilityRangeEnd = 0f;
         mm.Name = "Butterflies";
+        AddChild(mm);
+    }
+
+    private void BuildFireflies(Tuning t, TerrainSampler ground, RandomNumberGenerator rng)
+    {
+        const string p = "ambience.fireflies";
+        _sparks = new ShaderMaterial { Shader = Res.Load<Shader>(t.S($"{p}.shader")) };
+        foreach (var key in new[] { "size_m", "min_angle", "fly_speed", "blink_s", "energy", "far_m" }) _sparks.SetShaderParameter(key, t.F($"{p}.{key}"));
+        _sparks.SetShaderParameter("color", new Color(t.S($"{p}.color")));
+        var points = Spots(t, p, ground, rng);
+        var mm = Multi(new QuadMesh { Size = Vector2.One, Material = _sparks }, points.Length, false);
+        var (radius, height) = (t.FArr($"{p}.radius_m"), t.F($"{p}.height_m"));
+        for (var i = 0; i < points.Length; i++)
+        {
+            mm.Multimesh.SetInstanceTransform(i, new Transform3D(Basis.Identity, points[i]));
+            mm.Multimesh.SetInstanceCustomData(i, new Color(rng.Randf(), rng.Randf(), rng.RandfRange(radius[0], radius[1]), height));
+        }
+        mm.ExtraCullMargin = radius[1] * 2f;
+        mm.Name = "Fireflies";
         AddChild(mm);
     }
 
@@ -116,7 +136,9 @@ public partial class Ambience : Node3D
         var hour = TimeService.Instance.Hour;
         var look = DayLight.WeatherLookNow();
         Show("Mist", _mist, Curve(t, "ambience.mist.hours", hour));
-        Show("Butterflies", _wings, Curve(t, "ambience.butterflies.hours", hour) * (1f - Mathf.Clamp(look.Rain * 4f, 0f, 1f)));
+        var dry = 1f - Mathf.Clamp(look.Rain * 4f, 0f, 1f);
+        Show("Butterflies", _wings, Curve(t, "ambience.butterflies.hours", hour) * dry);
+        Show("Fireflies", _sparks, Curve(t, "ambience.fireflies.hours", hour) * dry);
     }
 
     /// <summary>Menge setzen; bei 0 ganz ausblenden (die Schwaden kosten sonst Fuellrate, auch wenn man nichts sieht).</summary>

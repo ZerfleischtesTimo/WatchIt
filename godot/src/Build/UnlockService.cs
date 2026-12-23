@@ -231,7 +231,15 @@ public partial class UnlockService : Node
     // ------------------------------------------------------------------ Wege (Host)
 
     /// <summary>Host: Ein Katalogposten mit <c>unlocks</c> ist geliefert (ruft <see cref="OrderService"/> beim Tageswechsel). Wahr = neu.</summary>
-    public bool GrantCatalog(string id) => UnlockRules.CatalogItem(GameData.Db, id) is not null && Grant(id);
+    public bool GrantCatalog(string id)
+    {
+        if (UnlockRules.CatalogItem(GameData.Db, id) is not { } item || !Grant(id)) return false;
+        if (item.UnlocksPalette is null || _settle > 0 || LoadPending) return true;
+        // Farbmuster oeffnet keine Kachel, sondern Farben: eigene Meldung
+        Announce(System.Array.Empty<string>(), UnlockRules.CauseCatalog, id);
+        if (!NetSession.Instance.IsSolo) Rpc(MethodName.Announce, System.Array.Empty<string>(), UnlockRules.CauseCatalog, id);
+        return true;
+    }
 
     /// <summary>Host: Ein Fundstueck ist gefunden. Wahr = neu.</summary>
     public bool GrantFind(string id) => UnlockRules.Find(GameData.Db, id) is not null && Grant(id);
@@ -318,6 +326,12 @@ public partial class UnlockService : Node
     private void Announce(string[] ids, string cause, string arg)
     {
         var db = GameData.Db;
+        if (ids.Length == 0)
+        {
+            GD.Print($"[Freischalten] Farben aus {arg}");
+            RadioCaption.Say(RadioCaption.Hint, "UNLOCK_HINT_PALETTE", Tr($"EQUIPMENT_{arg}".ToUpperInvariant()));
+            return;
+        }
         var known = ids.Select(id => BuildCatalog.Find(_entries, id)).OfType<BuildEntry>().ToList();
         if (known.Count == 0) return;
         foreach (var e in known) GD.Print($"[Freischalten] {e.Id} ({(arg.Length > 0 ? $"{cause} {arg}" : cause)})");

@@ -142,6 +142,8 @@ public sealed class BuiltSave
     public string Node { get; set; } = "";
     /// <summary>Eigener Stand (Build.Placed.Flag): Tuer zu = 1, Hochbeet = Tag der Pflanzung. Fehlt in aelteren Staenden: 0 (Tuer offen).</summary>
     public int Flag { get; set; }
+    /// <summary>Anstrich: Farbnamen aus <c>palette.json → paint_sets</c> fuer Flaeche, Rahmen, Innenseite (Build.PaintRules). Fehlt = ungestrichen.</summary>
+    public string[]? Paint { get; set; }
 }
 
 public sealed class PlayerSave

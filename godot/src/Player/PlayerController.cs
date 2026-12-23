@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 using SmokeSpotters.Core;
 
@@ -164,6 +165,7 @@ public partial class PlayerController : CharacterBody3D
     {
         _avatar.Seated = NetSeated;
         if (NetTool != _shownTool) ShowTool(NetTool);
+        if (IsLocal) DipBrush();
         UpdateSwing((float)delta);
         if (IsLocal) UpdateAim((float)delta);
     }
@@ -204,6 +206,27 @@ public partial class PlayerController : CharacterBody3D
         }
         (IsLocal ? (Node)_camera : _head).AddChild(_toolView);
     }
+
+    private const string BristleMaterial = "PAL_SignalRed", SleeveMaterial = "PAL_PinNeedleLite";
+    private int _dipped = -1;
+
+    /// <summary>Beim Streichen haben Borsten und Rolle die gewaehlte Farbe.</summary>
+    private void DipBrush()
+    {
+        if (Build.BuildService.Current is not { Painting: true } build || _toolView is null)
+        {
+            _dipped = -1;
+            return;
+        }
+        if (_dipped == build.PaintColorIndex && _dippedView == _toolView) return;
+        (_dipped, _dippedView) = (build.PaintColorIndex, _toolView);
+        var material = Build.PaintRules.Find(GameData.Db, _dipped) is { } color ? Build.PaintMaterials.Painted(color.Color) : null;
+        foreach (var mesh in _toolView.FindChildren("*", nameof(MeshInstance3D), true, false).Cast<MeshInstance3D>())
+            for (var i = 0; mesh.Mesh is { } shape && i < shape.GetSurfaceCount(); i++)
+                if (shape.SurfaceGetMaterial(i) is { ResourceName: BristleMaterial or SleeveMaterial }) mesh.SetSurfaceOverrideMaterial(i, material);
+    }
+
+    private Node3D? _dippedView;
 
     /// <summary>Laengste Ausdehnung aller Meshes unter <paramref name="node"/> (in dessen Elternraum).</summary>
     private static float LongestExtent(Node3D node, Transform3D parent)

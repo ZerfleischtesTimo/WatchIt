@@ -629,6 +629,10 @@ if step basebuild "Basebuilding (Solo, headless): setzen, aufwerten, abbauen, be
     || { echo "Setzen, Aufwerten, Abbauen: Material oder Teile falsch, Log: $LOG/base_swap.log"; exit 1; }
   brun gate --no-save --tp=-12,32.6,-8,90 --give=wood:3,scrap:1 --bot-build=fence_gate --bot-use=fence_gate --quit-after=10
   grep -E "\[Bau\] Peer 1 oeffnet fence_gate" "$LOG/base_gate.log" || { echo "Gartentor geht nicht auf, Log: $LOG/base_gate.log"; exit 1; }
+  # Streichen: Der Strich kostet eine Einheit Farbe, in der offenen Dose bleiben drei Flaechen, der zweite Versuch aendert nichts mehr.
+  brun paint --no-save --tp=-12,32.6,-8,90 --give=wood:2,paint:1 --bot-build=fence_wood --bot-paint=fence_wood:PAINT_BARN_RED --quit-after=12
+  [[ "$(grep -c -E "\[Bau\] Peer 1 streicht 1x fence_wood \(Face\) PAINT_BARN_RED \(Farbe 1, offen 3\)" "$LOG/base_paint.log")" == 1 ]] && grep -o -E "inv=- .*painted=1/\S+" "$LOG/base_paint.log" | tail -1 | grep -o -E "painted=\S+" \
+    || { echo "Streichen: Farbe oder Anstrich falsch, Log: $LOG/base_paint.log"; exit 1; }
   # Beispiel-Station: jedes Teil geht durch die echten Regeln, keines wird abgelehnt. Danach speichern und laden.
   BASE_SAVE="$(cygpath -m "$LOG" 2>/dev/null || echo "$LOG")/base_save"; rm -rf "$BASE_SAVE"
   brun demo --base-demo --tp=-12,32.6,-8,180 --give=wood:6,stone:2 --bot-build=raised_bed --bot-use=raised_bed --save-dir="$BASE_SAVE" --quit-after=14
@@ -658,7 +662,7 @@ if beds < 3: sys.exit(f"FEHLER {beds} Hochbeete im Spielstand, erwartet mindeste
 PY
   brun load --load --no-save --save-dir="$BASE_SAVE" --bot-use=raised_bed --quit-after=8
   grep -E "\[Garten\] Peer 1 erntet berries" "$LOG/base_load.log" | head -1 || { echo "Reifes Hochbeet nach dem Laden nicht geerntet, Log: $LOG/base_load.log"; exit 1; }
-  A="$(grep -o -E "cozy=\S+ built=\S+ felled=[1-9]\S*" "$LOG/base_demo.log" | tail -1)"; B="$(grep -o -E "cozy=\S+ built=\S+ felled=[1-9]\S*" "$LOG/base_load.log" | tail -1)"
+  A="$(grep -o -E "cozy=\S+ built=\S+ felled=[1-9]\S* painted=[1-9]\S*" "$LOG/base_demo.log" | tail -1)"; B="$(grep -o -E "cozy=\S+ built=\S+ felled=[1-9]\S* painted=[1-9]\S*" "$LOG/base_load.log" | tail -1)"
   [[ -n "$A" && "$A" == "$B" ]] || { echo "Nach dem Laden anders: '$A' -> '$B', Logs: $LOG/base_demo.log, base_load.log"; exit 1; }
   echo "BASEBUILDING OK  $B"
 fi
@@ -830,11 +834,12 @@ if step lobby "Lobbytest (LAN-Lobby oeffnen, finden, beitreten, headless)"; then
   fi
 
   if step net-basebuild "Basebuilding im Netz (Nachzuegler bekommt die Station, setzt, wertet auf, baut ab)"; then
-    net_pair base "--base-demo --give-all=wood:12,scrap:1" "--bot-walk-s=0 --bot-turn=0 --tp=-12,32.6,-8,90 --bot-build=fence_wood --bot-replace=fence_wood:fence_gate --bot-use=fence_gate --bot-dismantle" 10
+    net_pair base "--base-demo --give-all=wood:12,scrap:1,paint:1" "--bot-walk-s=0 --bot-turn=0 --tp=-12,32.6,-8,90 --bot-build=fence_wood --bot-paint=fence_wood:PAINT_TEAL --bot-replace=fence_wood:fence_gate --bot-use=fence_gate --bot-dismantle" 10
     grep -E "\[Bau\] Peer [0-9]{2,} setzt fence_wood" "$LOG/host_base.log" && grep -E "\[Bau\] Peer [0-9]{2,} .*fence_wood.*fence_gate" "$LOG/host_base.log" \
       && grep -E "\[Bau\] Peer [0-9]{2,} oeffnet fence_gate" "$LOG/host_base.log" && grep -E "\[Bau\] Peer [0-9]{2,} baut ab fence_gate" "$LOG/host_base.log" \
-      || { echo "Host: Setzen, Aufwerten, Oeffnen oder Abbauen fehlt, Log: $LOG/host_base.log"; exit 1; }
-    A="$(grep -o -E "cozy=\S+ built=\S+ felled=[1-9]\S*" "$LOG/host_base.log" | tail -1)"; B="$(grep -o -E "cozy=\S+ built=\S+ felled=[1-9]\S*" "$LOG/client_base.log" | tail -1)"
+      && grep -E "\[Bau\] Peer [0-9]{2,} streicht 1x fence_wood .*PAINT_TEAL" "$LOG/host_base.log" \
+      || { echo "Host: Setzen, Streichen, Aufwerten, Oeffnen oder Abbauen fehlt, Log: $LOG/host_base.log"; exit 1; }
+    A="$(grep -o -E "cozy=\S+ built=\S+ felled=[1-9]\S* painted=[1-9]\S*" "$LOG/host_base.log" | tail -1)"; B="$(grep -o -E "cozy=\S+ built=\S+ felled=[1-9]\S* painted=[1-9]\S*" "$LOG/client_base.log" | tail -1)"
     [[ -n "$A" && "$A" == "$B" && "$A" != cozy=0/* ]] || { echo "Station beim Nachzuegler anders: '$A' / '$B', Logs: $LOG/host_base.log, client_base.log"; exit 1; }
     grep -q -E "inv=scrap=1,wood=12 " "$LOG/client_base.log" || { echo "Client: Material nach dem Abbauen falsch, Log: $LOG/client_base.log"; exit 1; }
     net_pair fell "--tools=axe" "--bot-fell --bot-hold=axe --tp=-10.2,32.3,-11.2,0"

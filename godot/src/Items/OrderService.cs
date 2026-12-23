@@ -147,7 +147,10 @@ public partial class OrderService : Node3D
         var books = db.Equipment.ConsumablesCatalog
             .Where(c => c.Gives is not { Count: > 0 } && c.Unlocks is { Length: > 0 } u && u.All(id => db.PartById.ContainsKey(id) || db.FurnitureById.ContainsKey(id)))
             .Select(c => new Entry(c.Id, c.Price, c.MinRank ?? 0, false, none, c.Unlocks!));
-        return tools.Concat(goods).Concat(books).ToList();
+        var colors = db.Equipment.ConsumablesCatalog
+            .Where(c => c.UnlocksPalette is { } set && Build.PaintRules.Colors(db).Any(p => p.Set == set))
+            .Select(c => new Entry(c.Id, c.Price, c.MinRank ?? 0, false, none, System.Array.Empty<string>())); // Farbmuster
+        return tools.Concat(goods).Concat(books).Concat(colors).ToList();
     }
 
     public static Entry? Find(IReadOnlyList<Entry> catalog, string id) => catalog.FirstOrDefault(e => e.Id == id);

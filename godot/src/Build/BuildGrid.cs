@@ -11,7 +11,7 @@ namespace SmokeSpotters.Build;
 /// Zustand (<see cref="PartState"/>) und bei Startteilen des Turms der Knotenname aus <c>tower_parts.json</c> (<see cref="Tag"/>, sonst leer).
 /// <see cref="Flag"/> = Zahl fuer Teile mit eigenem Stand (Tuer, Tor, Falltuer: <see cref="PartFlag.Closed"/>; Hochbeet: Tag der Pflanzung).
 /// </summary>
-public sealed record Placed(int Uid, string Id, Vector3 Pos, float YawDeg, string State = PartState.Ok, string Tag = "", int Flag = 0);
+public sealed record Placed(int Uid, string Id, Vector3 Pos, float YawDeg, string State = PartState.Ok, string Tag = "", int Flag = 0, int Paint = 0);
 
 /// <summary>Zustand eines gesetzten Teils. <see cref="Missing"/> steht nur in <c>tower_parts.json</c> (Luecke, dort wird nichts gesetzt).</summary>
 public static class PartState

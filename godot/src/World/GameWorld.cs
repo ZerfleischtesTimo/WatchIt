@@ -118,7 +118,7 @@ public partial class GameWorld : Node3D
                  $"duty={DutyService.Current?.Describe() ?? "?"} " +
                  $"food={SurvivalService.Current?.Describe() ?? "?"} " +
                  $"time={(TimeService.Instance.Running ? "running" : "stopped")}/{TimeService.Instance.Day}/{TimeService.Instance.ClockText}/{TimeService.Instance.Phase} " +
-                 $"cozy={(Build.CozyService.Current is { } cozy ? $"{cozy.Stage}/{cozy.Score}" : "-")} built={Build.BuildService.Current?.Describe() ?? "?"} felled={TreeFelling.Current?.Gone.Count ?? 0} " +
+                 $"cozy={(Build.CozyService.Current is { } cozy ? $"{cozy.Stage}/{cozy.Score}" : "-")} built={Build.BuildService.Current?.Describe() ?? "?"} felled={TreeFelling.Current?.Gone.Count ?? 0} painted={Build.BuildService.Current?.DescribePaint() ?? "?"} " +
                  $"ground={Items.GroundItems.Current?.Describe() ?? "?"}");
         GetTree().Quit();
     }
