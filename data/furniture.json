@@ -826,6 +826,17 @@
         {"at": [0, 0.1, 0.07], "size": [0.72, 0.7, 0.66], "mat": "stone"},
         {"at": [0, 0.78, 0.07], "size": [0.72, 0.03, 0.6], "mat": "scrap"}
       ]
-    }
+    },
+    {"id": "table_long", "height_m": 1.05, "tags": ["table"], "footprint": [1.8, 0.9], "cost": {"wood": 8}, "comfort": 6, "paint_m2": 1.6, "label_de": "Esstisch", "label_en": "Dining table", "boxes": [{"at": [0, 0.72, 0], "size": [1.8, 0.08, 0.9], "mat": "wood"}, {"at": [0, 0.34, 0], "size": [1.5, 0.68, 0.6], "mat": "wood"}]},
+    {"id": "stool", "height_m": 0.46, "tags": ["seat"], "footprint": [0.4, 0.4], "cost": {"wood": 2}, "comfort": 2, "paint_m2": 0.2, "label_de": "Melkschemel", "label_en": "Milking stool", "seats": [[0, 0.44, 0, 0]]},
+    {"id": "bookshelf", "height_m": 1.9, "tags": ["deco"], "footprint": [0.9, 0.35], "cost": {"wood": 8}, "comfort": 6, "paint_m2": 2.0, "label_de": "Bücherregal", "label_en": "Bookshelf"},
+    {"id": "wardrobe", "height_m": 1.95, "tags": ["storage"], "footprint": [1.0, 0.55], "cost": {"wood": 12, "scrap": 1}, "comfort": 5, "paint_m2": 4.0, "label_de": "Bauernschrank", "label_en": "Wardrobe", "storage_slots": 4, "unlock": {"rank": 1}},
+    {"id": "kitchen_counter", "height_m": 1.25, "tags": ["table"], "footprint": [1.2, 0.6], "cost": {"wood": 8, "scrap": 3}, "comfort": 6, "paint_m2": 2.0, "label_de": "Küchenzeile", "label_en": "Kitchen counter", "unlock": {"rank": 1}},
+    {"id": "fireplace", "height_m": 1.5, "tags": ["stove"], "footprint": [1.4, 0.6], "cost": {"stone": 16, "wood": 3, "scrap": 2}, "comfort": 12, "paint_m2": 0.0, "label_de": "Steinkamin", "label_en": "Stone fireplace", "flue_m": [0.0, 1.5, -0.12], "fire_m": [0.0, 0.16, -0.05], "fire_scale": 0.34, "light_m": [0.0, 0.4, 0.34], "function": "cook", "unlock": {"rank": 2}},
+    {"id": "rocking_chair", "height_m": 1.1, "tags": ["seat"], "footprint": [0.65, 0.9], "cost": {"wood": 6, "cloth": 1}, "comfort": 6, "paint_m2": 1.0, "label_de": "Schaukelstuhl", "label_en": "Rocking chair", "seats": [[0, 0.46, 0.02, 0]], "unlock": {"rank": 1}},
+    {"id": "floor_lamp", "height_m": 1.6, "tags": ["light"], "footprint": [0.4, 0.4], "cost": {"wood": 2, "cloth": 1, "scrap": 1}, "comfort": 5, "paint_m2": 0.4, "label_de": "Stehlampe", "label_en": "Floor lamp", "light_m": [0.0, 1.4, 0.0], "light_range_m": 6.0, "shade_mat": "PAL_WoolCream"},
+    {"id": "rug_long", "height_m": 0.03, "tags": ["deco"], "footprint": [2.0, 0.8], "cost": {"cloth": 3}, "comfort": 4, "paint_m2": 1.6, "label_de": "Webläufer", "label_en": "Woven runner"},
+    {"id": "writing_desk", "height_m": 1.1, "tags": ["table"], "footprint": [1.1, 0.6], "cost": {"wood": 8}, "comfort": 5, "paint_m2": 1.6, "label_de": "Schreibtisch", "label_en": "Writing desk"},
+    {"id": "dresser", "height_m": 1.15, "tags": ["storage"], "footprint": [0.95, 0.45], "cost": {"wood": 8, "scrap": 1}, "comfort": 4, "paint_m2": 2.2, "label_de": "Kommode", "label_en": "Dresser", "storage_slots": 3}
   ]
 }

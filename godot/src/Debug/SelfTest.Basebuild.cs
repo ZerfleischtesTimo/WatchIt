@@ -81,7 +81,7 @@ public partial class SelfTest
     {
         var db = GameData.Db;
         foreach (var path in new[] { "build.garden.grow_days", "build.garden.yield", "build.garden.seedling_scale", "build.string_lights.max_m", "build.string_lights.per_mast", "build.string_lights.sag_share",
-                     "build.string_lights.bulb_gap_m", "build.string_lights.energy", "build.string_lights.range_m", "build.function.light.bulb_glow", "birds.house_weight" })
+                     "build.string_lights.bulb_gap_m", "build.string_lights.energy", "build.string_lights.range_m", "build.function.light.bulb_glow", "build.function.light.shade_glow", "birds.house_weight" })
             Check(t.Has(path) && t.F(path) > 0f, $"tuning '{path}' vorhanden und positiv");
         Check(t.FArr("build.flag.size_m").Length == 2 && t.FArr("build.flag.color_a").Length == 3 && t.FArr("build.flag.color_b").Length == 3 && t.FArr("build.string_lights.cable_color").Length == 3 &&
               ResourceLoader.Exists(t.S("build.flag.shader")), "Fahne und Lichterkette: Masse, Farben und Shader vorhanden");
@@ -178,7 +178,7 @@ public partial class SelfTest
         var db = GameData.Db;
         var parts = db.PartById;
         var g = BaseGrid(t);
-        foreach (var path in new[] { "build.roof.overhang_m", "build.roof.eave_m", "build.ladder.half_width_m", "build.ladder.depth_m", "build.ladder.climb_mps", "build.ladder.rung_gap_m", "build.ladder.reach_up_m", "build.ladder.reach_down_m",
+        foreach (var path in new[] { "build.roof.overhang_m", "build.roof.eave_m", "build.ladder.half_width_m", "build.ladder.stand_m", "build.ladder.depth_m", "build.ladder.climb_mps", "build.ladder.rung_gap_m", "build.ladder.reach_up_m", "build.ladder.reach_down_m",
                      "build.spiral.pole_m", "build.spiral.segments", "build.door.swing_s", "build.door.trap_rim_m", "build.door.trap_open_deg",
                      "build.ground.max_slope", "build.place.join_steps", "build.feedback.drop_m", "build.feedback.drop_s", "build.feedback.range_m", "build.feedback.min_reach_m",
                      "build.feedback.amount", "build.feedback.size_m", "build.feedback.speed_mps", "build.feedback.lifetime_s", "build.feedback.color.0", "build.feedback.alpha",
@@ -221,6 +221,15 @@ public partial class SelfTest
         // Faellen: jede Art mit Schlaegen und Ertrag, Text je Art, Kennung aus der Lage, Abstand zum Grundriss auch gedreht
         foreach (var kind in new[] { "fir", "pine", "birch", "oak", "snag", "stump" })
             Check(t.I($"felling.kinds.{kind}.hits") > 0 && t.I($"felling.kinds.{kind}.wood") > 0 && Tr($"TREE_{kind}".ToUpperInvariant()) != $"TREE_{kind}".ToUpperInvariant(), $"Faellen: {kind} vollstaendig");
+        // Geschlossene Raeume: 2 x 1 Felder mit sechs Waenden
+        var roomGrid = new BuildGrid(Vector3.Zero, 1f, 0.5f);
+        Placed At(int uid, string id, int x2, int z2) => new(uid, id, roomGrid.World(x2, z2, 1), 0f);
+        var hut = new[] { At(1, "floor_planks", 0, 0), At(2, "floor_planks", 2, 0), At(3, "wall_planks", 0, -1), At(4, "wall_planks", 2, -1), At(5, "wall_planks", 0, 1), At(6, "wall_door_frame", 2, 1),
+            At(7, "wall_planks", -1, 0), At(8, "wall_planks", 3, 0) };
+        var closed = t.F("build.rooms.closed_share");
+        Check(HouseRooms.Find(db, roomGrid, hut, closed, _ => true) is [{ MinX: 0, MaxX: 1, MinZ: 0, MaxZ: 0, H: 1 }] && HouseRooms.Find(db, roomGrid, hut, closed, _ => false).Count == 0
+              && HouseRooms.Find(db, roomGrid, hut.Take(5), closed, _ => true).Count == 0, "Raeume: geschlossen und gedeckt zaehlt, offen oder ohne Dach nicht");
+        foreach (var path in new[] { "closed_share", "height_m", "grow_m", "blend_m", "reflection", "gain", "max" }) Check(t.F($"build.rooms.{path}") > 0f, $"tuning 'build.rooms.{path}' positiv");
         Check(t.F("felling.rock_share") is > 0f and <= 1f, "Felsen: Anteil des Radius, der beim Bauen stoert");
         foreach (var kind in new[] { "rock", "moss_rock" })
             Check(t.I($"felling.kinds.{kind}.hits") > 0 && t.I($"felling.kinds.{kind}.stone") > 0 && World.TreeFelling.MaterialOf(t, kind) == "stone" && Tr($"TREE_{kind}".ToUpperInvariant()) != $"TREE_{kind}".ToUpperInvariant(), $"Felsen wegschlagen: {kind} vollstaendig");

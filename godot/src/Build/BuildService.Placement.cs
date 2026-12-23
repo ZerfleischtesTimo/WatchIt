@@ -91,6 +91,8 @@ public partial class BuildService
         _ghostEntry = entry;
         _movedUid = movedUid;
         _yawSteps = 0;
+        _cladAt = null;
+        _ghostCladding = "";
         _ghostProblem = _missingText = "";
         _ghostValid = false;
         _ghostMaterial = BuildVisual.GhostMaterial(t.F("build.place.ghost_alpha"));
@@ -205,11 +207,27 @@ public partial class BuildService
         _ghostValid = _ghostProblem.Length == 0 && missing.Count == 0;
 
         _ghostSettled = _ghostProblem == BuildRules.BadOccupied && SamePieceAt(entry, pos);
+        ShowGhostCladding(entry, pos, yaw);
         _ghost.Visible = !_ghostSettled;
         _ghost.GlobalPosition = pos;
         _ghost.GlobalBasis = new Basis(Vector3.Up, Mathf.DegToRad(yaw)) * (entry.Kind == BuildKind.Part ? ShearOf(new Placed(0, entry.Id, pos, yaw)) : Basis.Identity);
         var color = BuildShapes.Rgb(t.FArr(_ghostValid ? "build.place.ghost_ok" : "build.place.ghost_bad"));
         _ghostMaterial.AlbedoColor = new Color(color, t.F("build.place.ghost_alpha"));
+    }
+
+    private (Vector3 Pos, float Yaw)? _cladAt;
+    private string _ghostCladding = "";
+
+    /// <summary>Vorschau einer Wand mit Oeffnung schon in der Verkleidung der Nachbarn, wie sie nach dem Setzen aussieht.</summary>
+    private void ShowGhostCladding(BuildEntry entry, Vector3 pos, float yaw)
+    {
+        if (entry.Kind != BuildKind.Part || _cladAt == (pos, yaw) || GameData.Db.PartById[entry.Id] is not { Slot: BuildCatalog.SlotWall, Opening: not null } part) return;
+        _cladAt = (pos, yaw);
+        var cladding = WallCladding.Choose(GameData.Db, Grid, _pieces.Values.Where(p => p.Uid != _movedUid).Append(new Placed(0, entry.Id, pos, yaw))).GetValueOrDefault(0, "");
+        if (cladding == _ghostCladding) return;
+        _ghostCladding = cladding;
+        foreach (var child in _ghost!.GetChildren()) child.QueueFree();
+        _ghost.AddChild(BuildVisual.Create(GameData.Db, GameData.Tuning, entry, BuildShapes.Part(GameData.Tuning, part), _ghostMaterial, cladding: cladding));
     }
 
     /// <summary>Ziel der Vorschau aus dem Blick des Spielers. <c>Aimed</c> falsch = Moebel ohne Flaeche im Blick.</summary>

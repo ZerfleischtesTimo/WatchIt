@@ -48,17 +48,17 @@ Alter Weg = `STAGE_BUNDLES` (Referenz-Bauweg mit Seilzug, Balkon, Panorama, Stro
 | 1 | 39 | 0 | 39 | 0 | Stelle stair_2, Stelle stair_3, Stelle brace_1, Stelle floor_1, Stelle floor_2, Stelle floor_3, Stelle radio_station |
 | 2 | 84 | 8 | 41 | 8 | Stelle roof, Stelle wall_3, 11x window_boards_large statt window_cross (broken), Stelle wall_1, Stelle wall_2, bed_cot |
 | 3 | 58 | 274 | 18 | 4 | 6x window_cross statt window_cross (boarded), window_cross statt window_boards_large (ok), map_table, firefinder_stand |
-| 4 | 167 | 314 | 76 | 0 | 8x floor_planks, 4x Gelaender railing_wood flicken, 12x railing_wood, 3x plant_pot, 3x chair_wood, 2x table_small |
-| 5 | 78 | 1856 | 45 | 106 | 6x window_cross statt window_boards_large (ok), stove_wood, 3x crate_storage, hat_rack, table_small, armchair |
-| Summe | 426 | 2451 | 220 | 118 | |
+| 4 | 167 | 314 | 74 | 0 | 8x floor_planks, 4x Gelaender railing_wood flicken, 12x railing_wood, 3x stool, 3x plant_pot, 3x chair_wood |
+| 5 | 78 | 1856 | 45 | 98 | 6x window_cross statt window_boards_large (ok), stove_wood, 3x crate_storage, hat_rack, 2x floor_lamp |
+| Summe | 426 | 2451 | 218 | 110 | |
 
 Tag, an dem die Stufe fertig ist (Median, Anteil der Runs), alt / heute (`--stages=now`). Mit dem heutigen Weg wirken Seilzug (Sammeln ab Stufe 4) und Kameras (ab Stufe 5) nicht, weil sie nicht dazugehoeren.
 
 | Strategie | Stufe 1 | Stufe 2 | Stufe 3 | Stufe 4 | Stufe 5 |
 |---|---|---|---|---|---|
 | solo_careful | 1.0 (100%) / 1.0 (100%) | 2.0 (100%) / 2.0 (100%) | 15.0 (100%) / 6.0 (100%) | 22.0 (100%) / 7.0 (100%) | - (0%) / 9.0 (100%) |
-| solo_greedy | 1.0 (100%) / 1.0 (100%) | 2.0 (100%) / 2.0 (100%) | 17.0 (100%) / 3.0 (100%) | 25.0 (100%) / 4.0 (100%) | - (0%) / 6.0 (100%) |
-| solo_idle | 1.0 (100%) / 1.0 (100%) | 2.0 (100%) / 2.0 (100%) | 16.0 (100%) / 3.0 (100%) | 25.0 (100%) / 4.0 (100%) | - (0%) / 7.0 (100%) |
+| solo_greedy | 1.0 (100%) / 1.0 (100%) | 2.0 (100%) / 2.0 (100%) | 17.0 (100%) / 3.0 (100%) | 25.0 (100%) / 4.0 (100%) | - (0%) / 5.0 (100%) |
+| solo_idle | 1.0 (100%) / 1.0 (100%) | 2.0 (100%) / 2.0 (100%) | 16.0 (100%) / 3.0 (100%) | 25.0 (100%) / 4.0 (100%) | - (0%) / 8.0 (100%) |
 | coop_2 | 1.0 (100%) / 1.0 (100%) | 2.0 (100%) / 2.0 (100%) | 12.0 (100%) / 3.0 (100%) | 17.0 (100%) / 4.0 (100%) | 39.0 (8%) / 5.0 (100%) |
 | coop_4 | 1.0 (100%) / 1.0 (100%) | 2.0 (100%) / 2.0 (100%) | 9.0 (100%) / 3.0 (100%) | 14.0 (100%) / 4.0 (100%) | 32.0 (98%) / 5.0 (100%) |
 

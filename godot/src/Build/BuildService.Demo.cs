@@ -160,9 +160,16 @@ public partial class BuildService
 
         // Bewohnt: Ofen, Bett, Tisch und Lampen
         Put("stove_wood", 0.9f, -0.95f, 0f, a); Put("bed_wood", -0.85f, -0.35f, 0f, a); Put("lamp_oil", 1.2f, 1.2f, 0f, a);
-        Put("stove_wood", 6.9f, -0.95f, 0f, b); Put("lamp_oil", 5.0f, 1.0f, 0f, b);
-        Put("stove_wood", 0.9f, -6.95f, 0f, c); Put("lamp_oil", -1.1f, -5.2f, 0f, c);
-        Put("lamp_oil", 6.9f, -6.9f, 0f, d);
+        // Kueche: Tisch am Fenster, Zeile neben dem Ofen
+        Put("stove_wood", 6.9f, -0.95f, 0f, b); Put("lamp_oil", 5.0f, 1.2f, 0f, b);
+        Put("kitchen_counter", 7.1f, 0.4f, 270f, b); Put("table_long", 5.03f, 0f, 90f, b);
+        Put("stool", 5.75f, -0.45f, 270f, b); Put("stool", 5.78f, 0.25f, 255f, b); Put("chair_wood", 5.03f, -1.16f, 0f, b);
+        // Stube: Kamin, Schaukelstuhl, Buecher
+        Put("fireplace", 1.1f, -6f, 270f, c); Put("rug_long", 0f, -6.1f, 90f, c); Put("rocking_chair", -0.45f, -6.5f, 70f, c);
+        Put("bookshelf", -1.23f, -6.95f, 90f, c); Put("dresser", -1.18f, -5.05f, 90f, c); Put("floor_lamp", 0.85f, -7.15f, 0f, c); Put("stool", -0.4f, -5.55f, 100f, c);
+        // Kammer: Bett, Schrank, Schreibtisch am Fenster
+        Put("lamp_oil", 6.95f, -7.15f, 0f, d); Put("writing_desk", 6f, -7.1f, 0f, d); Put("chair_wood", 6f, -6.5f, 180f, d);
+        Put("wardrobe", 7.1f, -5.9f, 270f, d); Put("bed_wood", 5.05f, -5.65f, 0f, d);
 
         // Treppenprobe: Podest- und Wendeltreppe von einem Podest auf eine kleine Dachterrasse,
         // daneben eine Falltuer

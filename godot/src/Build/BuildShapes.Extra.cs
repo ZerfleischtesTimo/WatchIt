@@ -177,8 +177,8 @@ public static partial class BuildShapes
         var h = t.F("build.level_height_m");
         var half = t.F("build.ladder.half_width_m") * 0.6f;
         const float rail = 0.06f;
-        // Vor der Wand, die evtl. auf derselben Kante steht. Die Kollision endet auf Deckenhoehe (Aussteigen auf eine Dachterrasse).
-        var z = (t.F("build.place.wall_thickness_m") + rail) / 2f;
+        // Mit Abstand vor der Wand, die evtl. auf derselben Kante steht. Die Kollision endet auf Deckenhoehe (Aussteigen auf eine Dachterrasse).
+        var z = t.F("build.ladder.stand_m");
         var solid = t.F("build.wall_height_m") + t.F("build.place.floor_thickness_m");
         var list = new List<BuildBox>();
         foreach (var s in new[] { -1f, 1f }) list.Add(new BuildBox(new Vector3(s * half, h / 2f, z), new Vector3(rail, h, rail)));

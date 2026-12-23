@@ -183,6 +183,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
         };
         World.RenderLayers.SkipBulkShadows(_light);
         AddChild(_light);
+        if (_def?.ShadeMat is { } shade) AddShade(shade);
     }
 
     /// <summary>Licht unter einem Dach (<c>build.function.light.indoor</c>): Schatten, damit es nicht durch die Waende scheint, und nur in der Naehe.</summary>

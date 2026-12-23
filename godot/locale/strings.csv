@@ -142,15 +142,20 @@ FURNITURE_BED_COT,Cot,Feldbett
 FURNITURE_BED_WOOD,Wooden bed,Holzbett
 FURNITURE_BENCH_WOOD,Garden bench,Gartenbank
 FURNITURE_BIRDHOUSE,Birdhouse,Vogelhaus
+FURNITURE_BOOKSHELF,Bookshelf,Bücherregal
 FURNITURE_CHAIR_WOOD,Wooden chair,Holzstuhl
 FURNITURE_CRATE_STORAGE,Storage crate,Lagerkiste
 FURNITURE_CURTAINS,Curtains,Vorhang
+FURNITURE_DRESSER,Dresser,Kommode
 FURNITURE_FIREFINDER_STAND,Fire finder stand,Feuerpeiler-Sockel
+FURNITURE_FIREPLACE,Stone fireplace,Steinkamin
 FURNITURE_FIREPROOF_CHEST,Fireproof chest,Feuerfeste Truhe
 FURNITURE_FLAGPOLE,Flagpole,Fahnenmast
+FURNITURE_FLOOR_LAMP,Floor lamp,Stehlampe
 FURNITURE_GRILL_STONE,Stone grill,Steingrill
 FURNITURE_HAMMOCK,Hammock,Hängematte
 FURNITURE_HAT_RACK,Hat rack,Hutständer
+FURNITURE_KITCHEN_COUNTER,Kitchen counter,Küchenzeile
 FURNITURE_LAMP_MAST,String light mast,Lichterketten-Mast
 FURNITURE_LAMP_OIL,Oil lamp,Petroleumlampe
 FURNITURE_LAMP_POST,Lamp post,Laternenpfahl
@@ -165,17 +170,23 @@ FURNITURE_PLANTER,Planter,Pflanzkübel
 FURNITURE_PLANT_POT,Potted plant,Topfpflanze
 FURNITURE_RADIO_STATION,Radio station,Funkstation
 FURNITURE_RAISED_BED,Raised bed,Hochbeet
+FURNITURE_ROCKING_CHAIR,Rocking chair,Schaukelstuhl
+FURNITURE_RUG_LONG,Woven runner,Webläufer
 FURNITURE_RUG_ROUND,Round rug,Runder Teppich
 FURNITURE_SHELF_WALL,Wall shelf,Wandregal
 FURNITURE_SIGNPOST,Signpost,Wegweiser
+FURNITURE_STOOL,Milking stool,Melkschemel
 FURNITURE_STOVE_WOOD,Wood stove,Holzofen
 FURNITURE_SUN_SAIL,Sun sail,Sonnensegel
+FURNITURE_TABLE_LONG,Dining table,Esstisch
 FURNITURE_TABLE_SMALL,Small table,Kleiner Tisch
 FURNITURE_TAPE_PLAYER,Tape player,Kassettenrekorder
 FURNITURE_TROPHY_SHELF,Curio shelf,Fundstück-Regal
 FURNITURE_WALL_CLOCK,Wall clock,Wanduhr
+FURNITURE_WARDROBE,Wardrobe,Bauernschrank
 FURNITURE_WEATHER_STATION,Weather station,Wetterstation
 FURNITURE_WOOD_STACK,Wood stack,Holzstapel
+FURNITURE_WRITING_DESK,Writing desk,Schreibtisch
 MAT_CLOTH,Cloth,Stoff
 MAT_ELECTRONICS,Electronics,Elektronik
 MAT_FUEL,Fuel (litres),Benzin (Liter)

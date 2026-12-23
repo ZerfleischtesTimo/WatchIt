@@ -17,7 +17,7 @@ public partial class BuildService
     private float _hearthRebuild = -1f, _hearthWait;
     private double _hearthTime;
     private readonly List<(OmniLight3D Light, float Phase)> _fires = new();
-    private ShaderMaterial? _smoke, _windowGlow;
+    private ShaderMaterial? _smoke, _windowGlow, _flameMat;
     private StandardMaterial3D? _glowGlass;
 
     /// <summary>Oefen mit Rohr uebers Dach und erhellte Fenster (fuer Tests und Log).</summary>
@@ -29,7 +29,17 @@ public partial class BuildService
     private void UpdateHearths(float dt)
     {
         var t = GameData.Tuning;
-        if (_hearthRebuild >= 0f && (_hearthRebuild -= dt) < 0f) RebuildHearths(t);
+        if (_hearthRebuild >= 0f && (_hearthRebuild -= dt) < 0f)
+        {
+            RebuildHearths(t);
+            RebuildRooms(t);
+        }
+        if (_rooms.Count > 0 && (_roomWait -= dt) <= 0f)
+        {
+            _roomWait = t.F("build.function.light.update_s");
+            var (warm, level) = DayLight.IndoorAmbient;
+            foreach (var room in _rooms) (room.AmbientColor, room.AmbientColorEnergy) = (warm, level * t.F("build.rooms.gain"));
+        }
         if (_fires.Count == 0 && _windowGlow is null) return;
         _hearthTime += dt;
         var home = DayLight.LampNow();
@@ -43,11 +53,38 @@ public partial class BuildService
         }
         if ((_hearthWait -= dt) > 0f) return;
         _hearthWait = t.F("build.function.light.update_s");
+        _flameMat?.SetShaderParameter("burn", t.F("build.hearth.flame_day") + (1f - t.F("build.hearth.flame_day")) * home);
         _windowGlow?.SetShaderParameter("glow", home * t.F("build.hearth.window_glow"));
         if (_smoke is null) return;
         _smoke.SetShaderParameter("opacity", t.F("build.hearth.smoke.opacity") * share);
         var wind = new Vector3(1f, 0f, 0f).Rotated(Vector3.Up, -Mathf.DegToRad(t.F("wind.dir_deg")));
         _smoke.SetShaderParameter("wind", wind * t.F("build.hearth.smoke.drift_m") * DayLight.WeatherLookNow().Wind);
+    }
+
+    private readonly List<ReflectionProbe> _rooms = new();
+    private float _roomWait;
+
+    /// <summary>Geschlossene Raeume in selbst gebauten Haeusern (<see cref="HouseRooms"/>): dort gilt das warme Umgebungslicht der Kabine statt Himmelsblau.</summary>
+    private void RebuildRooms(Tuning t)
+    {
+        const string p = "build.rooms";
+        var found = HouseRooms.Find(GameData.Db, Grid, _pieces.Values, t.F($"{p}.closed_share"), at => Sheltered(at + Vector3.Up * t.F("build.hearth.middle_m")));
+        if (found.Count != _rooms.Count) GD.Print($"[Bau] Raeume: {found.Count}");
+        foreach (var old in _rooms) old.QueueFree();
+        _rooms.Clear();
+        _roomWait = 0f;
+        var (height, grow) = (t.F($"{p}.height_m"), t.F($"{p}.grow_m"));
+        foreach (var room in found.Take(t.I($"{p}.max")))
+        {
+            var (a, b) = (Grid.World(2 * room.MinX - 1, 2 * room.MinZ - 1, room.H), Grid.World(2 * room.MaxX + 1, 2 * room.MaxZ + 1, room.H));
+            var probe = new ReflectionProbe
+            {
+                Name = "Room", Position = (a + b) / 2f + Vector3.Up * height / 2f, Size = new Vector3(b.X - a.X + 2f * grow, height, b.Z - a.Z + 2f * grow), BlendDistance = t.F($"{p}.blend_m"),
+                Interior = true, Intensity = t.F($"{p}.reflection"), CullMask = 0, UpdateMode = ReflectionProbe.UpdateModeEnum.Once, AmbientMode = ReflectionProbe.AmbientModeEnum.Color,
+            };
+            AddChild(probe);
+            _rooms.Add(probe);
+        }
     }
 
     private void RebuildHearths(Tuning t)
@@ -87,7 +124,7 @@ public partial class BuildService
                 plumes.Add(top with { Y = exit + t.F($"{p}.cap_m") });
             }
             else if (open) plumes.Add(top);
-            var at = t.FArr($"{p}.fire_m");
+            var at = def.FireM is not null && def.LightM is { } glow ? glow : t.FArr($"{p}.fire_m");
             var light = new OmniLight3D
             {
                 Name = "Fire", Position = pose * new Vector3(at[0], at[1], at[2]), LightColor = BuildShapes.Rgb(t.FArr($"{p}.light_color")),
@@ -96,6 +133,13 @@ public partial class BuildService
             BuiltPiece.Indoor(light, roof is not null);
             _hearths.AddChild(light);
             _fires.Add((light, node.Data.Uid * 0.37f));
+            if (draw && def.FireM is { } foot)
+            {
+                (var flames, _flameMat) = World.Camp.Flames(t, _flameMat);
+                flames.Transform = pose * new Transform3D(Basis.Identity.Scaled(Vector3.One * (def.FireScale ?? 1f)), new Vector3(foot[0], foot[1], foot[2]));
+                foreach (var tongue in flames.GetChildren().OfType<GeometryInstance3D>()) tongue.VisibilityRangeEnd = t.F("build.function.light.indoor.fade_begin_m");
+                _hearths.AddChild(flames);
+            }
         }
         if (draw)
         {

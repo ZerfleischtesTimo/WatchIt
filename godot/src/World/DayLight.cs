@@ -166,10 +166,14 @@ public partial class DayLight : Node
         world.AddChild(_interior);
     }
 
+    /// <summary>Warmes Umgebungslicht in der Kabine jetzt; gilt auch in selbst gebauten Raeumen (<c>build.rooms</c>).</summary>
+    public static (Color Color, float Energy) IndoorAmbient { get; private set; } = (Colors.White, 0f);
+
     private void ApplyInterior(InteriorDef i, float hour)
     {
         _interior.AmbientColor = _env.AmbientLightColor.Lerp(new Color(i.Color[0], i.Color[1], i.Color[2]), i.WarmShare);
         _interior.AmbientColorEnergy = _env.AmbientLightEnergy * i.Gain;
+        IndoorAmbient = (_interior.AmbientColor, _interior.AmbientColorEnergy);
         // Spiegelung nur stundenweise neu aufnehmen; Verschieben um einen Hauch loest die Aufnahme aus.
         var step = Mathf.FloorToInt(hour / i.RefreshHours);
         if (step == _interiorStep) return;

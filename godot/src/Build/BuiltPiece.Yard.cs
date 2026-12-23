@@ -134,8 +134,29 @@ public partial class BuiltPiece
         return found;
     }
 
+    private StandardMaterial3D? _shade;
+
+    /// <summary>Stoffschirm einer Lampe: eigenes Material, dessen Bild mitleuchtet (Licht scheint durch).</summary>
+    private void AddShade(string material)
+    {
+        foreach (var node in FindChildren("*", nameof(MeshInstance3D), true, false))
+        {
+            if (node is not MeshInstance3D { Mesh: { } mesh } instance) continue;
+            for (var i = 0; i < mesh.GetSurfaceCount(); i++)
+            {
+                if (mesh.SurfaceGetMaterial(i) is not StandardMaterial3D source || source.ResourceName != material) continue;
+                _shade ??= (StandardMaterial3D)source.Duplicate();
+                _shade.EmissionEnabled = true;
+                _shade.Emission = BuildShapes.Rgb(GameData.Tuning.FArr("build.function.light.color"));
+                _shade.EmissionEnergyMultiplier = 0f;
+                instance.SetSurfaceOverrideMaterial(i, _shade);
+            }
+        }
+    }
+
     private void UpdateGlow(float factor)
     {
+        if (_shade is not null) _shade.EmissionEnergyMultiplier = factor * GameData.Tuning.F("build.function.light.shade_glow");
         if (_bulb is not null) _bulb.EmissionEnergyMultiplier = factor * GameData.Tuning.F("build.function.light.bulb_glow");
     }
 

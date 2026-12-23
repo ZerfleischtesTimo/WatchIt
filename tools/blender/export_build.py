@@ -1,7 +1,7 @@
 """Exportiert die Modelle des freien Bausystems nach godot/assets/models/ und teilt den Turm in Kern und Huelle:
   SM_Build_<Id>.glb, SM_Build_<Id>_Broken.glb / _Boarded.glb   Bauteile (assets_build.py), Soll-Quader aus build_shapes.py;
                                                                auch die noch nicht setzbaren (Daecher, Technik, weitere Treppen)
-  SM_Furn_<Id>.glb                                             Moebel des Baumenues ohne Modell (assets_furn.py)
+  SM_Furn_<Id>.glb                                             Moebel des Baumenues ohne Modell (assets_furn.py, assets_home.py)
   Tower_Core_Ruin.glb, Tower_Core_Restored.glb                 Turmkern: Geruest mit Podesten, Dach, Antenne (nicht abbaubar)
   data/tower_parts.json                                        Huelle des Turms als Liste von Bauteilen (Godot-Koordinaten)
 Tower_Ruin.glb / Tower_Restored.glb (export_godot_assets.py) bleiben unberuehrt.
@@ -17,6 +17,8 @@ import stylekit as sk
 import build_shapes as S
 import assets_build as AB
 import assets_furn as AF
+import assets_home as AH
+AF.FURNITURE.update(AH.HOME)   # erst hier: assets_home benutzt assets_furn
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "godot/assets/models"; OUT.mkdir(parents=True, exist_ok=True)

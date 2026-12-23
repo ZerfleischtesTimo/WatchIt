@@ -752,6 +752,94 @@
   "fallback": false
  },
  {
+  "id": "table_long",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_table_long",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "stool",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_stool",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "bookshelf",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_bookshelf",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "wardrobe",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_wardrobe",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "kitchen_counter",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_kitchen_counter",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "fireplace",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_fireplace",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "rocking_chair",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_rocking_chair",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "floor_lamp",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_floor_lamp",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "rug_long",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_rug_long",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "writing_desk",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_writing_desk",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "dresser",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_dresser",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
   "id": "core_leg_brace",
   "group": "part",
   "kind": "proxy",

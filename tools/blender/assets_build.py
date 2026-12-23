@@ -494,11 +494,12 @@ def stair_house(name):
 
 
 def stair_ladder(name):
-    """Anlegeleiter 3 m: zwei Rundholz-Holme, zwoelf eingelassene Sprossen mit Seilbund, oben 0.9 m Haltegriff, Eisenschuhe, zwei Wandhaken."""
-    mb = Kit(); rng = random.Random(3); P = lambda x, t: Vector((x, .10 + .62 * t, 3.0 * t)); top = 3.9 / 3.0
+    """Anlegeleiter 3 m: zwei Rundholz-Holme, zwoelf eingelassene Sprossen mit Seilbund, oben 0.9 m Haltegriff, Eisenschuhe, zwei Wandhaken.
+    Steht mit der Vorderseite (-Y) vor der Kante: Fuss 0.60 m davor, oben 0.31 m (Platz fuer den Dachvorsprung)."""
+    mb = Kit(); rng = random.Random(3); P = lambda x, t: Vector((x, -.60 + .29 * t, 3.0 * t)); top = 3.9 / 3.0
     for sx in (-1, 1):
         mb.rod(P(sx * .30, 0.02), P(sx * .27, top - .01), .040, .032, WOOD, 12, END, mid=2, jit=.006, rng=rng); mb.rod(P(sx * .30, .004), P(sx * .299, .05), .045, .044, IRON, 12)
-        a = P(sx * .273, .955); mb.tube([a + Vector((0, .02, 0)), (sx * .273, .975, a.z), (sx * .273, .985, a.z - .05)], .009, IRON, 6)
+        a = P(sx * .273, .955); mb.tube([a + Vector((0, .02, 0)), (sx * .273, -.026, a.z), (sx * .273, -.016, a.z - .05)], .009, IRON, 6)
     for i in range(1, 13):
         t = i / 13 + .01; w = .30 - .03 * t / top; mb.rod(P(-w - .055, t), P(w + .055, t), .021, .021, FRESH if i == 7 else WOOD, 8, END)
         if i in (1, 4, 7, 10, 12):

@@ -79,34 +79,45 @@ public partial class Camp : Node3D
         RenderLayers.SkipBulkShadows(_light);
         fire.AddChild(_light);
 
-        _flameMat = new ShaderMaterial { Shader = Res.Load<Shader>("res://assets/shaders/fire_flame.gdshader") };
-        Color Rgb(string path) { var c = t.FArr(path); return new Color(c[0], c[1], c[2]); }
-        _flameMat.SetShaderParameter("color_core", Rgb("camp.flame_color_core"));
-        _flameMat.SetShaderParameter("color_mid", Rgb("camp.flame_color_mid"));
-        _flameMat.SetShaderParameter("color_tip", Rgb("camp.flame_color_tip"));
-        _flameMat.SetShaderParameter("energy", t.F("camp.flame_energy"));
-        _flameMat.SetShaderParameter("sway_m", t.F("camp.flame_sway_m"));
-        _flameMat.SetShaderParameter("speed", t.F("camp.flame_speed"));
-        _flameMat.SetShaderParameter("stretch", t.F("camp.flame_stretch"));
-        _flames = new Node3D { Name = "Flames", Position = Vector3.Up * t.F("camp.flame_height_m"), Visible = false };
-        var sides = t.I("camp.flame_sides");
-        for (var i = 0; i < t.Count("camp.flame_tongues"); i++)
-        {
-            var f = t.FArr($"camp.flame_tongues.{i}");   // x, z, Hoehe, Radius, Phase
-            var tongue = new MeshInstance3D
-            {
-                Name = $"Tongue{i}", Mesh = TongueMesh(f[2], f[3], sides, i), MaterialOverride = _flameMat,
-                Position = new Vector3(f[0], 0f, f[1]), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            };
-            tongue.SetInstanceShaderParameter("phase", f[4]);
-            _flames.AddChild(tongue);
-        }
+        (_flames, _flameMat) = Flames(t);
+        _flames.Position = Vector3.Up * t.F("camp.flame_height_m");
+        _flames.Visible = false;
         _sparks = Particles(t.I("camp.spark_amount"), t.F("camp.spark_lifetime_s"), t.F("camp.spark_size_m"), t.F("camp.spark_speed"),
             new Vector3(0.12f, 0.05f, 0.12f), 25f,
             new[] { new Color(1f, 0.8f, 0.4f, 1f), new Color(1f, 0.45f, 0.1f, 1f), new Color(1f, 0.3f, 0.05f, 0f) });
         _sparks.Position = Vector3.Up * t.F("camp.flame_height_m");
         fire.AddChild(_flames);
         fire.AddChild(_sparks);
+    }
+
+    /// <summary>Flammenzungen mit ihrem Material (Lagerfeuer, offener Kamin). <c>burn</c> am Material: 0 = aus, 1 = brennt voll.</summary>
+    public static (Node3D Root, ShaderMaterial Material) Flames(Tuning t, ShaderMaterial? shared = null)
+    {
+        var mat = shared;
+        if (mat is null)
+        {
+            mat = new ShaderMaterial { Shader = Res.Load<Shader>("res://assets/shaders/fire_flame.gdshader") };
+            foreach (var name in new[] { "color_core", "color_mid", "color_tip" })
+            {
+                var c = t.FArr($"camp.flame_{name}");
+                mat.SetShaderParameter(name, new Color(c[0], c[1], c[2]));
+            }
+            foreach (var name in new[] { "energy", "sway_m", "speed", "stretch" }) mat.SetShaderParameter(name, t.F($"camp.flame_{name}"));
+        }
+        var root = new Node3D { Name = "Flames" };
+        var sides = t.I("camp.flame_sides");
+        for (var i = 0; i < t.Count("camp.flame_tongues"); i++)
+        {
+            var f = t.FArr($"camp.flame_tongues.{i}");   // x, z, Hoehe, Radius, Phase
+            var tongue = new MeshInstance3D
+            {
+                Name = $"Tongue{i}", Mesh = TongueMesh(f[2], f[3], sides, i), MaterialOverride = mat,
+                Position = new Vector3(f[0], 0f, f[1]), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            };
+            tongue.SetInstanceShaderParameter("phase", f[4]);
+            root.AddChild(tongue);
+        }
+        return (root, mat);
     }
 
     public override void _Process(double delta)

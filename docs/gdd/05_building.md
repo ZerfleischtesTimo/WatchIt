@@ -80,7 +80,13 @@ Der Turm ist ein **Raster-Gerüst** mit festen Ebenen. Auf diesem Gerüst setzen
 
 **Bewohnte Häuser (23.12.2026, `BuildService.Hearth.cs`, `tuning.build.hearth`):** Ein Ofen bekommt von selbst ein Rohr durch alle Decken bis übers Dach, mit Haube und Rauch, der mit dem Wind zieht. Fenster neben einer Lampe oder einem Ofen leuchten abends und bei trübem Wetter warm. Licht unter einem Dach wirft Schatten und bleibt darum im Haus. Alles ist reines Bild und folgt aus dem, was steht.
 
-**Einheitliche Wände (23.12.2026, `Build/WallCladding.cs`, `buildparts.json → cladding`):** Fenster- und Türwände übernehmen die Verkleidung der Nachbarwände (Rundholz, Schindeln, Blech, sonst Bretter), zuerst aus der gleichen Flucht, sonst über die Ecke. Es ist reine Darstellung: Teil, Kosten und Spielstand bleiben gleich, jeder Rechner wählt gleich. Modelle: `SM_Build_wall_{window_small,window_large,door_frame}_{Logs,Shingles,Metal}`.
+**Einheitliche Wände (23.12.2026, `Build/WallCladding.cs`, `buildparts.json → cladding`):** Fenster- und Türwände übernehmen die Verkleidung der Nachbarwände (Rundholz, Schindeln, Blech, sonst Bretter), zuerst aus der gleichen Flucht, sonst über die Ecke. Es ist reine Darstellung: Teil, Kosten und Spielstand bleiben gleich, jeder Rechner wählt gleich. Modelle: `SM_Build_wall_{window_small,window_large,door_frame}_{Logs,Shingles,Metal}`. Schon die Vorschau zeigt die passende Verkleidung.
+
+**Einrichtung für eigene Häuser (23.12.2026, `assets_home.py`):** Esstisch, Melkschemel, Bücherregal, Bauernschrank (4 Lagerplätze), Küchenzeile, Steinkamin, Schaukelstuhl, Stehlampe, Webläufer, Schreibtisch und Kommode (3 Lagerplätze). Im Steinkamin brennt ein offenes Feuer (`furniture.fire_m`, Flammen wie am Lagerfeuer), man kocht darauf und er bekommt wie der Holzofen ein Rohr durchs Dach. Der Schirm der Stehlampe scheint durch (`shade_mat`). Schrank, Küchenzeile und Schaukelstuhl ab Rang 1, der Kamin ab Rang 2, der Rest von Anfang an.
+
+**Warme Räume (23.12.2026, `Build/HouseRooms.cs`, `tuning.build.rooms`):** Ein Raum gilt als geschlossen, wenn mindestens 80 % seiner Aussenkanten Wände haben und er gedeckt ist. Dort ersetzt eine Lichtsonde das blaue Himmelslicht durch das warme Licht der Kabine. Reine Darstellung, jeder Rechner rechnet selbst.
+
+**Leiter:** steht mit 36 cm Abstand vor der Kante (Vorderseite), damit sie am Dachvorsprung vorbeiführt; Modell, Kollision und Kletterzone liegen auf derselben Seite.
 
 **Grosse Dächer** (3×3 Zellen: Sattel, Zelt, Wellblech, Terrasse): Modell und Kollision nutzen dieselben Werte (`height_m` je Teil, `build.roof.overhang_m`, `build.roof.eave_m`). Der First des Satteldachs läuft entlang X, R dreht es. Die Dachterrasse ist nur Boden; Geländer setzt man selbst.
 

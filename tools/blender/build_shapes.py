@@ -90,11 +90,11 @@ def placeable_parts():
 
 
 def menu_furniture():
-    """Moebel, die im Baumenue ohne Sperre stehen (BuildCatalog: nicht gefunden / aus Ausruestung / reparierbar / versteckt,
+    """Moebel, die im Baumenue ohne Sperre stehen (BuildCatalog: nicht gefunden / aus Ausruestung / reparierbar,
     keine unlock-Bedingung, nicht an der Wand, ohne Strom)."""
     out = []
     for f in FURNITURE.values():
-        if f.get("found") or f.get("from_equipment") or f.get("repair_from") or f["id"] in PLACE["hidden"]: continue
+        if f.get("found") or f.get("from_equipment") or f.get("repair_from"): continue
         if f.get("yard") or f.get("unlock") or f.get("wall_mounted") or f.get("requires_power"): continue
         out.append(f["id"])
     return out
@@ -123,7 +123,7 @@ def split_name(model):
 
 # Quader der Teile, die das Spiel noch nicht setzt: Id oder Slot -> (min, max) in Blender-Koordinaten. Modell liegt innerhalb.
 PLANNED_BOX = {
-    "stair_ladder": ((-0.45, 0.0, 0.0), (0.45, 1.0, 4.0)), "stair_switch": ((-0.5, 0.0, 0.0), (1.5, 2.0, 4.15)),
+    "stair_ladder": ((-0.45, -0.7, 0.0), (0.45, 0.0, 4.0)), "stair_switch": ((-0.5, 0.0, 0.0), (1.5, 2.0, 4.15)),
     "stair_spiral": ((-0.5, 0.0, 0.0), (1.5, 2.0, 4.1)),
     "roof_pyramid": ((-2.05, -2.05, -0.12), (2.05, 2.05, 2.35)), "roof_gable": ((-2.05, -2.05, -0.12), (2.05, 2.05, 1.75)),
     "roof_corrugated": ((-2.05, -2.05, -0.12), (2.05, 2.05, 1.1)), "roof_deck": ((-1.75, -1.9, -0.3), (1.75, 1.75, 0.02)),

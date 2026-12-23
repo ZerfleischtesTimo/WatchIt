@@ -57,7 +57,7 @@ source tools/test/godot_env.sh
 |---|---|
 | `tools/test/godot_env.sh` | Wird per `source` eingebunden, setzt `ROOT`, `GODOT`, `PYTHON`. Godot wird unter `~/Desktop/Godot App/Godot_v4.8-stable_mono_win64/` gesucht, sonst `GODOT=<pfad>` setzen. |
 | `python tools/data/lint_data.py` | Pflichtfelder, eindeutige Ids, Referenzen zwischen den Datendateien, Tageslicht, Tagesphasen. Exit-Code 1 bei Fehlern. |
-| `python tools/balancing/sim.py [--runs 300] [--seed 1]` | Balancing-Simulation, schreibt `docs/balancing/sim_report.md`. |
+| `python tools/balancing/sim.py [--runs 300] [--seed 1]` | Balancing-Simulation, schreibt `docs/balancing/sim_report.md`. Rechnet in mehreren Prozessen (ca. 30 s), `--jobs 1` nacheinander mit gleichem Ergebnis. |
 | `python tools/data/gen_strings.py` | Erzeugt `godot/locale/strings.csv` aus den Daten-Labels und `locale/strings_manual.csv`. |
 | `tools/test/run_tests.sh [--skip-net] [--only=<schritt>]` | Alle automatischen Prüfungen, headless. `--only` wiederholt einzelne Schritte (ersetzt den vollen Lauf nicht). |
 | `tools/test/capture.sh <szene> <png> [args]` | Bild aus der Engine ohne sichtbares Fenster. `--portrait` = 1080x1920, `--hide-hud` = ohne HUD. |

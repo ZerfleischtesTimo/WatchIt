@@ -12,7 +12,8 @@ Modell (vereinfacht, siehe docs/gdd/04_economy.md):
   * Bestellware (Glas, Farbe, Stoff, Elektronik, Kits) kostet Gutschriften.
   * Braende: Poisson pro Phase, Entdeckung als Rate pro Sekunde (tuning.detection), Patrouille, Melden, Waldbrand-Strafe.
 """
-import argparse, json, math, random, sys, statistics as st
+import argparse, json, math, os, random, sys, statistics as st
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -134,6 +135,19 @@ def _furniture(stage, rank):
 def _comfort(furn):
     mx = max(1, CAB["comfort_max_per_kind"])
     return sum(FU[i].get("comfort", 0) * min(furn.count(i), mx) for i in set(furn))
+
+def cheapest_comfort(items, need):
+    """Guenstigste Stueckzahlen fuer mindestens `need` Komfort; bei gleichem Preis weniger Stuecke, dann die kleinere Kombination.
+    items = (Preis, Komfort, hoechstens). Pro erreichtem Komfort wird nur der beste Anfang behalten, darum auch mit vielen Moebeln schnell."""
+    best = {0: (0.0, 0, (), 0.0)}  # gerundeter Preis (Vergleich), Stuecke, Kombination, genauer Preis
+    for price, gain, cap in items:
+        nxt = {}
+        for have, (_, count, combo, cost) in best.items():
+            for n in range(cap + 1):
+                key = (round(cost + n * price, 6), count + n, combo + (n,), cost + n * price); at = min(need, have + n * gain)
+                if at not in nxt or key < nxt[at]: nxt[at] = key
+        best = nxt
+    return best[need][2] if need in best else None
 
 class NowPlan:
     """Stand des Turms auf dem heutigen Bauweg (Kabinenebene als Raster wie TowerRules.Level) und Kosten je Stufe."""
@@ -285,20 +299,14 @@ class NowPlan:
         else: raise ValueError(f"unbekannte Bedingung {t} (in sim.py nachtragen)")
 
     def comfort(self, need, stage, rank):
-        import itertools
         have = _comfort(self.furn)
         if have >= need: return
         mx = max(1, CAB["comfort_max_per_kind"])
         cand = [f for f in _furniture(stage, rank) if f.get("comfort", 0) > 0]
         caps = [max(0, (1 if f.get("unique") else mx) - self.furn.count(f["id"])) for f in cand]
-        best = None
-        for combo in itertools.product(*(range(c + 1) for c in caps)):
-            gain = sum(n * f["comfort"] for n, f in zip(combo, cand))
-            if have + gain < need: continue
-            key = (round(sum(n * _value(f["cost"]) for n, f in zip(combo, cand)), 6), sum(combo), combo)
-            if best is None or key < best: best = key
+        best = cheapest_comfort([(_value(f["cost"]), f["comfort"], cap) for f, cap in zip(cand, caps)], need - have)
         if best is None: raise ValueError(f"Stufe {stage}: Komfort {need} mit den freien Moebeln nicht erreichbar")
-        for n, f in zip(best[2], cand):
+        for n, f in zip(best, cand):
             self.furn += [f["id"]] * n; self.add(f["id"], f["cost"], n)
 
     def stage(self, s):
@@ -531,14 +539,23 @@ def summarize(results, key, sub=None):
 
 STAGE_SETS = {"old": (STAGE_BUNDLES, True), "now": (STAGE_BUNDLES_NOW, False)}
 
-def stage_compare(a, out):
+def _runs(job):
+    name, which, runs, days, seed = job
+    rng = random.Random(seed)
+    return [run(name, rng, days, *STAGE_SETS[which]) for _ in range(runs)]
+
+def all_runs(a):
+    """Alle Laeufe je Bauweg und Strategie. Jede Strategie hat ihren eigenen Zufallsstart, darum aendern mehrere Prozesse am Ergebnis nichts."""
+    jobs = [(name, which, a.runs, a.days, a.seed) for which in STAGE_SETS for name in STRATS]
+    if a.jobs > 1:
+        with ProcessPoolExecutor(min(a.jobs, len(jobs))) as pool: results = list(pool.map(_runs, jobs))
+    else: results = [_runs(j) for j in jobs]
+    out = {which: {} for which in STAGE_SETS}
+    for (name, which, *_), res in zip(jobs, results): out[which][name] = res
+    return out
+
+def stage_compare(days):
     """Abschnitt «Heutige Stufen-Bedingungen»: Kosten alt/heute und Tag (Median) der Stufen 1-5 mit beiden Bauwegen."""
-    other = "now" if a.stages == "old" else "old"
-    days = {a.stages: out}
-    days[other] = {}
-    for name in STRATS:
-        rng = random.Random(a.seed)
-        days[other][name] = [run(name, rng, a.days, *STAGE_SETS[other]) for _ in range(a.runs)]
     old, now = STAGE_BUNDLES, STAGE_BUNDLES_NOW
     L = ["## Heutige Stufen-Bedingungen", "",
          "Alter Weg = `STAGE_BUNDLES` (Referenz-Bauweg mit Seilzug, Balkon, Panorama, Strom und Kameras; daran haengt die Zielpruefung). "
@@ -571,9 +588,10 @@ def main():
     ap.add_argument("--days", type=int, default=T["time"]["season_days"]); ap.add_argument("--out", default=None)
     ap.add_argument("--stages", choices=sorted(STAGE_SETS), default="old",
                     help="old = Referenz-Bauweg (Standard, Zielpruefung), now = heutige Stufen-Bedingungen")
+    ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) - 2), help="Prozesse gleichzeitig (1 = nacheinander, gleiches Ergebnis)")
     a = ap.parse_args()
     if a.out is None: a.out = str(ROOT / ("docs/balancing/sim_report.md" if a.stages == "old" else "docs/balancing/sim_report_now.md"))
-    bundles, extras = STAGE_SETS[a.stages]
+    bundles, _ = STAGE_SETS[a.stages]
     lines = ["# Balancing-Report (automatisch erzeugt)", "",
              f"Quelle: `tools/balancing/sim.py`, {a.runs} Runs pro Strategie, {a.days} Spieltage, Seed {a.seed}.", ""]
     if a.stages != "old":
@@ -585,10 +603,8 @@ def main():
     lines += ["", "## Ergebnisse (Median, Anteil der Runs, die das Ziel erreichen)", "",
               "| Strategie | Stufe 1 | Stufe 2 | Stufe 3 | Stufe 4 | Stufe 5 | Rang 1 | Rang 2 | Rang 3 | Ende 1 Tag | Ende 1 Echtzeit h | Pickup Tag | Waldbraende/Saison | gemeldet | Patrouille | Ohnmachten |",
               "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
-    out = {}
-    for name in STRATS:
-        rng = random.Random(a.seed)
-        res = [run(name, rng, a.days, bundles, extras) for _ in range(a.runs)]; out[name] = res
+    days = all_runs(a); out = days[a.stages]
+    for name, res in out.items():
         cells = []
         for k in range(1, 6):
             m, p = summarize(res, "stage_day", k); cells.append(f"{m} ({p:.0%})")
@@ -619,7 +635,7 @@ def main():
     lines += ["", "## Zielpruefung", "", "| Ziel | Ergebnis |", "|---|---|"]
     for txt, ok in checks: lines.append(f"| {txt} | {'OK' if ok else 'VERFEHLT'} |"); print(('OK   ' if ok else 'FAIL ') + txt)
     lines += ["", "Lesehilfe: 'Stufe k' = Spieltag, an dem Turmstufe k fertig ist. Ende 1 = Abloesung (Rang 3 + Stufe 4).", ""]
-    lines += stage_compare(a, out)
+    lines += stage_compare(days)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True); Path(a.out).write_text("\n".join(lines), encoding="utf-8")
     print("->", a.out)
     missed = [txt for txt, ok in checks if not ok]

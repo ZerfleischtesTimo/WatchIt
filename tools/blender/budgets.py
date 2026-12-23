@@ -14,7 +14,7 @@ BUDGET = {
     "SM_Item_Fuel": 2900, "SM_Item_Glass": 2900, "SM_Item_MetalSheet": 2900, "SM_Item_MushroomPan": 2900, "SM_Item_Mushrooms": 2900,
     "SM_Item_Paint": 2900, "SM_Item_Pancakes": 2900, "SM_Item_Plank": 2900, "SM_Item_Ration": 2900, "SM_Item_Scrap": 2900,
     "SM_Item_SmallParts": 2900, "SM_Item_Stone": 2900, "SM_Item_Wood": 2900,
-    "SM_Prop_Backpack": 6000, "SM_Char_Ranger": 22000, "SM_Veh_Pickup": 30000,
+    "SM_Prop_Backpack": 6000, "SM_Char_Ranger": 28000, "SM_Veh_Pickup": 30000,
     # Aussenteile (assets_yard.py): Zaun und Wege stehen in langen Reihen, die Birne haengt zu Dutzenden an der Kette
     "SM_Build_fence_wood": 1500, "SM_Build_fence_gate": 1500, "SM_Build_fence_gate_Leaf": 1500, "SM_Build_path_stones": 1500, "SM_Build_path_gravel": 1500,
     "SM_Furn_lamp_post": 5000, "SM_Furn_lamp_mast": 5000, "SM_Furn_bench_wood": 5000, "SM_Furn_picnic_table": 5000, "SM_Prop_StringBulb": 120,
@@ -24,6 +24,9 @@ BUDGET = {
     "SM_Furn_rug_round": 4300, "SM_Furn_curtains": 6000, "SM_Furn_lamp_oil": 3200, "SM_Furn_lamp_string": 4700, "SM_Furn_tape_player": 4400,
     "SM_Furn_hat_rack": 4600, "SM_Furn_trophy_shelf": 8000, "SM_Furn_wall_clock": 3600, "SM_Furn_weather_station": 3800, "SM_Furn_monitor_desk": 8900,
     "SM_Furn_chair_wood": 3000, "SM_Furn_table_small": 3000, "SM_Furn_plant_pot": 3000, "SM_Furn_photo_frame": 3000,
+    # Einrichtung fuer eigene Haeuser (assets_home.py)
+    "SM_Furn_table_long": 7000, "SM_Furn_stool": 3500, "SM_Furn_bookshelf": 7000, "SM_Furn_wardrobe": 7000, "SM_Furn_kitchen_counter": 7000, "SM_Furn_fireplace": 7000,
+    "SM_Furn_rocking_chair": 7000, "SM_Furn_floor_lamp": 3500, "SM_Furn_rug_long": 3500, "SM_Furn_writing_desk": 7000, "SM_Furn_dresser": 7000,
     "SM_Prop_FieldCot": 4400, "SM_Prop_FieldRadio": 5900, "SM_Res_BranchPile": 3900, "SM_Res_LumberStack": 3900, "SM_Res_ScrapPile": 6000,
     "SM_Res_JunkCrate": 5300, "SM_Res_BerryBush": 4600, "SM_Res_MushroomSpot": 4000, "SM_Prop_Sawhorse": 3300, "SM_Prop_StorageCrate": 4600,
     "SM_Prop_StorageCrateFull": 6400, "SM_Prop_Workbench": 11500, "SM_Prop_DropCrate": 6000, "SM_Prop_NoticeBoard": 7300, "SM_Prop_TrailBoard": 16500, "SM_Prop_WashLine": 9600,

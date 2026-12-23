@@ -13,7 +13,7 @@ Auftrag des Users: «überarbeite alle 3d modelle nochmals, es ist noch zu low p
 | Licht und Himmel: plastische Wolken, Glutband, Schatten kühl gegen warmes Licht, Lichtdunst je Tageszeit, hellere Nacht | fertig (`data/daylight.json`, `sky_stylized.gdshader`); Abnahme durch den User offen |
 | Bodennebel morgens und abends, Schmetterlinge am Tag | fertig (`World/Ambience.cs`, `tuning.ambience`) |
 | Turm und Bauteile neu modelliert | fertig |
-| Möbel, Lager, Sammelstellen, Werkzeuge, Figur, Pickup, Vögel neu modelliert | fertig; alle 149 Icons aus den neuen Modellen |
+| Möbel, Lager, Sammelstellen, Werkzeuge, Figur, Pickup, Vögel neu modelliert | fertig; alle Icons aus den neuen Modellen |
 | Zwischenprodukte und Rezepte weg, Werkzeuge über Aufträge und Katalog | fertig; alte Spielstände werden umgerechnet (`Save/SaveMigration`) |
 | Dächer, Aussenteile (Zaun, Tor, Wege, Laternen, Garten, Fahne, Segel, Grill), Reihen setzen, Aufwerten vor Ort, Gemütlichkeit der Station | fertig, Tests `basebuild` und `net-basebuild`. **Von Hand mit Maus und Tastatur noch nicht gespielt** (Dächer anzielen, Reihen ziehen) |
 | Hauptmenü zeigt die Welt wie im Spiel, Kartentafel mit echtem Spielstand | fertig (`UI/MainMenu.cs`, `tuning.menu_world`) |
@@ -24,6 +24,8 @@ Auftrag des Users: «überarbeite alle 3d modelle nochmals, es ist noch zu low p
 | Bewohnte Häuser: Ofenrohr mit Rauch, helle Fenster, Licht bleibt im Haus, Lampen bei Regen und Nebel; grosse Dächer auf Hausmass statt Turmmass | fertig (GDD Kap. 05), Tests `basebuild` und Selbsttest |
 | Fenster- und Türwände übernehmen Rundholz, Schindeln oder Blech der Nachbarwände | fertig (GDD Kap. 05), Test `basebuild` |
 | Felsen mit der Spitzhacke wegschlagen, Meldung «Ein Fels steht im Weg» | fertig, von Hand geprüft (Anvisieren, 8 Schläge, +6 Stein, Fels weg); im Netz und beim Laden läuft es über denselben Code wie Bäume, eigens geprüft ist nur der Baum |
+| Einrichtung für eigene Häuser: elf neue Möbel, Steinkamin mit Feuer, Beispielhäuser als Küche, Stube, Kammer | fertig (GDD Kap. 05); Sitzen im Schaukelstuhl und Kochen am Kamin von Hand geprüft |
+| Warmes Licht in geschlossenen Räumen, Leiter auf der richtigen Seite der Wand | fertig, Leiter von Hand bestiegen |
 | Leistung im Wald | 12–17 ms → 9–13 ms GPU bei 1280×720 (RTX 2070): Kacheln 32 statt 64 m, einfaches Tannenmodell ab 50 m |
 | «Handle is not initialized» beim Laden (selten) | behoben: Ressourcen immer über `Res.Load`, nie `GD.Load` |
 

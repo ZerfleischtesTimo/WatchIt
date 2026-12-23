@@ -231,8 +231,13 @@ public sealed record FurnitureDef
     /// <summary>Lampe: Lage des Lichts und Reichweite (fehlt = <c>build.function.light</c>).</summary>
     public float[]? LightM { get; init; }
     public float? LightRangeM { get; init; }
+    /// <summary>Palettenmaterial des Lampenschirms im Modell: es scheint durch, solange die Lampe brennt.</summary>
+    public string? ShadeMat { get; init; }
     /// <summary>Ofen: oberes Ende seines Rohrs. Von hier geht es durchs Dach (<c>build.hearth</c>).</summary>
     public float[]? FlueM { get; init; }
+    /// <summary>Offenes Feuer: Fuss der Flammen [x, y, z] und ihre Groesse gegen das Lagerfeuer. Das Licht dazu steht in <c>light_m</c>.</summary>
+    public float[]? FireM { get; init; }
+    public float? FireScale { get; init; }
     /// <summary>Sitzplaetze: je [x, y, z, Blickrichtung in Grad] (0 = vorn, +Z); y = Sitzhoehe.</summary>
     public List<float[]>? Seats { get; init; }
     /// <summary>Lagerplaetze nur fuer dieses Material (Holzstapel).</summary>
