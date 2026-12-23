@@ -611,6 +611,19 @@
       }
     },
     {
+      "id": "roof_pitched",
+      "category": "roof",
+      "slot": "roof",
+      "cost": {
+        "wood": 4
+      },
+      "paint_m2": 1.5,
+      "label_de": "Satteldach (Feld für Feld)",
+      "label_en": "Pitched roof (panel by panel)",
+      "footprint": [1, 1],
+      "shape": "pitched"
+    },
+    {
       "id": "roof_cell_flat",
       "category": "roof",
       "slot": "roof",
@@ -647,8 +660,8 @@
         "scrap": 3
       },
       "paint_m2": 32,
-      "label_de": "Satteldach",
-      "label_en": "Gable roof",
+      "label_de": "Satteldach (3 × 3)",
+      "label_en": "Gable roof (3 × 3)",
       "footprint": [3, 3],
       "shape": "gable",
       "height_m": 1.4,

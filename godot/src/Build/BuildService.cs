@@ -726,6 +726,7 @@ public partial class BuildService : Node3D
         if (!IsInsideTree()) return;
         RebuildFootings();
         RebuildCladding(GameData.Tuning);
+        RebuildRoofs(GameData.Tuning);
         QueueHearths();
         RebuildPosts();
     }
@@ -745,6 +746,7 @@ public partial class BuildService : Node3D
         _postsQueued = false;
         if (!IsInsideTree()) return;
         var t = GameData.Tuning;
+        ShareGables(t);
         if (_corners is null) AddChild(_corners = new Node3D { Name = "WallCorners" });
         foreach (var child in _corners.GetChildren()) child.QueueFree();
         var walls = new List<(Vector3 Pos, float Height, int Uid)>();

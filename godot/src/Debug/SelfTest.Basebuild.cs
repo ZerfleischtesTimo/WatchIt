@@ -179,7 +179,7 @@ public partial class SelfTest
         var db = GameData.Db;
         var parts = db.PartById;
         var g = BaseGrid(t);
-        foreach (var path in new[] { "build.roof.overhang_m", "build.roof.eave_m", "build.ladder.half_width_m", "build.ladder.stand_m", "build.ladder.depth_m", "build.ladder.climb_mps", "build.ladder.rung_gap_m", "build.ladder.reach_up_m", "build.ladder.reach_down_m",
+        foreach (var path in new[] { "build.roof.overhang_m", "build.roof.eave_m", "build.roof.pitched_rise_m", "build.roof.pitched_base_m", "build.roof.pitched_skin_m", "build.roof.verge_m", "build.ladder.half_width_m", "build.ladder.stand_m", "build.ladder.depth_m", "build.ladder.climb_mps", "build.ladder.rung_gap_m", "build.ladder.reach_up_m", "build.ladder.reach_down_m",
                      "build.spiral.pole_m", "build.spiral.segments", "build.door.swing_s", "build.door.trap_rim_m", "build.door.trap_open_deg",
                      "build.ground.max_slope", "build.place.join_steps", "build.place.roof_open_m", "build.feedback.drop_m", "build.feedback.drop_s", "build.feedback.range_m", "build.feedback.min_reach_m",
                      "build.feedback.amount", "build.feedback.size_m", "build.feedback.speed_mps", "build.feedback.lifetime_s", "build.feedback.color.0", "build.feedback.alpha",
@@ -214,6 +214,8 @@ public partial class SelfTest
         Check(Try("roof_cell_flat", 0, 0, crown, edge) == "" && Try("roof_cell_flat", 0, -2, crown, edge) == BuildRules.BadOccupied, "Dachzelle neben einer Dachzelle liegt auf; zweimal dasselbe Feld ist belegt");
         Check(Try("roof_gable", 0, 0, crown, edge) == BuildRules.BadOccupied && Try("floor_logs", 0, -2, crown, edge) == BuildRules.BadOccupied, "Ueber einer Dachzelle hat weder ein grosses Dach noch ein Boden Platz");
         Check(Try("roof_cell_flat", 1, 0, crown, room) == BuildRules.BadGrid, "Dach auf einer Kante: passt nicht ins Raster");
+
+        TestRoofForm(t, g, crown, room);
 
         // Haustreppe: endet genau auf der Decke ueber einer selbst gebauten Wand
         var house = BuildShapes.Ramp(t, parts["stair_house"]);

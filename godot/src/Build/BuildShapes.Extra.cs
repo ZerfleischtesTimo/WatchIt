@@ -112,6 +112,7 @@ public static partial class BuildShapes
     /// </summary>
     private static BuildShape Roof(Tuning t, BuildPartDef part)
     {
+        if (RoofForm.Is(part)) return RoofForm.ShapeOf(t, RoofForm.Single());
         var cell = t.F("build.grid_cell_m");
         var th = t.F("build.place.floor_thickness_m");
         var (nx, nz) = BuildRules.RoofSize(part, 0);

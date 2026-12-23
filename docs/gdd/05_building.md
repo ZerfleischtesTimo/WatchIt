@@ -97,6 +97,8 @@ Regeln der frei gesetzten Teile (`Build/BuildGrid.cs → BuildRules`, Raster 1 m
 
 Noch nicht umgesetzt aus den Regeln oben: Falltüren, Strom, Limits je Ebene. Die Statik prüft nur beim Abbauen (Auflage, 2-Zellen-Auskragung), nicht beim Setzen von Treppen und ohne Lasten.
 
+**Satteldach Feld für Feld (23.12.2026, `RoofForm.cs`, `assets_roof.py`):** Das Dach passt sich jeder Hausgrösse an. Man setzt einzelne Felder (`roof_pitched`, 4 Holz, von Anfang an), die Form ergibt sich aus dem Grundriss: First entlang der längeren Seite, 0.5 m Steigung je Feld, Traufe mit Rinne, Giebel mit Überstand. Beim Quadrat dreht R den First. Ein Anbau an der Traufseite, der nicht breiter ist als das Haus, läuft mit einer verblechten Kehle ins grosse Dach; ist er breiter, endet er mit einem Giebel davor. Wo eine Wand oder ein anderes Dach anstösst, entfällt der Überstand. Innen ist der Dachstuhl offen (Sparren, Firstbalken, Zangen). Die Giebelwand übernimmt aussen und innen die Farbe der Wand darunter, das Feld selbst hat Dachfarbe und Rahmenfarbe. Die Vorschau zeigt das Feld schon in der Form, die es zwischen seinen Nachbarn bekommt. Jeder Spieler rechnet die Form selbst aus den gesetzten Teilen, übertragen und gespeichert wird nur das Feld. Werte: `build.roof.pitched_*`, `verge_m`, `overhang_m`.
+
 **Zielen an der Bodenkante (23.12.2026):** Wände und Geländer springen an die nächste freie Aussenkante des Bodens, auf oder neben den man schaut, auf dessen Höhe und egal aus welcher Richtung (`BuildRules.SnapEdge`, `build.place.edge_snap_*`). In der Zellmitte gewinnt die Kante in Blickrichtung, beim Ziehen einer Reihe bleibt die Richtung. Mit R gedreht gilt die alte Regel (Kante in Blickrichtung), so setzt man Zwischenwände. Ein Dachfeld legt sich von aussen gezielt über den Boden hinter der Wand (`roof_open_m`). Liegt genug im Lager, das aber hier nicht gilt, sagt die Meldung das.
 
 ## Varianten (Auszug, vollständig in `buildparts.json`)
@@ -109,7 +111,7 @@ Noch nicht umgesetzt aus den Regeln oben: Falltüren, Strom, Limits je Ebene. Di
 | Fenster | Fensterladen · Einfachfenster · Bullauge (Musterbuch) · Sprossenfenster · Schiebefenster (Musterbuch) |
 | Treppen | Leiter · Haustreppe (2.5 m, endet auf eigenen Decken) · gerade Treppe (3 m, Turmebenen) · Podesttreppe · Wendeltreppe (Stufe 3) |
 | Geländer | Holz · Seil (Stufe 1) · Gitter (Fund) · Metall (Stufe 2) |
-| Dächer | Zeltdach (klassisch) · Satteldach (Rang 1) · Wellblech (Rang 2) · Flachdach mit Ausguck (Stufe 4, öffnet L4) · Vordach-Zelle |
+| Dächer | Satteldach Feld für Feld · Zeltdach (klassisch) · Satteldach 3 × 3 (Rang 1) · Wellblech (Rang 2) · Flachdach mit Ausguck (Stufe 4, öffnet L4) · Vordach-Zelle |
 | Technik/Deko aussen | Seilzug · Blitzableiter · Alarmglocke · Solarhalterung · Blumenkasten · Balkonzelle |
 
 **Gameplay-Wirkung von Varianten:**

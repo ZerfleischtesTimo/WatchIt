@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using SmokeSpotters.Core;
@@ -242,6 +243,30 @@ public partial class BuildService
             Put("stair_house", hx, 0.5f, 0f, s);
             var foot = Grid.World(2 * (cx + hx), 2 * (cz + 1), s);
             GD.Print($"[Beispiel] Haustreppe Antritt {foot.X:0.0},{foot.Y:0.00},{foot.Z:0.0} Decke {foot.Y + ceiling:0.00}");
+        }
+
+        // Langhaus mit Anbau: Satteldach Feld fuer Feld, First und Kehlen ergeben sich
+        {
+            first = _nextUid;
+            var plan = new HashSet<(int X, int Z)>();
+            for (var px = 12; px <= 17; px++) for (var pz = -11; pz <= -8; pz++) plan.Add((px, pz));
+            for (var px = 13; px <= 15; px++) for (var pz = -7; pz <= -6; pz++) plan.Add((px, pz));
+            var sh = Grid.HeightIndexAbove(plan.Max(p => GroundMax(p.X, p.Z, 1, 1)), 0.1f);
+            foreach (var (px, pz) in plan) Put("floor_planks", px, pz, 0f, sh);
+            foreach (var (px, pz) in plan)
+                foreach (var (dx, dz, yaw) in new[] { (0, -1, 180f), (-1, 0, 270f), (0, 1, 0f), (1, 0, 90f) })
+                {
+                    if (plan.Contains((px + dx, pz + dz))) continue;
+                    var id = (px, pz, dz) == (14, -6, 1) ? "wall_door_frame" : (px + pz) % 2 == 0 ? "wall_window_large" : "wall_planks";
+                    Put(id, px + dx / 2f, pz + dz / 2f, yaw, sh);
+                    if (id == "wall_window_large") Put("window_cross", px + dx / 2f, pz + dz / 2f, yaw, sh);
+                }
+            // Vom Rand nach innen, jedes Feld braucht einen Halt
+            foreach (var (px, pz) in plan.OrderBy(p => new[] { p.X - 12, 17 - p.X, p.Z + 11, -8 - p.Z }.Min() is var rim && p.Z > -8 ? 0 : rim)) Put("roof_pitched", px, pz, 0f, sh, ceiling);
+            Put("door_plank", 14, -5.5f, 0f, sh);
+            Coat(first, "SAGE", "CREAM", "CREAM", "BARN_RED", "BARN_RED");
+            var foot = Grid.World(2 * (cx + 14), 2 * (cz - 6), sh);
+            GD.Print($"[Beispiel] Langhaus bei {foot.X:0.0},{foot.Y:0.00},{foot.Z:0.0}");
         }
 
         // Platz davor (+Z): Weg vom Haus, Zaun mit Tor, Moebel

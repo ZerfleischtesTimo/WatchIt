@@ -3,7 +3,7 @@ Eintrag nur, wo die Vorgabe der Gruppe nicht passt."""
 BUDGET = {
     # Turm und Bauteile (assets_style.py, assets_build.py): Daecher stehen einmal je Turm und tragen einzelne Schindeln
     "SM_Bld_RoofPyramid": 18000, "SM_Bld_RoofPyramidHoles": 18000, "SM_Env_UtilityPole": 2500,
-    "SM_Build_roof_pyramid": 9000, "SM_Build_roof_gable": 9000, "SM_Build_roof_corrugated": 7500, "SM_Build_roof_deck": 4000,
+    "SM_Build_roof_pyramid": 9000, "SM_Build_roof_gable": 9000, "SM_Build_roof_corrugated": 7500, "SM_Build_roof_deck": 4000, "SM_Build_roof_pitched": 4200,
     "SM_Build_wall_window_small_Logs": 2300, "SM_Build_wall_door_frame_Logs": 2300, "SM_Build_wall_window_small_Shingles": 1500,   # je Haus wenige; volle Rundstaemme um die Oeffnung
     "SM_Build_stair_spiral": 3800, "SM_Build_util_pulley": 2200, "SM_Build_util_flower_box": 2000,   # hoechstens wenige je Turm
     # Werkzeuge, Trag-Gegenstaende, Figur, Pickup (assets_tools.py, assets_character.py, assets_vehicle.py): nah vor der Kamera bzw. nur einmal in der Karte

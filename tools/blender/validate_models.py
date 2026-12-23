@@ -97,6 +97,9 @@ PIVOT_MODE.update({n: ("water", "Pivot ist der Wasserspiegel; Halme, Pfaehle und
 # Geprueft: Unterkante zwischen -SUNK_MAX und +GROUND_TOL, Pivot in der Mitte.
 SUNK_MAX = 0.2
 PIVOT_MODE["SM_Env_MossRock"] = ("sunk", "Pivot ist die Bodenlinie; der Findling reicht 0.15 m darunter (Hanglage)")
+# Bausteine des Satteldachs (tools/blender/assets_roof.py): Pivot ist die Mitte ihres Dachfelds auf der Ebene der Decke, jeder Baustein
+# liegt an seinem Platz in diesem Feld. Geprueft: Rahmen aus Feld, Ueberstaenden und Dachhoehe (build_shapes.ROOF_CELL), je Achse.
+PIVOT_ROOF = ("roofcell", "Pivot ist die Feldmitte auf der Deckenebene; Traufe, Giebel und First sitzen an ihrem Platz im Feld")
 # Kiesel (tools/blender/assets_forest.py) und Tannen (assets_trees.py): gleiche Pivot-Art.
 PIVOT_MODE.update({n: ("sunk", "Pivot ist die Bodenlinie; die Kiesel reichen 0.12 m darunter (Ufer, Hang)") for n in ("SM_Env_ShoreStonesA", "SM_Env_ShoreStonesB")})
 PIVOT_MODE.update({n: ("sunk", "Pivot ist die Bodenlinie; Stammfuss und Wurzeln reichen 0.18 m darunter (am Hang schwebt die Talseite sonst)")
@@ -252,6 +255,9 @@ def pivot_ok(name, mn, mx):
     dims = mx - mn; cx, cy = (mn.x + mx.x) / 2, (mn.y + mx.y) / 2
     centred = abs(cx) < max(0.15, dims.x * 0.12) and abs(cy) < max(0.15, dims.y * 0.12)
     mode = PIVOT_MODE.get(name, (None,))[0]
+    if name.startswith("SM_Bld_Pitch"):
+        lo, hi = build_shapes.ROOF_CELL
+        return all(mn[i] >= lo[i] - 1e-3 and mx[i] <= hi[i] + 1e-3 for i in range(3)), f"x {mn.x:+.2f}..{mx.x:+.2f}, y {mn.y:+.2f}..{mx.y:+.2f}, z {mn.z:+.2f}..{mx.z:+.2f} im Dachfeld"
     if mode == "grip":
         inside = all(mn[i] - 1e-3 <= 0.0 <= mx[i] + 1e-3 for i in range(3))
         return inside and abs(cx) < 0.03 and mx.z >= -mn.z, f"z {mn.z:+.3f}..{mx.z:+.3f}, y {mn.y:+.3f}..{mx.y:+.3f}, Mitte x={cx:+.3f}"
@@ -319,6 +325,7 @@ def check(name, obs, part=False, count=1):
     res["S2"] = lo <= big <= hi
     if not res["S2"]: hints.append(f"Groesse {big:.2f} m ausserhalb {lo}–{hi} m (S2)")
     exc = dict(EXCEPTIONS.get(name, {}))
+    if name.startswith("SM_Bld_Pitch"): hints.append("Pivot-Art «" + PIVOT_ROOF[0] + "»: " + PIVOT_ROOF[1])
     if name in PIVOT_MODE: hints.append("Pivot-Art «" + PIVOT_MODE[name][0] + "»: " + PIVOT_MODE[name][1])
     exp = build_shapes.expect(name) if DATA_NAME_RE.match(name) else None
     if exp and res["T3"]: hints.append(info + (" · Abweichung: " + exp["why"] if exp["why"] else ""))

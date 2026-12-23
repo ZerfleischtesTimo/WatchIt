@@ -64,7 +64,7 @@ if "parts" in ONLY:
     extra = [p for p in AB.PARTS if p not in S.placeable_parts()]
     for pid in filter(want, extra): single(AB.PARTS[pid](AB.model_name(pid)))
     if extra: print("BUILD Hinweis: Modelle auf Vorrat (Slot im Spiel noch nicht setzbar):", extra)
-    none = [i for i, p in S.PARTS.items() if not p.get("core") and not p.get("boxes") and i not in AB.PARTS]
+    none = [i for i, p in S.PARTS.items() if not p.get("core") and not p.get("boxes") and p.get("shape") != "pitched" and i not in AB.PARTS]
     if none: problems.append(f"Bauteile ohne Modell: {none}")
 
 # ---------------------------------------------------------------------------------------------------------------- Moebel

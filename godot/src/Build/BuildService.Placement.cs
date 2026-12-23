@@ -100,6 +100,7 @@ public partial class BuildService
         _ghostMaterial = BuildVisual.GhostMaterial(t.F("build.place.ghost_alpha"));
         var shape = entry.Kind == BuildKind.Furniture ? BuildShapes.Furniture(t, db.FurnitureById[entry.Id]) : BuildShapes.Part(t, db.PartById[entry.Id]);
         _ghost = BuildVisual.Create(db, t, entry, shape, _ghostMaterial);
+        _ghostRoof = null;
         _ghost.Name = "Ghost";
         _ghost.Visible = false;
         AddChild(_ghost);
@@ -225,6 +226,7 @@ public partial class BuildService
 
         _ghostSettled = _ghostProblem == BuildRules.BadOccupied && SamePieceAt(entry, pos);
         ShowGhostCladding(entry, pos, yaw);
+        ShowGhostRoof(entry, pos, yaw);
         _ghost.Visible = !_ghostSettled;
         _ghost.GlobalPosition = pos;
         _ghost.GlobalBasis = new Basis(Vector3.Up, Mathf.DegToRad(yaw)) * (entry.Kind == BuildKind.Part ? ShearOf(new Placed(0, entry.Id, pos, yaw)) : Basis.Identity);

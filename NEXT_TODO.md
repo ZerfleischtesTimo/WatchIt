@@ -35,6 +35,7 @@ Auftrag des Users: «überarbeite alle 3d modelle nochmals, es ist noch zu low p
 | Schatten weniger blau, Sockel und Grill aus warmem Feldstein, Eckleisten in Wandfarbe | fertig, im Bild geprüft |
 | **Tageslicht durch Fenster:** Räume hell von der Scheibe her, sichtbare Sonnenstrahlen im Haus und in der Kabine | fertig (GDD Kap. 11), unter 0.1 ms |
 | **Zügig bauen:** B nimmt das angeschaute Teil samt Farbe in die Hand, Z nimmt das zuletzt gesetzte zurück | fertig (GDD Kap. 05), Test `basebuild`, von Hand geprüft |
+| **Satteldach Feld für Feld:** passt sich jeder Hausgrösse an, First, Giebel, Traufen und Kehlen zum Anbau ergeben sich, offener Dachstuhl innen; Beispielhaus «Langhaus» in `--base-demo` | fertig (GDD Kap. 05), Selbsttest und Test `basebuild`, von Hand gesetzt und zurückgenommen |
 | Matte Oberflächen spiegeln den Himmel nicht mehr: sattere Farben, kein blauer Schleier | fertig, Vergleichsbilder |
 | Leistung im Wald | 12–17 ms → 9–13 ms GPU bei 1280×720 (RTX 2070): Kacheln 32 statt 64 m, einfaches Tannenmodell ab 50 m |
 | «Handle is not initialized» beim Laden (selten) | behoben: Ressourcen immer über `Res.Load`, nie `GD.Load` |

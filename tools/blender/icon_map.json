@@ -40,6 +40,7 @@
     "roof_corrugated": { "paint": { "PAINT_A": "#8E9BA3" }, "az": -40, "el": 26 },
     "roof_pyramid": { "paint": { "PAINT_A": "#7E4632" }, "az": -40, "el": 26 },
     "roof_gable": { "paint": { "PAINT_A": "#7E4632" }, "az": -40, "el": 26 },
+    "roof_pitched": { "paint": { "PAINT_A": "#7E4632" }, "az": -40, "el": 26 },
     "roof_cell_flat": { "paint": { "PAINT_A": "#7E4632" }, "az": -40, "el": 26 }
   },
   "view_prefix": { "stair_": { "az": -28, "el": 24 }, "roof_": { "az": -40, "el": 26 } },

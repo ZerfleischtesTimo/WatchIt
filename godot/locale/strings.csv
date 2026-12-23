@@ -40,8 +40,9 @@ BUILDPARTS_ROOF,Roofs,Dächer
 BUILDPARTS_ROOF_CELL_FLAT,Roof panel (flat),Dachfeld (flach)
 BUILDPARTS_ROOF_CORRUGATED,Corrugated roof,Wellblechdach
 BUILDPARTS_ROOF_DECK,Flat roof with deck,Flachdach mit Ausguck
-BUILDPARTS_ROOF_GABLE,Gable roof,Satteldach
+BUILDPARTS_ROOF_GABLE,Gable roof (3 × 3),Satteldach (3 × 3)
 BUILDPARTS_ROOF_PATCH,Roof patch,Dachflicken
+BUILDPARTS_ROOF_PITCHED,Pitched roof (panel by panel),Satteldach (Feld für Feld)
 BUILDPARTS_ROOF_PYRAMID,Hip roof (classic),Zeltdach (klassisch)
 BUILDPARTS_STAIR,Stairs,Treppen
 BUILDPARTS_STAIR_HOUSE,House stairs (to your own ceilings),Haustreppe (auf eigene Decken)

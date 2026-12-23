@@ -438,9 +438,13 @@
       }
     },
     "roof": {
-      "_doc": "Daecher (Build/BuildRules.Extra.cs, BuildShapes.Extra.cs): overhang_m = Ueberstand grosser Schraegdaecher ueber ihr Feld, eave_m = Oberkante der Dachhaut an der Traufe ueber der Decke. Die Modelle (assets_build.py) lesen dieselben Werte.",
+      "_doc": "Daecher (Build/BuildRules.Extra.cs, BuildShapes.Extra.cs): overhang_m = Ueberstand grosser Schraegdaecher ueber ihr Feld, eave_m = Oberkante der Dachhaut an der Traufe ueber der Decke. Die Modelle (assets_build.py) lesen dieselben Werte. Satteldach aus Feldern (RoofForm.cs, assets_roof.py): pitched_rise_m = Steigung je Feld (eine Hoehenstufe), pitched_base_m = Unterseite der Schalung an der Traufkante ueber der Decke, pitched_skin_m = Dicke bis zur Oberkante der Schindeln, verge_m = Ueberstand am Giebel.",
       "overhang_m": 0.35,
-      "eave_m": 0.2
+      "eave_m": 0.2,
+      "pitched_rise_m": 0.5,
+      "pitched_base_m": 0.12,
+      "pitched_skin_m": 0.08,
+      "verge_m": 0.22
     },
     "ladder": {
       "_doc": "Leiter (stair_ladder): steht auf einer Zellkante, Vorderseite +Z, eine Ebene hoch, stand_m vor der Kante (vor dem Dachvorsprung). half_width_m / depth_m = Bereich davor, in dem man klettert, climb_mps = Tempo, rung_gap_m = Abstand der Sprossen, reach_up_m = so weit ueber dem Ende haelt sie noch (Ausstieg), reach_down_m = so weit unter ihrem Fuss greift man sie schon (Hang).",

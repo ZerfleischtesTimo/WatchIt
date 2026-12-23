@@ -83,7 +83,7 @@ def placeable_parts():
     """Ids aus buildparts.json, die das Bausystem setzen kann oder nach dem Freischalten setzen wird (Reihenfolge der Datei)."""
     out = []
     for p in PARTS.values():
-        if p.get("core") or p["slot"] not in SLOTS or p.get("boxes"): continue   # boxes: Aussenteile, export_yard.py
+        if p.get("core") or p["slot"] not in SLOTS or p.get("boxes") or p.get("shape") == "pitched": continue   # boxes: Aussenteile, export_yard.py; pitched: export_roof.py
         if p["slot"] == "stair" and p["id"] not in STAIR_PARTS: continue
         out.append(p["id"])
     return out
@@ -127,9 +127,17 @@ PLANNED_BOX = {
     "stair_spiral": ((-0.5, 0.0, 0.0), (1.5, 2.0, 4.1)),
     "roof_pyramid": ((-2.05, -2.05, -0.12), (2.05, 2.05, 2.35)), "roof_gable": ((-2.05, -2.05, -0.12), (2.05, 2.05, 1.75)),
     "roof_corrugated": ((-2.05, -2.05, -0.12), (2.05, 2.05, 1.1)), "roof_deck": ((-1.75, -1.9, -0.3), (1.75, 1.75, 0.02)),
+    "roof_pitched": ((-0.78, -1.02, -0.22), (0.78, 1.02, 0.55)),
     "roof_cell_flat": ((-0.5, -0.55, -0.1), (0.5, 0.5, 0.45)), "roof_patch": ((-0.51, -0.41, 0.0), (0.51, 0.41, 0.08)),
     "util_balcony_cell": ((-0.5, -0.5, -0.85), (0.5, 0.5, 0.0)),
 }
+
+
+# Rahmen eines Satteldachfelds (assets_roof.py): Traufe mit Rinne nach -Y, First am oberen Rand +Y, Giebelueberstand nach +-X, Giebelwand bis zwei Stufen tiefer;
+# in der Innenecke zum Anbau reicht das Kehlblech so weit zur Seite wie die Traufe des Anbaus
+_R = TUNING.get("roof", {}); _RX = .5 + max(_R.get("verge_m", .22), _R.get("overhang_m", .35)) + .08
+ROOF_CELL = ((-_RX, -.5 - _R.get("overhang_m", .35) - .16, -.12 - 2 * _R.get("pitched_rise_m", .5)),
+             (_RX, .5 + .15, _R.get("pitched_base_m", .12) + _R.get("pitched_rise_m", .5) + .15))
 
 
 def _yard(e, leaf=False):

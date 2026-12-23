@@ -1144,6 +1144,14 @@
   "fallback": false
  },
  {
+  "id": "roof_pitched",
+  "group": "part",
+  "kind": "model",
+  "source": "SM_Build_roof_pitched",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
   "id": "roof_cell_flat",
   "group": "part",
   "kind": "model",

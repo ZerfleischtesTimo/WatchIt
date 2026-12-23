@@ -273,6 +273,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
         }
         var model = WallCladding.Model(BuildVisual.ModelName(db, _entry, Data.State), _cladding);
         PaintMaterials.Apply(_visual, paint, IsWall, _furniture ? null : PaintMaterials.Raw(t, model), _furniture ? null : PaintMaterials.Raw(t, model, PaintSlot.Trim), start);
+        PaintGables();
     }
 
     /// <summary>Einsatz (Fenster) um <paramref name="shift"/> verschoben zeichnen (Weltrichtung). Kollision und Blickziel bleiben.</summary>

@@ -32,7 +32,7 @@ Welche Oberfläche eine Palettenfarbe trägt, steht in `data/palette.json` (`sur
 | `tools/blender/cozykit.py` | Bausteine für reiche Requisiten: Drehkörper `turn`, Rohr `tube`, Rundholz `log`, Bretter `plank`, Stoff `sheet`, `cushion`, `throw`, dazu Bücher, Becher, Gläser, Kerzen, Seile |
 | `tools/blender/assets_trees.py`, `assets_forest.py`, `export_trees.py` | Ganze Natur: Bäume, Sträucher, Farn, Gras; Felsen, Totholz, Blumen, Schilf, Pilze |
 | `tools/blender/assets_camp.py`, `assets_work.py`, `assets_cozy.py`, `assets_furn.py`, `assets_home.py`, `assets_crate.py`, `export_cozy.py` | Möbel, Lager, Werkplatz, Kochstelle, Sammelstellen, Kisten |
-| `tools/blender/assets_tools.py`, `export_tools.py` | Werkzeuge und Trag-Gegenstände. Weitere Familien: `export_build.py` (Bauteile), `export_godot_assets.py` (Turm), `export_pond.py`, `export_birds.py`, `export_character.py`, `export_wildlife.py` (Reh, Hase), `export_vehicle.py` |
+| `tools/blender/assets_tools.py`, `export_tools.py` | Werkzeuge und Trag-Gegenstände. Weitere Familien: `export_build.py` (Bauteile), `export_roof.py` (Satteldach aus Feldern, `assets_roof.py`), `export_godot_assets.py` (Turm), `export_pond.py`, `export_birds.py`, `export_character.py`, `export_wildlife.py` (Reh, Hase), `export_vehicle.py` |
 | `tools/blender/export_all.sh` | Alle Familien, mehrere Blender-Läufe gleichzeitig. `export_all.sh cozy tools` nur einzelne |
 | `tools/blender/budgets.py` | Dreiecks-Obergrenzen je Modellname, geht allen anderen Tabellen vor |
 | `tools/blender/render_review.py`, `rv.sh` | Prüfbilder einzelner Modelle aus der `.glb` (zwei Ansichten, neutrales Licht) und Kontaktbogen, siehe Schritt 6 |
