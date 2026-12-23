@@ -104,6 +104,7 @@ PIVOT_MODE.update({n: ("sunk", "Pivot ist die Bodenlinie; Stammfuss und Wurzeln 
 from moved import MOVED
 for _n in MOVED:                                                                # Natur aus export_trees.py: im Boden verankert (Zweig-Karten, Stammfuss, Felsen)
     if _n not in PIVOT_MODE: PIVOT_MODE[_n] = ("rooted", "Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen")
+for _n in ("SM_Env_LitterA", "SM_Env_LitterB", "SM_Env_MossBed"): PIVOT_MODE[_n] = ("rooted", "Pivot ist die Bodenlinie; die Mooskissen stecken bis 0.13 m im Boden (Hanglage), die Streu liegt unregelmaessig darum")
 PIVOT_MODE["SM_Env_MossRock"] = ("rooted", "Pivot ist die Bodenlinie; der Findling steckt bis 0.3 m im Boden (Hanglage)")
 ROOTED_MAX = 0.45
 # Baugruppen: mehrere Bauteile an ihrem Platz in einer .glb. Der Dateiname folgt nicht SM_<Kat>_<Name>, die Teile sind

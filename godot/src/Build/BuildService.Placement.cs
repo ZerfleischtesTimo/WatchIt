@@ -200,7 +200,7 @@ public partial class BuildService
         _missingText = text;
         _ghostValid = _ghostProblem.Length == 0 && missing.Count == 0;
 
-        _ghost.Visible = true;
+        _ghost.Visible = _ghostProblem != BuildRules.BadOccupied || !SamePieceAt(entry, pos);
         _ghost.GlobalPosition = pos;
         _ghost.GlobalBasis = new Basis(Vector3.Up, Mathf.DegToRad(yaw)) * (entry.Kind == BuildKind.Part ? ShearOf(new Placed(0, entry.Id, pos, yaw)) : Basis.Identity);
         var color = BuildShapes.Rgb(t.FArr(_ghostValid ? "build.place.ghost_ok" : "build.place.ghost_bad"));
@@ -264,7 +264,7 @@ public partial class BuildService
                 // Auf einem gebauten Boden: dessen Hoehe. Auf dem Gelaende: die Stufe klar ueber dem Grund in der Zellmitte.
                 // Auf fremder Geometrie (Turmplattform): die naechste Stufe, damit man buendig anbauen kann.
                 h = BuildCatalog.FloorLike(hitPart?.Slot) ? Grid.Key(piece!.Data.Pos).H
-                    : OnTerrain(point) ? GroundIndex(Grid.CellOf(point))
+                    : OnTerrain(point) ? JoinFloor(Grid.CellOf(point), GroundIndex(Grid.CellOf(point)))
                     : Grid.HeightIndex(point.Y);
                 cellPoint = point;
             }
@@ -301,6 +301,8 @@ public partial class BuildService
         if (top) h = BuildCatalog.FloorLike(hitPart?.Slot) ? Grid.Key(piece!.Data.Pos).H : Grid.HeightIndex(point.Y);
         else if (hitPart is not null) h = Grid.Key(piece!.Data.Pos).H;
         else h = FreeLevel(entry, feet, level => Grid.World(2 * cell.X + side * fx, 2 * cell.Z + side * fz, level), yawDeg);
+        // Steht an der Kante ein Boden auf aehnlicher Hoehe, gilt seine Stufe: sonst steckt die Wand eine halbe Stufe im Boden.
+        if (hitPart is null) h = BuildRules.JoinEdge(db, Grid, (2 * cell.X + side * fx, 2 * cell.Z + side * fz), h, t.I("build.place.join_steps"), _pieces.Values);
         var pos = Grid.World(2 * cell.X + side * fx, 2 * cell.Z + side * fz, h);
         if (part.Slot == BuildCatalog.SlotInsert)
         {
@@ -328,6 +330,22 @@ public partial class BuildService
     /// <summary>Liegt der Punkt auf dem Gelaende (und nicht auf dem Turm, einem Fels oder einem Bauteil)?</summary>
     private bool OnTerrain(Vector3 point) =>
         _terrain is not null && Mathf.Abs(_terrain.HeightAt(point.X, point.Z) - point.Y) <= GameData.Tuning.F("build.place.support_tolerance_m");
+
+    /// <summary>Boden neben gebauten Boeden: deren Hoehe, solange dort gesetzt werden darf (der Hang darunter faellt sanft); sonst <paramref name="ground"/>.</summary>
+    private int JoinFloor((int X, int Z) cell, int ground)
+    {
+        var joined = BuildRules.JoinFloor(GameData.Db, Grid, (2 * cell.X, 2 * cell.Z), ground, GameData.Tuning.I("build.place.join_steps"), _pieces.Values);
+        if (joined == ground || _ghostEntry is not { } entry) return ground;
+        var (pos, yaw) = Normalize(entry, Grid.World(2 * cell.X, 2 * cell.Z, joined), 0f);
+        return Problem(entry, pos, yaw, _movedUid) is "" or BuildRules.BadOccupied ? joined : ground;
+    }
+
+    /// <summary>Steht genau hier schon dasselbe Teil? Dann zeigt die Vorschau nichts: ein eben gesetztes Teil soll nicht rot aufleuchten.</summary>
+    private bool SamePieceAt(BuildEntry entry, Vector3 pos)
+    {
+        var key = Grid.Key(pos);
+        return entry.Kind == BuildKind.Part && _pieces.Values.Any(p => p.Id == entry.Id && Grid.Key(p.Pos) == key);
+    }
 
     /// <summary>Hoehenstufe eines Bodens auf dem Gelaende: klar ueber dem Grund in der Zellmitte (sonst gaelte die Zelle als belegt).</summary>
     private int GroundIndex((int X, int Z) cell)

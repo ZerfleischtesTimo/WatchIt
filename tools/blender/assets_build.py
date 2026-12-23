@@ -659,12 +659,16 @@ def roof_deck(name):
 
 
 def roof_cell_flat(name):
-    """Vordach-Zelle (faellt nach -Y): Wandleiste, zwei Sparren mit Kopfband, Schalung, vier Reihen Schindeln, Traufbrett. In X nahtlos reihbar."""
+    """Vordach-Zelle (faellt nach -Y): Wandleiste, zwei Sparren mit Kopfband, Schalung, vier Reihen Schindeln, Traufbrett, Rueckwand und Pfette bis auf die Wandkrone. In X nahtlos reihbar."""
     mb = Kit(); rng = random.Random(51); h = .30; L = math.hypot(1.0, h); S = A.Slope((0, -.5, .06), (1, 0, 0), (0, 1.0, h), L, lambda q: .496)
     mb.plank((1.0, .13, .05), (0, .475, .285), WOOD, "wall", edges="all", group="@ledger", wrap=True)
     for x in (-.3, .3): mb.loft([[S.at(x + o, s, z) for s, z in ((.03, 0), (.03, -.035), (.08, -.07), (L - .05, -.07), (L - .05, 0))] for o in (-.028, .028)], WOOD)
     for i in range(5): s0, s1 = i * L / 5 - (.015 if i else 0), min((i + 1) * L / 5 + .012, L); l = .002 * (i % 2); mb.loft([[S.at(u, s, z) for s, z in ((s0, l), (s1, l), (s1, l + .02), (s0, l + .02))] for u in (-.5, .5)], WOOD, group=f"@vordach{i}", wrap=True)
     A.shakes(mb, rng, S, rows=4, width=.17, over=.03, base=.024, accent=(DARK, 0)); mb.plank((1.0, .08, .022), (0, -.511, .062), "PAINT_B", "wall", edges="all", group="@trauf", wrap=True)
+    # Bis auf die Wandkrone hinunter (10 cm unter der Ebene): hinten zwei Bretter, vorn die Pfette. So bleibt nirgends ein Spalt.
+    for i, (z0, z1) in enumerate(((-.10, .075), (.079, .258))): mb.plank((1.0, z1 - z0, .032), (0, .478, (z0 + z1) / 2), WOOD, "wall", edges="all", group=f"@rueck{i}", wrap=True)
+    mb.plank((1.0, .10, .09), (0, -.452, -.05), WOOD, "wall", edges="all", group="@pfette", wrap=True)
+    for x in (-.3, .3): mb.box((.05, .07, .05), (x, -.452, .018), WOOD, .004)
     return mb.build_object(name)
 
 

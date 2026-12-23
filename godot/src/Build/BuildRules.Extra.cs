@@ -48,6 +48,34 @@ public static partial class BuildRules
             yield return (key.X2 + 2 * x, key.Z2 + 2 * z, key.H);
     }
 
+    /// <summary>
+    /// Hoehenstufe fuer einen Boden in der Zelle <paramref name="cell"/>: die eines Bodens gleich daneben, wenn sie hoechstens
+    /// <paramref name="steps"/> Stufen neben <paramref name="h"/> liegt (die naechste gewinnt, bei Gleichstand die hoehere). Sonst <paramref name="h"/>.
+    /// </summary>
+    public static int JoinFloor(GameDb db, BuildGrid g, (int X2, int Z2) cell, int h, int steps, IEnumerable<Placed> pieces) =>
+        JoinLevel(db, g, Sides.Select(s => (cell.X2 + 2 * s.X, cell.Z2 + 2 * s.Z)).ToArray(), h, steps, pieces);
+
+    /// <summary>Wie <see cref="JoinFloor"/>, fuer ein Kantenteil (Wand, Gelaender, Treppe): es richtet sich nach den Boeden beidseits der Kante.</summary>
+    public static int JoinEdge(GameDb db, BuildGrid g, (int X2, int Z2) edge, int h, int steps, IEnumerable<Placed> pieces)
+    {
+        var (ax, az) = (edge.X2 & 1) != 0 ? (1, 0) : (0, 1);
+        return JoinLevel(db, g, new[] { (edge.X2 - ax, edge.Z2 - az), (edge.X2 + ax, edge.Z2 + az) }, h, steps, pieces);
+    }
+
+    private static int JoinLevel(GameDb db, BuildGrid g, (int X2, int Z2)[] cells, int h, int steps, IEnumerable<Placed> pieces)
+    {
+        int? best = null;
+        foreach (var p in pieces)
+        {
+            if (!db.PartById.TryGetValue(p.Id, out var part) || !BuildCatalog.FloorLike(part.Slot)) continue;
+            var key = g.Key(p.Pos);
+            var off = Math.Abs(key.H - h);
+            if (off > steps || !cells.Contains((key.X2, key.Z2))) continue;
+            if (best is not { } b || off < Math.Abs(b - h) || (off == Math.Abs(b - h) && key.H > b)) best = key.H;
+        }
+        return best ?? h;
+    }
+
     private static bool Covers(BuildPartDef part, (int X2, int Z2, int H) key, int quarter, (int X2, int Z2, int H) cell)
     {
         if (key.H != cell.H) return false;

@@ -12,10 +12,18 @@ Auftrag des Users: «überarbeite alle 3d modelle nochmals, es ist noch zu low p
 | Natur: Tannen in drei Stufen, Föhre, Eiche, Birke, Büsche, Farn, Gras, Blumen, Felsen, Totholz, Schilf, Pilze | fertig (`assets_trees.py`, `assets_forest.py`) |
 | Licht und Himmel: plastische Wolken, Glutband, Schatten kühl gegen warmes Licht, Lichtdunst je Tageszeit, hellere Nacht | fertig (`data/daylight.json`, `sky_stylized.gdshader`); Abnahme durch den User offen |
 | Bodennebel morgens und abends, Schmetterlinge am Tag | fertig (`World/Ambience.cs`, `tuning.ambience`) |
-| Turm und Bauteile neu modelliert | in Arbeit |
-| Möbel, Lager, Sammelstellen, Werkzeuge, Figur, Pickup, Vögel neu modelliert | in Arbeit |
-| Zwischenprodukte und Rezepte weg, Werkzeuge über Aufträge und Katalog | in Arbeit (eigener Branch) |
-| Dächer, Aussenteile, Reihen setzen, Aufwerten vor Ort, Gemütlichkeit der Station | in Arbeit (eigener Branch) |
+| Turm und Bauteile neu modelliert | fertig |
+| Möbel, Lager, Sammelstellen, Werkzeuge, Figur, Pickup, Vögel neu modelliert | fertig; alle 149 Icons aus den neuen Modellen |
+| Zwischenprodukte und Rezepte weg, Werkzeuge über Aufträge und Katalog | fertig; alte Spielstände werden umgerechnet (`Save/SaveMigration`) |
+| Dächer, Aussenteile (Zaun, Tor, Wege, Laternen, Garten, Fahne, Segel, Grill), Reihen setzen, Aufwerten vor Ort, Gemütlichkeit der Station | fertig, Tests `basebuild` und `net-basebuild`. **Von Hand mit Maus und Tastatur noch nicht gespielt** (Dächer anzielen, Reihen ziehen) |
+| Hauptmenü zeigt die Welt wie im Spiel, Kartentafel mit echtem Spielstand | fertig (`UI/MainMenu.cs`, `tuning.menu_world`) |
+| Waldboden: Nadelstreu, Zapfen, Moospolster, Heidelbeerkraut in Flecken, neue Rinde | fertig (`assets_forest.py`, Schichten `litter`, `moss_bed`, `blueberry`) |
+| Leistung im Wald | 12–17 ms → 9–13 ms GPU bei 1280×720 (RTX 2070): Kacheln 32 statt 64 m, einfaches Tannenmodell ab 50 m |
+| «Handle is not initialized» beim Laden (selten) | behoben: Ressourcen immer über `Res.Load`, nie `GD.Load` |
+
+**Offen aus dem Umbau:** Blitzableiter und Solarhalter ohne Wirkung, Glocke ohne Klang; Wandmöbel, `lamp_string` und `monitor_desk` gesperrt; Treppen steigen 3.0 m, eigene Decken liegen auf 2.5 m (halber Meter Absatz); Grill-Glut leuchtet immer.
+
+**Entscheid des Users nötig:** 77 früher gepushte Commits tragen eine private Mail-Adresse als Autor. Neue Commits nutzen die noreply-Adresse. Entfernen ginge nur mit umgeschriebener Geschichte und Force-Push.
 
 ## Übergabe (für eine neue Session)
 1. Regeln: `CLAUDE.md`. Design: `docs/gdd/00_index.md`. Daten: `data/*.json`. Architektur-Iststand: `docs/gdd/12_architecture.md`.
@@ -209,10 +217,9 @@ Von Hand spielen ohne Fenster: `tools/test/play.sh <eingabe.txt> <bildordner>` s
 - Brände, Lücken: nie gesehen (nur headless per Bot und Log geprüft): Ob die Rauchsäulen an der richtigen Stelle stehen, auf dem Gelände aufsitzen und vom Turm aus lesbar sind, muss der User anschauen. Himmelsrichtung ist angenommen (Nord = −Z, Ost = +X). Höhe ausserhalb des Kerngebiets (±320 m) kommt vom groben Fern-Gelände. Markieren geht mit blossem Auge, sobald die Stufe im Ring laut `fires.json` überhaupt sichtbar ist, durchs Fernglas weiter (siehe Fertig); Sichtlinie, Wetter, Licht und die Entdeckungs-Formel fehlen. Gemeldet wird immer der älteste markierte Brand, ohne Peilung/Sektor-Eingabe, darum gibt es noch keine Fehlmeldungen und keinen Fehl-Rauch. Die Gefahrenstufe wechselt seit Paket 6 je Tag (Wetter nur als Zwischenwert, nicht sichtbar). Waldbrand kostet erst Vertrauen (keine Bauteil-Schäden, kein Lagerverlust, keine verbrannte Zone). Tagesdienst und Morgenmeldung stehen (Paket 3). Kein Funk-Dialog, kein Löschflugzeug. Feldfunkgerät und Feldbett sind Quader bei (3 / 9.5) und (6 / 9).
 - Aus den ersten Bildern der neuen Systeme (`art/engine/Game_Fire_Night.png`, `Game_Gather.png`): [Nachtrag 21.12.2026 abends: Das Nachtleuchten ist behoben (Rauch folgt dem Tageslicht). Der Versatz kommt vom Windversatz der Säule im Shader (`smoke_plume.gdshader`, `wind` 28 m / 8 m an der Spitze): bei 400 m rund 4°, bei 100 m rund 15°. Die Peilung selbst rechnet richtig (Nord = −Z, `FireRules.BearingDeg`). Geprüft mit `art/engine/Rauch_Peilung_2026-12-21.png`: Brand bei Peilung 90 / 900 m steht beim Blick nach Osten in der Bildmitte. Auf 900 m ist die Säule der Stufe 1–2 allerdings nur ein schmaler Strich.] Rauch leuchtete nachts hell und stand vom Turm aus rund 15° neben der gesetzten Peilung (Windversatz der Säule oder Himmelsrichtung, noch nicht geklärt). Der Haltebalken unter dem Hinweis ist kaum zu sehen. Im Tannen-Geäst ist die Sicht fast schwarz (Kamera steckt in den Ästen); Sammelstellen halten darum jetzt 3 m Abstand zu Stämmen.
 - Spieler: kein Ducken, keine Stufen-Logik (Schritthöhe 0.35 m aus Kap. 08 fehlt; Treppen gehen über Rampen), kein Gamepad, kein Rebinding-Menü, Figur ist eine Kapsel.
-- Kartentafel: Die Pins zeigen noch Beispiel-Spielstände (gespeichert wird in einen Platz `slot1`).
-- Menü: Lobby-Einträge und Eingabefelder nutzen noch das Standard-Aussehen von Godot (kein Logbuch-Stil).
+- Kartentafel: ein Spielstand-Platz (`slot1`), keine mehreren Pins.
 - Tests laufen über einen eigenen Selbsttest statt GdUnit4. Die CI-Vorlage ist noch nicht aktiv und startet die Engine nicht.
-- Performance: 8–10 ms GPU je Bild auf RTX 2070 bei 1280×720 (gemessen 22.12.2026 nach Schatten-Umkreis und Waldgrenze 160 m; zwischendurch 16–17 ms durch neue Tannen und Streuung). Auf Zielhardware (GTX 1060 / Steam Deck) nicht gemessen, Tannen ohne LOD/Chunks.
+- Performance: 9–13 ms GPU je Bild auf RTX 2070 bei 1280×720 (23.12.2026). Auf Zielhardware (GTX 1060 / Steam Deck) nicht gemessen.
 - Grafik (unverändert): Fernberge ohne Detail, Weg ohne Steine/Pfützen, Turmholz zu hell/orange (AgX), kein See im Osten (nur der kleine Weiher), keine Tiere, Rauch ohne Nah-Partikel.
 - Credits im Menü verschwinden teils hinter Baumkronen.
 

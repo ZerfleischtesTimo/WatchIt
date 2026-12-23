@@ -1,5 +1,7 @@
 # Kern-Loop: Ist, Lücken, Pakete
 
+> **Überholt seit 23.12.2026:** Sägebock, Werkbank, Bretter und Werkzeug-Rezepte gibt es nicht mehr. Es gilt `docs/plan_basebuilding.md`. Dieses Dokument bleibt als Verlauf stehen.
+
 Stand 21.12.2026, Abend. Die Durchsicht von GDD, Daten und Code stammt vom Morgen desselben Tages; seither sind die Pakete 1 bis 5 gebaut, 6 und 7 zum Teil. Nachgeführt am späten Abend (Fernglas, Weiher mit Angelstelle, Kochzeit, Ohnmacht gebaut und abgeschaltet). Zeit: 1 Spielstunde = 1 Echtminute, Start 06:00.
 
 ## Stand der Pakete (Kurzform)

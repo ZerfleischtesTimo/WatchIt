@@ -154,6 +154,44 @@ def mushroom_ring(name="SM_Env_MushroomRing", seed=17):
     for i in range(12): a = i / 12 * math.tau + rng.uniform(-.15, .15); r = .40 * rng.uniform(.86, 1.06); toadstool(mb, rng, math.cos(a) * r, math.sin(a) * r, rng.uniform(.05, .11), rng.uniform(.026, .046), "PAL_Rope" if i % 4 else "PAL_WoodWeathered", segs=7)
     return mb.build_object(name)
 
+def cone(mb, rng, p, L=.085, r=.021):
+    """Fichtenzapfen, liegt auf dem Boden: Spindel aus versetzten Schuppenringen."""
+    d = polar(rng.uniform(0, math.tau)); a = Vector(p) + UP * r * .8; tube(mb, [a + d * L * t for t in (0, .12, .35, .37, .62, .64, .86, 1)], [.004, r * .8, r * 1.05, r * .9, r, r * .8, r * .62, .003], 7, "PAL_WoodWeathered", rng, .10)
+
+def twig(mb, rng, p, L):
+    """Duerres Zweiglein am Boden mit einer Gabel."""
+    a = rng.uniform(0, math.tau); d = polar(a); s = polar(a + math.pi / 2); c = Vector(p); m = c + d * L * .45 + s * rng.uniform(-.03, .03) + UP * .015
+    tube(mb, [c, m, c + d * L + UP * rng.uniform(.005, .05)], [.009, .007, .002], 4, "PAL_Bark"); tube(mb, [m, m + (d + s * rng.choice((-1, 1)) * .9).normalized() * L * .4 + UP * .03], [.005, .002], 3, "PAL_Bark")
+
+def litter(name="SM_Env_LitterA", seed=51, cones=7, twigs=6, sprays=5, leaves=6, moss=2, R=.62):
+    """Waldstreu: Zapfen, Zweiglein, abgefallene Nadelzweige und Blaetter flach am Boden, dazwischen Mooskissen. Haelt sich unter 12 cm."""
+    rng = random.Random(seed); mb = MeshBuilder(); at = lambda k=1.0: polar(rng.uniform(0, math.tau), R * k * math.sqrt(rng.random()))
+    for _ in range(sprays):
+        c = at(); a = rng.uniform(0, math.tau); d = polar(a); L = rng.uniform(.34, .55); mb.strip([c + UP * .012, c + d * L * .5 + UP * .045, c + d * L + UP * .012], polar(a + math.pi / 2), L * .55, rng.randrange(4), "PAL_FirBough", (.55, .95), UP)
+    for _ in range(leaves): c = at(1.1); tuft_card(mb, rng, c + UP * .02, rng.uniform(.09, .15), "PAL_LeafAutumn", UP, (.38, .72), None, .18)
+    [twig(mb, rng, at() + UP * .012, rng.uniform(.22, .46)) for _ in range(twigs)]; [cone(mb, rng, at(.9), rng.uniform(.065, .10)) for _ in range(cones)]
+    moss_lumps(mb, rng, [at(.7) - UP * .01 for _ in range(moss)], .13)
+    return mb.build_object(name)
+
+def moss_bed(name="SM_Env_MossBed", seed=61):
+    """Moosteppich: flache, ineinander laufende Kissen, darauf junge Farnspitzen, zwei Pilzchen und ein Zapfen."""
+    rng = random.Random(seed); mb = MeshBuilder(); moss_lumps(mb, rng, [polar(i * 2.4 + rng.uniform(-.3, .3), .17 * math.sqrt(i), -.022) for i in range(9)], .19)
+    sprigs(mb, rng, [polar(a, r)[:2] for a, r in ((.4, .34), (2.2, .42), (3.9, .30), (5.3, .45))], .20, "PAL_FernFrond"); toadstool(mb, rng, .12, -.16, .075, .034, z=.05); toadstool(mb, rng, .19, -.11, .055, .024, z=.04); cone(mb, rng, (-.22, -.24, .02))
+    return mb.build_object(name)
+
+def blueberry(name="SM_Env_Blueberry", seed=71, n=44, R=.56, H=.25):
+    """Heidelbeerkraut: niedriger, dichter Teppich aus kleinen Laubkarten auf duennen Stielen, ein paar blaue Beeren."""
+    rng = random.Random(seed); mb = MeshBuilder()
+    for i in range(n):
+        r = R * math.sqrt((i + .5) / n); a = i * 2.4 + rng.uniform(-.2, .2); h = H * rng.uniform(.62, 1.05) * (1 - .45 * (r / R) ** 2); c = polar(a, r, h); v = (polar(a, r / R * .7) + UP).normalized(); b = .52 + .55 * h / H
+        tuft_card(mb, rng, c, rng.uniform(.17, .25), "PAL_LeafBush", v, (b * .66, b * 1.12), None, .5)
+        if i % 4 == 0: q = polar(a, r * .8); tube(mb, [q - UP * .02, c], [.005, .002], 3)
+        if i % 5 == 1:
+            tb = bmesh.new(); bmesh.ops.create_icosphere(tb, subdivisions=1, radius=.013); bmesh.ops.translate(tb, vec=c + v * .02 + polar(a + 1, .03), verts=tb.verts); mi = mb._mat_index("PAL_BerryBlue")
+            for f in tb.faces: f.smooth = True; f.material_index = mi
+            tb.to_mesh(mb._tmp_me); tb.free(); mb.bm.from_mesh(mb._tmp_me)
+    return mb.build_object(name)
+
 def reeds(name="SM_Env_ReedsA", seed=11, H=1.55, n=11, tails=5, R=(.36, .34), depth=.40):
     """Schilf im Wasser: Halmkarten, dazwischen Rohrkolben auf runden Stielen, einzelne geknickt. Fuss auf Tiefe `depth`."""
     rng = random.Random(seed); mb = MeshBuilder()
@@ -184,5 +222,6 @@ BUILD = {"SM_Env_RockA": rock_a, "SM_Env_RockB": rock_b, "SM_Env_MossRock": moss
          "SM_Res_Boulder": res_boulder, "SM_Env_StumpA": stump, "SM_Env_LogA": log, "SM_Res_FallenTree": res_fallen_tree, "SM_Env_SnagA": snag, "SM_Env_BranchPile": branch_pile,
          "SM_Env_FlowersA": lambda n: bloom(n, (0, 0, 3), 5, .44, .16, 5), "SM_Env_FlowersB": lambda n: bloom(n, (2, 2, 0), 5, .42, .16, 8), "SM_Env_FlowersC": lambda n: bloom(n, (1, 1, 1, 0), 5, .46, .16, 12),
          "SM_Env_FlowerPatchA": lambda n: bloom(n, (0,), 3, .30, .10, 31), "SM_Env_FlowerPatchB": lambda n: bloom(n, (3, 0), 3, .28, .10, 32), "SM_Env_FlowerPatchC": lambda n: bloom(n, (2, 3), 3, .32, .10, 33),
+         "SM_Env_LitterA": litter, "SM_Env_LitterB": lambda n: litter(n, 57, 4, 8, 3, 11, 1, .70), "SM_Env_MossBed": moss_bed, "SM_Env_Blueberry": blueberry, "SM_Env_BlueberryB": lambda n: blueberry(n, 77, 28, .42, .20),
          "SM_Env_MushroomsA": mushroom_group, "SM_Env_MushroomRing": mushroom_ring, "SM_Env_LilyPads": lily_pads,
          "SM_Env_ReedsA": reeds, "SM_Env_ReedsB": lambda n: reeds(n, 14, .85, 12, 2, (.46, .5)), "SM_Env_ReedClump": lambda n: reeds(n, 31, 1.6, 17, 8, (.68, .42))}

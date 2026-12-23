@@ -180,7 +180,7 @@ public partial class SelfTest
         var g = BaseGrid(t);
         foreach (var path in new[] { "build.roof.overhang_m", "build.ladder.half_width_m", "build.ladder.depth_m", "build.ladder.climb_mps", "build.ladder.rung_gap_m", "build.ladder.reach_up_m", "build.ladder.reach_down_m",
                      "build.spiral.pole_m", "build.spiral.segments", "build.door.swing_s", "build.door.trap_rim_m", "build.door.trap_open_deg",
-                     "build.ground.max_slope", "build.ground.clear_m", "build.place.sky_m", "build.statics.balcony_extra_cells" })
+                     "build.ground.max_slope", "build.place.join_steps", "build.ground.clear_m", "build.place.sky_m", "build.statics.balcony_extra_cells" })
             Check(t.Has(path) && t.F(path) > 0f, $"tuning '{path}' vorhanden und positiv");
         Check(entries.All(e => e.Kind != BuildKind.Part || !e.Later), "Kein Bauteil steht mehr auf «kommt spaeter»");
         foreach (var key in new[] { BuildRules.BadRoof, BuildRules.BadRoofWide, BuildRules.BadTerrain, BuildRules.BadSteep, BuildRules.BadMount, BuildRules.BadSky,
@@ -211,6 +211,12 @@ public partial class SelfTest
         Check(Try("roof_cell_flat", 0, 0, crown, edge) == "" && Try("roof_cell_flat", 0, -2, crown, edge) == BuildRules.BadOccupied, "Dachzelle neben einer Dachzelle liegt auf; zweimal dasselbe Feld ist belegt");
         Check(Try("roof_gable", 0, 0, crown, edge) == BuildRules.BadOccupied && Try("floor_logs", 0, -2, crown, edge) == BuildRules.BadOccupied, "Ueber einer Dachzelle hat weder ein grosses Dach noch ein Boden Platz");
         Check(Try("roof_cell_flat", 1, 0, crown, room) == BuildRules.BadGrid, "Dach auf einer Kante: passt nicht ins Raster");
+
+        // Hoehe vom Nachbarn: neuer Boden und Wand gehen auf seine Stufe, aber nur bis join_steps und nur direkt daneben
+        var join = t.I("build.place.join_steps");
+        Check(BuildRules.JoinFloor(db, g, (4, 0), 0, join, room) == 1 && BuildRules.JoinFloor(db, g, (4, 0), 1 + join, join, room) == 1, "Boden neben einem Boden: gleiche Stufe");
+        Check(BuildRules.JoinFloor(db, g, (6, 0), 0, join, room) == 0 && BuildRules.JoinFloor(db, g, (4, 0), 2 + join, join, room) == 2 + join, "Boden ohne Nachbarn oder zu weit darueber: eigene Stufe");
+        Check(BuildRules.JoinEdge(db, g, (0, -3), 0, join, room) == 1 && BuildRules.JoinEdge(db, g, (3, 0), 0, join, room) == 1 && BuildRules.JoinEdge(db, g, (0, -5), 0, join, room) == 0, "Wand an der Kante eines Bodens steht auf seiner Stufe");
 
         // Statik: Das Dach haelt, solange zwei Seiten stehen; auf der Dachterrasse darf gebaut werden
         var roofed = room.Append(Put(100, "roof_deck", 0, 0, crown)).ToList();

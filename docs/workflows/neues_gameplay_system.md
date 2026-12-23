@@ -10,7 +10,7 @@ Vorlagen im Code (zuerst lesen, dann nachbauen):
 | `godot/src/Fires/EconomyService.cs` | Gemeinsamer Zustand (Vertrauen, Gutschriften), den andere Dienste über `Add` ändern |
 | `godot/src/Items/InventoryService.cs` + `Inventory.cs` | Zustand pro Spieler, HUD-Meldungen an einen Peer |
 | `godot/src/Player/SurvivalService.cs` | Zustand pro Spieler, der nur dem Besitzer geschickt wird und nur bei spürbarer Änderung; Verbrauch in Spielstunden; Start-Schalter für Tests (`--hunger`) |
-| `godot/src/Build/CraftService.cs` + `CraftStation.cs`, `godot/src/Items/OrderService.cs` | Station mit Liste im HUD (öffnen, wählen, schliessen beim Weggehen), Test-Bot mit Wiederholung |
+| `godot/src/Build/CraftService.cs` + `CookSpot.cs`, `godot/src/Items/OrderService.cs` | Station mit Liste im HUD (öffnen, wählen, schliessen beim Weggehen), Test-Bot mit Wiederholung |
 | `godot/src/Core/QuestService.cs` | Dienst, der nur auf Ereignisse anderer Dienste hört; reine Regeln (`QuestRules`) im selben File |
 | `godot/src/Fires/FireSystem.Danger.cs` + `FireRules.Danger.cs` | Erweiterung eines bestehenden Dienstes als `partial`-Datei statt eines neuen Knotens |
 

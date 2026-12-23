@@ -588,6 +588,19 @@
       }
     },
     {
+      "id": "roof_cell_flat",
+      "category": "roof",
+      "slot": "roof",
+      "cost": {
+        "wood": 3
+      },
+      "paint_m2": 1,
+      "label_de": "Vordach (Zelle)",
+      "label_en": "Awning (cell)",
+      "footprint": [1, 1],
+      "shape": "flat"
+    },
+    {
       "id": "roof_pyramid",
       "category": "roof",
       "slot": "roof_cabin",
@@ -660,19 +673,6 @@
       "effects": {
         "adds_level": true
       }
-    },
-    {
-      "id": "roof_cell_flat",
-      "category": "roof",
-      "slot": "roof",
-      "cost": {
-        "wood": 3
-      },
-      "paint_m2": 1,
-      "label_de": "Vordach (Zelle)",
-      "label_en": "Awning (cell)",
-      "footprint": [1, 1],
-      "shape": "flat"
     },
     {
       "id": "util_pulley",

@@ -87,6 +87,9 @@ public partial class Scatter : Node3D
             var bias = t.F($"{p}.inward_bias");
             var rng = new RandomNumberGenerator { Seed = (ulong)(t.I("scatter.seed") + li * 7919) };
             var cells = new Dictionary<(int Model, int X, int Z), List<Transform3D>>();
+            // Optional in Flecken: Rauschen mit dieser Fleckengroesse, darueber waechst etwas. Simplex-Werte haeufen sich um 0, darum die Haelfte.
+            var patches = t.Has($"{p}.patch_m") ? new FastNoiseLite { Seed = t.I("scatter.seed") + li, NoiseType = FastNoiseLite.NoiseTypeEnum.Simplex, Frequency = 1f / t.F($"{p}.patch_m"), FractalOctaves = 2 } : null;
+            var patchCut = patches is null ? 0f : (0.5f - t.F($"{p}.patch_share"));
 
             var placed = 0;
             for (var attempt = 0; attempt < count * t.I("scatter.attempts_per_item") && placed < count; attempt++)
@@ -108,6 +111,7 @@ public partial class Scatter : Node3D
                     var px = Mathf.Clamp(Mathf.RoundToInt((x + half) / (2f * half) * (splat.GetWidth() - 1)), 0, splat.GetWidth() - 1);
                     var pz = Mathf.Clamp(Mathf.RoundToInt((z + half) / (2f * half) * (splat.GetHeight() - 1)), 0, splat.GetHeight() - 1);
                     if (!GroundFits(ground, splat.GetPixel(px, pz), roadMax, rockMax)) continue;
+                    if (patches is not null && patches.GetNoise2D(x, z) < patchCut) continue;
                 }
                 var pos = new Vector3(x, LowestUnder(terrain, x, z, foot * scale) - sink * scale, z);
                 if (!far && forest?.RockNear(pos, rockShare, foot * scale) == true) continue;

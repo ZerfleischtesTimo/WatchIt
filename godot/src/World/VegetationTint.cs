@@ -73,7 +73,7 @@ public partial class VegetationTint : Node
 
     /// <summary>
     /// Teilt einen gefaerbten MultiMesh in Kacheln von <c>tint.chunks.size_m</c> Metern (eigene Knoten neben <c>Vegetation</c>, damit die
-    /// Kollision sie nicht doppelt liest). Bis <c>mid_begin_m</c> das volle Modell, dann das einfache (<c>mid</c>), ab <c>lod_begin_m</c> das Fernmodell (<c>lod</c>), beide ohne Schatten.
+    /// Kollision sie nicht doppelt liest). Bis <c>mid_begin_m</c> das volle Modell, dann das einfache (<c>mid</c>), ab <c>lod_begin_m</c> das Fernmodell (<c>lod</c>, ohne Schatten).
     /// Abstand = Mitte der Kachel, der naechste Baum steht bis zu einer halben Diagonale naeher.
     /// Der urspruengliche Knoten bleibt mit seinen Daten bestehen und wird nur unsichtbar.
     /// </summary>
@@ -116,9 +116,14 @@ public partial class VegetationTint : Node
             }
             var nearPiece = Piece($"N_{key.Item1}_{key.Item2}", tinted.Mesh, near, list.Count, tinted.UseCustomData, node.CastShadow, 0f, nearEnd, margin);
             holder.AddChild(nearPiece);
-            nearOut.Add((nearPiece, holder.GlobalTransform * new Vector3((key.Item1 + 0.5f) * size, 0f, (key.Item2 + 0.5f) * size), node.CastShadow));
+            var center = holder.GlobalTransform * new Vector3((key.Item1 + 0.5f) * size, 0f, (key.Item2 + 0.5f) * size);
+            nearOut.Add((nearPiece, center, node.CastShadow));
             if (midMesh is not null)
-                holder.AddChild(Piece($"M_{key.Item1}_{key.Item2}", midMesh, near, list.Count, tinted.UseCustomData, GeometryInstance3D.ShadowCastingSetting.Off, nearEnd, lodBegin, margin));
+            {
+                var midPiece = Piece($"M_{key.Item1}_{key.Item2}", midMesh, near, list.Count, tinted.UseCustomData, node.CastShadow, nearEnd, lodBegin, margin);
+                holder.AddChild(midPiece);
+                nearOut.Add((midPiece, center, node.CastShadow));
+            }
             if (farMesh is not null)
                 holder.AddChild(Piece($"F_{key.Item1}_{key.Item2}", farMesh, distant, list.Count, tinted.UseCustomData, GeometryInstance3D.ShadowCastingSetting.Off, lodBegin, node.VisibilityRangeEnd, margin));
         }

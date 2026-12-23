@@ -86,15 +86,15 @@ def paint(rng):
 def a_lines(l): return step(0.3, 1.0, l)
 
 def bark(rng):
-    """Borke: laengliche Schuppenplatten mit tiefen, dunklen Furchen laengs U."""
-    u, v = grid(); wu = u + 0.05 * (fbm(rng, 4, 4, 3) - 0.5); wv = v + 0.06 * (fbm(rng, 3, 5, 4) - 0.5)
-    wv = wv + 0.03 * (fbm(rng, 9, 9, 3) - 0.5); d1, d2, cid = worley(rng, 20, wu, wv, 5.0); f1, f2, _ = worley(rng, 9, wu, wv, 6.0)
-    gap = np.minimum(step(-0.05, 0.42, d2 - d1), step(-0.02, 0.26, f2 - f1)); fine = fbm(rng, 10, 40, 4, 0.6, wu, wv)
-    plate = gap * (0.75 + cid * 0.25); lay = norm(fbm(rng, 5, 22, 4, 0.55, wu, wv))
-    t = np.clip(1 - plate + (1 - lay) * 0.30, 0, 1); rgb = mix((1.0, 0.95, 0.90), (0.36, 0.27, 0.22), t)
-    rgb = rgb * (0.82 + 0.18 * cid)[..., None] * (0.80 + 0.34 * fine)[..., None]
-    lichen = 0.6 * step(0.62, 0.80, fbm(rng, 5, 6, 5, 0.6)) * gap; rgb = rgb * (1 - 0.55 * lichen[..., None]) + np.array([0.86, 1.0, 0.72]) * 0.55 * lichen[..., None]
-    return rgb, plate * 0.75 + lay * 0.25 + (fine - 0.5) * 0.2, 0.92 + 0 * u, 7.0
+    """Borke: laengliche Schuppenplatten in zwei Groessen, schmale dunkle Furchen laengs U, darauf blaettrige Lagen und feine Fasern; etwas Flechte."""
+    u, v = grid(); wu = u + 0.05 * (fbm(rng, 4, 4, 3) - 0.5); wv = v + 0.05 * (fbm(rng, 3, 5, 4) - 0.5) + 0.022 * (fbm(rng, 9, 14, 3) - 0.5)
+    d1, d2, cid = worley(rng, 26, wu, wv, 4.0); f1, f2, fid = worley(rng, 58, wu, wv, 3.2); fray = fbm(rng, 26, 60, 3, 0.6, wu, wv) - 0.5
+    furrow = step(0.02, 0.24, d2 - d1 + fray * 0.22); crack = step(0.0, 0.15, f2 - f1 + fray * 0.18); fibre = fbm(rng, 14, 150, 4, 0.62, wu, wv); lay = fbm(rng, 8, 46, 4, 0.6, wu, wv)
+    flake = np.modf(lay * 5.0)[0]; edge = step(0.0, 0.25, flake); h = furrow * (0.50 + 0.18 * cid + 0.12 * fid) + crack * furrow * 0.14 + edge * furrow * 0.10 + (fibre - 0.5) * 0.18
+    t = np.clip(1 - furrow * (0.60 + 0.20 * crack + 0.20 * edge), 0, 1); rgb = mix((0.92, 0.87, 0.80), (0.42, 0.36, 0.31), t)
+    rgb = rgb * mix((1, 1, 1), (0.90, 0.80, 0.70), fid * 0.8) * (0.86 + 0.14 * cid)[..., None] * (0.72 + 0.56 * fibre)[..., None]
+    lichen = step(0.60, 0.74, fbm(rng, 6, 7, 5, 0.62) + fray * 0.12) * furrow * (0.55 + 0.45 * fibre); rgb = rgb * (1 - 0.5 * lichen[..., None]) + np.array([0.80, 0.90, 0.70]) * 0.5 * lichen[..., None]
+    return rgb, h, 0.92 + 0 * u, 6.0
 
 def bark_birch(rng):
     u, v = grid(); wv = v + 0.01 * (fbm(rng, 3, 3, 3) - 0.5); band = fbm(rng, 28, 5, 3, 0.5, u, wv)

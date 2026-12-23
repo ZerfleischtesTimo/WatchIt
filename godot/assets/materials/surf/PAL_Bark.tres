@@ -7,7 +7,7 @@
 [resource]
 resource_name = "PAL_Bark"
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.8090, 0.6230, 0.4953, 1)
+albedo_color = Color(0.5898, 0.5199, 0.4746, 1)
 albedo_texture = ExtResource("1")
 roughness = 1.000
 roughness_texture = ExtResource("3")
@@ -19,4 +19,4 @@ ao_enabled = true
 ao_light_affect = 0.25
 ao_texture = ExtResource("3")
 ao_texture_channel = 0
-metadata/gain = Color(6.0560, 7.9139, 9.8847, 1)
+metadata/gain = Color(2.8668, 3.5942, 4.8361, 1)
