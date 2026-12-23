@@ -125,6 +125,7 @@ public partial class SelfTest
         Check(db.Materials.Food.Any(f => f.Id == t.S("build.coop.food") && f.CookTo is not null), "Huehnerstall: Eier lassen sich braten");
         foreach (var key in new[] { "COOP_TAKE", "COOP_TAKE_ONE", "COOP_EMPTY", "HUD_COOP_EMPTY", "HUD_COOP_TAKEN" }) Check(Tr(key) != key, $"Text {key} vorhanden");
         TestHens(t);
+        TestCats(db, t);
 
         foreach (var model in new[] { "SM_Build_fence_gate_Leaf", "SM_Build_door_trap_Leaf", "SM_Prop_GardenStage1", "SM_Prop_GardenStage2", "SM_Prop_GardenStage3", "SM_Prop_Flag", "SM_Prop_StringBulb" })
             Check(ModelLib.Exists(model), $"Modell {model} vorhanden");

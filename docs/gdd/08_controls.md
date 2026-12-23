@@ -13,7 +13,8 @@
 | Kopfwippen | 0.02 m Amplitude (Barrierefreiheit: aus) |
 | Fernglas | FOV = 75° / zoom (4x → 18.75°, 8x → 9.4°), Empfindlichkeit × 1/zoom, leichtes Atemwackeln (aus per Option), Vignette |
 | Feuerpeiler | Kamera rastet am Visier ein (fester Punkt), Maus X dreht den Peilring (0.25°/px), Mausrad = Feinjustage 0.1° |
-| Fotomodus | Freie Kamera ± 5 m um den Spieler, Filter (Polaroid, Sepia, s/w), HUD aus, Speichern in `user://photos/` |
+| Fotokamera (gebaut) | Rechtsklick halten = Sucher (4:3), Mausrad = Zoom 18–60°, Linksklick = Foto ins gemeinsame Album (Kap. 05) |
+| Fotomodus (offen) | Freie Kamera ± 5 m um den Spieler, Filter (Polaroid, Sepia, s/w), HUD aus, Speichern in `user://photos/` |
 
 ## Bewegung
 

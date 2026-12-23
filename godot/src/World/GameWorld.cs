@@ -35,6 +35,7 @@ public partial class GameWorld : Node3D
         AddChild(new Birds { Name = "Birds" });   // Voegel: reine Deko, nur lokal
         AddChild(new Wildlife { Name = "Wildlife" }); // Rehe und Hasen: ebenso
         AddChild(new Hens { Name = "Hens" }); // Hennen der gebauten Huehnerstaelle: ebenso
+        AddChild(new Cats { Name = "Cats" }); // Huettenkatzen der Katzenkoerbe: Ort folgt aus der Spielzeit, nur das Streicheln geht ueber den Host
 
         // Reine Darstellung, haengt sich selbst an die Kamera: dichtes Gras, fallendes Laub, Schwebeteilchen, Nebel, Schmetterlinge.
         AddChild(new GrassField { Name = "GrassField" });
@@ -120,7 +121,7 @@ public partial class GameWorld : Node3D
                  $"food={SurvivalService.Current?.Describe() ?? "?"} " +
                  $"time={(TimeService.Instance.Running ? "running" : "stopped")}/{TimeService.Instance.Day}/{TimeService.Instance.ClockText}/{TimeService.Instance.Phase} " +
                  $"cozy={(Build.CozyService.Current is { } cozy ? $"{cozy.Stage}/{cozy.Score}" : "-")} built={Build.BuildService.Current?.Describe() ?? "?"} felled={TreeFelling.Current?.Gone.Count ?? 0} painted={Build.BuildService.Current?.DescribePaint() ?? "?"} " +
-                 $"ground={Items.GroundItems.Current?.Describe() ?? "?"}");
+                 $"photos={Photo.PhotoService.Current?.Describe() ?? "?"} ground={Items.GroundItems.Current?.Describe() ?? "?"}");
         GetTree().Quit();
     }
 }

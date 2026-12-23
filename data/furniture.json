@@ -436,10 +436,33 @@
       },
       "comfort": 2,
       "paint_m2": 0.1,
-      "label_de": "Bilderrahmen (eigenes Foto)",
-      "label_en": "Photo frame (own photo)",
+      "label_de": "Bilderrahmen",
+      "label_en": "Photo frame",
       "wall_mounted": true,
-      "function": "show_photo"
+      "function": "show_photo",
+      "photo_m": [0, 0.5, -0.012, 0.268, 0.201, 1.2]
+    },
+    {
+      "id": "photo_large",
+      "tags": [
+        "deco"
+      ],
+      "footprint": [
+        1.0,
+        0.12
+      ],
+      "cost": {
+        "wood": 3,
+        "glass": 1,
+        "scrap": 1
+      },
+      "comfort": 3,
+      "paint_m2": 0.3,
+      "label_de": "Grosses Bild",
+      "label_en": "Large picture",
+      "wall_mounted": true,
+      "function": "show_photo",
+      "photo_m": [0, 0.365, -0.034, 0.8, 0.6, 0]
     },
     {
       "id": "hat_rack",
@@ -745,6 +768,20 @@
         {"at": [1.42, 1.1, 1.42], "size": [0.1, 2.8, 0.1], "mat": "wood"},
         {"at": [0, 2.45, 0], "size": [2.9, 0.05, 2.9], "mat": "cloth"}
       ]
+    },
+    {
+      "id": "cat_basket",
+      "tags": ["animals"],
+      "footprint": [0.74, 0.56],
+      "height_m": 0.18,
+      "cost": {"cloth": 2, "wood": 2},
+      "comfort": 7,
+      "paint_m2": 0.0,
+      "label_de": "Katzenkorb",
+      "label_en": "Cat basket",
+      "outdoor_ok": true,
+      "function": "cat",
+      "point_m": [-0.03, 0.068, -0.015]
     },
     {
       "id": "chicken_coop",

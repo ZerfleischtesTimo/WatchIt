@@ -172,7 +172,7 @@ public partial class BuildService
 
         first = _nextUid;
         var b = Room(6, 0, "wall_planks", "roof_deck");
-        Hang("trophy_shelf", 7.5f, 0, 270f, b, 1.2f); Hang("curtains", 6, -1.5f, 0f, b, 1.4f); Hang("curtains", 4.5f, 0, 90f, b, 1.4f);
+        Hang("trophy_shelf", 7.5f, 0, 270f, b, 1.2f); Hang("photo_large", 4.5f, 0.95f, 90f, b, 1.2f); Hang("curtains", 6, -1.5f, 0f, b, 1.4f); Hang("curtains", 4.5f, 0, 90f, b, 1.4f);
         for (var i = -1; i <= 1; i++)
         {
             Put("railing_wood", 6 + i, -1.5f, 0f, b, ceiling);
@@ -213,6 +213,7 @@ public partial class BuildService
         // Stube: Kamin, Schaukelstuhl, Buecher
         Put("fireplace", 1.1f, -6f, 270f, c); Put("rug_long", 0f, -6.1f, 90f, c); Put("rocking_chair", -0.45f, -6.5f, 70f, c);
         Put("bookshelf", -1.23f, -6.95f, 90f, c); Put("dresser", -1.18f, -5.05f, 90f, c); Put("floor_lamp", 0.85f, -7.15f, 0f, c); Put("stool", -0.4f, -5.55f, 100f, c); Put("wash_set", -1.16f, -5.05f, 90f, c);
+        Put("cat_basket", 1.12f, -4.94f, 270f, c);
         // Kammer: Bett, Schrank, Schreibtisch am Fenster
         Put("lamp_oil", 6.95f, -7.15f, 0f, d); Put("writing_desk", 6f, -7.1f, 0f, d); Put("chair_wood", 6f, -6.5f, 180f, d);
         Put("wardrobe", 7.1f, -5.9f, 270f, d); Put("bed_wood", 5.05f, -5.65f, 0f, d);

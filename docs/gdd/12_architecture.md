@@ -201,7 +201,7 @@ Stand: Erste Fassung umgesetzt (`src/Save/SaveService.cs`, `SaveData.cs`, `Quest
   "players": { "<steam_id>": { "name": "...", "pos": [...], "inventory": {...}, "tools": [...], "hotbar": [...],
                                "satiety": 62.0, "cosmetics": {...} } },
   "orders": [ {"id":"glass_crate","qty":1,"due_day":9} ],
-  "photos": ["photo_0003.jpg"]
+  "photos": [ {"id": 3, "file": "20261223_101844_3.jpg"} ]   // Bilder in photos/ neben save.json
 }
 ```
 - Speichern atomar: in `save.tmp` schreiben, dann `save.json` → `save.bak` umbenennen, `save.tmp` → `save.json`.

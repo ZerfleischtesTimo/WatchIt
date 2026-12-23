@@ -1,0 +1,5 @@
+# Motive der alten Fotos in den Bilderrahmen (gen_old_photos.py)
+steg: weather clear; time 17.5; tp -36.5 22.9 47.2 95 -8
+bruecke: weather clear; time 16.5; tp 238 1.4 53 55 -10
+wiese: weather clear; time 17.6; tp 5 33 -9 0 0
+hof: weather clear; time 18.4; tp 1.5 32.6 11.5 60 -6

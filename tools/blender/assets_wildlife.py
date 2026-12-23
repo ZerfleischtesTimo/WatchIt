@@ -13,7 +13,7 @@ um die Querachse X. Meter, Z-up, Front -Y, +X = linke Seite. Pivot der Figur: Bo
 Aufruf ueber tools/blender/export_wildlife.py."""
 import math
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Euler, Matrix, Vector
 from stylekit import MeshBuilder
 from assets_tools import ball, sweep, hull, done
 from assets_birds import body, beak, eye, fan, feather
@@ -141,8 +141,10 @@ for _s, _x in (("L", 1), ("R", -1)):
     for _k, _h in (("F", False), ("B", True)):
         DEER[f"Leg{_k}{_s}"] = lambda mb, sx=_x, h=_h: _upper(mb, sx, h); DEER[f"Shin{_k}{_s}"] = lambda mb, sx=_x, h=_h: _lower(mb, sx, h)
 HARES = {"Body": _hare_body, "Head": _hare_head, "Front": _hare_front, "Hind": _hare_hind}
-MODELS = {"SM_Fauna_Deer": (DEER, DEER_PIVOT, DEER_PARENT), "SM_Fauna_Hare": (HARES, HARE_PIVOT, HARE_PARENT), **{k: (v, HEN_PIVOT, HEN_PARENT) for k, v in HENS.items()}}
-BUDGET = {"SM_Fauna_Deer": 9000, "SM_Fauna_Hare": 4000, "SM_Fauna_HenBrown": 5500, "SM_Fauna_HenWhite": 5500, "SM_Fauna_HenDark": 5500}   # nur ausgeschriebene Werte: der Validator liest das ohne Blender
+import assets_cat                                                                                          # Huettenkatze: eigene Datei, gleicher Export
+MODELS = {"SM_Fauna_Deer": (DEER, DEER_PIVOT, DEER_PARENT), "SM_Fauna_Hare": (HARES, HARE_PIVOT, HARE_PARENT), **{k: (v, HEN_PIVOT, HEN_PARENT) for k, v in HENS.items()}, **assets_cat.MODELS}
+BUDGET = {"SM_Fauna_Deer": 9000, "SM_Fauna_Hare": 4000, "SM_Fauna_HenBrown": 5500, "SM_Fauna_HenWhite": 5500, "SM_Fauna_HenDark": 5500,
+          "SM_Fauna_CatGinger": 7500, "SM_Fauna_CatGrey": 7500, "SM_Fauna_CatGingerSit": 6800, "SM_Fauna_CatGreySit": 6800, "SM_Fauna_CatGingerSleep": 5000, "SM_Fauna_CatGreySleep": 5000}   # nur ausgeschriebene Werte: der Validator liest das ohne Blender
 
 def build(name):
     """Baut ein Tier. Rueckgabe: (Wurzelknoten, {Knotenname: Objekt}). Jedes Mesh hat seinen Ursprung am Gelenk."""
@@ -150,7 +152,7 @@ def build(name):
     root = bpy.data.objects.new(name, None); coll.objects.link(root); nodes = {}
     for part, make in parts.items():
         mb = MeshBuilder(); make(mb); ob = done(mb, part); ob.data.name = f"{name}_{part}"
-        ob.data.transform(Matrix.Translation(-Vector(pivot[part]))); nodes[part] = ob
+        ob.data.transform(Euler([math.radians(a) for a in assets_cat.TURN.get(name, {}).get(part, (0, 0, 0))]).to_matrix().to_4x4() @ Matrix.Translation(-Vector(pivot[part]))); nodes[part] = ob
     for part, ob in nodes.items():
         up = parent[part]; ob.parent = nodes[up] if up else root
         ob.location = Vector(pivot[part]) - (Vector(pivot[up]) if up else Vector((0, 0, 0)))

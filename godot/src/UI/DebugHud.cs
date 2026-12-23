@@ -90,6 +90,7 @@ public partial class DebugHud : CanvasLayer
         SetupQuests();
         SetupFaint(root);
         SetupBinoculars(root);
+        SetupCamera(root);
         SetupBuildHelp(root);
         SetupInventory(root);
         RefreshBackpack();
@@ -234,6 +235,7 @@ public partial class DebugHud : CanvasLayer
         RefreshQuests(delta);
         RefreshFaint(delta);
         RefreshBinoculars();
+        RefreshCamera();
         RefreshHotbarFrame(delta);
         RefreshBuildHelp();
         RefreshDebug(delta);

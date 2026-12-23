@@ -51,7 +51,7 @@ public partial class Interactor : Node
             fires.RequestMark();
 
         // Mit einem Bauplan in der Hand zaehlt nur das Setzen: kein Hinweis, kein E auf Dinge dahinter. Im Sitzen ebenso.
-        var target = Build.BuildService.Current is { Busy: true } || _player.NetSeated ? null : Find(); // im Sitzen: E steht auf
+        var target = Build.BuildService.Current is { Busy: true } || _player.NetSeated || Photo.PhotoService.AtViewfinder(_player) ? null : Find(); // im Sitzen: E steht auf; im Sucher loest die Maustaste aus
         if (!ReferenceEquals(target, Target))
         {
             Target = target;

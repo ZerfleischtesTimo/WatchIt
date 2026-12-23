@@ -51,7 +51,7 @@ void fragment() {
 
     private void RefreshBinoculars()
     {
-        var through = _me is not null && _me.AimBlend >= 0.5f;
+        var through = _me is not null && _me.AimBlend >= 0.5f && FireRules.IsBinoculars(GameData.Db, _me.AimTool);
         var selected = ToolService.Current?.Selected ?? "";
         SetLine(_aimHint, !through && FireRules.IsBinoculars(GameData.Db, selected) ? string.Format(Tr("HUD_AIM_HINT"), AimName()) : "");
         if (_aimMask.Visible != through)

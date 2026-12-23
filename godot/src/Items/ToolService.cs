@@ -250,7 +250,10 @@ public partial class ToolService : Node
     {
         if (OrderService.Current?.MenuOpen == true || Build.CraftService.Current?.MenuOpen == true) return;
         if (Input.MouseMode != Input.MouseModeEnum.Captured || World.SleepService.Current?.LocalSleeping == true) return;
-        if (e.IsActionPressed(InputSetup.ToolNext)) Cycle(1);
+        // Im Sucher der Fotokamera zoomt das Mausrad.
+        var zoom = Photo.PhotoService.AtViewfinder(LocalPlayer) ? e.IsActionPressed(InputSetup.ToolNext) ? -1 : e.IsActionPressed(InputSetup.ToolPrev) ? 1 : 0 : 0;
+        if (zoom != 0) LocalPlayer!.ZoomCamera(zoom);
+        else if (e.IsActionPressed(InputSetup.ToolNext)) Cycle(1);
         else if (e.IsActionPressed(InputSetup.ToolPrev)) Cycle(-1);
         else
             for (var i = 0; i < InputSetup.HotbarKeys; i++)

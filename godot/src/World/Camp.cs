@@ -86,7 +86,7 @@ public partial class Camp : Node3D
         (_flames, _flameMat) = Flames(t);
         _flames.Position = Vector3.Up * t.F("camp.flame_height_m");
         _flames.Visible = false;
-        _sparks = Particles(t.I("camp.spark_amount"), t.F("camp.spark_lifetime_s"), t.F("camp.spark_size_m"), t.F("camp.spark_speed"),
+        _sparks = Particles(t.I("camp.spark_amount"), t.F("camp.spark_lifetime_s"), t.F("camp.spark_size_m"), t.F("camp.spark_speed"), t.F("camp.spark_near_m"),
             new Vector3(0.12f, 0.05f, 0.12f), 25f,
             new[] { new Color(1f, 0.8f, 0.4f, 1f), new Color(1f, 0.45f, 0.1f, 1f), new Color(1f, 0.3f, 0.05f, 0f) });
         _sparks.Position = Vector3.Up * t.F("camp.flame_height_m");
@@ -142,13 +142,22 @@ public partial class Camp : Node3D
         _light.LightEnergy = _energy * Burning * (1f - _flickerShare + _flickerShare * n);
     }
 
-    private static CpuParticles3D Particles(int amount, float lifetime, float size, float speed, Vector3 box, float spread, Color[] ramp)
+    /// <summary>Runder, weich auslaufender Lichtpunkt (statt eines Quadrats).</summary>
+    private static GradientTexture2D Glow() => new()
+    {
+        Width = 32, Height = 32, Fill = GradientTexture2D.FillEnum.Radial, FillFrom = new Vector2(0.5f, 0.5f), FillTo = new Vector2(0.5f, 0f),
+        Gradient = new Gradient { Offsets = new[] { 0f, 0.35f, 1f }, Colors = new[] { Colors.White, new Color(1f, 1f, 1f, 0.75f), new Color(1f, 1f, 1f, 0f) } },
+    };
+
+    private static CpuParticles3D Particles(int amount, float lifetime, float size, float speed, float nearM, Vector3 box, float spread, Color[] ramp)
     {
         var mat = new StandardMaterial3D
         {
             ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, VertexColorUseAsAlbedo = true,
             BillboardMode = BaseMaterial3D.BillboardModeEnum.Particles, Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-            BlendMode = BaseMaterial3D.BlendModeEnum.Add,
+            BlendMode = BaseMaterial3D.BlendModeEnum.Add, AlbedoTexture = Glow(),
+            // Dicht vor den Augen waere ein Funke ein grosser Fleck: dort blendet er aus.
+            DistanceFadeMode = BaseMaterial3D.DistanceFadeModeEnum.PixelAlpha, DistanceFadeMinDistance = nearM * 0.4f, DistanceFadeMaxDistance = nearM,
         };
         var p = new CpuParticles3D
         {

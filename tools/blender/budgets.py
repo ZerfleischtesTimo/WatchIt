@@ -26,7 +26,7 @@ BUDGET = {
     "SM_Furn_stove_wood": 6200, "SM_Furn_shelf_wall": 8600, "SM_Furn_fireproof_chest": 4100, "SM_Furn_armchair": 5100, "SM_Furn_lightning_stool": 4400,
     "SM_Furn_rug_round": 4300, "SM_Furn_curtains": 6000, "SM_Furn_lamp_oil": 3200, "SM_Furn_lamp_string": 4700, "SM_Furn_tape_player": 4400,
     "SM_Furn_hat_rack": 4600, "SM_Furn_trophy_shelf": 8000, "SM_Furn_wall_clock": 3600, "SM_Furn_weather_station": 3800, "SM_Furn_monitor_desk": 8900,
-    "SM_Furn_chair_wood": 3000, "SM_Furn_table_small": 3000, "SM_Furn_plant_pot": 3000, "SM_Furn_photo_frame": 3000,
+    "SM_Furn_chair_wood": 3000, "SM_Furn_table_small": 3000, "SM_Furn_plant_pot": 3000, "SM_Furn_photo_frame": 3000, "SM_Furn_photo_large": 3000,
     # Einrichtung fuer eigene Haeuser (assets_home.py)
     "SM_Furn_vase_flowers": 3500, "SM_Furn_bread_board": 3500, "SM_Furn_coffee_set": 3500, "SM_Furn_fruit_bowl": 3500, "SM_Furn_book_stack": 3500,
     "SM_Furn_candle_group": 3500, "SM_Furn_table_radio": 3500, "SM_Furn_globe_desk": 3500, "SM_Furn_place_setting": 3500, "SM_Furn_fern_bowl": 3500, "SM_Furn_wash_set": 3500,   # Kleinzeug (assets_small.py)
@@ -42,5 +42,5 @@ BUDGET = {
     "SM_Furn_birdhouse": 5000, "SM_Furn_mailbox": 5000, "SM_Furn_planter": 5000, "SM_Furn_grill_stone": 5000,
     "SM_Prop_FootingA": 1600, "SM_Prop_FootingB": 1600, "SM_Prop_FootingPier": 900, "SM_Prop_FluePipe": 500, "SM_Prop_FlueCap": 1400,
     "SM_Prop_GardenStage1": 1800, "SM_Prop_GardenStage2": 1800, "SM_Prop_GardenStage3": 1800, "SM_Prop_Flag": 3000,
-    "SM_Furn_chicken_coop": 11500, "SM_Prop_Egg": 300, "SM_Item_Eggs": 3300, "SM_Item_FriedEggs": 3600,
+    "SM_Furn_chicken_coop": 11500, "SM_Furn_cat_basket": 10500, "SM_Prop_Egg": 300, "SM_Item_Eggs": 3300, "SM_Item_FriedEggs": 3600,
 }

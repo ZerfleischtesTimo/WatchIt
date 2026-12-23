@@ -810,6 +810,50 @@ def hen_cluck(rng):
     return normalize(fade_ends(out), -9.0)
 
 
+def cat_purr(rng):
+    """Schnurren: rund 25 weiche Stoesse je Sekunde aus dunklem Rauschen und Brustton, Ausatmen etwas tiefer und lauter als Einatmen."""
+    n = int(3.8 * SR)
+    t = np.arange(n) / SR
+    breath = np.sin(2 * np.pi * t / 1.9)
+    rate = 25.0 - 2.0 * np.tanh(3 * breath) + 0.8 * slow(n, rng, 6)
+    pulse = np.maximum(0, np.sin(2 * np.pi * np.cumsum(rate) / SR)) ** 2.2
+    noise = unit(band(rng.standard_normal(n), 60, 420, 1.0)) + 0.30 * unit(band(rng.standard_normal(n), 420, 1500, 1.0))
+    chest = tone(rate * 3.0, ((1, 0.8), (2, 0.5), (3, 0.25)))
+    level = (0.62 + 0.38 * np.tanh(3 * breath) * 0.6) * (0.35 + 0.65 * np.minimum(1, np.abs(breath) * 4))
+    out = (noise * pulse + 0.35 * chest * (0.4 + 0.6 * pulse)) * level * np.minimum(1, t / 0.35) * np.minimum(1, (t[-1] - t) / 0.7)
+    return normalize(fade_ends(band(out, 45, 1800, 1.0)), -10.0)
+
+
+def cat_meow(rng):
+    """Kurzes, freundliches Miauen: Ton steigt und faellt, der Mund oeffnet und schliesst sich (Formant wandert)."""
+    d = rng.uniform(0.42, 0.66)
+    m = int(d * SR)
+    t = np.linspace(0, 1, m)
+    f0 = rng.uniform(560, 680)
+    freq = f0 * (0.86 + 0.30 * np.sin(np.pi * t ** 0.75) - 0.10 * t) * (1 + 0.008 * np.sin(2 * np.pi * 6.5 * t * d))
+    mouth = np.sin(np.pi * t ** 0.8)
+    voice = tone(freq, ((1, 1.0),)) + (0.25 + 0.75 * mouth) * tone(freq, ((2, 0.55),)) + mouth ** 2 * tone(freq, ((3, 0.32), (4, 0.14)))
+    air = unit(band(rng.standard_normal(m), 1500, 4200, 1.0)) * 0.035 * mouth
+    shape = np.minimum(1, t * d / 0.05) * (0.45 + 0.55 * mouth) * np.minimum(1, (1 - t) * d / 0.14)
+    return normalize(fade_ends(band((voice + air) * shape, 300, 5200, 1.0)), -10.0)
+
+
+def camera_shutter(rng):
+    """Verschluss einer alten Sucherkamera: Klack, kurz danach der zweite Vorhang, dann surrt das Federwerk aus."""
+    out = np.zeros(int(0.42 * SR))
+    for at, f, g in ((0.004, 1900, 1.0), (0.052, 1500, 0.75)):
+        m = int(0.035 * SR)
+        t = np.linspace(0, 1, m)
+        snap = unit(band(rng.standard_normal(m), 900, 6500, 1.0)) * np.exp(-9 * t)
+        place(out, at * SR, snap * 0.8 + np.sin(2 * np.pi * f * t * 0.035) * np.exp(-14 * t) * 0.35, g, wrap=False)
+        place(out, at * SR, _knock(rng, f * 0.18, 0.05, 0.010, 0.05), 0.5 * g, wrap=False)
+    m = int(0.24 * SR)
+    t = np.linspace(0, 1, m)
+    ticks = 0.5 + 0.5 * np.sign(np.sin(2 * np.pi * np.cumsum(62 - 26 * t) / SR))
+    place(out, 0.13 * SR, unit(band(rng.standard_normal(m), 1200, 4200, 1.0)) * ticks * (1 - t) ** 1.4, 0.13, wrap=False)
+    return normalize(fade_ends(out), -9.0)
+
+
 SOUNDS = [
     # Name, Funktion, Loop
     ("amb_wind_forest_loop", amb_wind_forest_loop, True),
@@ -836,6 +880,9 @@ SOUNDS = [
     *[(f"paint_stroke_{i}", paint_stroke, False) for i in range(1, 4)],
     ("bell_ring", bell_ring, False),
     *[(f"hen_cluck_{i}", hen_cluck, False) for i in range(1, 5)],
+    ("camera_shutter", camera_shutter, False),
+    ("cat_purr", cat_purr, False),
+    *[(f"cat_meow_{i}", cat_meow, False) for i in range(1, 4)],
     *[(f"axe_chop_{i}", axe_chop, False) for i in range(1, 4)],
     *[(f"pick_stone_{i}", pick_stone, False) for i in range(1, 3)],
     ("tree_crack", tree_crack, False),

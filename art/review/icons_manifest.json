@@ -632,6 +632,14 @@
   "fallback": false
  },
  {
+  "id": "photo_large",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_photo_large",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
   "id": "hat_rack",
   "group": "furniture",
   "kind": "model",
@@ -732,6 +740,14 @@
   "group": "furniture",
   "kind": "model",
   "source": "SM_Furn_sun_sail",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "cat_basket",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_cat_basket",
   "alias_of": null,
   "fallback": false
  },

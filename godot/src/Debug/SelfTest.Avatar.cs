@@ -21,6 +21,27 @@ public partial class SelfTest
         Check(Hens.Outside(t, first, 0f, 0f) && !Hens.Outside(t, first, 0f, t.F("hens.shift_h")), "Hennen: eine nach der anderen");
     }
 
+    private void TestCats(GameDb db, Tuning t)
+    {
+        foreach (var path in new[] { "scale", "check_s", "far_m", "slot_h", "stroll_share", "stroll_min_m", "basket_share", "roam_m", "tries", "basket_front_m", "half_width_m", "probe_m", "step_m", "walk_mps", "turn_deg_s", "stride_m", "swing_deg",
+                     "hop_s", "hop_m", "hop_leg_deg", "look_m", "look_deg", "breath", "breath_s", "pet_s" })
+            Check(t.F($"cats.{path}") > 0f, $"tuning 'cats.{path}' positiv");
+        Check(t.FArr("cats.night_h").Length == 2 && t.FArr("cats.chest_m").Length == 2 && t.FArr("cats.voice_gap_s").Length == 2 && t.FArr("cats.box_m").Length == 3, "tuning 'cats': Listen haben die richtige Laenge");
+        Check(t.Count("cats.names") > 0 && Enumerable.Range(0, t.Count("cats.names")).All(i => t.S($"cats.names.{i}").Length > 0), "Katzen haben Namen");
+        for (var i = 0; i < t.Count("cats.models"); i++)
+            foreach (var pose in new[] { "", "Sit", "Sleep" }) Check(ModelLib.Exists(t.S($"cats.models.{i}") + pose), $"Modell {t.S($"cats.models.{i}")}{pose} vorhanden");
+        for (var i = 0; i < t.Count("cats.places"); i++)
+        {
+            var p = $"cats.places.{i}";
+            Check(db.FurnitureById.ContainsKey(t.S($"{p}.id")) && t.FArr($"{p}.at").Length == 3 && t.FArr($"{p}.from").Length == 2 && t.F($"{p}.yaw_deg") >= 0f && t.S($"{p}.pose") is "sit" or "sleep", $"Katzenplatz {t.S($"{p}.id")}: Moebel, Lage und Haltung stimmen");
+        }
+        Check(db.FurnitureById["cat_basket"] is { PointM.Length: 3 } basket && basket.Function == Build.FurnitureRules.FunctionCat && Build.FurnitureRules.UseOf(t, basket) == Build.FurnitureUse.None, "Katzenkorb: Schlafplatz da, E bewegt den Korb");
+        Check(Cats.Night(t, 23f) && Cats.Night(t, 3f) && !Cats.Night(t, 12f), "Katze: nachts schlaeft sie");
+        Check(Cats.SlotAt(t, 2, 10f, 5) == Cats.SlotAt(t, 2, 10f, 5) && Cats.SlotAt(t, 2, 10f + t.F("cats.slot_h"), 5) == Cats.SlotAt(t, 2, 10f, 5) + 1, "Katze: wechselt nach slot_h den Platz");
+        var rolls = Enumerable.Range(0, 400).Select(i => Cats.Roll(7, i, 1)).ToList();
+        Check(rolls.All(r => r is >= 0f and < 1f) && rolls.Average() is > 0.42f and < 0.58f && rolls.Distinct().Count() > 380 && Cats.Roll(7, 3, 1) == rolls[3], "Katze: Wuerfel gleichmaessig und bei allen gleich");
+    }
+
     private void TestWildlife(Tuning t)
     {
         foreach (var path in new[] { "check_s", "spawn_tries", "seen_spawn_m", "max_slope", "probe_m", "avoid_m", "give_up_s", "debug_wait_s", "debug_distance_m" })

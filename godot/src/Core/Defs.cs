@@ -248,6 +248,8 @@ public sealed record FurnitureDef
     public float[]? PointM { get; init; }
     /// <summary>Festgetretene Erde darum herum: [Mitte x, z, Breite, Tiefe]; dort waechst kein Gras (<c>build.bare</c>).</summary>
     public float[]? BareM { get; init; }
+    /// <summary>Bilderrahmen: Bildflaeche im Modell [Mitte x, y, z, Breite, Hoehe, Drehung in Grad]; dort haengt das eigene Foto.</summary>
+    public float[]? PhotoM { get; init; }
 }
 
 public sealed record FurnitureFile

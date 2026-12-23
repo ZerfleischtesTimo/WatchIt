@@ -60,5 +60,5 @@ def run(models, label):
 def named(functions): return {fn.__defaults__[0]: fn for fn in functions}
 
 if __name__ == "__main__":
-    import assets_furn as AF, assets_camp as AC, assets_work as AW, assets_cozy as AZ, assets_crate as AK, assets_home as AH, assets_tent as AT, assets_store as AST, assets_small as ASM
-    run({**{f"SM_Furn_{k}": fn for k, fn in {**AF.FURNITURE, **AH.HOME, **ASM.SMALL}.items()}, **named(AC.ALL + AW.ALL + AZ.ALL + AT.ALL + AST.ALL + [AK.supply_crate])}, "COZY")
+    import assets_furn as AF, assets_camp as AC, assets_work as AW, assets_cozy as AZ, assets_crate as AK, assets_home as AH, assets_tent as AT, assets_store as AST, assets_small as ASM, assets_cat as ACT
+    run({**{f"SM_Furn_{k}": fn for k, fn in {**AF.FURNITURE, **AH.HOME, **ASM.SMALL}.items()}, **named(AC.ALL + AW.ALL + AZ.ALL + AT.ALL + AST.ALL + [AK.supply_crate, ACT.cat_basket])}, "COZY")

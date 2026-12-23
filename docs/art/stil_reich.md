@@ -18,6 +18,7 @@ Darum zählt jetzt: **viele echte Einzelteile**. Ein Brett = eine Box. Eine gros
 2. **Gebrauch zeigen:** ein fehlendes Stück, ein Flickbrett, eine Kerbe, eine Decke mit Falten, Tasse, Buch, Seilrolle, Zettel. Jede Form hat einen Grund (D8).
 3. **Silhouette:** ungleiche Höhen, Überstände, etwas Hängendes. Kein reiner Quader von aussen.
 4. **Farbe:** 3–5 Materialien, ein Akzent (Rot, Messing, Wolle).
+   Stein: `assets_forest.boulder` (Klüfte, Schichtbänke, Bruchkanten) für Brocken, `field_stone` für lose Steine; keine eigenen Knollen bauen.
 5. **Rundes ist rund:** Töpfe, Lampen, Rohre, Fässer 14–20 Segmente und `smooth`; Stoff und Kissen weich verformt. Gebautes bleibt kantig mit höchstens 8 mm Fase (User-Feedback «KI-mässig abgerundet»).
 
 Neue Materialien: `WoodEnd` (Schnittfläche mit Jahrringen, als dünne runde Scheibe), `Shingle`, `ShingleGreen`, `CanvasGreen`, `WoolRed`, `WoolBlue`, `WoolCream`, `Leather`, `Paper`, `Brick`, `LampWarm` (leuchtet).

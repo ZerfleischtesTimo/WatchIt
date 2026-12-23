@@ -1296,6 +1296,29 @@
     "reticle_px": 2,
     "reticle_color": [0.05, 0.04, 0.03]
   },
+  "photo": {
+    "_doc": "Fotokamera und Album (Photo/PhotoService.cs, DebugHud.Camera.cs, GDD Kap. 05): Bild ohne HUD, auf den Sucher (frame_share der Bildhoehe) zugeschnitten und auf width_px x height_px verkleinert, als JPG (quality 0..1) an den Host. max_kb = groesser nimmt der Host nicht an. album_max = so viele Fotos im gemeinsamen Album; ist es voll, faellt das aelteste weg, das nirgends haengt. interval_s = Zeit bis zum naechsten Foto. quality_full = Bild in voller Groesse in user://photos. fov_deg = Sichtfeld [nah, weit], zoom_step_deg je Raste am Mausrad. shade/line/paper_color, corner_* = Sucher (Laenge als Anteil der Bildhoehe, Dicke in Pixel), shutter_s = kurzes Schwarz, polaroid_* = fertiges Foto unten rechts. old = alte Abzuege, die ein Rahmen zeigt, solange kein eigenes Foto haengt (tools/textures/gen_old_photos.py).",
+    "width_px": 512,
+    "height_px": 384,
+    "quality": 0.88,
+    "quality_full": 0.92,
+    "max_kb": 240,
+    "album_max": 24,
+    "interval_s": 1.2,
+    "fov_deg": [18, 60],
+    "zoom_step_deg": 5,
+    "frame_share": 0.8,
+    "shade_color": [0.03, 0.025, 0.02, 0.72],
+    "line_color": [0.97, 0.93, 0.85, 0.85],
+    "corner_len": 0.06,
+    "corner_px": 3,
+    "shutter_s": 0.09,
+    "polaroid_px": 300,
+    "polaroid_s": 3.0,
+    "paper_color": [0.95, 0.92, 0.85],
+    "paper_roughness": 0.55,
+    "old": ["res://assets/textures/photos/old_1.jpg", "res://assets/textures/photos/old_2.jpg", "res://assets/textures/photos/old_3.jpg", "res://assets/textures/photos/old_4.jpg"]
+  },
   "hud": {
     "_doc": "Spiel-HUD (godot/src/UI/HudTheme.cs, DebugHud*.cs, HudTabs.cs): Stil «Forst-Logbuch». Farben als [r, g, b] oder [r, g, b, a]; Pixel bezogen auf 1920x1080 (das Bild skaliert). panel_* = Tafeln, slot_bg = Plaetze und Balkengrund, text/text_dim = Schrift, accent = Bernstein (Auswahl, Zahlen), warn = Hunger und fast voller Rucksack, shade = Abdunklung hinter dem Inventar-Fenster, shadow = Schriftschatten, danger_colors = Farbe je Gefahrenstufe (so viele wie fire.risk_mult). slot_px = Hotbar-Platz, grid_* = Raster im Rucksack-Reiter (grid_slots = Mindestzahl Plaetze), name_hold_s/name_fade_s = wie lange der Name des gewaehlten Eintrags steht und ausblendet, weight_warn = ab diesem Anteil des Traggewichts faerbt sich der Gewichtsbalken, icon_* = Platzhalter-Icons (Saettigung, Helligkeit, Schrift als Anteil der Kante), *_bar_px/pip_px/window_px = [Breite, Hoehe]. Stand 22.12.2026 (User: Fenster klein und leer, Schrift schwer lesbar): Schrift eine Stufe groesser, Fenster rund 60 % der Bildbreite. count_font_px/count_outline_px = Stapelzahl unten rechts im Platz (mit Kontur, damit sie auf jedem Icon lesbar ist). tool_slot_px/tool_columns = Werkzeug-Plaetze rechts im Rucksack-Reiter, tool_icon_px = Icon in der Detailzeile, detail_height_px = Hoehe der Detailzeile unter dem Raster. ring_px/ring_width_px = Fortschrittsring beim Abbauen, hit_dot_px = Punkte fuer Schlaege im Interaktions-Hinweis. debug_line = Debug-Zeile (Rolle, fps, Position) unter der Uhr von Anfang an zeigen; sonst nur mit --debug-hud oder dem Schalter im Admin-Panel (F2).",
     "panel_bg": [0.13, 0.09, 0.06, 0.84],
@@ -1478,7 +1501,8 @@
     "flame_stretch": 0.2,
     "spark_amount": 8,
     "spark_lifetime_s": 1.8,
-    "spark_size_m": 0.025,
+    "spark_size_m": 0.03,
+    "spark_near_m": 1.6,
     "spark_speed": 1.6
   },
   "audio": {
@@ -1604,7 +1628,7 @@
       "_doc": "Klaenge des Bausystems (AudioService.Build.cs), am Ort des Teils. material = erstes Material der Kosten -> Klanggruppe (fehlt es: wood). volume_db + gain_db je Gruppe. voices = so viele klingen gleichzeitig (Reihen).",
       "voices": 5, "volume_db": -7.0, "unit_size_m": 3.5, "max_distance_m": 45.0, "pitch_jitter": 0.06,
       "material": { "wood": "wood", "stone": "stone", "scrap": "metal", "small_parts": "metal", "glass": "metal", "cloth": "wood" },
-      "gain_db": { "wood": 0.0, "stone": 0.0, "metal": -3.0, "remove": 2.0, "door": 0.0, "chop": 1.0, "pick": -1.0, "crack": 4.0, "thud": 6.0, "paint": -5.0, "cluck": -9.0 },
+      "gain_db": { "wood": 0.0, "stone": 0.0, "metal": -3.0, "remove": 2.0, "door": 0.0, "chop": 1.0, "pick": -1.0, "crack": 4.0, "thud": 6.0, "paint": -5.0, "cluck": -9.0, "shutter": -4.0, "purr": -6.0, "meow": -10.0 },
       "sounds": {
         "wood": ["res://assets/audio/build_wood_1.wav", "res://assets/audio/build_wood_2.wav", "res://assets/audio/build_wood_3.wav", "res://assets/audio/build_wood_4.wav"],
         "stone": ["res://assets/audio/build_stone_1.wav", "res://assets/audio/build_stone_2.wav", "res://assets/audio/build_stone_3.wav"],
@@ -1616,7 +1640,10 @@
         "thud": ["res://assets/audio/tree_thud.wav"],
         "door": ["res://assets/audio/door_move_1.wav", "res://assets/audio/door_move_2.wav"],
         "paint": ["res://assets/audio/paint_stroke_1.wav", "res://assets/audio/paint_stroke_2.wav", "res://assets/audio/paint_stroke_3.wav"],
-        "cluck": ["res://assets/audio/hen_cluck_1.wav", "res://assets/audio/hen_cluck_2.wav", "res://assets/audio/hen_cluck_3.wav", "res://assets/audio/hen_cluck_4.wav"]
+        "cluck": ["res://assets/audio/hen_cluck_1.wav", "res://assets/audio/hen_cluck_2.wav", "res://assets/audio/hen_cluck_3.wav", "res://assets/audio/hen_cluck_4.wav"],
+        "shutter": ["res://assets/audio/camera_shutter.wav"],
+        "purr": ["res://assets/audio/cat_purr.wav"],
+        "meow": ["res://assets/audio/cat_meow_1.wav", "res://assets/audio/cat_meow_2.wav", "res://assets/audio/cat_meow_3.wav"]
       }
     },
     "steps": {
@@ -1742,6 +1769,22 @@
     "duty_trust": [0, 0, 0, 1, 1, 2],
     "birds_mult": [1.0, 1.05, 1.1, 1.2, 1.35, 1.5],
     "tips": 3
+  },
+  "cats": {
+    "_doc": "Huettenkatzen der Katzenkoerbe (World/Cats.cs, Modelle tools/blender/assets_cat.py). Ort und Haltung folgen aus Spielzeit und Korb, bei allen Spielern gleich. slot_h = so viele Spielstunden bleibt sie an einem Platz, stroll_share = Anteil der Abschnitte am Tag, in denen sie herumstreift, basket_share = Anteil im Korb, wenn sie nicht streift, stroll_min_m = so weit mindestens. night_h = von/bis schlaeft sie nur. roam_m = Umkreis um den Korb, tries = Versuche fuer einen freien Punkt. places = Moebel, die sie mag: at = Lage [x, y, z] im Moebel, from = Punkt am Boden davor [x, z], yaw_deg = Blick, pose = sleep/sit; hoeher als der Boden: sie springt (hop_s, hop_m = Bogen, hop_leg_deg). basket_front_m = Punkt vor dem Korb. chest_m, half_width_m, probe_m, step_m = freier Weg: Hoehen und Breite der Strahlen, Schrittweite und hoechste Stufe. look_m / look_deg = schaut Leute an. breath, breath_s = Atmen im Schlaf. pet_s = Dauer beim Streicheln (audio.build.sounds.purr), voice_gap_s = Miauen (nur wach). box_m = Ziel fuer den Blickstrahl.",
+    "models": ["SM_Fauna_CatGinger", "SM_Fauna_CatGrey"], "names": ["Moritz", "Flocke", "Luchs", "Mieze", "Kaspar", "Tinka", "Pünktli"], "scale": 1.0,
+    "check_s": 1.0, "far_m": 60.0, "slot_h": 1.5, "stroll_share": 0.4, "stroll_min_m": 0.6, "basket_share": 0.3, "night_h": [21.0, 6.0], "roam_m": 5.0, "tries": 24, "basket_front_m": 0.42,
+    "places": [
+      { "id": "stove_wood", "at": [0.1, 0.0, 0.72], "from": [0.1, 0.72], "yaw_deg": 60, "pose": "sleep" },
+      { "id": "fireplace", "at": [0.15, 0.0, 0.72], "from": [0.15, 0.72], "yaw_deg": 70, "pose": "sleep" },
+      { "id": "rug_round", "at": [0.25, 0.03, 0.2], "from": [0.25, 0.2], "yaw_deg": 30, "pose": "sit" },
+      { "id": "rug_long", "at": [0.5, 0.03, 0.05], "from": [0.5, 0.05], "yaw_deg": 80, "pose": "sit" },
+      { "id": "bed_wood", "at": [0.12, 0.5, 0.45], "from": [0.8, 0.45], "yaw_deg": 40, "pose": "sleep" },
+      { "id": "armchair", "at": [0.0, 0.46, 0.08], "from": [0.0, 0.75], "yaw_deg": 10, "pose": "sleep" }
+    ],
+    "chest_m": [0.14, 0.3], "half_width_m": 0.07, "probe_m": 0.3, "step_m": 0.28,
+    "walk_mps": 0.7, "turn_deg_s": 240.0, "stride_m": 0.42, "swing_deg": 24.0, "hop_s": 0.45, "hop_m": 0.18, "hop_leg_deg": 40.0,
+    "look_m": 3.5, "look_deg": 65.0, "breath": 0.022, "breath_s": 3.4, "pet_s": 4.0, "voice_gap_s": [25.0, 80.0], "box_m": [0.3, 0.42, 0.4]
   },
   "hens": {
     "_doc": "Hennen der gebauten Huehnerstaelle (World/Hens.cs, Modelle tools/blender/assets_wildlife.py): nur lokal, keine Kollision; die Eier zaehlt build.coop. out_h = von/bis draussen, jede weitere Henne shift_h spaeter, bei Regen ab rain_in im Stall. ramp_m = [waagrecht, Hoehe] vom Schlupfloch (point_m) bis vor die Leiter, climb_share = Tempo auf der Leiter. roam_m = Umkreis zum Scharren, step_m = hoechste Stufe, chest_m = Hoehen der Strahlen fuer freien Weg (die obere trifft den Riegel des Zauns: ein Hof haelt sie drin), apart_m = Abstand zueinander, shy_m / dodge_m = weicht Spielern aus / so weit. peck_s, look_s = Dauer, walk_chance = geht danach weiter. swing_deg, stride_m, peck_deg = Bewegung. voice_gap_s = Gackern (audio.build.sounds.cluck), far_m = weiter weg stehen sie still.",

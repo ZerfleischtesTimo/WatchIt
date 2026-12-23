@@ -153,6 +153,7 @@ FURNITURE_BOOKSHELF,Bookshelf,Bücherregal
 FURNITURE_BOOK_STACK,Stack of books,Bücherstapel
 FURNITURE_BREAD_BOARD,Bread and cheese,Brotzeit
 FURNITURE_CANDLE_GROUP,Candles,Kerzen
+FURNITURE_CAT_BASKET,Cat basket,Katzenkorb
 FURNITURE_CHAIR_WOOD,Wooden chair,Holzstuhl
 FURNITURE_CHICKEN_COOP,Chicken coop,Hühnerstall
 FURNITURE_COFFEE_SET,Coffee pot,Kaffeekanne
@@ -179,7 +180,8 @@ FURNITURE_LIGHTNING_STOOL,Lightning stool,Blitzhocker (Glasfüsse)
 FURNITURE_MAILBOX,Mailbox,Briefkasten
 FURNITURE_MAP_TABLE,Map table,Kartentisch
 FURNITURE_MONITOR_DESK,Camera desk,Kamerapult
-FURNITURE_PHOTO_FRAME,Photo frame (own photo),Bilderrahmen (eigenes Foto)
+FURNITURE_PHOTO_FRAME,Photo frame,Bilderrahmen
+FURNITURE_PHOTO_LARGE,Large picture,Grosses Bild
 FURNITURE_PICNIC_TABLE,Picnic table,Picknicktisch
 FURNITURE_PLACE_SETTING,Place setting,Gedeck
 FURNITURE_PLANTER,Planter,Pflanzkübel
@@ -713,6 +715,16 @@ RADIO_NEXT,next station,nächster Sender
 RADIO_OFF,switch off,ausschalten
 HUD_BUILD_UPGRADE,upgrade ({0}),aufwerten ({0})
 HUD_BUILD_FREE,free,kostenlos
+PHOTO_NEXT,hang photo {0} of {1},Foto {0} von {1} aufhängen
+PHOTO_OFF,back to the old print,wieder den alten Abzug
+PHOTO_NONE,no photos yet,noch keine Fotos
+HUD_PHOTO_NONE,No photos yet. The notice board has a camera for sale.,Noch keine Fotos. Am Auftragsbrett gibt es eine Fotokamera.
+HUD_PHOTO_TAKEN,Photo is in the album ({0}/{1}). A picture frame shows it.,Foto liegt im Album ({0}/{1}). Ein Bilderrahmen zeigt es.
+HUD_PHOTO_FULL,The album is full and every photo is on a wall.,Das Album ist voll und alle Fotos hängen.
+HUD_CAMERA_HINT,[{0}] Look through the viewfinder,[{0}] Durch den Sucher schauen
+HUD_CAMERA_SHOOT,[{0}] Take photo   [{1}] Zoom,[{0}] Foto machen   [{1}] Zoom
+CAT_PET,Pet {0},{0} streicheln
+CAT_PURRS,{0} purrs,{0} schnurrt
 COOP_TAKE,take {0} eggs,{0} Eier nehmen
 COOP_TAKE_ONE,take 1 egg,1 Ei nehmen
 COOP_EMPTY,no eggs yet,noch keine Eier

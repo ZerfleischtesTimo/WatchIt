@@ -22,7 +22,7 @@ namespace SmokeSpotters.Save;
 /// </summary>
 public partial class SaveService : Node
 {
-    private const string FileName = "save.json", TmpName = "save.tmp", BakName = "save.bak", PrevName = "save_prev.json";
+    private const string FileName = "save.json", TmpName = "save.tmp", BakName = "save.bak", PrevName = "save_prev.json", PhotoDir = "photos";
 
     private static readonly JsonSerializerOptions Json = new()
     {
@@ -145,6 +145,7 @@ public partial class SaveService : Node
         TreeFelling.Current?.Restore(data.Felled);
         Stockpile.Current?.Restore(data.Storage.Items);
         Build.CraftService.Current?.RestoreCooking(data.Storage.Cooking);
+        Photo.PhotoService.Current?.Restore(data.Photos, PathOf(PhotoDir)); // vor den Teilen: die Bilderrahmen brauchen die Bilder
         // Erst die Teile, dann die Reparaturstellen: Die Stellen der Turmhuelle lesen ihren Stand aus den Teilen.
         // Alter Stand ohne Startteile (tower.parts fehlt): Huelle neu setzen, die gespeicherten Reparaturen darauf uebernehmen.
         Build.BuildService.Current?.Restore(data.Built, data.Tower.Parts);
@@ -222,6 +223,7 @@ public partial class SaveService : Node
             Unlocks = Build.UnlockService.Current?.Snapshot() ?? new UnlockSave(),
             Ground = Items.GroundItems.Current?.Snapshot() ?? new List<GroundSave>(),
             Felled = TreeFelling.Current?.Snapshot() ?? new List<int[]>(),
+            Photos = Photo.PhotoService.Current?.Snapshot(PathOf(PhotoDir)) ?? new List<PhotoSave>(),
         };
         foreach (var (name, p) in _absent) data.Players[name] = p;
         foreach (var (peer, name) in NetSession.Instance.Players)

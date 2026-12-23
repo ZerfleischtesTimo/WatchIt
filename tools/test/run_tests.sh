@@ -33,7 +33,7 @@
 #   --list       Schrittnamen ausgeben und beenden
 set -euo pipefail
 STEPS_SOLO=(lint build selftest tower forest gather sleep fire report repair store save duty food drop faint orders cook tools binoculars quests danger furniture basebuild)
-STEPS_NET=(lobby direct net-gather net-sleep net-report net-repair net-store net-food net-drop net-order net-reward net-cook net-tools net-duty net-furniture net-basebuild net-state)
+STEPS_NET=(lobby direct net-gather net-sleep net-report net-repair net-store net-food net-drop net-order net-reward net-cook net-tools net-duty net-furniture net-basebuild net-photo net-state)
 SKIP_NET=0; ONLY=""; PARALLEL=0
 SLOT="${TEST_SLOT:-}"; SLOT_TAG="${SLOT:+_$SLOT}"   # Platz im parallelen Lauf (leer = allein)
 for arg in "$@"; do
@@ -691,6 +691,15 @@ PY
   grep -E "\[Stall\] Peer 1 nimmt eggs x[1-9]" "$LOG/base_coop.log" | head -1 || { echo "Eier im Huehnerstall nach dem Laden nicht genommen, Log: $LOG/base_coop.log"; exit 1; }
   A="$(grep -o -E "cozy=\S+ built=\S+ felled=[1-9]\S* painted=[1-9]\S*" "$LOG/base_demo.log" | tail -1)"; B="$(grep -o -E "cozy=\S+ built=\S+ felled=[1-9]\S* painted=[1-9]\S*" "$LOG/base_load.log" | tail -1)"
   [[ -n "$A" && "$A" == "$B" ]] || { echo "Nach dem Laden anders: '$A' -> '$B', Logs: $LOG/base_demo.log, base_load.log"; exit 1; }
+  # Huettenkatze: wohnt im Korb der Beispielstation und laesst sich streicheln
+  brun cat --base-demo --no-save --hour=23 --tp=2.1,32.6,-18.4,-90 --bot-pet=4 --quit-after=7
+  grep -E "\[Katze\] Peer 1 streichelt" "$LOG/base_cat.log" | head -1 || { echo "Katze nicht gestreichelt, Log: $LOG/base_cat.log"; exit 1; }
+  # Fotokamera: Foto ins Album, in den Rahmen, uebersteht Speichern und Laden (Bilddatei neben save.json)
+  brun photo --base-demo --save-dir="$BASE_SAVE/foto" --tp=6.4,32.4,-12.7,90 --tools=camera_photo --bot-photo=1 --bot-use=photo_large --quit-after=9
+  grep -F "[Foto] Peer 1 haengt Foto 1 in den Rahmen" "$LOG/base_photo.log" | head -1 && ls "$BASE_SAVE"/foto/photos/*_1.jpg >/dev/null \
+    || { echo "Foto nicht im Rahmen oder nicht gespeichert, Log: $LOG/base_photo.log"; exit 1; }
+  brun photo2 --load --no-save --save-dir="$BASE_SAVE/foto" --quit-after=4
+  grep -o -E "photos=1/1" "$LOG/base_photo2.log" || { echo "Foto nach dem Laden nicht im Rahmen, Log: $LOG/base_photo2.log"; exit 1; }
   echo "BASEBUILDING OK  $B"
 fi
 
@@ -873,6 +882,19 @@ if step lobby "Lobbytest (LAN-Lobby oeffnen, finden, beitreten, headless)"; then
     grep -m1 -E "\[Faellen\] Peer [0-9]{2,} faellt fir" "$LOG/host_fell.log" || { echo "Host: Client hat keine Fichte gefaellt, Log: $LOG/host_fell.log"; exit 1; }
     grep -o -E "inv=wood=[1-9]\S* .*felled=[1-9]" "$LOG/client_fell.log" | tail -1 | grep -q . || { echo "Client: Baum steht noch oder Holz fehlt, Log: $LOG/client_fell.log"; exit 1; }
     echo "BASEBUILDING IM NETZ OK  $B"
+  fi
+
+  if step net-photo "Foto und Katze im Netz (Host haengt eins auf, der Nachzuegler holt sich das Bild, macht selbst eins und streichelt die Katze)"; then
+    net_pair photo "--base-demo --tools=camera_photo --bot-photo=1 --bot-use=photo_large --tp=6.4,32.4,-12.7,90 --bot-turn=0" "--bot-walk-s=0 --bot-turn=0 --bot-photo=2 --bot-pet=3 --tp=2.1,32.6,-18.4,-90"
+    grep -E "\[Foto\] Peer [0-9]{2,} macht Foto 2" "$LOG/host_photo.log" && grep -F "[Foto] Foto 1 vom Host erhalten" "$LOG/client_photo.log" \
+      && grep -o "photos=2/1" "$LOG/host_photo.log" && grep -o "photos=2/1" "$LOG/client_photo.log" \
+      || { echo "Foto im Netz fehlt, Logs: $LOG/host_photo.log, client_photo.log"; exit 1; }
+    # Huettenkatze: beide rechnen denselben Platz aus, der Client streichelt ueber den Host
+    A="$(grep -a -o -E "\[Katze\] .*Abschnitt.*" "$LOG/host_photo.log" | tail -1)"; B="$(grep -a -o -E "\[Katze\] .*Abschnitt.*" "$LOG/client_photo.log" | tail -1)"
+    [[ -n "$A" && "$A" == "$B" ]] || { echo "Katze an verschiedenen Orten: '$A' / '$B', Logs: $LOG/host_photo.log, client_photo.log"; exit 1; }
+    grep -q -E "\[Katze\] Peer [0-9]{2,} streichelt" "$LOG/host_photo.log" && grep -q -E "\[Katze\] Peer [0-9]{2,} streichelt" "$LOG/client_photo.log" \
+      || { echo "Client hat die Katze nicht gestreichelt, Logs: $LOG/host_photo.log, client_photo.log"; exit 1; }
+    echo "FOTO IM NETZ OK  $A"
   fi
 
   if step net-state "Nachzuegler bekommt den Stand (Lager, Lieferung, Auftrag samt Werkzeug, Turm, Gefahrenstufe)"; then

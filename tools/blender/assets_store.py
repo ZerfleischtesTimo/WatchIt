@@ -71,20 +71,6 @@ def pile_stone(name="SM_Prop_PileStone"):
     return mb.build_object(name)
 
 
-def slabs(mb, rng, c, r):
-    """Kantiger Feldstein: verbeulter Vielflaechner, flach schattiert."""
-    import bmesh
-    tb = bmesh.new(); bmesh.ops.create_icosphere(tb, subdivisions=2, radius=1.0); sx, sy, sz = r * rng.uniform(.95, 1.25), r * rng.uniform(.8, 1.05), r * rng.uniform(.58, .74); seed = rng.uniform(0, 50); R = rz(rng.uniform(0, 180))
-    cuts = [V((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, .8))).normalized() for _ in range(7)]
-    for v in tb.verts:
-        p = v.co.copy()
-        for n in cuts: d = p.dot(n) - .66; p = p - n * d if d > 0 else p
-        p *= 1 + .05 * K.wrinkle(p.x + seed, p.y, p.z, 1.6); v.co = c + R @ V((p.x * sx, p.y * sy, p.z * sz))
-    mat = mb._mat_index(rng.choice(("PAL_Fieldstone", "PAL_FieldstoneLight", "PAL_FieldstoneDark")))
-    for f in tb.faces: f.material_index = mat; f.smooth = False
-    K.emit(mb, tb)
-
-
 def pile_scrap(name="SM_Prop_PileScrap"):
     """Kiste mit Altmetall: Blechstreifen, Rohre, Zahnrad, Feder, Wellblech. 0.52 x 0.40 m."""
     mb = MeshBuilder(); rng = random.Random(7)

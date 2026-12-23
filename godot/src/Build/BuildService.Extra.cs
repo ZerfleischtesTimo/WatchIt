@@ -219,6 +219,17 @@ public partial class BuildService
                 PublishFlag(uid, station);
                 GD.Print($"[Bau] Peer {peer} schaltet das Radio auf {station} (Teil {uid})");
                 break;
+            case FurnitureUse.Photo:
+                var album = Photo.PhotoService.Current?.Album ?? System.Array.Empty<int>();
+                if (album.Count == 0 && node.Data.Flag == 0)
+                {
+                    _inventory.Tell(peer, "HUD_PHOTO_NONE");
+                    break;
+                }
+                var photo = Photo.PhotoRules.Next(node.Data.Flag, album);
+                PublishFlag(uid, photo);
+                GD.Print($"[Foto] Peer {peer} haengt Foto {photo} in den Rahmen (Teil {uid})");
+                break;
             case FurnitureUse.Bell:
                 GD.Print($"[Bau] Peer {peer} laeutet die Glocke (Teil {uid})");
                 ApplyBell(uid, peer);

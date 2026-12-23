@@ -59,6 +59,15 @@ Jeder gebaute Hühnerstall (Kap. 05) bringt drei Hennen mit (braun, weiss, dunke
 - **Zaun:** Ein Hof aus Holzzaun und Gartentor hält sie drin (der freie Weg wird auf der Höhe des unteren Riegels geprüft).
 - **Verhalten:** Wer ihnen zu nahe kommt, vor dem laufen sie ein Stück davon. Ab und zu gackern sie (`audio.build.sounds.cluck`, vier eigene Laute; nur über Zahlen geprüft).
 
+## Hüttenkatze
+
+Jeder gebaute Katzenkorb (Kap. 05) bringt eine Katze mit, rot oder grau getigert, mit Namen aus `cats.names`. Umsetzung: `World/Cats.cs`, Werte in `tuning.json` → `cats`, Modelle `assets_cat.py` (gehen, sitzen, eingerollt schlafen).
+
+- **Tagesablauf:** Alle anderthalb Spielstunden sucht sie sich einen neuen Platz: den Korb, den Boden vor Ofen oder Kamin, ein Bett, einen Sessel, einen Teppich oder irgendeinen freien Fleck im Umkreis von 5 m. Von 21 bis 6 Uhr schläft sie nur. Auf Möbel springt sie. Welche Möbel sie mag, steht in `cats.places`.
+- **Für alle gleich:** Der Platz folgt aus Spielzeit und Korb (`Cats.Roll`), jeder Rechner kommt auf dasselbe. Übertragen wird nur das Streicheln (Anfrage an den Host).
+- **Wege:** nur wo sie geradeaus durchkommt, notfalls über den Korb. Geschlossene Türen halten sie auf.
+- **Streicheln:** `E` an der Katze; sie schnurrt vier Sekunden. Kein Einfluss auf Werte.
+
 ## Forstwege & Abes Pickup
 
 **Wegenetz** (`world.terrain.roads`, Breite 4.6 m inkl. Bankett, Catmull-Rom-Spline, **max. 11 % Steigung**, in den Hang eingeschnitten): Fahrspuren dunkel, grasiger Mittelstreifen, weicher Rand ins Gelände. Umgesetzt ist bisher die Serpentine (544 m, 6 Kehren) bis in den Talgrund. Weitere Äste: Von der Kuppe führen Äste zu Wiese/Landeplatz-Abwurf, Bach, Holzfällerlager, Lasterwrack → Steinbruch, Zeltplatz. Zum Alten Hain führt nur ein **Fusspfad**, das Mysterium bleibt zu Fuss.

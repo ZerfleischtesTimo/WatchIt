@@ -35,8 +35,16 @@ public sealed class SaveData
     public List<GroundSave> Ground { get; set; } = new();
     /// <summary>Gefaellte Baeume (World/TreeFelling.cs): Lage in Dezimetern [x, z]. Fehlt es, steht der ganze Wald.</summary>
     public List<int[]> Felled { get; set; } = new();
+    /// <summary>Fotoalbum (Photo/PhotoService.cs), Bilder im Ordner <c>photos/</c> daneben. Fehlt es, ist das Album leer.</summary>
+    public List<PhotoSave> Photos { get; set; } = new();
     /// <summary>Je Spielername (bis zur eigenen Steam-AppID gibt es keine feste Kennung).</summary>
     public Dictionary<string, PlayerSave> Players { get; set; } = new();
+}
+
+public sealed class PhotoSave
+{
+    public int Id { get; set; }
+    public string File { get; set; } = "";
 }
 
 public sealed class WorldSave

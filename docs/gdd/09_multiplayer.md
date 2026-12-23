@@ -49,7 +49,7 @@ Stand: Umgesetzt sind die Zeilen Spieler-Transform, Inventar und Sättigung, Uhr
 | Pickup | Fahrer-Client simuliert (wie Spielerbewegung), Host prüft Plausibilität (Tempo/Teleport); ohne Fahrer Host | `MultiplayerSynchronizer` Transform + Räder, Interpolation 100 ms | 20 Hz |
 | Pickup-Zustand (Reparatur, Benzin, Ladung, Lack) | Host | Reliable bei Änderung | Event |
 | Lager-Inhalte | Host | Reliable bei Änderung | Event |
-| Fotos für Bilderrahmen | Host verteilt | Reliable, chunked (8 KB), JPEG 256×256 | Event |
+| Fotos für Bilderrahmen | Host verteilt | Reliable, JPG 512×384 (höchstens 240 KB), Client holt ein Bild erst, wenn ein Rahmen es zeigt | Event |
 | Voice | Client | Steam Voice, unreliable | 20 Hz Pakete |
 
 **Bandbreite-Ziel:** < 16 KB/s pro Client im Normalbetrieb, < 64 KB/s Spitze (Late-Join-Snapshot ausgenommen).

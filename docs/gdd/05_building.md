@@ -75,6 +75,8 @@ Der Turm ist ein **Raster-Gerüst** mit festen Ebenen. Auf diesem Gerüst setzen
 
 **Hühnerstall (23.12.2026, `function: coop`, `build.coop`):** steht im Baumenü bei «Platz und Wege», 16 Holz, 2 Stein, 2 Schrott. Er legt je Tag 3 Eier in den offenen Legekasten, höchstens 6; `E` nimmt sie heraus, aus 3 Eiern werden an jeder Kochstelle Spiegeleier (+24). Der Host zählt über den Tag des letzten Leerens (`Placed.Flag`), wie beim Hochbeet. Die Hennen dazu stehen in Kap. 06.
 
+**Katzenkorb (23.12.2026, `function: cat`, `tuning.cats`):** Möbel für 2 Stoff und 2 Holz, drinnen oder draussen. Zu jedem Korb gehört eine Katze (Kap. 06). Der Korb selbst hat keine Bedienung: `E` halten hebt ihn auf wie jedes Möbel, gestreichelt wird die Katze.
+
 **Festgetretene Erde (`bare_m`, `build.bare`):** Stall, Grill, Picknicktisch, Sitzbank und Holzstapel bekommen einen ausgetretenen Fleck im Gras, sobald sie auf dem Boden stehen: Aufkleber auf dem Gelände, darauf wächst kein Gras.
 
 **Wandmöbel (23.12.2026, `BuildService.Wall.cs`, `build.wall_items`):** Wandregal, Fundstück-Regal, Vorhang, Bilderrahmen, Wanduhr und Lichterkette hängt man an jede ebene Wand. Die Vorschau rastet auf 10 cm und rutscht an Ecken und Nachbarstücken an die nächste freie Stelle. Wandmöbel stehen niemandem im Weg. Ein Bauteil, an dem oder auf dem noch ein Möbel ist, lässt sich nicht abbauen.
@@ -180,7 +182,7 @@ Kein Brennstoff, das Feuer muss nicht brennen; nach dem Kochen lodert es bei all
 - Frei platzierbar: Snap 0.25 m (Shift = frei), Rotation 15°-Schritte (Mausrad), Wandmöbel rasten an Wänden.
 - Funktionsmöbel: Funkstation (einmalig, reparierbar), Feuerpeiler-Sockel, Kartentisch, Holzofen (kochen), Lagerkisten, Kamerapult.
 - **Gemütlichkeit (Wohnlichkeit)** = Σ `comfort` aller Möbel im Turm (Kabinenebene und höher), gedeckelt pro Möbeltyp auf 3 Exemplare (Spam-Schutz). Wirkung: Voraussetzung für Turmstufe 4 (≥ 30) und 5 (≥ 50); die früheren Werte 40 und 80 rechneten mit Wandmöbeln, die noch «kommt später» sind. Ab 40 gibt es +20 % Ausdauer-Regeneration am Morgen, ab 80 +1 Schlaf-Zeitraffer (×7).
-- **Eigene Fotos:** Die Fotokamera speichert Bilder (`user://photos/`). Bilderrahmen zeigen ein gewähltes Foto als Textur im Spiel (Host verteilt es komprimiert, max. 256×256, an Clients). Das ist ein Social-Media-Hook (Kap. 14).
+- **Eigene Fotos (Stand 23.12.2026, `Photo/PhotoService.cs`, `tuning.photo`):** Fotokamera in der Hand, rechte Maustaste = Sucher, Mausrad = Zoom, linke = Auslösen. Das Bild (ohne HUD, 4:3, 512×384, JPG) geht an den Host in ein **gemeinsames Album** mit 24 Plätzen; ist es voll, fällt das älteste weg, das nirgends hängt. Der Fotograf sieht es kurz als Polaroid und findet es in voller Grösse in `user://photos/`. **Bilderrahmen** und **Grosses Bild** blättern mit `E` durch das Album (neuestes zuerst); ohne eigenes Foto zeigen sie alte, ausgeblichene Abzüge (`tools/textures/gen_old_photos.py`). Das Album liegt beim Spielstand (`photos/`). Das ist ein Social-Media-Hook (Kap. 14).
 - **Fundstück-Regal:** Gefundene Kuriositäten (Abes Tasse, Margits Pinsel, Tannenzapfen des Nachbarn, Kassettenhüllen) stellen sich automatisch aus.
 
 ## Turmstufen (Ziele für den Ausbau)

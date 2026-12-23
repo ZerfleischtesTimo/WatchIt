@@ -369,6 +369,26 @@
       "roughness": 0.95,
       "surface": "fur"
     },
+    "FurGinger": {
+      "hex": "#D8924C",
+      "roughness": 0.95,
+      "surface": "fur"
+    },
+    "FurRust": {
+      "hex": "#B0602C",
+      "roughness": 0.95,
+      "surface": "fur"
+    },
+    "FurSlate": {
+      "hex": "#8E8C88",
+      "roughness": 0.95,
+      "surface": "fur"
+    },
+    "FurSoot": {
+      "hex": "#55524F",
+      "roughness": 0.95,
+      "surface": "fur"
+    },
     "FurDark": {
       "hex": "#4B3527",
       "roughness": 0.95,

@@ -474,8 +474,8 @@ def frame(mb, M, w, h, t=.028, dep=.022, mat=RED, mat_board="PAL_Paper", art=Tru
 
 
 def trophy_shelf(name="SM_Furn_trophy_shelf"):
-    """Fundstueck-Regal: Setzkasten mit Giebeldach und Faechern; Geweihstange, Ammonit, Bergkristalle, geschnitzter Baer, Vogelnest mit Eiern, Zapfen,
-    Federn im Glas, alter Kompass, Muenze, Turmmodell, Zettelchen an jedem Fach."""
+    """Fundstueck-Regal: Setzkasten mit Giebeldach, Geweih und acht freien Faechern mit Zettelchen; die Stuecke dazu findet man im Wald
+    (assets_curio.py). Von Anfang an da: Buecher, Kerze, Zapfen und Margits Zettel mit dem naechsten Hinweis."""
     w, d, h = _dims("trophy_shelf"); mb = MeshBuilder(); rng = random.Random(43); K.paint("#A0553F", "#EFE6CF"); yb = d / 2; dep = .27; H = .50
     n = 8
     for i in range(n): plank(mb, ((w - .06) / n - .003, .012, H - .02), (-w / 2 + .03 + (w - .06) / n * (i + .5), yb - .006, H / 2 + .005), OLD if i % 3 == 1 else FRESH, rng, wild=.3)
@@ -487,22 +487,10 @@ def trophy_shelf(name="SM_Furn_trophy_shelf"):
     for s in (-1, 1): e = V((s * w / 2, 0, .515)); u = (e - V((0, 0, .782))).normalized(); mb.box((( e - V((0, 0, .782))).length, dep + .02, .020), loc=(e + V((0, 0, .782))) / 2 + V((0, yb - dep / 2 - .01, .004)), mat="PAINT_A", bevel=.005, rot=ry(-math.degrees(math.atan2(u.z, u.x))))
     rowz = (.023, .266); lab = lambda x, z: (bit(mb, (.075, .002, .015), (x, yb - dep - .001, z), "PAL_Paper"), bit(mb, (.05, .001, .002), (x, yb - dep - .0025, z), DARK))
     for x, z in ((-.40, .012), (0, .012), (.40, .012), (-.46, .255), (-.14, .255), (.20, .255), (.47, .255)): lab(x, z)
-    y0 = yb - .145
-    ap = [(math.cos(t) * .012 * 1.116 ** t, 0, math.sin(t) * .012 * 1.116 ** t) for t in [k * .42 for k in range(36)]]; M = at((-.45, y0, rowz[0] + .085), rx(-10))      # Ammonit auf Holzstaender
-    tube(mb, [M @ V(p) for p in ap], [.004 + .0155 * (k / 35) ** 1.6 for k in range(36)], "PAL_Ash", 8); mb.box((.10, .05, .018), loc=(-.45, y0, rowz[0] + .009), mat=DARK, bevel=.004)
-    for a, L, t, r in ((0, .105, 4, .017), (1.2, .075, 24, .013), (2.6, .062, 30, .012), (4.2, .082, 20, .014), (5.3, .050, 36, .010)):                                   # Kristallstufe
-        M = at((-.30, y0, rowz[0] + .010), rz(math.degrees(a)) @ ry(t)); turn(mb, [(r * .9, 0), (r, L * .72), (0, L)], "PAL_EnamelBlue" if L > .08 else "PAL_FlowerViolet", M, 6, sharp=1)
-    mb.lump(.055, (1.1, .85, .45), (-.30, y0, rowz[0] + .012), "PAL_RockDark", 1, .2, rng)
-    _tower(mb, (.01, y0 - .005, rowz[0]), .205); _nest(mb, rng, (.40, y0, rowz[0]), .075)
-    turn(mb, [(0, 0), (.028, 0), (.031, .003), (.031, .012), (.027, .013), (.026, .010, "PAL_Enamel"), (0, .010)], BRASS, at((-.11, y0 - .03, rowz[0])), 16); slab(mb, [(0, -.004), (.021, 0), (0, .004), (-.021, 0)], .0015, "PAL_SignalRed", at((-.11, y0 - .03, rowz[0] + .0105), rz(40)))
-    for k in range(3): turn(mb, [(0, 0), (.013, 0), (.014, .001), (.014, .0025), (.013, .0035), (0, .0035)], (BRASS, "PAL_Copper", GREY)[k], at((.13 + k * .022, y0 - .05 + .02 * (k % 2), rowz[0] + .0035 * (k == 2)), rx(3 * k)), 12)
-    M = at((.155, yb - .080, rowz[0] + .055), rx(-10)); frame(mb, M, .085, .11, .012, .010, DARK)
-    _bear(mb, (-.18, y0, rowz[1]), .95); pine_cone(mb, (-.03, y0 - .02, rowz[1]), 1.15); pine_cone(mb, None, .9, at((.005, y0 + .02, rowz[1] + .022), rx(84)), "PAL_WoodRed")
-    K.jar(mb, (.20, y0, rowz[1]), .033, .085, "PAL_Paper", level=.1, label=False)                                         # Federn im Glas
-    for k, (a, m) in enumerate(((-.30, "PAL_WoolBlue"), (.02, "PAL_Paper"), (.32, "PAL_WoodDark"))): _feather(mb, (.20, y0 - .004 + .004 * k, rowz[1] + .02), a, .185, m)
-    K.jar(mb, (.285, y0 + .01, rowz[1]), .027, .07, "PAL_FlowerYellow", label=True); K.books(mb, -.575, -.43, yb - .225, rowz[1], rng, (.14, .19), (.11, .14)); K.candle(mb, (-.385, y0 - .02, rowz[1]), .013, .05, None)
-    M = at((.47, y0 - .01, rowz[1])); turn(mb, [(.030, 0), (.034, .004), (.034, .012), (.012, .020), (.010, .040)], RED, M, 14); K.ball(mb, (.47, y0 - .01, rowz[1] + .098), .052, "PAL_EnamelBlue", 16, 9); K.ring(mb, [(.0545, -.003), (.0585, 0), (.0545, .003)], BRASS, at((.47, y0 - .01, rowz[1] + .098), rx(68)), 20)   # Globus
-    for a, b, r in ((.3, .4, .030), (1.9, -.2, .026), (-1.4, .1, .034), (-2.4, .6, .022)): p = V((.47, y0 - .01, rowz[1] + .098)); q = polar(a, math.cos(b), math.sin(b)); turn(mb, [(0, 0), (r * .6, -.0008), (r, -.008)], "PAL_Leaf", at(p + q * .0530, q.to_track_quat("Z", "Y").to_matrix()), 7, sharp=None)
+    y0 = yb - .145                                                                                              # Faecher bleiben frei: die Fundstuecke setzt das Spiel (tuning.curios.shelf_m)
+    K.books(mb, -.575, -.43, yb - .225, rowz[1], rng, (.14, .19), (.11, .14)); K.candle(mb, (-.385, y0 - .02, rowz[1]), .013, .05, None); pine_cone(mb, (.565, y0 - .03, rowz[0]), .80); pine_cone(mb, (-.555, y0 - .02, rowz[0]), .90)
+    slab(mb, [(-.050, -.036), (.050, -.036), (.050, .036), (-.050, .036)], .0012, "PAL_Paper", at((.295, yb - .013, rowz[1] + .125), rx(90) @ rz(-4))); stud(mb, (.295, yb - .015, rowz[1] + .152), (0, -1, 0), .004, .003, "PAL_SignalRed")   # Margits Zettel
+    for k in range(4): bit(mb, (.070 - .012 * (k == 3), .001, .0025), (.293 - .006 * (k == 3), yb - .0146, rowz[1] + .137 - .013 * k), DARK)
     for s in (-1, 1): _antler(mb, (s * .016, yb - .036, .585), s, .60)                                                   # Geweih am Giebel
     slab(mb, [(-.036, -.035), (0, -.054), (.036, -.035), (.038, .02), (0, .036), (-.038, .02)], .014, DARK, at((0, yb - .014, .585), rx(90)), .004)
     return _fit(mb.build_object(name), "trophy_shelf")
@@ -691,6 +679,24 @@ def photo_frame(name="SM_Furn_photo_frame"):
     turn(mb, [(.008, -.008), (.0115, 0), (.008, .008)], "PAL_WoolRed", at((.10, yb - .048, .148)), 8); tube(mb, [(.10, yb - .048, .15), (.108, yb - .034, .24)], .002, "PAL_Rope", 4)
     tube(mb, [(-.03, yb - .03, .06), (-.03, yb - .05, .012)], .0018, "PAL_Rope", 4); pine_cone(mb, None, .75, at((-.03, -d / 2 + .024, .055), rx(180)), "PAL_WoodRed")
     return _fit(mb.build_object(name), "photo_frame", .08)
+
+
+def photo_large(name="SM_Furn_photo_large"):
+    """Grosses Bild fuer die gute Wand: breiter Rahmen aus Brettern auf Gehrung mit innerer Leiste, Passepartout, gemalte Landschaft (davor haengt das
+    eigene Foto, `photo_m`), Bilderleuchte aus Messing oben, Schild unten, Aufhaengung an einem Nagel."""
+    w, d, h = _dims("photo_large"); mb = MeshBuilder(); K.paint("#6B4A33", "#C9A24B"); yb = d / 2
+    z = .365; M = at((0, yb - .016, z)); a, b, t = w / 2, .365, .070
+    for pts in ([(-a, -b), (a, -b), (a - t, -b + t), (-a + t, -b + t)], [(a, -b), (a, b), (a - t, b - t), (a - t, -b + t)], [(a, b), (-a, b), (-a + t, b - t), (a - t, b - t)], [(-a, b), (-a, -b), (-a + t, -b + t), (-a + t, b - t)]): slab(mb, pts, .030, "PAINT_A", M @ at((0, .015, 0), rx(90)), .005)
+    a2, b2, t2 = a - t + .012, b - t + .012, .016                                                               # helle Innenleiste, steht vor
+    for pts in ([(-a2, -b2), (a2, -b2), (a2 - t2, -b2 + t2), (-a2 + t2, -b2 + t2)], [(a2, -b2), (a2, b2), (a2 - t2, b2 - t2), (a2 - t2, -b2 + t2)], [(a2, b2), (-a2, b2), (-a2 + t2, b2 - t2), (a2 - t2, b2 - t2)], [(-a2, b2), (-a2, -b2), (-a2 + t2, -b2 + t2), (-a2 + t2, b2 - t2)]): slab(mb, pts, .016, "PAINT_B", M @ at((0, -.012, 0), rx(90)), .003)
+    K.bit_m(mb, (2 * a2 - .010, .005, 2 * b2 - .010), M @ at((0, .004, 0)), "PAL_Paper"); _scene(mb, M @ at((0, -.0002, 0)), .752, .546)
+    for sx in (-1, 1):
+        for sz in (-1, 1): stud(mb, (sx * (a - .034), yb - .0475, z + sz * (b - .034)), (0, -1, 0), .007, .003, BRASS)
+    bit(mb, (.130, .004, .030), (0, yb - .048, z - b + .034), BRASS); [bit(mb, (q, .0012, .003), (0, yb - .0506, z - b + o), "PAL_Coffee") for q, o in ((.090, .040), (.060, .029))]
+    turn(mb, [(0, -.010), (.026, -.008), (.028, 0), (.022, .006), (0, .008)], BRASS, at((0, yb - .042, z + b - .030), rx(90)), 14)                       # Bilderleuchte
+    tube(mb, spline([(0, yb - .044, z + b - .030), (0, yb - .06, z + b + .010), (0, yb - .056, z + b + .040), (0, -d / 2 + .024, z + b + .046)], 4), .0055, BRASS, 7)
+    turn(mb, [(0, -.165), (.017, -.163), (.021, -.155), (.021, .155), (.017, .163), (0, .165)], BRASS, at((0, -d / 2 + .022, z + b + .046), ry(90)), 14); bit(mb, (.290, .016, .004), (0, -d / 2 + .020, z + b + .0255), "PAL_LampWarm")
+    return _fit(mb.build_object(name), "photo_large", .08)
 
 
 def wall_clock(name="SM_Furn_wall_clock"):
@@ -914,4 +920,4 @@ def monitor_desk(name="SM_Furn_monitor_desk"):
 FURNITURE = {"bed_wood": bed_wood, "hammock": hammock, "radio_station": radio_station, "map_table": map_table, "firefinder_stand": firefinder_stand, "stove_wood": stove_wood,
              "shelf_wall": shelf_wall, "fireproof_chest": fireproof_chest, "chair_wood": chair_wood, "armchair": armchair, "lightning_stool": lightning_stool, "table_small": table_small,
              "rug_round": rug_round, "curtains": curtains, "lamp_oil": lamp_oil, "lamp_string": lamp_string, "plant_pot": plant_pot, "tape_player": tape_player,
-             "photo_frame": photo_frame, "hat_rack": hat_rack, "trophy_shelf": trophy_shelf, "wall_clock": wall_clock, "weather_station": weather_station, "monitor_desk": monitor_desk}
+             "photo_frame": photo_frame, "photo_large": photo_large, "hat_rack": hat_rack, "trophy_shelf": trophy_shelf, "wall_clock": wall_clock, "weather_station": weather_station, "monitor_desk": monitor_desk}
