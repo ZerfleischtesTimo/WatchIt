@@ -69,7 +69,7 @@ Jeder gebaute Katzenkorb (Kap. 05) bringt eine Katze mit, rot oder grau getigert
 
 - **Tagesablauf:** Alle anderthalb Spielstunden sucht sie sich einen neuen Platz: den Korb, den Boden vor Ofen oder Kamin, ein Bett, einen Sessel, einen Teppich oder irgendeinen freien Fleck im Umkreis von 5 m. Von 21 bis 6 Uhr schläft sie nur. Auf Möbel springt sie. Welche Möbel sie mag, steht in `cats.places`.
 - **Für alle gleich:** Der Platz folgt aus Spielzeit und Korb (`Cats.Roll`), jeder Rechner kommt auf dasselbe. Übertragen wird nur das Streicheln (Anfrage an den Host).
-- **Wege:** nur wo sie geradeaus durchkommt, notfalls über den Korb. Geschlossene Türen halten sie auf.
+- **Wege:** nur wo sie geradeaus durchkommt, notfalls über den Korb. Vor einer geschlossenen Tür setzt sie sich hin und miaut, bis jemand aufmacht; nach zweieinhalb Minuten hat sie selbst einen Weg gefunden (`cats.door_*`).
 - **Streicheln:** `E` an der Katze; sie schnurrt vier Sekunden. Kein Einfluss auf Werte.
 
 ## Forstwege & Abes Pickup

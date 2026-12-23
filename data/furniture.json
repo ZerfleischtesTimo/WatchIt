@@ -900,6 +900,10 @@
       "yard": true,
       "ground_slack_m": 0.3,
       "function": "cook",
+      "fire_m": [0, 0.47, 0.06],
+      "fire_scale": 0.17,
+      "light_m": [0, 0.95, 0.25],
+      "light_range_m": 4.5,
       "boxes": [
         {"at": [0, 0.3, -0.33], "size": [1.0, 1.2, 0.14], "mat": "stone"},
         {"at": [-0.43, 0.25, 0.07], "size": [0.14, 1.1, 0.66], "mat": "stone"},

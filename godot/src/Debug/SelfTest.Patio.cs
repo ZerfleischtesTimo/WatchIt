@@ -33,6 +33,7 @@ public partial class SelfTest
             Check(f.WaterM is { Length: 4 } w && w[1] > 0f && w[1] < (f.HeightM ?? 9f) && w[3] < Mathf.Min(f.Footprint[0], f.Footprint[1]) / 2f, $"{f.Id}: Wasser liegt im Gefaess");
         var tub = db.FurnitureById["hot_tub"];
         Check(FurnitureRules.UseOf(t, tub) == FurnitureUse.Sit && tub.Steam && tub.Seats is { Count: 4 } && tub.StandM is { Length: 2 } s && s[1] > tub.Footprint[1] / 2f, "Badezuber: vier Plaetze, aussteigen vor dem Tritt");
+        Check(db.FurnitureById["grill_stone"] is { FireM: not null, FlueM: null, Yard: true, LightRangeM: > 0f }, "Steingrill: Glut mit Flammen und Licht");
         Check(db.FurnitureById["fire_bowl"] is { FireM: not null, FlueM: null, Yard: true }, "Feuerschale: Feuer ohne Rohr");
         Check(FurnitureRules.GrowDays(2, 1) == 1 && FurnitureRules.GrowDays(2, 0) == 2 && FurnitureRules.GrowDays(1, 1) == 1 && t.F("build.garden.barrel_reach_m") > 0f && t.I("build.garden.barrel_days") > 0 &&
               db.FurnitureById.Values.Any(f => f.Function == FurnitureRules.FunctionRain), "Regentonne: Beeren wachsen schneller, mindestens ein Tag");

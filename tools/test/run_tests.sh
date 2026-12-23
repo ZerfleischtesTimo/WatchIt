@@ -694,6 +694,9 @@ PY
   # Huettenkatze: wohnt im Korb der Beispielstation und laesst sich streicheln
   brun cat --base-demo --no-save --hour=23 --tp=2.1,32.6,-18.4,-90 --bot-pet=4 --quit-after=7
   grep -E "\[Katze\] Peer 1 streichelt" "$LOG/base_cat.log" | head -1 || { echo "Katze nicht gestreichelt, Log: $LOG/base_cat.log"; exit 1; }
+  # Geschlossene Tuer: die Katze setzt sich davor und geht nicht hindurch
+  brun cat2 --base-demo --no-save --hour=23 --tp=1.1,32.6,-19.8,-153 --bot-cat=2,-18.8,2,-16 --quit-after=9
+  grep -E "\[Katze\] .* wartet vor der Tuer" "$LOG/base_cat2.log" && ! grep -E "\[Katze\] .* geht weiter" "$LOG/base_cat2.log" || { echo "Katze wartet nicht vor der Tuer, Log: $LOG/base_cat2.log"; exit 1; }
   # Fotokamera: Foto ins Album, in den Rahmen, uebersteht Speichern und Laden (Bilddatei neben save.json)
   brun photo --base-demo --save-dir="$BASE_SAVE/foto" --tp=6.4,32.4,-12.7,90 --tools=camera_photo --bot-photo=1 --bot-use=photo_large --quit-after=9
   grep -F "[Foto] Peer 1 haengt Foto 1 in den Rahmen" "$LOG/base_photo.log" | head -1 && ls "$BASE_SAVE"/foto/photos/*_1.jpg >/dev/null \

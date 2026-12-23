@@ -87,6 +87,8 @@ Der Turm ist ein **Raster-Gerüst** mit festen Ebenen. Auf diesem Gerüst setzen
 
 **Blitzableiter (23.12.2026, `World/Lightning.cs`, `weather_look.bolt`):** Bei Gewitter zucken verzweigte Blitze in den Wald, der Donner kommt nach der Laufzeit des Schalls. Steht ein Blitzableiter in der Nähe, schlägt etwa jeder dritte dort ein und taucht die Station kurz in helles Licht. Schaden macht das nie.
 
+**Steingrill:** Zwischen den Kohlen züngeln kleine Flammen, abends mit Licht im Umkreis von 4,5 m und einer dünnen Rauchfahne (`fire_m`, wie die Feuerschale).
+
 **Katzenkorb (23.12.2026, `function: cat`, `tuning.cats`):** Möbel für 2 Stoff und 2 Holz, drinnen oder draussen. Zu jedem Korb gehört eine Katze (Kap. 06). Der Korb selbst hat keine Bedienung: `E` halten hebt ihn auf wie jedes Möbel, gestreichelt wird die Katze.
 
 **Festgetretene Erde (`bare_m`, `build.bare`):** Stall, Grill, Picknicktisch, Sitzbank und Holzstapel bekommen einen ausgetretenen Fleck im Gras, sobald sie auf dem Boden stehen: Aufkleber auf dem Gelände, darauf wächst kein Gras.

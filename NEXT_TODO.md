@@ -63,7 +63,7 @@ Auftrag des Users: «überarbeite alle 3d modelle nochmals, es ist noch zu low p
 | Leistung im Wald | 12–17 ms → 9–13 ms GPU bei 1280×720 (RTX 2070): Kacheln 32 statt 64 m, einfaches Tannenmodell ab 50 m |
 | «Handle is not initialized» beim Laden (selten) | behoben: Ressourcen immer über `Res.Load`, nie `GD.Load` |
 
-**Offen aus dem Umbau:** Solarhalter ohne Wirkung; `monitor_desk` gesperrt (Kameras fehlen); Grill-Glut leuchtet immer; Kassettengerät und Hutständer nur Deko; Katze geht durch geschlossene Türen; Schablonen und eigene Farbe beim Streichen.
+**Offen aus dem Umbau:** Solarhalter ohne Wirkung; `monitor_desk` gesperrt (Kameras fehlen); Kassettengerät und Hutständer nur Deko; Schablonen und eigene Farbe beim Streichen.
 
 **Entscheid des Users nötig:** 77 früher gepushte Commits tragen eine private Mail-Adresse als Autor. Neue Commits nutzen die noreply-Adresse. Entfernen ginge nur mit umgeschriebener Geschichte und Force-Push.
 

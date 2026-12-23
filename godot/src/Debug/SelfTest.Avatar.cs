@@ -23,10 +23,10 @@ public partial class SelfTest
 
     private void TestCats(GameDb db, Tuning t)
     {
-        foreach (var path in new[] { "scale", "check_s", "far_m", "slot_h", "stroll_share", "stroll_min_m", "basket_share", "roam_m", "tries", "basket_front_m", "half_width_m", "probe_m", "step_m", "walk_mps", "turn_deg_s", "stride_m", "swing_deg",
+        foreach (var path in new[] { "scale", "check_s", "far_m", "slot_h", "stroll_share", "stroll_min_m", "basket_share", "roam_m", "tries", "basket_front_m", "half_width_m", "probe_m", "step_m", "door_stop_m", "door_wait_s", "walk_mps", "turn_deg_s", "stride_m", "swing_deg",
                      "hop_s", "hop_m", "hop_leg_deg", "look_m", "look_deg", "breath", "breath_s", "pet_s" })
             Check(t.F($"cats.{path}") > 0f, $"tuning 'cats.{path}' positiv");
-        Check(t.FArr("cats.night_h").Length == 2 && t.FArr("cats.chest_m").Length == 2 && t.FArr("cats.voice_gap_s").Length == 2 && t.FArr("cats.box_m").Length == 3, "tuning 'cats': Listen haben die richtige Laenge");
+        Check(t.FArr("cats.night_h").Length == 2 && t.FArr("cats.chest_m").Length == 2 && t.FArr("cats.voice_gap_s").Length == 2 && t.FArr("cats.door_voice_s").Length == 2 && t.FArr("cats.box_m").Length == 3, "tuning 'cats': Listen haben die richtige Laenge");
         Check(t.Count("cats.names") > 0 && Enumerable.Range(0, t.Count("cats.names")).All(i => t.S($"cats.names.{i}").Length > 0), "Katzen haben Namen");
         for (var i = 0; i < t.Count("cats.models"); i++)
             foreach (var pose in new[] { "", "Sit", "Sleep" }) Check(ModelLib.Exists(t.S($"cats.models.{i}") + pose), $"Modell {t.S($"cats.models.{i}")}{pose} vorhanden");

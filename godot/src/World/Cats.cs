@@ -46,7 +46,9 @@ public partial class Cats : Node3D
         public Vector3 Home, Out, Pos, HopFrom;
         public Place Goal = null!;
         public readonly Queue<(Vector3 To, bool Hop)> Way = new();
-        public float Heading, Speed, Phase, Hop = -1f, Pet, HeadYaw, Time, Voice;
+        public float Heading, Speed, Phase, Hop = -1f, Pet, HeadYaw, Time, Voice, Wait;
+        /// <summary>Sitzt vor einer geschlossenen Tuer.</summary>
+        public bool Waiting;
     }
 
     private readonly Dictionary<int, Cat> _cats = new();
@@ -119,9 +121,9 @@ public partial class Cats : Node3D
         return cat;
     }
 
-    private float Gap(Tuning t)
+    private float Gap(Tuning t, string path = "voice_gap_s")
     {
-        var gap = t.FArr($"{P}.voice_gap_s");
+        var gap = t.FArr($"{P}.{path}");
         return _rng.RandfRange(gap[0], gap[1]);
     }
 
@@ -214,6 +216,12 @@ public partial class Cats : Node3D
         {
             cat.Goal = goal;
             Arrive(cat);
+            if (CmdArgs.Has("bot-cat") && CmdArgs.Get("bot-cat").Split(',').Select(v => float.Parse(v, System.Globalization.CultureInfo.InvariantCulture)).ToArray() is { Length: 4 } way) // Test: --bot-cat=x,z,x2,z2 stellt sie an einen Ort, der zweite Punkt liegt hinter der Tuer
+            {
+                cat.Pos = Grounded(new Vector3(way[0], cat.Goal.Foot.Y, way[1]), 1f, Ignore(cat.Uid));
+                cat.Way.Enqueue((new Vector3(way[2], cat.Goal.Foot.Y, way[3]), false));
+                cat.Way.Enqueue((cat.Goal.Foot, false));
+            }
             return;
         }
         if (cat.Goal!.Uid == goal.Uid && cat.Goal.At.IsEqualApprox(goal.At)) return;
@@ -232,8 +240,17 @@ public partial class Cats : Node3D
         cat.Goal = goal;
     }
 
+    /// <summary>Steht dicht vor ihr etwas Festes, das beim Planen offen war (geschlossene Tuer, neue Wand)?</summary>
+    private bool Shut(Tuning t, Cat cat, Vector2 flat)
+    {
+        var from = cat.Pos + Vector3.Up * t.FArr($"{P}.chest_m")[1];
+        var ahead = new Vector3(flat.X, 0f, flat.Y).Normalized() * Mathf.Min(flat.Length(), t.F($"{P}.door_stop_m"));
+        return GetWorld3D().DirectSpaceState.IntersectRay(PhysicsRayQueryParameters3D.Create(from, from + ahead, Solid, Ignore(cat.Uid, cat.Goal.Uid))).Count > 0;
+    }
+
     private static void Arrive(Cat cat)
     {
+        (cat.Waiting, cat.Wait) = (false, 0f);
         cat.Way.Clear();
         (cat.Hop, cat.Speed, cat.Pos, cat.Heading) = (-1f, 0f, cat.Goal.At, cat.Goal.Yaw);
     }
@@ -271,6 +288,20 @@ public partial class Cats : Node3D
             cat.Way.Dequeue();
             return;
         }
+        var shut = Shut(t, cat, flat);
+        cat.Wait = shut ? cat.Wait + dt : 0f;
+        shut &= cat.Wait < t.F($"{P}.door_wait_s");
+        if (shut != cat.Waiting)
+        {
+            cat.Waiting = shut;
+            if (shut) cat.Voice = Mathf.Min(cat.Voice, 1f);
+            GD.Print($"[Katze] {cat.Name} {(shut ? "wartet vor der Tuer" : "geht weiter")}");
+        }
+        if (shut)
+        {
+            cat.Speed = 0f;
+            return;
+        }
         cat.Speed = Mathf.MoveToward(cat.Speed, t.F($"{P}.walk_mps"), dt * 2f);
         var step = cat.Speed * dt;
         if (flat.Length() <= Mathf.Max(step, 0.03f))
@@ -288,7 +319,7 @@ public partial class Cats : Node3D
     {
         cat.Time += dt;
         var petted = cat.Pet > 0f;
-        var pose = cat.Way.Count > 0 ? (petted && cat.Hop < 0f ? Pose.Sit : Pose.Walk) : cat.Goal.Pose;
+        var pose = cat.Way.Count > 0 ? ((petted || cat.Waiting) && cat.Hop < 0f ? Pose.Sit : Pose.Walk) : cat.Goal.Pose;
         foreach (var (key, figure) in cat.Figures) figure.Root.Visible = key == pose;
         var shown = cat.Figures[pose];
         // Kopf schaut zu dem, der in der Naehe steht
@@ -347,7 +378,7 @@ public partial class Cats : Node3D
             var person = people.Length == 0 ? Vector3.Up * 1000f : people.MinBy(p => p.DistanceSquaredTo(cat.Pos));
             Animate(t, cat, dt, person);
             if (cat.Goal.Pose == Pose.Sleep && cat.Way.Count == 0 || (cat.Voice -= dt) > 0f) continue;
-            cat.Voice = Gap(t);
+            cat.Voice = cat.Waiting ? Gap(t, "door_voice_s") : Gap(t);
             AudioService.Current?.PlayWorld("meow", cat.Pos + Vector3.Up * 0.3f);
         }
     }
