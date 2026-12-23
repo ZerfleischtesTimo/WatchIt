@@ -32,6 +32,8 @@
     "wall_metal": { "paint": { "PAINT_A": "#8E9BA3" } },
     "wall_logs": { "paint": { "PAINT_A": "#7A5236" } },
     "wall_shingles": { "paint": { "PAINT_A": "#8A4A32" } },
+    "wall_timber": { "paint": { "PAINT_A": "#E6DAC0", "PAINT_B": "#5E4632" } },
+    "wall_stone": { "paint": { "PAINT_A": "#E6DAC0", "PAINT_B": "#8E7A66" } },
     "wall_half": { "paint": { "PAINT_A": "#A9512F" } },
     "floor_logs": { "paint": { "PAINT_A": "#7A5236" } },
     "floor_parquet": { "paint": { "PAINT_A": "#A8663A" } },

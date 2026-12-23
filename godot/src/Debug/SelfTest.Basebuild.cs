@@ -294,8 +294,15 @@ public partial class SelfTest
         Check(gable.Hulls is { Count: 2 } && Mathf.IsEqualApprox(BuildShapes.Outline(gable).Max.Y, t.F("build.roof.eave_m") + (parts["roof_gable"].HeightM ?? 0f)), "Satteldach: First um height_m ueber der Traufe");
         Check(gable.Hulls![1].Triangles().All(x => Mathf.IsEqualApprox(x.Normal.Length(), 1f)) && gable.Hulls[1].Triangles().Any(x => x.Normal.Z > 0.3f && x.Normal.Y > 0.3f) && gable.Hulls[1].Triangles().All(x => x.Normal.Y < 0.3f || Mathf.Abs(x.Normal.X) < 0.01f), "Dachkoerper: Flaechen zeigen nach aussen");
 
+        // Veranda: offen zum Durchgehen, mit Bruestung bis Huefthoehe, schliesst keinen Raum
+        var porch = BuildShapes.Part(t, parts["wall_porch"]);
+        bool Blocked(BuildShape s, float y) => s.Solid.Any(b => Mathf.Abs(b.Center.X) < b.Size.X / 2f - 0.001f && Mathf.Abs(b.Center.Y - y) < b.Size.Y / 2f);
+        Check(!Blocked(porch, 0.5f) && !Blocked(porch, 1.8f) && Blocked(porch, 2.3f) && Blocked(BuildShapes.Part(t, parts["wall_porch_rail"]), 0.5f) && !Blocked(BuildShapes.Part(t, parts["wall_porch_rail"]), 1.5f),
+            "Verandafeld: Durchgang frei, Balken oben, Bruestung unten");
+        Check(parts.Values.Where(p => BuildCatalog.OpenWork(p.Opening)).All(p => p.Slot == "wall" && p.Unlock is null) && parts.Values.All(p => !BuildCatalog.OpenWork(p.Fits)), "Verandafelder sind Waende ohne Einsatz, von Anfang an frei");
+
         // Verkleidung: Waende mit Oeffnung gleichen sich der naechsten Wand an, zuerst in derselben Flucht
-        foreach (var part in parts.Values.Where(p => p.Slot == "wall" && p.Opening is not null))
+        foreach (var part in parts.Values.Where(p => p.Slot == "wall" && p.Opening is not null && !BuildCatalog.OpenWork(p.Opening)))
         foreach (var kind in parts.Values.Select(p => p.Cladding).Where(c => c is not null and not "planks"))
             Check(WallCladding.Model($"SM_Build_{part.Id}", kind) != $"SM_Build_{part.Id}", $"Wand '{part.Id}' gibt es in der Verkleidung '{kind}'");
         Check(parts.Values.Where(p => p.Cladding is not null).All(p => p.Slot == "wall" && p.Opening is null && t.F($"build.cladding.insert_out_m.{p.Cladding}") >= 0f), "Verkleidung: nur volle Waende geben sie vor, Fensterlage je Verkleidung");

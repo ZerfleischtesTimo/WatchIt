@@ -15,6 +15,7 @@ from assets_stone import island
 import assets_style as A
 from assets_style import Kit
 import build_shapes as S
+import assets_wall as W_
 
 CELL, WALL_H, WT, FT, RAIL_H, LEAF = S.CELL, S.WALL_H, S.WALL_T, S.FLOOR_T, S.RAIL_H, S.LEAF
 assert abs(CELL - 1.0) < 1e-6 and abs(WT - 0.1) < 1e-6 and abs(FT - 0.1) < 1e-6 and abs(RAIL_H - 1.0) < 1e-6 and abs(WALL_H - 2.4) < 1e-6, \
@@ -217,6 +218,18 @@ def wall_metal(name):
     return mb.build_object(name)
 
 
+def wall_stone(name):
+    """Feldsteinwand: Bruchsteine in Moertel, 2 bis 3 cm vor dem Quader, innen Putz mit Sockelbrett (assets_wall.skin_stone)."""
+    mb = Kit(); W_.skin_stone(mb)
+    return mb.build_object(name)
+
+
+def wall_timber(name):
+    """Fachwerkwand: Balken mit Andreaskreuz im Bruestungsfeld, dazwischen Putz (assets_wall.skin_timber)."""
+    mb = Kit(); W_.skin_timber(mb)
+    return mb.build_object(name)
+
+
 def wall_half(name):
     """Bruestungswand 1.2 m: Schalung und Taefer wie die Bretterwand, breite Abdeckbohle mit Tropfkanten (PAINT_B), Leiste darunter."""
     mb = Kit(); h = S.wall_height(S.PARTS["wall_half"]); A.siding(mb, random.Random(4), 0.0, h - .034); A.lining(mb, 0.0, h - .034); y = A.Y_LIN + .024
@@ -260,13 +273,16 @@ def _skin(mb, clad, rng, hole, inside):
     """Aussenhaut (und bei Block und Blech die Innenseite) einer Wand mit Oeffnung. inside() = Taefer samt Leisten der Bretterwand."""
     if clad == "logs": return _logs(mb, hole)
     if clad == "metal": return _tin(mb, hole)
+    if clad == "stone": return W_.skin_stone(mb, hole)
+    if clad == "timber": return W_.skin_timber(mb, hole)
     _shingles(mb, hole) if clad == "shingles" else A.siding(mb, rng, 0.0, WALL_H, hole=hole)
     inside()
 
 
-def _deep_casing(mb, ow, oh, sill, f, full, door=False):
-    """Zarge der Blockwand: Bohlen durch die ganze Wandstaerke bis vor die Rundung der Staemme, Wasserschenkel und Bank weiter aussen."""
-    top = sill + oh; W = .5 if full else ow / 2 + f; ya, yb = -.128, .056; c, d = (ya + yb) / 2, yb - ya; o = -.074
+DEEP = {"logs": 0.0, "stone": .030}               # tiefe Zarge: so viel weniger weit aussen als vor den runden Bohlen
+def _deep_casing(mb, ow, oh, sill, f, full, door=False, less=0.0):
+    """Zarge der Blockwand und der Steinwand: Bohlen durch die ganze Wandstaerke bis vor die Rundung, Wasserschenkel und Bank weiter aussen."""
+    top = sill + oh; W = .5 if full else ow / 2 + f; ya, yb = -.128 + less, .056; c, d = (ya + yb) / 2, yb - ya; o = -.074 + less
     for z in ((top + f / 2,) if door else (sill - f / 2, top + f / 2)): mb.plank((2 * W, f, d), (0, c, z), "PAINT_B", "wall", edges="all", group="@band" if full else None, wrap=full)
     p = W - ow / 2
     for s in (-1, 1): mb.plank((oh, p, d), (s * (ow / 2 + p / 2), c, sill + oh / 2), "PAINT_B", "post", edges="all")
@@ -285,7 +301,7 @@ def wall_window_small(name, clad="planks"):
         A.lining(mb, 0.0, sill - f); A.lining(mb, top + f, WALL_H); A.lining(mb, sill - f, top + f, x1=-W); A.lining(mb, sill - f, top + f, x0=W)
         A.rail(mb, .055, .11, y, y + .02); A.rail(mb, 2.365, .07, y, y + .026)
         mb.plank((2 * W + .06, .024, .045), (0, .0275, sill - f - .012), "PAINT_B", "walli", ch=.005); mb.plank((2 * W, .06, .016), (0, y + .008, sill - f - .055), "PAINT_B", "walli")
-    _skin(mb, clad, rng, (-W, W, sill - f, top + f), inside); _deep_casing(mb, ow, oh, sill, f, False) if clad == "logs" else A.casing(mb, ow, oh, sill, f)
+    _skin(mb, clad, rng, (-W, W, sill - f, top + f), inside); _deep_casing(mb, ow, oh, sill, f, False, less=DEEP[clad]) if clad in DEEP else A.casing(mb, ow, oh, sill, f)
     return mb.build_object(name)
 
 
@@ -297,22 +313,22 @@ def wall_window_large(name, damaged=False, clad="planks"):
     def inside():
         A.lining(mb, 0.0, sill - f); A.lining(mb, top + f, WALL_H); A.rail(mb, .055, .11, y, y + .018); A.rail(mb, 2.36, .08, y, y + .018)
         A.rail(mb, sill - f - .012, .024, y, .058); A.rail(mb, sill - f - .055, .06, y, y + .014)
-    _skin(mb, clad, random.Random(17), (-.5, .5, sill - f, top + f), inside); _deep_casing(mb, ow, oh, sill, f, True) if clad == "logs" else A.casing(mb, ow, oh, sill, f, full=True)
+    _skin(mb, clad, random.Random(17), (-.5, .5, sill - f, top + f), inside); _deep_casing(mb, ow, oh, sill, f, True, less=DEEP[clad]) if clad in DEEP else A.casing(mb, ow, oh, sill, f, full=True)
     return mb.build_object(name)
 
 
 def wall_door_frame(name, clad="planks"):
     """Wand mit Tuerrahmen (0.8 x 2.0 m): Zarge mit Anschlagfalz, Tuerschwelle, Schalung, Wasserschenkel ueber dem Sturz, Kloben und
     Schliessblech."""
-    mb = Kit(); ow, oh, _ = S.OPENINGS["door"]; f = .05; W = ow / 2 + f; rng = random.Random(8); d = .045; y = A.Y_LIN + .024; logs = clad == "logs"
+    mb = Kit(); ow, oh, _ = S.OPENINGS["door"]; f = .05; W = ow / 2 + f; rng = random.Random(8); d = .045; y = A.Y_LIN + .024; logs = clad in DEEP
     def inside(): A.lining(mb, oh + f, WALL_H); A.lining(mb, 0.0, oh + f, x1=-W); A.lining(mb, 0.0, oh + f, x0=W); A.rail(mb, 2.365, .07, y, y + .026)
     _skin(mb, clad, rng, (-W, W, -1.0, oh + f), inside)
-    if logs: _deep_casing(mb, ow, oh, 0.0, f, False, door=True)
+    if logs: _deep_casing(mb, ow, oh, 0.0, f, False, door=True, less=DEEP[clad])
     else:
         for sx in (-1, 1): mb.plank((oh, f, 2 * d), (sx * (ow / 2 + f / 2), 0, oh / 2), "PAINT_B", "post", edges="all")
         mb.plank((2 * W, f, 2 * d), (0, 0, oh + f / 2), "PAINT_B", "wall", edges="all")
         mb.poly([(-.047, oh + f), (-.047, oh + f + .025), (-.050, oh + f + .022), (-.050, oh + f - .004)], -W - .02, W + .02, "PAINT_B", "yz")
-    ys = -.122 if logs else -.05
+    ys = -.122 + DEEP[clad] if logs else -.05
     mb.poly([(ys, 0), (.05, 0), (.044, .013), (ys + .02, .015), (ys, .007)], -ow / 2, ow / 2, DARK, "yz"); mb.box((ow - .02, .012, .003), (0, .012, .0155), BRASS, 0.0)
     for z in (.3, 1.0, 1.7): mb.box((.003, .05, .09), (-ow / 2 + .001, .015, z), IRON, 0.0)
     mb.box((.003, .035, .14), (ow / 2 - .001, .0, 1.0), BRASS, 0.0)
@@ -932,7 +948,7 @@ def util_balcony_cell(name):
 # --- Verzeichnis -----------------------------------------------------------------------------------------------------
 PARTS = {f.__name__: f for f in (
     floor_planks, floor_logs, floor_grate, floor_parquet, floor_stone,
-    wall_planks, wall_logs, wall_shingles, wall_metal, wall_half, wall_window_small, wall_window_large, wall_door_frame, wall_panorama,
+    wall_planks, wall_logs, wall_shingles, wall_metal, wall_stone, wall_timber, W_.wall_porch, W_.wall_porch_rail, wall_half, wall_window_small, wall_window_large, wall_door_frame, wall_panorama,
     door_plank, door_dutch, door_glass, window_shutters, window_single, window_round, window_cross, window_slide, window_boards_small, window_boards_large,
     stair_straight, stair_house, railing_wood, railing_rope, railing_lattice, railing_metal,
     # Modelle auf Vorrat: das Spiel setzt diese Slots noch nicht (tuning.build.place.slots / stair_parts, BuildShapes.Part)
@@ -950,7 +966,7 @@ VARIANTS = {
 
 
 for _pid, _fn in (("wall_window_small", wall_window_small), ("wall_window_large", wall_window_large), ("wall_door_frame", wall_door_frame)):
-    for _clad in ("logs", "shingles", "metal"): VARIANTS[(_pid, _clad.capitalize())] = lambda n, fn=_fn, c=_clad: fn(n, clad=c)
+    for _clad in ("logs", "shingles", "metal", "stone", "timber"): VARIANTS[(_pid, _clad.capitalize())] = lambda n, fn=_fn, c=_clad: fn(n, clad=c)
 
 
 def model_name(pid, state=""):

@@ -494,6 +494,11 @@
       "roughness": 0.4,
       "surface": "plain"
     },
+    "Plaster": {
+      "hex": "#E6DAC0",
+      "roughness": 0.95,
+      "surface": "plaster"
+    },
     "Terracotta": {
       "hex": "#B0694A",
       "roughness": 0.92,

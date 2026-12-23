@@ -55,7 +55,7 @@ OPENINGS = {"door": (PLACE["door_width_m"], PLACE["door_height_m"], 0.0),
 OPENING_DEVIATION = {k: (tuple(PLACE[f"{k}_m"]), v) for k, v in OPENINGS.items()
                      if k != "door" and tuple(PLACE[f"{k}_m"]) != tuple(v)}
 SLOTS = set(PLACE["slots"]); STAIR_PARTS = set(PLACE["stair_parts"])
-CLADDINGS = ("Logs", "Shingles", "Metal")          # Wand mit Oeffnung in der Verkleidung der Nachbarwaende (buildparts.json cladding)
+CLADDINGS = ("Logs", "Shingles", "Metal", "Stone", "Timber")          # Wand mit Oeffnung in der Verkleidung der Nachbarwaende (buildparts.json cladding)
 STATES = ("Broken", "Boarded", "Leaf", *CLADDINGS)   # Namenszusatz: SM_Build_<Id>_<Zustand>; Leaf = beweglicher Fluegel, Ursprung = Angel
 # Aussenteile (yard) haben eigene Quader (`boxes`); ihre Modelle liefert export_yard.py. So weit darf ein Modell darueber ragen: Id -> (lo, hi, Grund)
 YARD_OVER = 0.05
@@ -187,6 +187,7 @@ def expect(model):
                  why="Bretter 5 cm stark wie am Turm (mittig im 10-cm-Quader): die Kabinenpfosten stehen 2.5 cm hinter der Wandachse")
         if p.get("opening") in ("window_small", "window_large"):
             e["lo"] = (0.0, 0.07, 0.0); e["hi"] = (0.0, 0.01, 0.0); e["why"] += "; Fensterbank ragt aussen (-Y) 7 cm ueber den Quader"
+        elif pid == "wall_stone": e["lo"] = (0.0, 0.04, 0.0); e["hi"] = (0.0, 0.01, 0.0); e["why"] = "Bruchsteine stehen aussen (-Y) bis 4 cm vor dem Quader"
         elif pid == "wall_logs": e["lo"] = (0.0, 0.07, 0.0); e["why"] = "Rundstaemme stehen aussen (-Y) 6.5 cm vor dem Quader, innen buendig"
     elif slot == "railing":
         h = wall_height(p)
@@ -211,8 +212,8 @@ def expect(model):
         return None
     if state in CLADDINGS:
         if slot != "wall" or not p.get("opening"): return None
-        out = 0.145 if state == "Logs" else 0.07
-        e.update(lo=(0.0, out, 0.0), hi=(0.0, 0.03 if state == "Logs" else 0.01, 0.0), why=f"Verkleidung {state}: Rahmen, Wasserschenkel und Bank stehen aussen bis {out * 100:.0f} cm vor dem Quader")
+        out = {"Logs": 0.145, "Stone": 0.115}.get(state, 0.07); inner = 0.03 if state in ("Logs", "Stone") else 0.01
+        e.update(lo=(0.0, out, 0.0), hi=(0.0, inner, 0.0), why=f"Verkleidung {state}: Rahmen, Wasserschenkel und Bank stehen aussen bis {out * 100:.0f} cm vor dem Quader")
     if state == "Broken":
         e["loose"] = "xyz"; e["why"] = (e["why"] + "; " if e["why"] else "") + "beschaedigt: Teile fehlen oder haengen"
         if slot == "railing": e["lo"] = (0.05, 0.0, 0.65); e["hi"] = (0.4, 0.0, 0.0)

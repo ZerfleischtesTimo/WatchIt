@@ -65,7 +65,11 @@ BUILDPARTS_WALL_LOGS,Log wall,Blockbohlenwand
 BUILDPARTS_WALL_METAL,Metal wall,Blechwand
 BUILDPARTS_WALL_PANORAMA,Panorama wall,Panoramawand
 BUILDPARTS_WALL_PLANKS,Plank wall,Bretterwand
+BUILDPARTS_WALL_PORCH,Porch posts,Verandapfosten
+BUILDPARTS_WALL_PORCH_RAIL,Porch with railing,Veranda mit Brüstung
 BUILDPARTS_WALL_SHINGLES,Shingle wall,Schindelwand
+BUILDPARTS_WALL_STONE,Fieldstone wall,Feldsteinwand
+BUILDPARTS_WALL_TIMBER,Timber-framed wall,Fachwerkwand
 BUILDPARTS_WALL_WINDOW_LARGE,"Wall, large opening",Wand mit grosser Öffnung
 BUILDPARTS_WALL_WINDOW_SMALL,"Wall, small opening",Wand mit kleiner Öffnung
 BUILDPARTS_WINDOW,Windows,Fenster

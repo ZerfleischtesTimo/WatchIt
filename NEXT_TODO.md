@@ -38,6 +38,8 @@ Auftrag des Users: «überarbeite alle 3d modelle nochmals, es ist noch zu low p
 | **Satteldach Feld für Feld:** passt sich jeder Hausgrösse an, First, Giebel, Traufen und Kehlen zum Anbau ergeben sich, offener Dachstuhl innen; Beispielhaus «Langhaus» in `--base-demo` | fertig (GDD Kap. 05), Selbsttest und Test `basebuild`, von Hand gesetzt und zurückgenommen |
 | **Startlager:** Wandzelt über dem Feldbett (Laterne, Webteppich, Nachtkiste), Tisch, Holzplatz, Laternenpfosten, festgetretene Erde; Büsche und Grasbüschel weichen dem Platz | fertig (GDD Kap. 11), im Bild geprüft, von Hand hineingegangen und geschlafen |
 | **Materialplatz:** offener Schuppen am Turm, Holzlagen, Steine, Schrott, Scheiben, Stoffballen, Farbe, Funkteile und Kanister wachsen mit dem Lagerbestand; Einlagern überall am Schuppen | fertig (GDD Kap. 11), Selbsttest, Tests `store` und `net-store`, von Hand eingelagert |
+| **Veranda:** offene Wandfelder mit Kopfbändern, wahlweise mit Brüstung aus ausgesägten Brettern; tragen das Dach weiter nach vorn (Beispiel am Langhaus) | fertig (GDD Kap. 05), Selbsttest |
+| **Feldstein- und Fachwerkwand** mit eigenen Fenster- und Türwänden, Kalkputz als neue Oberfläche, richtige Hausecken (verkämmte Stämme, Eckquader, Eckpfosten), zwei neue Beispielhäuser, weichere Schatten von Feuer und Lampen | fertig (GDD Kap. 05), Selbsttest |
 | Matte Oberflächen spiegeln den Himmel nicht mehr: sattere Farben, kein blauer Schleier | fertig, Vergleichsbilder |
 | Leistung im Wald | 12–17 ms → 9–13 ms GPU bei 1280×720 (RTX 2070): Kacheln 32 statt 64 m, einfaches Tannenmodell ab 50 m |
 | «Handle is not initialized» beim Laden (selten) | behoben: Ressourcen immer über `Res.Load`, nie `GD.Load` |

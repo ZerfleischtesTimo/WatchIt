@@ -45,6 +45,9 @@ public static partial class BuildCatalog
 {
     /// <summary>Kennwoerter in <c>menu.takes</c>: alle Moebel, Aussenmoebel.</summary>
     public const string CatFurniture = "furniture", CatYard = "yard";
+    /// <summary>Offenes Wandfeld (Veranda): traegt ein Dach, schliesst aber keinen Raum und nimmt keinen Einsatz auf.</summary>
+    public static bool OpenWork(string? opening) => opening is "porch" or "porch_rail";
+
     public const string SlotFloor = "floor", SlotWall = "wall", SlotRailing = "railing", SlotInsert = "insert", SlotStair = "stair";
     public const string LockLater = "BUILD_LOCK_LATER";
     public const string LockRank = "BUILD_LOCK_RANK", LockStage = "BUILD_LOCK_STAGE", LockCatalog = "BUILD_LOCK_CATALOG",

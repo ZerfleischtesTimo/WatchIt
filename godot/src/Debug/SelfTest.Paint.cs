@@ -76,6 +76,8 @@ public partial class SelfTest
                 Check(ResourceLoader.Exists($"res://assets/materials/surf/{t.S($"build.paint.raw.{i}.{part}")}.tres"), $"Rohe Oberflaeche {t.S($"build.paint.raw.{i}.{part}")} vorhanden");
         Check(PaintMaterials.Raw(t, "SM_Build_wall_metal") != PaintMaterials.Raw(t, "SM_Build_wall_planks") && PaintMaterials.Raw(t, "SM_Build_wall_window_large_Shingles") == PaintMaterials.Raw(t, "SM_Build_wall_shingles"),
             "Ungestrichen: Blech, Schindeln und Holz unterscheiden sich");
+        Check(PaintMaterials.Ground(t, "SM_Build_wall_window_small_Timber") == "PAINT_PLASTER" && PaintMaterials.Ground(t, "SM_Build_wall_stone") == "PAINT_PLASTER" && PaintMaterials.Ground(t, "SM_Build_wall_logs") == "PAINT"
+              && ResourceLoader.Exists("res://assets/materials/surf/PAINT_PLASTER.tres"), "Anstrich auf Putz ohne Holzmaserung");
         var (red, white) = (PaintMaterials.Painted(colors[3].Color), PaintMaterials.Painted(colors[8].Color));
         Check(PaintMaterials.TwoSided(red, red) == red && PaintMaterials.TwoSided(red, white) is ShaderMaterial both && PaintMaterials.Outer(both) == red && PaintMaterials.TwoSided(red, white) == both,
             "Wand: innen und aussen verschieden gestrichen, je Paar ein Material");

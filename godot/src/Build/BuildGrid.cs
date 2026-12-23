@@ -438,7 +438,7 @@ public static partial class BuildShapes
                 var lintel = h - sill - oh;
                 if (lintel > 0f) frame.Add(new BuildBox(new Vector3(0, h - lintel / 2f, 0), new Vector3(ow, lintel, wt)));
                 // Durch eine Tueroeffnung geht man; ein Fenster bleibt als Ganzes im Weg.
-                return new BuildShape(frame, part.Opening == "door" ? frame : full);
+                return new BuildShape(frame, part.Opening == "door" || BuildCatalog.OpenWork(part.Opening) ? frame : full);
             }
             case BuildCatalog.SlotInsert:
             {
@@ -482,7 +482,7 @@ public static partial class BuildShapes
         {
             case "door":
                 return (t.F("build.place.door_width_m"), t.F("build.place.door_height_m"), 0f);
-            case "window_small" or "window_large":
+            case "window_small" or "window_large" or "porch" or "porch_rail":
                 var w = t.FArr($"build.place.{opening}_m");
                 return (w[0], w[1], w[2]);
             default:

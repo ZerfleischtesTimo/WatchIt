@@ -16,6 +16,7 @@ import bpy
 import stylekit as sk
 import build_shapes as S
 import assets_build as AB
+import assets_wall as AW
 import assets_furn as AF
 import assets_home as AH
 AF.FURNITURE.update(AH.HOME)   # erst hier: assets_home benutzt assets_furn
@@ -61,6 +62,10 @@ if "parts" in ONLY:
         if want(pid): single(AB.PARTS[pid](AB.model_name(pid)))
     for (pid, state), fn in AB.VARIANTS.items():
         if want(pid): single(fn(AB.model_name(pid, state)))
+    for fn in AW.CORNERS:                                                       # Ecken der Waende (Build/WallCorners.cs), kein Bauteil
+        ob = fn()
+        if not want(ob.name[8:]): bpy.data.objects.remove(ob, do_unlink=True); continue
+        print(f"BUILD {ob.name}: tris={sum(len(p.vertices) - 2 for p in ob.data.polygons)}"); export([ob], OUT / f"{ob.name}.glb"); exported.append(ob.name); bpy.data.objects.remove(ob, do_unlink=True)
     extra = [p for p in AB.PARTS if p not in S.placeable_parts()]
     for pid in filter(want, extra): single(AB.PARTS[pid](AB.model_name(pid)))
     if extra: print("BUILD Hinweis: Modelle auf Vorrat (Slot im Spiel noch nicht setzbar):", extra)

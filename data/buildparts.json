@@ -259,6 +259,65 @@
       }
     },
     {
+      "id": "wall_timber",
+      "cladding": "timber",
+      "category": "wall",
+      "slot": "wall",
+      "cost": {
+        "wood": 5,
+        "stone": 2
+      },
+      "paint_m2": 2.4,
+      "label_de": "Fachwerkwand",
+      "label_en": "Timber-framed wall",
+      "unlock": {
+        "tower_stage": 3
+      }
+    },
+    {
+      "id": "wall_stone",
+      "cladding": "stone",
+      "bulge_m": 0.04,
+      "category": "wall",
+      "slot": "wall",
+      "cost": {
+        "stone": 8
+      },
+      "paint_m2": 2.4,
+      "label_de": "Feldsteinwand",
+      "label_en": "Fieldstone wall",
+      "effects": {
+        "fireproof": true
+      },
+      "unlock": {
+        "rank": 2
+      }
+    },
+    {
+      "id": "wall_porch",
+      "category": "wall",
+      "slot": "wall",
+      "opening": "porch",
+      "cost": {
+        "wood": 3
+      },
+      "paint_m2": 0.6,
+      "label_de": "Verandapfosten",
+      "label_en": "Porch posts"
+    },
+    {
+      "id": "wall_porch_rail",
+      "category": "wall",
+      "slot": "wall",
+      "opening": "porch_rail",
+      "cost": {
+        "wood": 5
+      },
+      "paint_m2": 1.2,
+      "label_de": "Veranda mit Brüstung",
+      "label_en": "Porch with railing"
+    },
+    {
       "id": "wall_half",
       "height_m": 1.2,
       "category": "wall",

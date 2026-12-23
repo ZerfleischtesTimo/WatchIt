@@ -960,6 +960,38 @@
   "fallback": false
  },
  {
+  "id": "wall_timber",
+  "group": "part",
+  "kind": "model",
+  "source": "SM_Build_wall_timber",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "wall_stone",
+  "group": "part",
+  "kind": "model",
+  "source": "SM_Build_wall_stone",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "wall_porch",
+  "group": "part",
+  "kind": "model",
+  "source": "SM_Build_wall_porch",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "wall_porch_rail",
+  "group": "part",
+  "kind": "model",
+  "source": "SM_Build_wall_porch_rail",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
   "id": "wall_half",
   "group": "part",
   "kind": "model",

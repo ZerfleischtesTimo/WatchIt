@@ -25,7 +25,7 @@ public partial class SelfTest
         Check(t.Has($"{light}.offset_y_m") && t.F($"{light}.offset_y_m") >= 0f, $"tuning '{light}.offset_y_m' vorhanden");
         Check(t.Has($"{light}.color") && t.FArr($"{light}.color") is { Length: 3 }, $"tuning '{light}.color' hat 3 Werte");
         Check(t.Has($"{light}.shadow"), $"tuning '{light}.shadow' vorhanden");
-        Check(t.B($"{light}.indoor.shadow") && t.F($"{light}.indoor.fade_begin_m") > t.F("build.hearth.light_range_m") && t.F($"{light}.indoor.fade_length_m") > 0f,
+        Check(t.B($"{light}.indoor.shadow") && t.F($"{light}.indoor.shadow_blur") > 0f && t.F($"{light}.indoor.fade_begin_m") > t.F("build.hearth.light_range_m") && t.F($"{light}.indoor.fade_length_m") > 0f,
             "Licht unter einem Dach: mit Schatten (scheint nicht durch Waende), blendet in der Ferne aus");
 
         // Bewohnte Haeuser: Ofenrohr, Rauch, helle Fenster

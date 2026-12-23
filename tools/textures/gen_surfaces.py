@@ -181,11 +181,21 @@ def fur(rng):
     hair = vnoise(rng, 12, 150, wu, wv) * .5 + vnoise(rng, 20, 256, wu, wv) * .5; tuft = vnoise(rng, 9, 44, wu, wv); big = fbm(rng, 3, 3, 3)
     t = np.clip(1.08 - hair * .75 - tuft * .42 + (.5 - big) * .35, 0, 1); return mix((1, .98, .94), (.52, .45, .40), t), hair * .55 + tuft * .45, .97 + 0 * u, 3.4
 
+def plaster(rng):
+    """Kalkputz: von Hand abgezogen, wolkige Kellenzuege, feines Korn, wenige Haarrisse."""
+    u, v = grid(); wu = u + .10 * (fbm(rng, 3, 3, 3) - .5); wv = v + .10 * (fbm(rng, 3, 3, 3) - .5)
+    big = fbm(rng, 3, 3, 4); d1, d2, cid = worley(rng, 7, wu, wv); pull = vnoise(rng, 5, 60, wu, wv) * .5 + vnoise(rng, 60, 7, wv, wu) * .5; fine = fbm(rng, 70, 70, 3, .6)
+    e1, e2, _ = worley(rng, 3, wu, wv); crack = (1 - step(0.0, .010, e2 - e1)) * step(.60, .72, fbm(rng, 4, 4, 3))
+    h = big * .45 + cid * .10 * step(0, .30, d2 - d1) + (pull - .5) * .16 + (fine - .5) * .13 - crack * .10
+    t = np.clip((.62 - norm(big)) * 1.0 + (.5 - pull) * .55 + (.5 - fine) * .35 + (cid - .5) * .30 + .12, 0, 1)
+    return mix((1, 1, 1), (.80, .765, .70), t) * (1 - .22 * crack)[..., None], h, .92 - fine * .06, 2.6
+
 # name: (Funktion, Startwert, Kachelgroesse in Metern (laengs, quer))
 SURFACES = {"wood": (wood, 11, (1.6, 0.8)), "wood_old": (wood_old, 12, (1.6, 0.8)), "paint": (paint, 13, (1.8, 0.9)), "bark": (bark, 14, (1.5, 1.0)),
             "bark_birch": (bark_birch, 15, (1.4, 1.0)), "rock": (rock, 16, (1.8, 1.8)), "metal": (metal, 17, (0.9, 0.9)), "rust": (rust, 18, (0.7, 0.7)),
             "cloth": (cloth, 19, (0.35, 0.35)), "rope": (rope, 20, (0.20, 0.08)), "shingle": (shingle, 21, (2.0, 2.0)), "ends": (ends, 22, (1.0, 1.0)),
-            "soil": (soil, 23, (1.5, 1.5)), "plain": (plain, 24, (0.8, 0.8)), "moss": (moss, 25, (0.9, 0.9)), "fur": (fur, 26, (0.26, 0.20))}
+            "soil": (soil, 23, (1.5, 1.5)), "plain": (plain, 24, (0.8, 0.8)), "moss": (moss, 25, (0.9, 0.9)), "fur": (fur, 26, (0.26, 0.20)),
+            "plaster": (plaster, 27, (1.0, 0.9))}
 
 def write(name):
     fn, seed, tile = SURFACES[name]; rgb, h, rough, k = fn(np.random.default_rng(seed)); rgb = np.clip(rgb, 0, 1)

@@ -196,6 +196,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
         light.ShadowEnabled = t.B(indoor ? $"{p}.indoor.shadow" : $"{p}.shadow");
         if (indoor) World.RenderLayers.OnlyShelterShadows(light);
         else World.RenderLayers.SkipBulkShadows(light);
+        light.ShadowBlur = indoor ? t.F($"{p}.indoor.shadow_blur") : 1f;
         light.DistanceFadeEnabled = indoor;
         light.DistanceFadeBegin = light.DistanceFadeShadow = t.F($"{p}.indoor.fade_begin_m");
         light.DistanceFadeLength = t.F($"{p}.indoor.fade_length_m");
@@ -226,6 +227,9 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
 
     private Node3D? _visual;
     private string _cladding = "";
+
+    /// <summary>Verkleidung dieser Wand: die eigene oder, mit Oeffnung, die der Nachbarn.</summary>
+    public string Cladding => _cladding.Length > 0 ? _cladding : GameData.Db.PartById.TryGetValue(Data.Id, out var part) ? part.Cladding ?? "" : "";
     private BuildEntry _entry = null!;
 
     /// <summary>Wand mit Oeffnung: Modell in der Verkleidung ihrer Nachbarwaende (leer = Bretter). Nur das Bild wechselt.</summary>
@@ -272,7 +276,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
             start = (BuildShapes.Rgb(t.FArr(floorLike ? "build.place.start_paint.floor_a" : "build.place.start_paint.wall_a")), BuildShapes.Rgb(t.FArr("build.place.start_paint.wall_b")));
         }
         var model = WallCladding.Model(BuildVisual.ModelName(db, _entry, Data.State), _cladding);
-        PaintMaterials.Apply(_visual, paint, IsWall, _furniture ? null : PaintMaterials.Raw(t, model), _furniture ? null : PaintMaterials.Raw(t, model, PaintSlot.Trim), start);
+        PaintMaterials.Apply(_visual, paint, IsWall, _furniture ? null : PaintMaterials.Raw(t, model), _furniture ? null : PaintMaterials.Raw(t, model, PaintSlot.Trim), start, _furniture ? "PAINT" : PaintMaterials.Ground(t, model));
         PaintGables();
     }
 

@@ -90,7 +90,7 @@ def my_prop(name="SM_Prop_MyProp"):
 ### Bauteile und Möbel des Bausystems (`SM_Build_<id>`, `SM_Furn_<id>`)
 
 Diese Modelle heissen nach ihrer Daten-Id (`buildparts.json` / `furniture.json`, snake_case; Zustände mit Endung `_Broken` / `_Boarded`) und müssen genau in den Quader passen, den das Spiel als Platzhalter und Kollision nutzt.
-Wände mit Öffnung haben zusätzlich je Verkleidung ein Modell (`_Logs`, `_Shingles`, `_Metal`, siehe `buildparts.json → cladding`); eine neue Öffnungswand braucht alle drei.
+Wände mit Öffnung haben zusätzlich je Verkleidung ein Modell (`_Logs`, `_Shingles`, `_Metal`, `_Stone`, `_Timber`, siehe `buildparts.json → cladding`); eine neue Öffnungswand braucht alle fünf. Eckmodelle je Verkleidung (`SM_Prop_Corner*`, `assets_wall.py`) sind freiwillig.
 
 - Funktion in `tools/blender/assets_build.py` (Dict `PARTS`, Zustände in `VARIANTS`) bzw. `assets_furn.py` (Dict `FURNITURE`) oder `assets_home.py` (Dict `HOME`, Einrichtung für Häuser) eintragen.
 - Sollmasse kommen aus `tools/blender/build_shapes.py` (liest `tuning.json → build.place`, `buildparts.json`, `furniture.json`). Eine gewollte Abweichung dort in `expect` mit Begründung eintragen, nicht im Modell verstecken.

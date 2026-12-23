@@ -51,14 +51,14 @@ Vier Wege, alle in den Daten (`unlock` am Möbel oder Bauteil in `furniture.json
 
 | Wann | Wie | Geht auf | Schloss-Text |
 |---|---|---|---|
-| Start | – | Dielenboden, Rundholzboden, Bretterwand, Blockbohlenwand, Brüstungswand, Wände mit Fenster- und Türöffnung, Brettertür, Fensterladen, Einfachfenster, Sprossenfenster, vernagelte Bretter, gerade Treppe, Holzgeländer · Feldbett, Lagerkiste, Stuhl, Tisch, Kartentisch, Feuerpeiler-Sockel, Petroleumlampe | – |
+| Start | – | Dielenboden, Rundholzboden, Bretterwand, Blockbohlenwand, Brüstungswand, Verandapfosten, Veranda mit Brüstung, Wände mit Fenster- und Türöffnung, Brettertür, Fensterladen, Einfachfenster, Sprossenfenster, vernagelte Bretter, gerade Treppe, Holzgeländer · Feldbett, Lagerkiste, Stuhl, Tisch, Kartentisch, Feuerpeiler-Sockel, Petroleumlampe | – |
 | Turmstufe 1 «Begehbar» (Tag 2) | Treppen, Strebe, Dielen, Funkstation | Seilgeländer, Hutständer, Topfpflanze | «ab Turmstufe 1» |
 | Turmstufe 2 «Unterschlupf» | Dach flicken, Kabine dicht (Wände heil, Fenster verglast oder vernagelt), Bett im Turm | Blechwand, Metallgeländer | «ab Turmstufe 2» |
-| Turmstufe 3 «Wachstation» | Rang Feuerwächter, 10 verglaste Fenster, Kartentisch, Feuerpeiler-Sockel | Glastür (später: Wendeltreppe, Blitzableiter, Balkonzelle) | «ab Turmstufe 3» |
+| Turmstufe 3 «Wachstation» | Rang Feuerwächter, 10 verglaste Fenster, Kartentisch, Feuerpeiler-Sockel | Glastür, Fachwerkwand (später: Wendeltreppe, Blitzableiter, Balkonzelle) | «ab Turmstufe 3» |
 | Turmstufe 4 «Ausgebaut» | Boden und Geländer des Umgangs vollständig, Wohnlichkeit 30 | Ohrensessel (später: Dachausguck, Solarhalterung, Lichterkette, Kamerapult) | «ab Turmstufe 4» |
 | Turmstufe 5 «Hauptwache» | Rang Oberwächter, 16 verglaste Fenster, Holzofen, 3 Lagermöbel, Wohnlichkeit 50 | Feuerfeste Truhe | «ab Turmstufe 5» |
 | Rang 1 Feuerwächter (10 V, Tag 2) | Dienst tun | Schindelwand, Holzbett, Holzofen (später: Satteldach) | «ab Rang Feuerwächter» |
-| Rang 2 Oberwächter (60 V, etwa Tag 14 solo, Tag 10 zu viert) | Dienst tun | Gitterrost (später: Wellblechdach) | «ab Rang Oberwächter» |
+| Rang 2 Oberwächter (60 V, etwa Tag 14 solo, Tag 10 zu viert) | Dienst tun | Gitterrost, Feldsteinwand (später: Wellblechdach) | «ab Rang Oberwächter» |
 | Rang 3 Hauptwächter (180 V, Saisonende) | Dienst tun | Steinplatten | «ab Rang Hauptwächter» |
 | Musterbuch «Hinterland» (50 CR, Rang 0) | bestellen | Fischgratparkett, Bullauge | «am Brett bestellen: Musterbuch 'Hinterland'» |
 | Hängematten-Set (45 CR, Rang 0) | bestellen | Hängematte | «am Brett bestellen: …» |

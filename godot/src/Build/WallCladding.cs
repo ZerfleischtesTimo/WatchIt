@@ -35,7 +35,7 @@ public static class WallCladding
         var found = new Dictionary<int, string>();
         foreach (var (uid, start) in walls)
         {
-            if (start.Part.Opening is null) continue;
+            if (start.Part.Opening is null || BuildCatalog.OpenWork(start.Part.Opening)) continue;
             var seen = new HashSet<int> { uid };
             var ring = new List<int> { uid };
             while (ring.Count > 0 && !found.ContainsKey(uid))

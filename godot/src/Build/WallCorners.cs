@@ -15,8 +15,27 @@ namespace SmokeSpotters.Build;
 /// </summary>
 public static class WallCorners
 {
-    /// <summary>Quader einer Leiste in Weltkoordinaten; <c>Uid</c> = eine der beiden Waende (von ihr kommt das Material).</summary>
-    public readonly record struct Post(Vector3 Center, Vector3 Size, int Uid);
+    /// <summary>
+    /// Quader einer Leiste in Weltkoordinaten; <c>Uid</c> = eine der beiden Waende (von ihr kommt das Material), <c>Other</c> = die andere.
+    /// <c>Foot</c> = Eckpunkt unten, <c>Sx, Sz</c> = freies Viertel.
+    /// </summary>
+    public readonly record struct Post(Vector3 Center, Vector3 Size, int Uid, int Other = 0, Vector3 Foot = default, int Sx = 1, int Sz = 1);
+
+    /// <summary>Drehung eines Eckmodells (<c>SM_Prop_Corner*</c>, freies Viertel +X / +Z) in das Viertel der Leiste.</summary>
+    public static float YawDeg(int sx, int sz) => (sx, sz) switch { (1, 1) => 0f, (1, -1) => 90f, (-1, -1) => 180f, _ => 270f };
+
+    /// <summary>
+    /// Eckmodell fuer zwei Waende mit derselben Verkleidung (Verkaemmung, Eckquader, Eckpfosten); leer = einfache Leiste. Beide Waende
+    /// muessen mit der Aussenseite zum freien Viertel schauen und so hoch sein wie das Modell.
+    /// </summary>
+    public static string Model(Post post, (string Cladding, float YawDeg, float Height) a, (string Cladding, float YawDeg, float Height) b, float modelHeight)
+    {
+        var free = new Vector3(post.Sx, 0f, post.Sz);
+        bool Faces(float yaw) => new Basis(Vector3.Up, Mathf.DegToRad(yaw)).Z.Dot(free) > 0.5f;
+        if (a.Cladding.Length == 0 || a.Cladding != b.Cladding || !Faces(a.YawDeg) || !Faces(b.YawDeg)) return "";
+        if (!Mathf.IsEqualApprox(a.Height, modelHeight) || !Mathf.IsEqualApprox(b.Height, modelHeight)) return "";
+        return $"SM_Prop_Corner{a.Cladding.Capitalize()}";
+    }
 
     /// <summary>
     /// Leisten fuer die Waende <paramref name="walls"/> (Fusspunkt auf der Kantenmitte, Hoehe). <paramref name="skip"/>: Mitte einer
@@ -53,7 +72,9 @@ public static class WallCorners
                 if (list.Any(w => (w.Dx == sx && w.Dz == 0) || (w.Dx == 0 && w.Dz == sz))) continue;
                 var center = new Vector3(corner.X + sx * width / 2f, (foot + top) / 2f, corner.Z + sz * width / 2f);
                 if (skip?.Invoke(center) == true) continue;
-                posts.Add(new Post(center, new Vector3(width, top - foot, width), list[0].Uid));
+                var (along, across) = (list.First(w => w.Dx != 0), list.First(w => w.Dz != 0));
+                posts.Add(new Post(center, new Vector3(width, top - foot, width), list[0].Uid, list[0].Uid == along.Uid ? across.Uid : along.Uid,
+                    new Vector3(corner.X, Mathf.Max(along.Y, across.Y), corner.Z), sx, sz));
             }
         }
         return posts;

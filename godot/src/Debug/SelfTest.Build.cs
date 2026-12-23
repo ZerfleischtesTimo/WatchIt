@@ -37,6 +37,16 @@ public partial class SelfTest
         Check(WallCorners.Posts(g, new[] { Wall(1, 0), Wall(1, 2) }, w).Count == 0, "Eckleisten: gerader Wandzug ohne Leiste");
         Check(WallCorners.Posts(g, new[] { Wall(0, 1), Wall(2, 1), Wall(1, 2) }, w).Count == 0, "Eckleisten: T-Stoss ohne Leiste");
         Check(WallCorners.Posts(g, new[] { Wall(1, 0), Wall(0, 1), Wall(-1, 0), Wall(0, -1) }, w).Count == 4, "Eckleisten: geschlossener Raum 1x1 hat vier");
+        // Eckmodelle: nur gleiche Verkleidung, beide Aussenseiten zum freien Viertel, volle Hoehe
+        foreach (var (sx, sz) in new[] { (1, 1), (1, -1), (-1, -1), (-1, 1) })
+        {
+            var turned = new Basis(Vector3.Up, Mathf.DegToRad(WallCorners.YawDeg(sx, sz))) * new Vector3(1f, 0f, 1f);
+            Check(turned.DistanceTo(new Vector3(sx, 0f, sz)) < 0.01f, $"Eckmodell: Drehung fuer Viertel {sx},{sz}");
+        }
+        var post = new WallCorners.Post(Vector3.Zero, Vector3.One, 1, 2, Vector3.Zero, 1, 1);
+        Check(WallCorners.Model(post, ("stone", 0f, 2.4f), ("stone", 90f, 2.4f), 2.4f) == "SM_Prop_CornerStone" && WallCorners.Model(post, ("stone", 0f, 2.4f), ("logs", 90f, 2.4f), 2.4f) == ""
+              && WallCorners.Model(post, ("stone", 180f, 2.4f), ("stone", 90f, 2.4f), 2.4f) == "" && WallCorners.Model(post, ("stone", 0f, 2.4f), ("stone", 90f, 1.2f), 2.4f) == "", "Eckmodell: nur wo es passt");
+        Check(new[] { "Logs", "Stone", "Timber" }.All(c => World.ModelLib.Exists($"SM_Prop_Corner{c}")), "Eckmodelle vorhanden");
         Check(WallCorners.Posts(g, new[] { Wall(1, 0), Wall(0, 1) }, w, _ => true).Count == 0, "Eckleisten: Turmkabine wird ausgelassen");
     }
 

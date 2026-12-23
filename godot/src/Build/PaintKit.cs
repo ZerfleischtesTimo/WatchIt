@@ -117,16 +117,18 @@ public static class PaintMaterials
 {
     private const string Dir = "res://assets/materials/surf/";
     private const string OuterMeta = "outer";
-    private static readonly Dictionary<Color, BaseMaterial3D> Solid = new();
+    private static readonly Dictionary<(string, Color), BaseMaterial3D> Solid = new();
     private static readonly Dictionary<(BaseMaterial3D, BaseMaterial3D), ShaderMaterial> Sides = new();
 
-    /// <summary>Gestrichenes Holz in dieser Farbe (eine Kopie je Farbe fuer alle Teile).</summary>
-    public static BaseMaterial3D Painted(Color color)
+    private const string Wood = "PAINT";
+
+    /// <summary>Anstrich in dieser Farbe auf Holz oder auf dem Grund <paramref name="ground"/> (eine Kopie je Farbe fuer alle Teile).</summary>
+    public static BaseMaterial3D Painted(Color color, string ground = Wood)
     {
-        if (Solid.TryGetValue(color, out var known)) return known;
-        var copy = (BaseMaterial3D)Res.Load<Material>(Dir + "PAINT.tres").Duplicate();
+        if (Solid.TryGetValue((ground, color), out var known)) return known;
+        var copy = (BaseMaterial3D)Res.Load<Material>($"{Dir}{ground}.tres").Duplicate();
         World.Surfaces.SetColor(copy, color);
-        return Solid[color] = copy;
+        return Solid[(ground, color)] = copy;
     }
 
     /// <summary>
@@ -139,6 +141,15 @@ public static class PaintMaterials
             if (model.Contains(t.S($"build.paint.raw.{i}.match"), StringComparison.OrdinalIgnoreCase))
                 return Res.Load<Material>(Dir + t.S($"build.paint.raw.{i}.{(slot == PaintSlot.Trim ? "trim" : "material")}") + ".tres") as BaseMaterial3D;
         return null;
+    }
+
+    /// <summary>Material, mit dem Flaechen dieses Modells gestrichen werden: Putz bekommt keine Holzmaserung (<c>build.paint.raw.*.paint</c>).</summary>
+    public static string Ground(Tuning t, string model)
+    {
+        for (var i = 0; i < t.Count("build.paint.raw"); i++)
+            if (model.Contains(t.S($"build.paint.raw.{i}.match"), StringComparison.OrdinalIgnoreCase))
+                return t.Has($"build.paint.raw.{i}.paint") ? t.S($"build.paint.raw.{i}.paint") : Wood;
+        return Wood;
     }
 
     /// <summary>Wand mit zwei Seiten; sind beide gleich, das einfache Material.</summary>
@@ -167,10 +178,10 @@ public static class PaintMaterials
     /// <summary>
     /// Anstrich auf ein gesetztes Teil legen. <paramref name="fallback"/> = Farben der Startteile des Turms (Ruine), sonst rohe Oberflaeche.
     /// </summary>
-    public static void Apply(Node visual, int paint, bool wall, BaseMaterial3D? raw, BaseMaterial3D? rawTrim, (Color A, Color B)? fallback)
+    public static void Apply(Node visual, int paint, bool wall, BaseMaterial3D? raw, BaseMaterial3D? rawTrim, (Color A, Color B)? fallback, string ground = Wood)
     {
         var db = GameData.Db;
-        BaseMaterial3D? Of(PaintSlot slot) => PaintRules.Find(db, PaintRules.Get(paint, slot)) is { } c ? Painted(c.Color) : null;
+        BaseMaterial3D? Of(PaintSlot slot) => PaintRules.Find(db, PaintRules.Get(paint, slot)) is { } c ? Painted(c.Color, slot == PaintSlot.Trim ? Wood : ground) : null;
         var plain = fallback is { } f ? Painted(f.A) : raw;
         var (face, trim, inside) = (Of(PaintSlot.Face) ?? plain, Of(PaintSlot.Trim) ?? (fallback is { } g ? Painted(g.B) : rawTrim), Of(PaintSlot.Inside) ?? plain);
         Walk(visual);

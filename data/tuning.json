@@ -271,7 +271,7 @@
     },
     "cladding": {
       "_doc": "Waende mit Oeffnung in der Verkleidung der Nachbarwaende (Build/WallCladding.cs). insert_out_m: so weit rueckt ein Fenster in dieser Verkleidung nach aussen (Fluegel und Laeden sitzen vor den runden Bohlen).",
-      "insert_out_m": {"planks": 0.0, "logs": 0.065, "shingles": 0.0, "metal": 0.0}
+      "insert_out_m": {"planks": 0.0, "logs": 0.065, "shingles": 0.0, "metal": 0.0, "stone": 0.04, "timber": 0.0}
     },
     "corner_post": {
       "_doc": "Eckleisten an gebauten Wandecken (Build/WallCorners.cs): fuellen die Kerbe aussen, wo zwei Waende rechtwinklig enden. width_m Kantenlaenge (halbe Wanddicke: buendig mit beiden Wandflaechen, nichts steht vor), top_inset_m: so viel tiefer als die Wandkrone (deren Fase), sonst sieht man oben einen Zacken. Material = Hauptmaterial einer der beiden Waende. tower_skip: an den Ecken der Turmkabine (lokal +-corner_m, Hoehe y_min..y_max) sitzen die Leisten schon im Turmmodell.",
@@ -304,8 +304,9 @@
         "shade_glow": 0.75,
         "shadow": false,
         "indoor": {
-          "_doc": "Licht unter einem Dach (Lampen, Ofenfeuer) wirft Schatten, sonst scheint es durch die Waende. Ab fade_begin_m blendet es ueber fade_length_m aus, von weit weg leuchten nur noch die Fenster (build.hearth).",
+          "_doc": "Licht unter einem Dach (Lampen, Ofenfeuer) wirft Schatten, sonst scheint es durch die Waende. Ab fade_begin_m blendet es ueber fade_length_m aus, von weit weg leuchten nur noch die Fenster (build.hearth). shadow_blur = Weichheit des Schattenrands (keine groessere Lichtquelle: die spiegelt sich sonst als Scheibe im Fenster).",
           "shadow": true,
+          "shadow_blur": 3.0,
           "fade_begin_m": 24.0,
           "fade_length_m": 8.0
         },
@@ -366,6 +367,9 @@
       "swatches": 9, "swatch_px": 22, "swatch_big_px": 34,
       "set_stage": { "gold": 5 },
       "raw": [
+        { "match": "porch", "material": "PAL_WoodRaw", "trim": "PAL_WoodDark" },
+        { "match": "_stone", "material": "PAL_Plaster", "trim": "PAL_WoodWeathered", "paint": "PAINT_PLASTER" },
+        { "match": "timber", "material": "PAL_Plaster", "trim": "PAL_WoodDark", "paint": "PAINT_PLASTER" },
         { "match": "metal", "material": "PAL_Zinc", "trim": "PAL_WoodWeathered" },
         { "match": "corrugated", "material": "PAL_Zinc", "trim": "PAL_WoodWeathered" },
         { "match": "grate", "material": "PAL_MetalGrey", "trim": "PAL_MetalGrey" },
@@ -395,6 +399,7 @@
       "wall_thickness_m": 0.1,
       "railing_height_m": 1.0,
       "furniture_height_m": 0.8,
+      "porch_m": [0.88, 2.2, 0.0], "porch_rail_m": [0.88, 1.25, 0.95],
       "door_width_m": 0.8,
       "door_height_m": 2.0,
       "window_small_m": [0.5, 0.7, 1.0],

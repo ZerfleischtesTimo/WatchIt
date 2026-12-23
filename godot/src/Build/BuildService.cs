@@ -765,11 +765,29 @@ public partial class BuildService : Node3D
         }
         var posts = WallCorners.Posts(Grid, walls, t.F("build.corner_post.width_m"), InCabin, t.F("build.corner_post.top_inset_m"));
         if (CmdArgs.Has("list-corners")) GD.Print($"[Bau] Eckleisten: {posts.Count} bei {walls.Count} Waenden");
+        var full = t.F("build.wall_height_m");
         foreach (var post in posts)
+        {
+            if (_nodes.GetValueOrDefault(post.Uid) is { } one && _nodes.GetValueOrDefault(post.Other) is { } two
+                && WallCorners.Model(post, Side(one), Side(two), full) is { Length: > 0 } model && World.ModelLib.Exists(model))
+            {
+                var corner = World.ModelLib.Visual(model, post.Size, Colors.White);
+                corner.Position = post.Foot;
+                corner.RotationDegrees = new Vector3(0f, WallCorners.YawDeg(post.Sx, post.Sz), 0f);
+                PaintMaterials.Apply(corner, one.Data.Paint, false, PaintMaterials.Raw(t, model), PaintMaterials.Raw(t, model, PaintSlot.Trim), null, PaintMaterials.Ground(t, model));
+                _corners.AddChild(corner);
+                continue;
+            }
             _corners.AddChild(new MeshInstance3D
             {
                 Mesh = new BoxMesh { Size = post.Size }, Position = post.Center, MaterialOverride = MainMaterial(_nodes.GetValueOrDefault(post.Uid)),
             });
+        }
+        (string, float, float) Side(BuiltPiece wall)
+        {
+            var part = GameData.Db.PartById[wall.Data.Id];
+            return (BuildCatalog.OpenWork(part.Opening) ? "timber" : wall.Cladding, wall.Data.YawDeg, BuildRules.WallHeight(t, part)); // Veranda: Eckpfosten
+        }
     }
 
     /// <summary>

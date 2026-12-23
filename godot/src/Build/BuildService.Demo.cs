@@ -193,6 +193,15 @@ public partial class BuildService
         var d = Room(6, -6, "wall_metal", "roof_corrugated");
         Coat(first, "OCHRE", "CHARCOAL", "SAGE", door: "CHARCOAL");
 
+        first = _nextUid;
+        var e = Room(0, -13, "wall_stone", "roof_gable");
+        Coat(first, "", "RANGER_GREEN", door: "BARN_RED");
+        Put("fireplace", 1.1f, -13f, 270f, e); Put("lamp_oil", -1.1f, -14.1f, 0f, e);
+        first = _nextUid;
+        var f = Room(6, -13, "wall_timber", "roof_gable", 90f);
+        Coat(first, "", "", door: "TEAL");
+        Put("lamp_oil", 5.0f, -12f, 0f, f); Put("bed_wood", 6.9f, -13f, 0f, f);
+
         // Bewohnt: Ofen, Bett, Tisch und Lampen
         Put("stove_wood", 0.9f, -0.95f, 0f, a); Put("bed_wood", -0.85f, -0.35f, 0f, a); Put("lamp_oil", 1.2f, 1.2f, 0f, a);
         // Kueche: Tisch am Fenster, Zeile neben dem Ofen
@@ -261,9 +270,21 @@ public partial class BuildService
                     Put(id, px + dx / 2f, pz + dz / 2f, yaw, sh);
                     if (id == "wall_window_large") Put("window_cross", px + dx / 2f, pz + dz / 2f, yaw, sh);
                 }
+            // Veranda vor dem Anbau: Verandafelder tragen das Dach weiter nach vorn
+            var porch = new List<(int X, int Z)>();
+            for (var px = 13; px <= 15; px++) for (var pz = -5; pz <= -4; pz++) porch.Add((px, pz));
+            if (porch.Max(p => GroundMax(p.X, p.Z, 1, 1)) < Grid.World(0, 0, sh).Y + 0.05f)
+            {
+                foreach (var (px, pz) in porch) Put("floor_planks", px, pz, 0f, sh);
+                for (var px = 13; px <= 15; px++) Put(px == 14 ? "wall_porch" : "wall_porch_rail", px, -3.5f, 0f, sh);
+                foreach (var pz in new[] { -5, -4 }) { Put("wall_porch_rail", 12.5f, pz, 270f, sh); Put("wall_porch_rail", 15.5f, pz, 90f, sh); }
+            }
+            else porch.Clear();
             // Vom Rand nach innen, jedes Feld braucht einen Halt
             foreach (var (px, pz) in plan.OrderBy(p => new[] { p.X - 12, 17 - p.X, p.Z + 11, -8 - p.Z }.Min() is var rim && p.Z > -8 ? 0 : rim)) Put("roof_pitched", px, pz, 0f, sh, ceiling);
+            foreach (var (px, pz) in porch) Put("roof_pitched", px, pz, 0f, sh, ceiling);
             Put("door_plank", 14, -5.5f, 0f, sh);
+            if (porch.Count > 0) { Put("rocking_chair", 13.2f, -4.6f, 20f, sh); Put("bench_wood", 14.95f, -4.4f, 270f, sh); Put("lamp_oil", 14.95f, -5.1f, 0f, sh); }
             Coat(first, "SAGE", "CREAM", "CREAM", "BARN_RED", "BARN_RED");
             var foot = Grid.World(2 * (cx + 14), 2 * (cz - 6), sh);
             GD.Print($"[Beispiel] Langhaus bei {foot.X:0.0},{foot.Y:0.00},{foot.Z:0.0}");

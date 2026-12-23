@@ -59,7 +59,7 @@ public static class HouseRooms
         {
             if (piece.Tag.Length > 0 || !db.PartById.TryGetValue(piece.Id, out var part)) continue; // der Turm hat seine eigene Sonde
             var (x2, z2, h) = g.Key(piece.Pos);
-            if (part.Slot == BuildCatalog.SlotWall) walls.Add((x2, z2, h));
+            if (part.Slot == BuildCatalog.SlotWall) { if (!BuildCatalog.OpenWork(part.Opening)) walls.Add((x2, z2, h)); }
             else if (BuildCatalog.FloorLike(part.Slot) && BuildGrid.IsCell(x2, z2)) floors.Add((x2 / 2, z2 / 2, h));
         }
         var seen = new HashSet<(int, int, int)>();

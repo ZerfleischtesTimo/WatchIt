@@ -70,6 +70,7 @@ if __name__ == "__main__":
         if s not in surf and s not in fol: sys.exit(f"FEHLER palette.json: {name} hat unbekannte Oberflaeche '{s}'")
         material("PAL_" + name, e["hex"], e["roughness"], s, (surf.get(s) or fol[s])["mean"], s in fol); count += 1
     material("PAINT", "#C9915A", .75, "paint", surf["paint"]["mean"], False)
+    material("PAINT_PLASTER", "#E9DFC8", .95, "plaster", surf["plaster"]["mean"], False)          # Anstrich auf Putz (PaintKit.cs, build.paint.raw)
     material("PAINT_CLOTH", "#3E6B4A", .95, "cloth", surf["cloth"]["mean"], False)
     models = 0
     for f in sorted((ROOT / "godot/assets/models").glob("*.glb.import")):
