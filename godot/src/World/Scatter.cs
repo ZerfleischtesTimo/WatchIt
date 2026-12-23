@@ -64,7 +64,7 @@ public partial class Scatter : Node3D
         var farInset = t.F("scatter.far_inset_m");
         var rockShare = t.F("scatter.rock_clear_share");
         // Freigehaltene Kreise (Lagerplatz, Feldbett, Funkgeraet): x, z, Radius.
-        var clearings = Enumerable.Range(0, t.Count("scatter.clearings")).Select(i => t.FArr($"scatter.clearings.{i}")).ToArray();
+        var clearings = Enumerable.Range(0, t.Count("scatter.clearings")).Select(i => t.FArr($"scatter.clearings.{i}")).Concat(CurioRules.Clearings(GameData.Db, t)).ToArray();
 
         for (var li = 0; li < t.Count("scatter.layers"); li++)
         {

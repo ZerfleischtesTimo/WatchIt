@@ -57,7 +57,7 @@ SIZE = [("Furn_flagpole", (4.8, 5.6)), ("Furn_sun_sail", (2.9, 3.5)), ("Furn_sig
         ("Env_Rock", (0.3, 4)), ("Env_Bush", (0.3, 3)), ("Env_UtilityPole", (6, 10)),
         ("Prop_WashLine", (2.4, 3.6)), ("Prop_SupplyCrate", (0.4, 1.2)), ("Prop_OilLantern", (0.25, 0.45)), ("Prop_FieldCot", (1.7, 2.1)),
         ("Prop_FieldRadio", (0.9, 1.5)), ("Prop_Campfire", (0.9, 1.3)), ("Prop_LogSeat", (0.35, 0.65)),
-        ("Prop_CookTripod", (1.05, 1.7)), ("Prop_GrillGrate", (0.45, 0.8)), ("Prop_", (0.1, 2.5)),
+        ("Prop_CookTripod", (1.05, 1.7)), ("Prop_GrillGrate", (0.45, 0.8)), ("Prop_CurioStump", (0.7, 1.1)), ("Prop_Curio", (0.09, 0.26)), ("Prop_", (0.1, 2.5)),
         ("Res_BranchPile", (0.5, 1.2)), ("Res_LumberStack", (1.0, 1.6)), ("Res_LooseStones", (0.3, 0.8)), ("Res_ScrapPile", (0.5, 1.2)),
         ("Res_JunkCrate", (0.5, 1.0)), ("Res_BerryBush", (0.7, 1.4)), ("Res_MushroomSpot", (0.25, 0.6)), ("Res_", (0.2, 1.6)),
         ("Fauna_Hawk", (1.0, 1.4)), ("Fauna_Bird", (0.08, 0.25)),

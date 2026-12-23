@@ -145,6 +145,7 @@ public partial class SaveService : Node
         TreeFelling.Current?.Restore(data.Felled);
         Stockpile.Current?.Restore(data.Storage.Items);
         Build.CraftService.Current?.RestoreCooking(data.Storage.Cooking);
+        World.Curios.Current?.Restore(data.Curios);
         Photo.PhotoService.Current?.Restore(data.Photos, PathOf(PhotoDir)); // vor den Teilen: die Bilderrahmen brauchen die Bilder
         // Erst die Teile, dann die Reparaturstellen: Die Stellen der Turmhuelle lesen ihren Stand aus den Teilen.
         // Alter Stand ohne Startteile (tower.parts fehlt): Huelle neu setzen, die gespeicherten Reparaturen darauf uebernehmen.
@@ -223,6 +224,7 @@ public partial class SaveService : Node
             Unlocks = Build.UnlockService.Current?.Snapshot() ?? new UnlockSave(),
             Ground = Items.GroundItems.Current?.Snapshot() ?? new List<GroundSave>(),
             Felled = TreeFelling.Current?.Snapshot() ?? new List<int[]>(),
+            Curios = World.Curios.Current?.Snapshot() ?? new List<string>(),
             Photos = Photo.PhotoService.Current?.Snapshot(PathOf(PhotoDir)) ?? new List<PhotoSave>(),
         };
         foreach (var (name, p) in _absent) data.Players[name] = p;

@@ -37,6 +37,8 @@ public sealed class SaveData
     public List<int[]> Felled { get; set; } = new();
     /// <summary>Fotoalbum (Photo/PhotoService.cs), Bilder im Ordner <c>photos/</c> daneben. Fehlt es, ist das Album leer.</summary>
     public List<PhotoSave> Photos { get; set; } = new();
+    /// <summary>Gefundene Fundstuecke (world.json → curios), in der Reihenfolge des Findens.</summary>
+    public List<string> Curios { get; set; } = new();
     /// <summary>Je Spielername (bis zur eigenen Steam-AppID gibt es keine feste Kennung).</summary>
     public Dictionary<string, PlayerSave> Players { get; set; } = new();
 }

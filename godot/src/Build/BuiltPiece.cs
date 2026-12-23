@@ -75,6 +75,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
         FurnitureUse.Garden => GardenPrompt(),
         FurnitureUse.Coop => CoopPrompt(),
         FurnitureUse.Photo => PhotoPrompt(),
+        FurnitureUse.Finds when World.Curios.Current is { } curios => curios.ShelfPrompt(Tr(_nameKey)),
         FurnitureUse.Radio => $"{Tr(_nameKey)}: {Tr(Data.Flag <= 0 ? "RADIO_ON" : Data.Flag < GameData.Tuning.Count("audio.sources.table_radio.stations") ? "RADIO_NEXT" : "RADIO_OFF")}",
         _ => Tr(_nameKey),
     };
@@ -95,6 +96,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
             case FurnitureUse.Map: UI.Hud.OpenTab(UI.MapTab.Title); break;
             case FurnitureUse.Forecast: Items.InventoryService.Current?.ShowLocal(World.WorldWeather.ForecastText(TimeService.Instance.Day)); break;
             case FurnitureUse.Door or FurnitureUse.Bell or FurnitureUse.Garden or FurnitureUse.Coop or FurnitureUse.Radio or FurnitureUse.Photo: _owner.RequestUse(Data.Uid); break;
+            case FurnitureUse.Finds: World.Curios.Current?.ReadNote(); break;
             default: _owner.BeginMove(Data.Uid); break;
         }
     }
@@ -152,6 +154,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
         if (Function == FurnitureUse.Clock) AddTick();
         if (Function == FurnitureUse.Radio) TuneRadio();
         ShowPhoto();
+        ShowFinds();
     }
 
     /// <summary>Wanduhr: leises Ticken als Schleife am Moebel (<c>audio.sources.clock</c>).</summary>

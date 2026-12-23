@@ -45,6 +45,7 @@ public partial class SelfTest : Node
         Section("Sammeln", TestGather);
         Section("Fernglas", TestBinoculars);
         Section("Fotos", TestPhoto);
+        Section("Fundstuecke", TestCurios);
         Section("Bestellen", TestOrders);
         Section("Material", TestMaterials);
         Section("Bausystem", TestBuild);

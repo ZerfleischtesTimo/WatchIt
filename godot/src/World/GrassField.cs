@@ -161,7 +161,7 @@ public partial class GrassField : Node3D
         _rockMax = t.F("scatter.rock_max");
         _towerClear = t.F("scatter.tower_clear_m");
         _seed = t.I("scatter.seed");
-        _clearings = Enumerable.Range(0, t.Count("scatter.clearings")).Select(i => t.FArr($"scatter.clearings.{i}")).ToArray();
+        _clearings = Enumerable.Range(0, t.Count("scatter.clearings")).Select(i => t.FArr($"scatter.clearings.{i}")).Concat(CurioRules.Clearings(GameData.Db, t)).ToArray();
         if (t.Has("pond.center_xz"))
         {
             _pondCenter = t.FArr("pond.center_xz");

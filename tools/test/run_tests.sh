@@ -700,6 +700,11 @@ PY
     || { echo "Foto nicht im Rahmen oder nicht gespeichert, Log: $LOG/base_photo.log"; exit 1; }
   brun photo2 --load --no-save --save-dir="$BASE_SAVE/foto" --quit-after=4
   grep -o -E "photos=1/1" "$LOG/base_photo2.log" || { echo "Foto nach dem Laden nicht im Rahmen, Log: $LOG/base_photo2.log"; exit 1; }
+  # Schatzsuche: Abes Tasse hinter dem Holzschuppen mitnehmen, sie steht danach im Regal, auch nach dem Laden
+  brun curio --base-demo --save-dir="$BASE_SAVE/schatz" --tp=-13,32.4,10.4,0 --bot-curio=3 --quit-after=6
+  grep -F "[Fundstueck] Peer 1 findet mug (1/" "$LOG/base_curio.log" && grep -q "curios=1/1" "$LOG/base_curio.log" || { echo "Fundstueck nicht mitgenommen oder nicht im Regal, Log: $LOG/base_curio.log"; exit 1; }
+  brun curio2 --load --no-save --save-dir="$BASE_SAVE/schatz" --quit-after=4
+  grep -o -E "curios=1/1" "$LOG/base_curio2.log" || { echo "Fundstueck nach dem Laden nicht im Regal, Log: $LOG/base_curio2.log"; exit 1; }
   echo "BASEBUILDING OK  $B"
 fi
 
@@ -900,10 +905,11 @@ if step lobby "Lobbytest (LAN-Lobby oeffnen, finden, beitreten, headless)"; then
   if step net-state "Nachzuegler bekommt den Stand (Lager, Lieferung, Auftrag samt Werkzeug, Turm, Gefahrenstufe)"; then
     # Der Host startet mit gesetztem Stand; der Client tritt spaeter bei und muss in seiner NETSTATE-Zeile dieselben Felder zeigen.
     "$GODOT" "${COMMON[@]}" --bot-walk-s=0 --stock=wood:6,scrap:2 --delivered=camera_photo --order=binoculars_8x \
-      --repaired=stair_2 --quest=first_report --danger=4 --host --quit-after=22 --settings=user://nettest_host$SLOT_TAG.cfg >"$LOG/host8.log" 2>&1 &
+      --repaired=stair_2 --quest=first_report --danger=4 --curios=2 --host --quit-after=22 --settings=user://nettest_host$SLOT_TAG.cfg >"$LOG/host8.log" 2>&1 &
     HOST_PID=$!
     sleep 5
-    "$GODOT" "${COMMON[@]}" --bot-walk-s=0 --join=127.0.0.1 --quit-after=10 --settings=user://nettest_client$SLOT_TAG.cfg >"$LOG/client8.log" 2>&1 || true
+    # Der Client bekommt zwei Fundstuecke mit dem Stand und nimmt das dritte (Schneekugel am Weiher) selbst.
+    "$GODOT" "${COMMON[@]}" --bot-walk-s=0 --bot-turn=0 --tp=-42,29.4,37.4,0 --bot-curio=4 --join=127.0.0.1 --quit-after=10 --settings=user://nettest_client$SLOT_TAG.cfg >"$LOG/client8.log" 2>&1 || true
     wait $HOST_PID || true
     if grep -q -E "SCRIPT ERROR|^ERROR:" "$LOG/host8.log" "$LOG/client8.log"; then echo "Fehler in den Logs: $LOG"; exit 1; fi
     "$PYTHON" - "$LOG/host8.log" "$LOG/client8.log" <<'PY' || { echo "Logs: $LOG/host8.log, client8.log"; exit 1; }
@@ -911,9 +917,10 @@ import re, sys
 def fields(path):
     m = re.search(r"NETSTATE .*", open(path, encoding="utf-8", errors="replace").read())
     if not m: sys.exit(f"FEHLER keine NETSTATE-Zeile in {path}")
-    return {k: re.search(rf" {k}=(\S+)", m.group(0)).group(1) for k in ("tower", "quest", "store", "orders", "built", "danger")}
+    return {k: re.search(rf" {k}=(\S+)", m.group(0)).group(1) for k in ("tower", "quest", "store", "orders", "built", "danger", "curios")}
 host, client = fields(sys.argv[1]), fields(sys.argv[2])
 if host != client: sys.exit(f"FEHLER Client-Stand weicht ab: Host {host} Client {client}")
+if host["curios"] != "3/0": sys.exit(f"FEHLER Client hat das dritte Fundstueck nicht genommen: {host['curios']}")
 if host["store"] == "-" or host["orders"] == "-/-" or not host["tower"].startswith("0:1/") or host["danger"] != "4":
     sys.exit(f"FEHLER Host hat den Startstand nicht gesetzt: {host}")
 print(f"NACHZUEGLERTEST OK  {host}")

@@ -59,6 +59,10 @@ Jeder gebaute Hühnerstall (Kap. 05) bringt drei Hennen mit (braun, weiss, dunke
 - **Zaun:** Ein Hof aus Holzzaun und Gartentor hält sie drin (der freie Weg wird auf der Höhe des unteren Riegels geprüft).
 - **Verhalten:** Wer ihnen zu nahe kommt, vor dem laufen sie ein Stück davon. Ab und zu gackern sie (`audio.build.sounds.cluck`, vier eigene Laute; nur über Zahlen geprüft).
 
+## Margits Schatzsuche (Stand 23.12.2026)
+
+Acht Fundstücke liegen auf niedrigen Baumstümpfen mit rotem Wollband, vom Lager weg immer weiter hinaus: hinter dem Holzschuppen, am Westhang, zwischen Weg und Weiher, an der Bachquelle, in der weiten Kehre, bei den Felsen im Norden, an der Holzbrücke, auf der Uferwiese am See. Der Stumpf bleibt nach dem Fund stehen. Lage, Reihenfolge und Fach im Regal stehen in `data/world.json` → `curios`, um den Stumpf hält die Streuung `tuning.curios.clear_m` frei. Der Host führt die Liste, sie steht im Spielstand. Tests: `--curios=<n>`, `--bot-curio=<s>`. Das Regal dazu: Kap. 05.
+
 ## Hüttenkatze
 
 Jeder gebaute Katzenkorb (Kap. 05) bringt eine Katze mit, rot oder grau getigert, mit Namen aus `cats.names`. Umsetzung: `World/Cats.cs`, Werte in `tuning.json` → `cats`, Modelle `assets_cat.py` (gehen, sitzen, eingerollt schlafen).

@@ -111,7 +111,7 @@ def curio_stump(name="SM_Prop_CurioStump"):
     """Niedriger Baumstumpf mit rotem Wollband, Moos und Margits gefaltetem Zettel: Hier liegt ein Fundstueck (Oberkante 0.34 m)."""
     import assets_forest as A
     mb = MeshBuilder(); rng = random.Random(33); fl = lambda j, a: 1 + (.60, .48, .22, .05, 0)[j] * (.3 + (.5 + .5 * math.cos((a - .9) * 4)) ** 1.5)
-    A.tube(mb, [(0, 0, -.08), (0, 0, .01), (0, 0, .10), (0, 0, .24), (0, 0, .342)], [.27, .27, .25, .235, .225], 20, "PAL_Bark", rng, .04, fl); A.end_disc(mb, (0, 0, .338), (0, 0, 1), .222, 20)
+    A.tube(mb, [(0, 0, -.06), (0, 0, .01), (0, 0, .10), (0, 0, .24), (0, 0, .342)], [.27, .27, .25, .235, .225], 20, "PAL_Bark", rng, .04, fl); A.end_disc(mb, (0, 0, .338), (0, 0, 1), .222, 20)
     band = [polar(TAU * k / 28, .252, .222 + .006 * math.sin(3 * TAU * k / 28)) for k in range(28)]
     for dz in (0, .013, .026): tube(mb, [p + V((0, 0, dz + .003 * math.sin(k * 1.3 + dz * 90))) for k, p in enumerate(band)], .0075, "PAL_WoolRed", 6, closed=True)
     kn = polar(-1.9, .262, .238); K.ball(mb, kn, .019, "PAL_WoolRed", 10, 6)                                       # Schleife mit zwei Enden

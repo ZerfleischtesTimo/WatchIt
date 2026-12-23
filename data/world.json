@@ -196,6 +196,16 @@
       "label_de": "Abes Pickup (kaputt, unter Plane)"
     }
   ],
+  "curios": [
+    {"id": "mug", "model": "SM_Prop_CurioMug", "at_xz": [-13, 9], "yaw_deg": 200, "shelf_m": [-0.24, 0.266, 0.035, 15], "label_de": "Abes Tasse", "label_en": "Abe's mug"},
+    {"id": "owl_feathers", "model": "SM_Prop_CurioFeathers", "at_xz": [-52, -27], "yaw_deg": 80, "shelf_m": [0.465, 0.266, 0.0, 0], "label_de": "Eulenfedern", "label_en": "Owl feathers"},
+    {"id": "snowglobe", "model": "SM_Prop_CurioSnowglobe", "at_xz": [-42, 36], "yaw_deg": 120, "shelf_m": [-0.085, 0.266, 0.02, -8], "label_de": "Schneekugel", "label_en": "Snow globe"},
+    {"id": "ammonite", "model": "SM_Prop_CurioAmmonite", "at_xz": [95, -24], "yaw_deg": -60, "shelf_m": [-0.385, 0.023, 0.0, 6], "label_de": "Ammonit", "label_en": "Ammonite"},
+    {"id": "coin_tin", "model": "SM_Prop_CurioTin", "at_xz": [-78, 174], "yaw_deg": 60, "shelf_m": [0.125, 0.023, -0.01, -12], "label_de": "Dose mit alten Münzen", "label_en": "Tin of old coins"},
+    {"id": "rock_crystal", "model": "SM_Prop_CurioCrystal", "at_xz": [17, -219], "yaw_deg": 10, "shelf_m": [0.39, 0.023, 0.0, 0], "label_de": "Bergkristall", "label_en": "Rock crystal"},
+    {"id": "pocket_compass", "model": "SM_Prop_CurioCompass", "at_xz": [225, 41], "yaw_deg": 70, "shelf_m": [0.2, 0.266, 0.045, 12], "label_de": "Taschenkompass", "label_en": "Pocket compass"},
+    {"id": "carved_bear", "model": "SM_Prop_CurioBear", "at_xz": [300, 62], "yaw_deg": -100, "shelf_m": [-0.065, 0.023, 0.0, -10], "label_de": "Geschnitzter Bär", "label_en": "Carved bear"}
+  ],
   "resource_nodes": [
     {
       "id": "branch_pile",

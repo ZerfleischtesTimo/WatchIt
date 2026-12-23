@@ -481,6 +481,19 @@ public sealed record SectorDef
     public required string LabelDe { get; init; }
 }
 
+/// <summary>Fundstueck (World/Curios.cs): wo es im Wald liegt und welches Fach im Regal ihm gehoert.</summary>
+public sealed record CurioDef
+{
+    public required string Id { get; init; }
+    public required string Model { get; init; }
+    public required float[] AtXz { get; init; }
+    public required float YawDeg { get; init; }
+    /// <summary>x, y, z im Regal, Drehung in Grad.</summary>
+    public required float[] ShelfM { get; init; }
+    public required string LabelDe { get; init; }
+    public required string LabelEn { get; init; }
+}
+
 public sealed record PoiDef
 {
     public required string Id { get; init; }
@@ -525,6 +538,7 @@ public sealed record WorldFile
     public required List<SectorDef> Sectors { get; init; }
     public required Dictionary<string, float> RingFireWeight { get; init; }
     public required List<PoiDef> Pois { get; init; }
+    public required List<CurioDef> Curios { get; init; }
     public required List<ResourceNodeDef> ResourceNodes { get; init; }
     public required JsonElement Weather { get; init; }
     public required JsonElement Terrain { get; init; }

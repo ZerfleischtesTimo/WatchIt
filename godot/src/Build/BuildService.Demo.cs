@@ -172,7 +172,7 @@ public partial class BuildService
 
         first = _nextUid;
         var b = Room(6, 0, "wall_planks", "roof_deck");
-        Hang("trophy_shelf", 7.5f, 0, 270f, b, 1.2f); Hang("photo_large", 4.5f, 0.95f, 90f, b, 1.2f); Hang("curtains", 6, -1.5f, 0f, b, 1.4f); Hang("curtains", 4.5f, 0, 90f, b, 1.4f);
+        Hang("trophy_shelf", 7.5f, 0, 270f, b, 1.5f); Hang("photo_large", 4.5f, 0.95f, 90f, b, 1.2f); Hang("curtains", 6, -1.5f, 0f, b, 1.4f); Hang("curtains", 4.5f, 0, 90f, b, 1.4f);
         for (var i = -1; i <= 1; i++)
         {
             Put("railing_wood", 6 + i, -1.5f, 0f, b, ceiling);

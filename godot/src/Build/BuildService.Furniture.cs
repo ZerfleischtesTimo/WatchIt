@@ -35,6 +35,8 @@ public enum FurnitureUse
     Radio,
     /// <summary>Bilderrahmen: zeigt ein eigenes Foto (Photo/PhotoService.cs).</summary>
     Photo,
+    /// <summary><c>function: display_finds</c>: Fundstueck-Regal, E liest den Hinweis auf das naechste Stueck (World/Curios.cs).</summary>
+    Finds,
     /// <summary><c>function: garden</c>: waechst ueber Tage (<see cref="Placed.Flag"/> = Tag der Pflanzung), E erntet.</summary>
     Garden,
     /// <summary><c>function: coop</c>: Huehnerstall, legt jeden Tag Eier (<see cref="Placed.Flag"/> = Tag, an dem das Nest leer war), E nimmt sie.</summary>
@@ -45,7 +47,7 @@ public enum FurnitureUse
 public static class FurnitureRules
 {
     public const string FunctionSleep = "sleep", FunctionCook = "cook", FunctionMap = "map", FunctionForecast = "forecast", FunctionClock = "clock", FunctionGarden = "garden", FunctionRadio = "radio",
-        FunctionStringLights = "string_lights", FunctionFlag = "flag", FunctionBirdhouse = "birdhouse", FunctionCoop = "coop", FunctionPhoto = "show_photo",
+        FunctionStringLights = "string_lights", FunctionFlag = "flag", FunctionBirdhouse = "birdhouse", FunctionCoop = "coop", FunctionPhoto = "show_photo", FunctionFinds = "display_finds",
         FunctionCat = "cat"; // Korb: kein Bedienen, die Katze selbst ist das Ziel (World/Cats.cs)
 
     public static FurnitureUse UseOf(Tuning t, FurnitureDef def) =>
@@ -59,6 +61,7 @@ public static class FurnitureRules
         : def.Function == FunctionCoop ? FurnitureUse.Coop
         : def.Function == FunctionRadio ? FurnitureUse.Radio
         : def.Function == FunctionPhoto ? FurnitureUse.Photo
+        : def.Function == FunctionFinds ? FurnitureUse.Finds
         : !def.RequiresPower && def.Tags.Contains(t.S("build.function.light.tag")) ? FurnitureUse.Light
         : def.Tags.Contains(t.S("build.function.sit.tag")) ? FurnitureUse.Sit
         : FurnitureUse.None;
@@ -73,7 +76,7 @@ public static class FurnitureRules
 
     /// <summary>Die Interaktionstaste benutzt das Moebel (statt es aufzuheben).</summary>
     public static bool Interactive(FurnitureUse use) => use is FurnitureUse.Storage or FurnitureUse.Sleep or FurnitureUse.Cook or FurnitureUse.Sit or FurnitureUse.Map or FurnitureUse.Forecast
-        or FurnitureUse.Door or FurnitureUse.Bell or FurnitureUse.Garden or FurnitureUse.Coop or FurnitureUse.Radio or FurnitureUse.Photo;
+        or FurnitureUse.Door or FurnitureUse.Bell or FurnitureUse.Garden or FurnitureUse.Coop or FurnitureUse.Radio or FurnitureUse.Photo or FurnitureUse.Finds;
 
     /// <summary>Naechste Stellung des Kofferradios: aus, Sender 1 bis <paramref name="stations"/>, wieder aus.</summary>
     public static int NextStation(int flag, int stations) => flag < 0 || flag >= stations ? 0 : flag + 1;

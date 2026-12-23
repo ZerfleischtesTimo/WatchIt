@@ -44,6 +44,7 @@ Auftrag des Users: «überarbeite alle 3d modelle nochmals, es ist noch zu low p
 | **Hühnerstall:** Bauteil für den Platz mit drei Hennen, die tagsüber scharren und abends heimgehen; täglich Eier, Spiegeleier; ein Zaun hält sie drin; festgetretene Erde um Möbel im Freien | fertig (GDD Kap. 05 und 06, `World/Hens.cs`), Selbsttest, Test `basebuild`, Heimkehr am Abend im Bild geprüft; Gackern nur über Zahlen geprüft |
 | **Eigene Fotos:** Fotokamera mit Sucher, Zoom und Polaroid; gemeinsames Album (24), zwei Bilderrahmen (klein, grosses Bild mit Leuchte), `E` blättert; leere Rahmen zeigen alte Abzüge aus Margits Zeit; Bilder liegen beim Spielstand und in voller Grösse in `user://photos` | fertig (GDD Kap. 05, `Photo/PhotoService.cs`), Selbsttest, Tests `basebuild` und `net-photo`, von Hand fotografiert und aufgehängt; Verschlusston nur über Zahlen geprüft. Freie Kamera und Filter (GDD Kap. 08) offen |
 | **Hüttenkatze:** Weidenkorb als Möbel, dazu eine rote oder graue Katze mit Namen; schläft im Korb, vor dem Kamin oder auf dem Bett, streift tagsüber herum, `E` streichelt; bei allen Spielern am selben Ort | fertig (GDD Kap. 05 und 06, `World/Cats.cs`, `assets_cat.py`), Selbsttest, Tests `basebuild` und `net-photo`, von Hand gestreichelt; Schnurren und Miauen nur über Zahlen geprüft. Durch geschlossene Türen kommt sie nicht (Katzenklappe offen) |
+| **Margits Schatzsuche:** acht Fundstücke auf Baumstümpfen mit rotem Wollband, vom Holzschuppen bis zur Uferwiese; sie füllen das Fundstück-Regal, der Zettel im Regal verrät das nächste; je Stück 1 Punkt Gemütlichkeit | fertig (GDD Kap. 05 und 06, `World/Curios.cs`, `assets_curio.py`) |
 | **Materialplatz:** offener Schuppen am Turm, Holzlagen, Steine, Schrott, Scheiben, Stoffballen, Farbe, Funkteile und Kanister wachsen mit dem Lagerbestand; Einlagern überall am Schuppen | fertig (GDD Kap. 11), Selbsttest, Tests `store` und `net-store`, von Hand eingelagert |
 | **Kofferradio** spielt drei eigene Stücke, `E` schaltet durch, für alle gleich | fertig (GDD Kap. 05), Selbsttest; nur über Zahlen geprüft, noch nie angehört |
 | **Kabine:** Treppenloch halb so gross, mit Geländer (weicht, wenn man es zubaut); Kommode mit freier Platte, Waschgeschirr als Kleinzeug; Kleinzeug nur auf freie Platten | fertig (GDD Kap. 05), Selbsttest |
@@ -54,7 +55,7 @@ Auftrag des Users: «überarbeite alle 3d modelle nochmals, es ist noch zu low p
 | Leistung im Wald | 12–17 ms → 9–13 ms GPU bei 1280×720 (RTX 2070): Kacheln 32 statt 64 m, einfaches Tannenmodell ab 50 m |
 | «Handle is not initialized» beim Laden (selten) | behoben: Ressourcen immer über `Res.Load`, nie `GD.Load` |
 
-**Offen aus dem Umbau:** Blitzableiter und Solarhalter ohne Wirkung; `monitor_desk` gesperrt (Kameras fehlen); Fundstück-Regal zeigt feste Stücke; Grill-Glut leuchtet immer.
+**Offen aus dem Umbau:** Blitzableiter und Solarhalter ohne Wirkung; `monitor_desk` gesperrt (Kameras fehlen); Grill-Glut leuchtet immer.
 
 **Entscheid des Users nötig:** 77 früher gepushte Commits tragen eine private Mail-Adresse als Autor. Neue Commits nutzen die noreply-Adresse. Entfernen ginge nur mit umgeschriebener Geschichte und Force-Push.
 

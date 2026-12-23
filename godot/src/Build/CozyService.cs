@@ -97,6 +97,9 @@ public partial class CozyService : Node
 
     private void OnBuildChanged() => _dirty = true;
 
+    /// <summary>Etwas ausser den Teilen zaehlt neu (Fundstuecke im Regal).</summary>
+    public void Recount() => _dirty = true;
+
     /// <summary>Ein ganzer Stand kommt (Laden, Beitritt): Was schon erreicht war, wird nicht gemeldet.</summary>
     public void Baseline() => (_quiet, _dirty) = (true, true);
 
@@ -114,7 +117,7 @@ public partial class CozyService : Node
         var t = GameData.Tuning;
         Counts = CozyRules.Counts(_build.Pieces);
         var before = Stage;
-        Score = CozyRules.Score(GameData.Db, t, Counts);
+        Score = CozyRules.Score(GameData.Db, t, Counts) + World.CurioRules.Comfort(GameData.Db, t, World.Curios.Current?.Found.Count ?? 0, Counts);
         Stage = CozyRules.Stage(t, Score);
         if (Stage != before) GD.Print($"[Gemuetlich] Stufe {Stage} mit {Score} Punkten");
         // Nur eine neue Bestmarke melden, nicht jedes Ab- und Wiederaufbauen.

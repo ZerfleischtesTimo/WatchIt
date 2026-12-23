@@ -838,6 +838,15 @@ def cat_meow(rng):
     return normalize(fade_ends(band((voice + air) * shape, 300, 5200, 1.0)), -10.0)
 
 
+def curio_found(rng):
+    """Fundstueck: vier Toene einer kleinen Spieluhr, der letzte klingt aus."""
+    out = np.zeros(int(1.9 * SR))
+    for k, (at, f) in enumerate(((0.0, 1046.50), (0.13, 1318.51), (0.26, 1567.98), (0.44, 2093.00))):
+        place(out, at * SR, _note(f, 1.9 - at, 0.16 + 0.10 * (k == 3) + 0.03 * k, ((1, 1.0), (2.76, 0.16), (5.4, 0.05)), attack=0.002), 0.75 + 0.08 * k, wrap=False)
+        place(out, at * SR, unit(band(rng.standard_normal(int(0.012 * SR)), 3000, 7000, 1.0)) * np.linspace(1, 0, int(0.012 * SR)), 0.05, wrap=False)
+    return normalize(fade_ends(out, 0.05), -9.0)
+
+
 def camera_shutter(rng):
     """Verschluss einer alten Sucherkamera: Klack, kurz danach der zweite Vorhang, dann surrt das Federwerk aus."""
     out = np.zeros(int(0.42 * SR))
@@ -881,6 +890,7 @@ SOUNDS = [
     ("bell_ring", bell_ring, False),
     *[(f"hen_cluck_{i}", hen_cluck, False) for i in range(1, 5)],
     ("camera_shutter", camera_shutter, False),
+    ("curio_found", curio_found, False),
     ("cat_purr", cat_purr, False),
     *[(f"cat_meow_{i}", cat_meow, False) for i in range(1, 4)],
     *[(f"axe_chop_{i}", axe_chop, False) for i in range(1, 4)],

@@ -35,6 +35,8 @@ BUDGET = {
     "SM_Prop_FieldCot": 4400, "SM_Prop_FieldRadio": 5900, "SM_Res_BranchPile": 3900, "SM_Res_LumberStack": 3900, "SM_Res_ScrapPile": 6000,
     "SM_Res_JunkCrate": 5300, "SM_Res_BerryBush": 4600, "SM_Res_MushroomSpot": 4000, "SM_Prop_Sawhorse": 3300, "SM_Prop_StorageCrate": 4600,
     "SM_Prop_StorageCrateFull": 6400, "SM_Prop_Workbench": 11500, "SM_Prop_DropCrate": 6000, "SM_Prop_NoticeBoard": 7300, "SM_Prop_TrailBoard": 16500, "SM_Prop_WashLine": 9600,
+    "SM_Prop_CurioAmmonite": 3000, "SM_Prop_CurioCrystal": 1200, "SM_Prop_CurioCompass": 2600, "SM_Prop_CurioBear": 1500, "SM_Prop_CurioFeathers": 1500, "SM_Prop_CurioSnowglobe": 3200,
+    "SM_Prop_CurioMug": 1500, "SM_Prop_CurioTin": 4200, "SM_Prop_CurioStump": 3800,   # Schatzsuche (assets_curio.py), aus der Naehe betrachtet
     "SM_Prop_CookTripod": 5100, "SM_Prop_GrillGrate": 3900, "SM_Prop_SupplyCrate": 3800, "SM_Prop_OilLantern": 3000, "SM_Prop_Campfire": 4300,
     "SM_Prop_LogSeat": 3000, "SM_Res_LooseStones": 3000,
     # Garten und Platz (assets_garden.py): wenige je Lager; Wuchsstufen und Fahne kommen im Spiel zu Hochbeet bzw. Mast dazu

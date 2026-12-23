@@ -294,10 +294,13 @@ TOWER_RUIN,Ruin,Ruine
 TOWER_SHELTER,Shelter,Unterschlupf
 TOWER_WALKABLE,Walkable,Begehbar
 TOWER_WATCH_STATION,Watch station,Wachstation
+WORLD_AMMONITE,Ammonite,Ammonit
 WORLD_BERRY_BUSH,Berry bush,Beerenstrauch
 WORLD_BOULDER,Boulder,Felsbrocken
 WORLD_BRANCH_PILE,Branch pile,Asthaufen
 WORLD_CAMPGROUND,Zeltplatz (Brandquelle),Zeltplatz (Brandquelle)
+WORLD_CARVED_BEAR,Carved bear,Geschnitzter Bär
+WORLD_COIN_TIN,Tin of old coins,Dose mit alten Münzen
 WORLD_CREEK,Bachlauf (Fische),Bachlauf (Fische)
 WORLD_E,Ost,Ost
 WORLD_FALLEN_TREE,Fallen tree,Umgestürzter Baum
@@ -313,6 +316,7 @@ WORLD_LOOKOUT_KNOB,Lookout Knob (Turmkuppe),Lookout Knob (Turmkuppe)
 WORLD_LOOSE_STONES,Loose stones,Lose Steine
 WORLD_LUMBER_STACK,Stack of planks,Bretterstapel
 WORLD_MID,Mid,Mittel
+WORLD_MUG,Abe's mug,Abes Tasse
 WORLD_MUSHROOM_SPOT,Mushroom patch,Pilzstelle
 WORLD_N,Nord,Nord
 WORLD_NE,Nordost,Nordost
@@ -320,14 +324,18 @@ WORLD_NEAR,Near,Nah
 WORLD_NW,Nordwest,Nordwest
 WORLD_OLD_CABIN,Abes Werkschuppen (Ruine),Abes Werkschuppen (Ruine)
 WORLD_OLD_GROVE,Der Alte Hain (Geheimende),Der Alte Hain (Geheimende)
+WORLD_OWL_FEATHERS,Owl feathers,Eulenfedern
 WORLD_PICKUP_WRECK,"Abes Pickup (kaputt, unter Plane)","Abes Pickup (kaputt, unter Plane)"
+WORLD_POCKET_COMPASS,Pocket compass,Taschenkompass
 WORLD_QUARRY,Alter Steinbruch,Alter Steinbruch
+WORLD_ROCK_CRYSTAL,Rock crystal,Bergkristall
 WORLD_R_NORTH_TRAIL,Fusspfad (nicht befahrbar),Fusspfad (nicht befahrbar)
 WORLD_R_SOUTH,Wiesenweg,Wiesenweg
 WORLD_R_SWITCHBACK,Serpentine zur Kuppe (5 Kehren),Serpentine zur Kuppe (5 Kehren)
 WORLD_S,Süd,Süd
 WORLD_SCRAP_PILE,Scrap pile,Schrotthaufen
 WORLD_SE,Südost,Südost
+WORLD_SNOWGLOBE,Snow globe,Schneekugel
 WORLD_SW,Südwest,Südwest
 WORLD_TOWER,Feuerturm,Feuerturm
 WORLD_TRUCK_WRECK,Lasterwrack,Lasterwrack
@@ -812,3 +820,20 @@ COLOR_PARK_GOLD,Park gold,Parkgold
 COLOR_PARK_TEAL,Park teal,Parktürkis
 COLOR_PARK_ROSE,Park rose,Parkrosa
 COLOR_LOOKOUT_GOLD,Lookout gold,Wachturmgold
+CURIO_TAKE,Take {0},{0} mitnehmen
+CURIO_READ,read Margit's note,Margits Zettel lesen
+CURIO_ALL,complete,vollständig
+CURIO_NOTE,Margit's note: «{0}»,Margits Zettel: «{0}»
+CURIO_NOTE_DONE,Margit's note: «You found them all. They look good here.»,Margits Zettel: «Du hast alle gefunden. Sie machen sich gut hier.»
+HUD_CURIO_FOUND,{0} found ({1}/{2}).,{0} gefunden ({1}/{2}).
+HUD_CURIO_FOUND_BY,{0} finds: {1} ({2}/{3}).,{0} findet: {1} ({2}/{3}).
+HUD_CURIO_ON_SHELF,It is on the shelf now.,Steht jetzt im Regal.
+HUD_CURIO_NEEDS_SHELF,A curio shelf shows it off.,Ein Fundstück-Regal zeigt es her.
+CURIO_HINT_MUG,Behind the wood shed. That's where Abe always took his break.,Hinter dem Holzschuppen. Dort hat Abe immer Pause gemacht.
+CURIO_HINT_OWL_FEATHERS,On the west slope under the tall firs. The owl calls there at night.,Am Westhang unter den grossen Tannen. Nachts ruft dort die Eule.
+CURIO_HINT_SNOWGLOBE,Above the pond between the shore and the road.,"Oberhalb vom Weiher, zwischen Ufer und Weg."
+CURIO_HINT_AMMONITE,"Where the brook comes out of the hill, east of the tower.","Wo der Bach aus dem Hügel kommt, östlich vom Turm."
+CURIO_HINT_COIN_TIN,"Down the road, in the wide bend to the west.","Den Weg hinunter, in der weiten Kehre im Westen."
+CURIO_HINT_ROCK_CRYSTAL,"Due north, just past the big boulders.","Genau im Norden, gleich hinter den grossen Felsen."
+CURIO_HINT_POCKET_COMPASS,Follow the brook to the wooden bridge.,Dem Bach nach bis zur Holzbrücke.
+CURIO_HINT_CARVED_BEAR,"On the meadow by the lake, where you can see the islands.","Auf der Wiese am See, wo man die Inseln sieht."
