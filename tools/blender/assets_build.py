@@ -920,15 +920,15 @@ def util_flower_box(name):
     for y in (y0 - .004, y1 + .004): mb.plank((.93, .024, .034), (0, y, h - .005), "PAINT_B", "wall", edges="all", ch=.004)
     for s in (-1, 1): mb.plank((h - .024, .05, .012), (s * .425, y0 - .006, h / 2 - .011), "PAINT_B", "post", ch=.004)
     mb.box((.862, y1 - y0 - .034, .05), (0, yc, h - .045), "PAL_Dirt", 0.0); zs = h - .02
-    for i in range(46):
-        b = Vector((rng.uniform(-.41, .41), rng.uniform(y0 + .04, y1 - .04), zs)); a = rng.uniform(0, math.tau); l = rng.uniform(.10, .19); A.leaf_wedge(mb, b, b + Vector((math.cos(a) * l * .55, math.sin(a) * l * .40, l)), .055, "PAL_Leaf" if i % 3 else "PAL_LeafBirch", "PAL_Leaf")
-    for i in range(12):
-        x = -.40 + i * .073 + rng.uniform(-.02, .02); b = Vector((x, y0 + .03, h + .015)); A.leaf_wedge(mb, b, b + Vector((rng.uniform(-.03, .03), -.075, -.02)), .05, "PAL_LeafBirch", "PAL_Leaf"); q = b + Vector((0, -.055, -.01)); A.leaf_wedge(mb, q, q + Vector((rng.uniform(-.04, .04), -.02, -rng.uniform(.08, .16))), .05, "PAL_Leaf", "PAL_Leaf")
-    cols = ("PAL_SignalRed", "PAL_FlowerWhite", "PAL_FlowerYellow", "PAL_FlowerViolet")
-    for i in range(22):
-        c = Vector((-.40 + i * .038, rng.uniform(y0 + .03, y1 - .05), h + rng.uniform(.10, .19))); m = cols[(i * 7 + i // 3) % 4]; r = rng.uniform(.020, .028); mb.tube([(c.x, c.y, zs), c], .003, "PAL_Leaf", 3); t = rng.uniform(0, 1)
-        n = Vector((rng.uniform(-.3, .3), -.6, .8)).normalized(); x, u, v = Kit.frame(n); P = [c + u * math.cos(t + math.tau * k / 10) * (r if k % 2 else r * .55) + v * math.sin(t + math.tau * k / 10) * (r if k % 2 else r * .55) + n * (.004 if k % 2 else 0) for k in range(10)]
-        mb.isle(P + [c - n * .004, c + n * .003], [((k, (k + 1) % 10, 11), m, False) for k in range(10)] + [(((k + 1) % 10, k, 10), m, False) for k in range(10)]); mb.nail(c + n * .003, n, .007, .004, "PAL_FlowerYellow" if m != "PAL_FlowerYellow" else "PAL_Bark", 5)
+    from assets_garden import leaves, grass     # Bepflanzung wie im Pflanzkuebel: Blattstreifen und Blumenkarten statt einzelner Keile
+    for k in range(12): leaves(mb, rng, (-.39 + .78 * (k + .5) / 12, yc + rng.uniform(-.045, .045), zs), 4, .125, .105, "PAL_LeafBush", (.55, 1.15), (.42, 1.05), .20)
+    for x, dy, c, hh, m in ((-.36, .02, 1, .24, 3), (-.25, -.03, 3, .21, 3), (-.15, .03, 0, .25, 3), (-.04, -.02, 2, .23, 3), (.08, .03, 1, .25, 3), (.18, -.03, 3, .22, 3), (.28, .02, 0, .24, 3), (.38, -.01, 2, .22, 3)):
+        grass(mb, rng, (x, yc + dy, zs), m, hh, .15, "PAL_Bloom", c, .40, (.80, 1.15))
+    yf = y0 - .014                              # Haengepflanze: kurze Zweige staffeln sich ueber die vordere Leiste
+    for i, m in enumerate((3, 1, 2, 3, 1, 2, 3, 2)):
+        x = -.40 + i * .114 + rng.uniform(-.015, .015); mb.strip([(x, y0 + .06, h + .012), (x, y0 + .004, h + .042), (x + .008, yf - .034, h + .006)], (1, 0, 0), .105, m, "PAL_LeafBush", (.65, 1.1), (0, -.5, 1), fold=.08)
+        for k in range(m):
+            z = h + .016 - .060 * k; dx = .020 * (-1) ** k; a = Vector((x + dx * .4, yf - .014, z)); mb.strip([a, a + Vector((dx * .5, -.020, -.042)), a + Vector((dx, -.010, -.098))], (1, 0, 0), .098 - .015 * k, (k + m) % 4, "PAL_LeafBush", (.72, 1.18), (0, -1, .5), fold=-.10)
     return moved(mb.build_object(name), Matrix.Translation((0, -WALL_GAP, .80)))
 
 

@@ -215,6 +215,7 @@ BUILD_BAD_CARRIES,Still carries other parts · remove those first,Trägt noch an
 BUILD_BAD_GROUND,Needs solid ground,Braucht festen Grund
 BUILD_OVERHANG,Hangs over the edge,Hängt über die Kante
 SEAT_SIT,Sit down,Hinsetzen
+SEAT_BATHE,Get in,Baden
 BUILD_BAD_BLOCKED,No room here,Hier ist kein Platz
 BUILD_BAD_WALL,Hang it on a wall,Gehört an eine Wand
 BUILD_BAD_FURNISHED,Furniture is still standing or hanging here,Da steht oder hängt noch ein Möbel
@@ -439,10 +440,11 @@ HUD_PAINT_COLOR,colour,Farbe
 HUD_PAINT_DONE,done,fertig
 HUD_PAINT_TRIM,switch to trim,zum Rahmen
 HUD_PAINT_FACE,switch to surface,zur Fläche
+HUD_PAINT_FABRIC,switch to fabric,zum Stoff
 HUD_PAINT_PICK,pick up colour,Farbe aufnehmen
 HUD_PAINT_WHOLE,whole wall,ganze Wand
 PAINT_CATEGORY,Paint,Farbe
-PAINT_TAB_HINT,"Click: pick a colour, then paint walls, roofs, fences and furniture","Klick: Farbe nehmen, dann Wände, Dächer, Zäune und Möbel streichen"
+PAINT_TAB_HINT,"Click: pick a colour, then paint walls, roofs, fences, furniture and fabric","Klick: Farbe nehmen, dann Wände, Dächer, Zäune, Möbel und Stoffe streichen"
 PAINT_STOCK,"Paint: {0} in stock, enough for {1} surfaces","Farbe: {0} vorrätig, reicht für {1} Flächen"
 PAINT_ROLLER_HAVE,Paint roller: hold Shift to paint a whole wall at once,Farbroller: mit Umschalt die ganze Wand auf einmal
 PAINT_ROLLER_TIP,The paint roller from the catalogue does whole walls in one go,Mit dem Farbroller aus dem Katalog geht eine ganze Wand auf einmal
@@ -452,6 +454,7 @@ PAINT_SLOT_FACE,surface,Fläche
 PAINT_SLOT_OUTSIDE,outside,aussen
 PAINT_SLOT_INSIDE,inside,innen
 PAINT_SLOT_TRIM,trim,Rahmen
+PAINT_SLOT_FABRIC,fabric,Stoff
 UNLOCK_HINT_PALETTE,{0} has arrived. New colours are in the build menu under Paint.,{0} ist da. Die neuen Farben stehen im Baumenü unter Farbe.
 COLOR_NATURAL,Bare,Natur
 COLOR_RANGER_GREEN,Ranger green,Rangergrün
@@ -496,3 +499,31 @@ CURIO_HINT_COIN_TIN,"Down the road, in the wide bend to the west.","Den Weg hinu
 CURIO_HINT_ROCK_CRYSTAL,"Due north, just past the big boulders.","Genau im Norden, gleich hinter den grossen Felsen."
 CURIO_HINT_POCKET_COMPASS,Follow the brook to the wooden bridge.,Dem Bach nach bis zur Holzbrücke.
 CURIO_HINT_CARVED_BEAR,"On the meadow by the lake, where you can see the islands.","Auf der Wiese am See, wo man die Inseln sieht."
+MAIL_OPEN,open a letter ({0}),Brief öffnen ({0})
+MAIL_OPEN_ONE,open the letter,Brief öffnen
+MAIL_OLD,read old letters,alte Briefe lesen
+MAIL_PAGE,Letter {0} · {1} next · walk away to put it back,Brief {0} · {1} weiter · weggehen legt ihn zurück
+LETTER_FROM_DEPOT,The depot,Das Lager der Zentrale
+LETTER_DEPOT,"Your address works again, after two years. Everyone down here is pleased. If the mail runs late, blame the hill, not us.","Eure Adresse gibt es wieder, nach zwei Jahren. Hier unten freut das alle. Kommt die Post spät, liegt es am Hügel, nicht an uns."
+LETTER_FROM_CLASS,"Class 4b, valley school","Klasse 4b, Talschule"
+LETTER_CLASS,"We can see your tower from the playground. At night there is a light up there. Mia says that is a star, but stars do not go to bed at ten. Is it you?","Wir sehen euren Turm vom Pausenplatz aus. Nachts brennt oben ein Licht. Mia sagt, das ist ein Stern, aber Sterne gehen nicht um zehn schlafen. Seid ihr das?"
+LETTER_FROM_HIKERS,"Two hikers, last Saturday",Zwei Wanderer vom Samstag
+LETTER_HIKERS,"We came past and nobody was in, so we sat on your steps for a while. We hope that was all right. The view of the lake is worth every blister.","Wir kamen vorbei und es war niemand da, also sassen wir eine Weile auf eurer Treppe. Hoffentlich war das in Ordnung. Der Blick auf den See ist jede Blase wert."
+LETTER_FROM_RIDGE,The post across the valley,Der Posten gegenüber
+LETTER_RIDGE,"Saw your smoke yesterday and nearly called it in. Then it smelled of pancakes. Put the kettle on when the fog comes, I will wave with the lamp.","Gestern euren Rauch gesehen und fast gemeldet. Dann roch es nach Pfannkuchen. Setzt Wasser auf, wenn der Nebel kommt, ich winke mit der Lampe."
+LETTER_FROM_POSTWOMAN,Your postwoman,Eure Pöstlerin
+LETTER_POSTWOMAN,"To whoever built this box: it does not rust, it does not stick, and there are flowers around it. Best stop on my whole round.","An die Leute, die diesen Kasten gebaut haben: Er rostet nicht, er klemmt nicht, und es wachsen Blumen darum herum. Der schönste Halt auf meiner Runde."
+LETTER_FROM_BIRDS,"Bird count, regional office","Vogelzählung, Regionalstelle"
+LETTER_BIRDS,Please report any owls. Last year the form came back with one word on it: «many». We would be glad of a number this time.,Bitte meldet uns die Eulen. Letztes Jahr kam das Formular mit einem einzigen Wort zurück: «viele». Diesmal hätten wir gern eine Zahl.
+LETTER_FROM_CLASS_2,"Class 4b, valley school","Klasse 4b, Talschule"
+LETTER_CLASS_2,"Thank you for switching the light on and off, everybody saw it. Mia still says star. We have drawn your house, but the chimney got too big.","Danke fürs Ein- und Ausschalten, alle haben es gesehen. Mia sagt immer noch Stern. Wir haben euer Haus gezeichnet, nur der Kamin ist zu gross geworden."
+LETTER_FROM_CARPENTER,A retired carpenter,Ein pensionierter Schreiner
+LETTER_CARPENTER,"I was looking at your roof through the binoculars. Clean ridge, good overhang. If you ever build a porch, put a bench on the evening side.","Ich habe mir euer Dach durchs Fernglas angeschaut. Sauberer First, guter Überstand. Falls ihr je eine Veranda baut: Die Bank gehört auf die Abendseite."
+LETTER_FROM_RIDGE_2,The post across the valley,Der Posten gegenüber
+LETTER_RIDGE_2,"Quiet night over here. I counted your windows, there is one more than last week. It is good to see somebody is building again.","Ruhige Nacht hier drüben. Ich habe eure Fenster gezählt, es ist eines mehr als letzte Woche. Schön, dass da wieder jemand baut."
+LETTER_FROM_CAMPER,A family from the lake,Eine Familie vom See
+LETTER_CAMPER,"Our boy left a red mitten somewhere on the road. If you find it, please hang it on the fence. He says the deer may borrow it until then.","Unser Kleiner hat irgendwo am Weg einen roten Handschuh verloren. Falls ihr ihn findet, hängt ihn bitte an den Zaun. Bis dahin dürfe ihn das Reh ausleihen, sagt er."
+LETTER_FROM_DEPOT_2,The depot,Das Lager der Zentrale
+LETTER_DEPOT_2,Somebody here asked what you do with all that paint. We said: look up. Now half the office eats lunch at the window.,"Hier fragte jemand, was ihr mit der ganzen Farbe macht. Wir sagten: Schau nach oben. Jetzt isst das halbe Büro am Fenster zu Mittag."
+LETTER_FROM_CLASS_3,"Class 4b, valley school","Klasse 4b, Talschule"
+LETTER_CLASS_3,It is almost holidays. We voted on what the light is. Star: one. You: twenty-two. Mia says she will come up in summer and check.,"Bald sind Ferien. Wir haben abgestimmt, was das Licht ist. Stern: eine Stimme. Ihr: zweiundzwanzig. Mia sagt, sie kommt im Sommer hoch und schaut nach."

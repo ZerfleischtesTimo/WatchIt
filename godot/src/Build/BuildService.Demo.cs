@@ -306,7 +306,11 @@ public partial class BuildService
         for (var i = -9; i <= -5; i++) { Put("fence_wood", i, 9.5f, 180f); Put(i == -6 ? "fence_gate" : "fence_wood", i, 3.5f, 0f); }
         for (var k = 4; k <= 9; k++) Put("fence_wood", -9.5f, k, 90f);
         Put("wood_stack", -3.5f, 1, 90f); Put("signpost", 1, 10.5f, 0f); Put("flagpole", -1.5f, 8.5f, 0f);
-        Put("birdhouse", 9, 6, 270f); Put("mailbox", 1, 9.0f, 0f); Put("planter", 1.5f, 2.5f, 0f); Put("grill_stone", 8.5f, 5.5f, 270f);
+        Put("birdhouse", 9, 6, 270f); Put("mailbox", 1, 9.0f, 270f); Put("planter", 1.5f, 2.5f, 0f); Put("grill_stone", 8.5f, 5.5f, 270f);
+        // Feierabend: Rosenbogen ueber dem Weg, Feuerschale vor den Baenken, Regentonne am Hochbeet; neben dem Zaun Bad und Schaukel hinter einer Trockenmauer
+        Put("rose_arch", 0, 7.5f, 0f); Put("fire_bowl", 5.5f, 4.2f, 0f); Put("rain_barrel", -3.2f, 4.6f, 90f); Put("bird_bath", 1.8f, 4.4f, 0f); Put("wind_chime", 1.3f, 9.1f, 0f);
+        Put("hot_tub", 12.5f, 6f, 270f); Put("swing_bench", 12.5f, 9.2f, 225f);
+        for (var i = 11; i <= 15; i++) Put("fence_drystone", i, 3.5f, 0f);
 
         GD.Print($"[Beispiel] Station bei Zelle {cx},{cz}: {placed} Teile gesetzt, {refused} abgelehnt, Boden Haus {Grid.World(0, 0, a).Y:0.00}, Terrasse {Grid.World(0, 0, b).Y:0.00}");
         return $"{placed} Teile gesetzt, {refused} abgelehnt";

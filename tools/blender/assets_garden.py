@@ -443,7 +443,7 @@ def birdhouse(name="SM_Furn_birdhouse"):
 
 # --- Briefkasten ----------------------------------------------------------------------------------------------------------
 def mailbox(name="SM_Furn_mailbox"):
-    """Landbriefkasten: gewoelbter Blechkasten mit Sicken, Klappe vorn offen, Briefe mit Marke und Siegel darin, rotes Faehnchen oben, Pfosten mit Streben,
+    """Landbriefkasten: gewoelbter Blechkasten mit Sicken, Klappe vorn offen (Post und Faehnchen: mail_letters, mail_flag), Pfosten mit Streben,
     Zeitungsrohr mit gerollter Zeitung darunter, Tanne an der Seite, Blumen am Fuss."""
     mb = MeshBuilder(); rng = random.Random(81); K.paint("#56736A", "#8A5F3E"); z0, z1, y0, y1 = 1.082, 1.320, -.238, .200; w, h = .238, z1 - z0
     post(mb, 0, 0, DEEP, 1.052, .080, "PAINT_B"); mb.box((.215, .37, .026), loc=(0, -.010, z0 - .016), mat="PAINT_B", bevel=.005)
@@ -453,17 +453,27 @@ def mailbox(name="SM_Furn_mailbox"):
     for y in (y0 + .012, -.07, .09): R = arch(w + .008, h + .004, 12); plate(mb, R, .012, "PAINT_A", at((0, y + .006, z0 - .0005), FRONT), [[(x * .95, .004 + q * .965) for x, q in o]], soft=True)   # Sicken
     DOOR = at((0, y0 - .003, z0 + .002), rx(90 + 62)); plate(mb, arch(w + .002, h, 12), .005, "PAINT_A", DOOR @ at((0, 0, -.0025)), soft=True); plate(mb, arch(w * .80, h * .80, 10), .003, "PAINT_A", DOOR @ at((0, h * .09, .0025)))
     cyl(mb, (-w / 2 + .01, y0 - .003, z0 + .001), (w / 2 - .01, y0 - .003, z0 + .001), .0055, None, GREY, 8); q = DOOR @ V((0, h - .022, .0045)); K.knob(mb, q, DOOR.to_3x3() @ V((0, 0, 1)), .010, BRASS, 10)
-    for k, (x, a, tilt, m, ww, dd) in enumerate(((-.018, 5, 4, "PAL_Paper", .160, .110), (.012, -7, 8, "PAL_Enamel", .150, .105), (-.004, 3, 13, "PAL_WoolBlue", .165, .115))):   # Briefe schauen heraus
-        M = at((x, y0 + .010 - .012 * k, z0 + .022 + .020 * k), rz(a) @ rx(tilt)); K.bit_m(mb, (ww, dd, .004), M, m); K.bit_m(mb, (.022, .026, .0012), M @ at((ww / 2 - .020, -dd / 2 + .022, .0024)), ("PAL_SignalRed", "PAL_Leaf", "PAL_FlowerYellow")[k])
-        if k < 2: [K.bit_m(mb, (.060 - .014 * j, .0028, .0010), M @ at((-.020, -.010 - .014 * j, .0024)), "PAL_WoodDark") for j in range(2)]
-    turn(mb, [(0, 0), (.009, 0), (.009, .003), (0, .0045)], "PAL_SignalRed", at((0, y0 + .010, z0 + .066) , rx(13)) @ at((-.03, -.035, .001)), 9)
-    X = w / 2 + .004; cyl(mb, (X - .006, -.050, 1.205), (X + .018, -.050, 1.205), .010, .009, GREY, 10); bit(mb, (.006, .018, .170), (X + .014, -.050, 1.285), "PAL_SignalRed"); slab(mb, [(-.009, 0), (.060, .004), (.048, .026), (.060, .048), (-.009, .050)], .006, "PAL_SignalRed", at((X + .011, -.050, 1.322), Matrix(((0, 0, 1), (-1, 0, 0), (0, 1, 0)))), .0015)
     for s in (-1, 1): slab(mb, fir(.105, None, 0, -.05), .0022, INK, at((s * (w / 2 - .0005 + .0002), .015 if s < 0 else .055, 1.150), Matrix(((0, 0, s), (s, 0, 0), (0, 1, 0)))))
     zt = .955; T = at((0, .135, zt), FRONT); K.ring(mb, [(.043, 0), (.048, 0), (.048, .27), (.043, .27)], GREY, at((-.092, .135, zt), FRONT), 14); [bit(mb, (.028, .020, .012), (-.052, y, zt + .010), IRON) for y in (-.02, .02)]   # Zeitungsrohr
     cyl(mb, (-.092, .11, zt - .006), (-.092, -.215, zt - .004), .032, None, "PAL_Paper", 12); cyl(mb, (-.092, -.2145, zt - .004), (-.092, -.2175, zt - .004), .020, .020, "PAL_WoodWeathered", 10); K.ring(mb, [(.032, -.004), (.0345, -.004), (.0345, .004), (.032, .004)], "PAL_WoolRed", at((-.092, -.170, zt - .004), FRONT), 12)
     for s in (-1, 1): stud(mb, (s * .0405, 0, .90), (s, 0, 0), .007, .003, IRON); stud(mb, (.016 * s, -.0405, .80), (0, -1, 0), .006, .003, IRON)
     footing(mb, rng, .12, 6, .12); [grass(mb, rng, polar(a, .19), 5, .16, .10) for a in (.1, 1.2, 2.3, 3.4, 4.6, 5.5)]
     for a, c in ((4.1, 1), (5.0, 0), (5.9, 1), (3.0, 3), (.7, 2)): grass(mb, rng, polar(a, .185), 3, .27, .18, "PAL_Bloom", c, .40, (.75, 1.12))
+    return mb.build_object(name)
+
+def mail_letters(name="SM_Prop_MailLetters"):
+    """Post im Briefkasten: drei Umschlaege mit Marke und Siegel, die vorn herausschauen. Pivot = Unterkante der Oeffnung (tuning mail.letters_m)."""
+    mb = MeshBuilder(); y0 = z0 = 0.0
+    for k, (x, a, tilt, m, ww, dd) in enumerate(((-.018, 5, 4, "PAL_Paper", .160, .110), (.012, -7, 8, "PAL_Enamel", .150, .105), (-.004, 3, 13, "PAL_WoolBlue", .165, .115))):   # Briefe schauen heraus
+        M = at((x, y0 + .010 - .012 * k, z0 + .022 + .020 * k), rz(a) @ rx(tilt)); K.bit_m(mb, (ww, dd, .004), M, m); K.bit_m(mb, (.022, .026, .0012), M @ at((ww / 2 - .020, -dd / 2 + .022, .0024)), ("PAL_SignalRed", "PAL_Leaf", "PAL_FlowerYellow")[k])
+        if k < 2: [K.bit_m(mb, (.060 - .014 * j, .0028, .0010), M @ at((-.020, -.010 - .014 * j, .0024)), "PAL_WoodDark") for j in range(2)]
+    turn(mb, [(0, 0), (.009, 0), (.009, .003), (0, .0045)], "PAL_SignalRed", at((0, y0 + .010, z0 + .066) , rx(13)) @ at((-.03, -.035, .001)), 9)
+    return mb.build_object(name)
+
+def mail_flag(name="SM_Prop_MailFlag"):
+    """Rotes Faehnchen des Briefkastens, aufgestellt = Post da. Pivot = Drehpunkt an der Seite (tuning mail.flag_m)."""
+    mb = MeshBuilder(); X = 0.0
+    cyl(mb, (X - .006, 0, 0), (X + .018, 0, 0), .010, .009, GREY, 10); bit(mb, (.006, .018, .170), (X + .014, 0, .080), "PAL_SignalRed"); slab(mb, [(-.009, 0), (.060, .004), (.048, .026), (.060, .048), (-.009, .050)], .006, "PAL_SignalRed", at((X + .011, 0, .117), Matrix(((0, 0, 1), (-1, 0, 0), (0, 1, 0)))), .0015)
     return mb.build_object(name)
 
 # --- Pflanzkuebel ---------------------------------------------------------------------------------------------------------
@@ -585,4 +595,4 @@ def flue_cap(name="SM_Prop_FlueCap"):
     return mb.build_object(name)
 
 
-ALL = [flue_pipe, flue_cap, footing_a, footing_b, footing_pier, raised_bed, garden_stage1, garden_stage2, garden_stage3, wood_stack, signpost, flagpole, flag, sun_sail, birdhouse, mailbox, planter, grill_stone]
+ALL = [flue_pipe, flue_cap, footing_a, footing_b, footing_pier, raised_bed, garden_stage1, garden_stage2, garden_stage3, wood_stack, signpost, flagpole, flag, sun_sail, birdhouse, mailbox, mail_letters, mail_flag, planter, grill_stone]

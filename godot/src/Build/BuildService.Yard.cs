@@ -42,11 +42,20 @@ public partial class BuildService
 {
     // ------------------------------------------------------------------ Hochbeet (Host)
 
+    /// <summary>Tage bis zur naechsten Ernte an diesem Ort: steht eine Regentonne in der Naehe, geht es schneller (<c>build.garden.barrel_*</c>).</summary>
+    public int GrowDays(Vector3 bed)
+    {
+        var t = GameData.Tuning;
+        var reach = t.F("build.garden.barrel_reach_m");
+        var watered = _pieces.Values.Any(p => GameData.Db.FurnitureById.TryGetValue(p.Id, out var def) && def.Function == FurnitureRules.FunctionRain && p.Pos.DistanceTo(bed) <= reach);
+        return FurnitureRules.GrowDays(t.I("build.garden.grow_days"), watered ? t.I("build.garden.barrel_days") : 0);
+    }
+
     private void Harvest(long peer, Placed piece)
     {
         var t = GameData.Tuning;
         var today = TimeService.Instance.Day;
-        var days = t.I("build.garden.grow_days");
+        var days = GrowDays(piece.Pos);
         if (FurnitureRules.Growth(piece.Flag, today, days) < 1f)
         {
             _inventory.Tell(peer, "HUD_GARDEN_WAIT");
@@ -84,6 +93,14 @@ public partial class BuildService
         GD.Print($"[Stall] Peer {peer} nimmt {t.S("build.coop.food")} x{got} von {eggs} (Teil {piece.Uid})");
         PublishFlag(piece.Uid, FurnitureRules.EggDay(eggs - got, today, perDay));
         _inventory.Tell(peer, "HUD_COOP_TAKEN");
+    }
+
+    /// <summary>Verschiebung eines Mitspielers, der hier auf einer Schaukel sitzt (sein gemeldeter Ort ist der ruhende Platz).</summary>
+    public Vector3 SeatSwayAt(Vector3 at)
+    {
+        foreach (var node in _nodes.Values)
+            if (node.Function == FurnitureUse.Sit && node.Data.Pos.DistanceTo(at) < node.Reach && node.SeatSway is var sway && sway != Vector3.Zero) return sway;
+        return Vector3.Zero;
     }
 
     // ------------------------------------------------------------------ Punkte der Moebel

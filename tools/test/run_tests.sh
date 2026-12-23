@@ -705,6 +705,9 @@ PY
   grep -F "[Fundstueck] Peer 1 findet mug (1/" "$LOG/base_curio.log" && grep -q "curios=1/1" "$LOG/base_curio.log" || { echo "Fundstueck nicht mitgenommen oder nicht im Regal, Log: $LOG/base_curio.log"; exit 1; }
   brun curio2 --load --no-save --save-dir="$BASE_SAVE/schatz" --quit-after=4
   grep -o -E "curios=1/1" "$LOG/base_curio2.log" || { echo "Fundstueck nach dem Laden nicht im Regal, Log: $LOG/base_curio2.log"; exit 1; }
+  # Post: der erste Brief liegt am ersten Tag im Briefkasten, danach ist er leer (genau einmal geoeffnet)
+  brun mail --base-demo --no-save --tp=1.9,32.6,-4,-90 --bot-use=mailbox --quit-after=7
+  [[ "$(grep -c -F "[Post] Peer 1 oeffnet Brief 0" "$LOG/base_mail.log")" == 1 ]] || { echo "Brief nicht geoeffnet, Log: $LOG/base_mail.log"; exit 1; }
   echo "BASEBUILDING OK  $B"
 fi
 

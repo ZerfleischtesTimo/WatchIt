@@ -4,6 +4,7 @@ import math, random
 from mathutils import Matrix, Vector
 from stylekit import MeshBuilder
 from assets_stone import chip_stone
+from assets_forest import field_stone
 import cozykit as K
 from cozykit import V, UP, TAU, polar, rx, ry, rz, at, plank, bit, stud, tube, turn, cyl, sheet, slab, spline
 
@@ -46,7 +47,7 @@ def grill_grate(name="SM_Prop_GrillGrate", seed=17):
     """Niedriger Grillrost (0.54 x 0.34 m, Oberkante 0.144 m) auf vier Bruchsteinen, darunter Asche mit Glut und Kohle, darauf eine gusseiserne Pfanne mit Pilzen und Spiegelei,
     ein Kaffeekaennchen und zwei Maiskolben. Front -Y zeigt vom Feuer weg."""
     rng = random.Random(seed); mb = MeshBuilder(); h = .130; t = .014
-    for i, (sx, sy) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))): chip_stone(mb, rng, (sx * .205, sy * .120), (.115, .095, h), cuts=7, mats=("PAL_RockDark", "PAL_Rock", "PAL_Rock"), keep=(.75, .95), dark=.35, flat_top=True)
+    for i, (sx, sy) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))): field_stone(mb, rng, (sx * .205, sy * .120), (.125, .105, h + .004), 260, .3 * (i % 2), flat=True)
     turn(mb, [(.150, 0), (.13, .012), (.07, .024), (0, .028)], "PAL_Ash", Matrix.Diagonal((1.30, .95, 1, 1)), 18, sharp=None, wob=.06, rng=rng)
     for k in range(15): a = 2.4 * k; r = .030 * math.sqrt(k); chip_stone(mb, rng, (math.cos(a) * r * 1.2, math.sin(a) * r * .85), (rng.uniform(.026, .044), rng.uniform(.022, .034), rng.uniform(.024, .036)), cuts=2, mats=(("PAL_Ember",) * 3 if k % 3 == 1 else ("PAL_WoodCharred",) * 3), dark=.2, ground=.020)
     yl, xl, zr = .163, .270, h + t / 2; tube(mb, [(sx * (xl - .006), sy * yl, zr) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))], t / 2, IRON, 8, closed=True); [cyl(mb, (-.234 + i * .039, -yl, zr + .001), (-.234 + i * .039, yl, zr + .001), .0042, None, GREY, 7) for i in range(13)]; cyl(mb, (-xl + .01, 0, zr - .006), (xl - .01, 0, zr - .006), .0045, None, IRON, 7)

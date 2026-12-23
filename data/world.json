@@ -196,6 +196,7 @@
       "label_de": "Abes Pickup (kaputt, unter Plane)"
     }
   ],
+  "letters": ["depot", "class", "hikers", "ridge", "postwoman", "birds", "class_2", "carpenter", "ridge_2", "camper", "depot_2", "class_3"],
   "curios": [
     {"id": "mug", "model": "SM_Prop_CurioMug", "at_xz": [-13, 9], "yaw_deg": 200, "shelf_m": [-0.24, 0.266, 0.035, 15], "label_de": "Abes Tasse", "label_en": "Abe's mug"},
     {"id": "owl_feathers", "model": "SM_Prop_CurioFeathers", "at_xz": [-52, -27], "yaw_deg": 80, "shelf_m": [0.465, 0.266, 0.0, 0], "label_de": "Eulenfedern", "label_en": "Owl feathers"},

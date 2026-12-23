@@ -1,8 +1,9 @@
 {
-  "_doc": "Moebel/Einrichtung: frei platzierbar (Snap tuning.build.furniture_snap_m, Rotation furniture_rot_snap_deg). footprint in m (x,z). top_free = freie Platte, auf der Kleinzeug stehen darf (auf allem anderen nicht). height_m = Hoehe des Platzhalter-Quaders und der Kollision im Bausystem (fehlt = tuning.build.place.furniture_height_m), model = Modell aus godot/assets/models (fehlt = Quader). Im Baumenue (Build/BuildCatalog.cs) stehen alle Moebel ausser found / from_equipment / repair_from; wall_mounted und requires_power sind sichtbar, aber noch gesperrt («kommt spaeter»). stove_wood ist setzbar, seine kocht wie das Lagerfeuer (E), auch im Turm (heute kocht nur das Lagerfeuer). unlock / later wie in buildparts.json. comfort = Gemuetlichkeit (Summe ueber Kabine, siehe Kap. 05). tags fuer Turmstufen-Anforderungen. storage_slots = Lagerplaetze (Indoor, vor Waldbrand geschuetzt). function: Interaktion. flue_m = Anschluss des Ofenrohrs (x, y, z im Moebel); das Rohr waechst bis uebers Dach (tuning.build.hearth).",
+  "_doc": "Moebel/Einrichtung: frei platzierbar (Snap tuning.build.furniture_snap_m, Rotation furniture_rot_snap_deg). footprint in m (x,z). top_free = freie Platte, auf der Kleinzeug stehen darf (auf allem anderen nicht). height_m = Hoehe des Platzhalter-Quaders und der Kollision im Bausystem (fehlt = tuning.build.place.furniture_height_m), model = Modell aus godot/assets/models (fehlt = Quader). Im Baumenue (Build/BuildCatalog.cs) stehen alle Moebel ausser found / from_equipment / repair_from; wall_mounted und requires_power sind sichtbar, aber noch gesperrt («kommt spaeter»). stove_wood ist setzbar, seine kocht wie das Lagerfeuer (E), auch im Turm (heute kocht nur das Lagerfeuer). unlock / later wie in buildparts.json. comfort = Gemuetlichkeit (Summe ueber Kabine, siehe Kap. 05). tags fuer Turmstufen-Anforderungen. storage_slots = Lagerplaetze (Indoor, vor Waldbrand geschuetzt). function: Interaktion. flue_m = Anschluss des Ofenrohrs (x, y, z im Moebel); das Rohr waechst bis uebers Dach (tuning.build.hearth). fire_m ohne flue_m = offenes Feuer im Freien. fabric = Stoff des Modells, der sich umfaerben laesst (Palettenmaterial). sway_model / sway_m / sway = haengendes Teil (tuning.build.sway), water_m [x, y, z, Radius] = Wasser, steam = es dampft (tuning.build.water), stand_m [x, z] = dorthin steht man auf.",
   "furniture": [
     {
       "id": "bed_cot",
+      "fabric": "PAL_WoolGreen",
       "model": "SM_Prop_FieldCot",
       "height_m": 0.45,
       "tags": [
@@ -24,6 +25,7 @@
     },
     {
       "id": "bed_wood",
+      "fabric": "PAL_WoolRed",
       "height_m": 0.6,
       "tags": [
         "bed"
@@ -47,6 +49,7 @@
     },
     {
       "id": "hammock",
+      "fabric": "PAL_WoolRed",
       "height_m": 0.9,
       "tags": [
         "bed"
@@ -217,6 +220,7 @@
     },
     {
       "id": "chair_wood",
+      "fabric": "PAL_WoolOchre",
       "height_m": 0.9,
       "tags": [
         "seat"
@@ -235,6 +239,7 @@
     },
     {
       "id": "armchair",
+      "fabric": "PAL_WoolGreen",
       "height_m": 0.9,
       "tags": [
         "seat"
@@ -257,6 +262,7 @@
     },
     {
       "id": "lightning_stool",
+      "fabric": "PAL_WoolBlue",
       "height_m": 0.45,
       "tags": [
         "seat"
@@ -279,7 +285,7 @@
       }
     },
     {
-      "id": "table_small", "top_free": true,
+      "id": "table_small", "fabric": "PAL_WoolRed", "top_free": true,
       "height_m": 0.75,
       "tags": [
         "table"
@@ -298,6 +304,7 @@
     },
     {
       "id": "rug_round",
+      "fabric": "PAL_WoolRed",
       "height_m": 0.03,
       "tags": [
         "deco"
@@ -320,6 +327,7 @@
     },
     {
       "id": "curtains",
+      "fabric": "PAL_WoolCream",
       "tags": [
         "deco"
       ],
@@ -614,7 +622,7 @@
       ]
     },
     {
-      "id": "bench_wood", "top_free": true,
+      "id": "bench_wood", "fabric": "PAL_WoolRed", "top_free": true,
       "tags": ["seat"],
       "bare_m": [0, 0.55, 2.0, 1.5],
       "footprint": [1.5, 0.55],
@@ -636,7 +644,7 @@
       ]
     },
     {
-      "id": "picnic_table", "top_free": true,
+      "id": "picnic_table", "fabric": "PAL_WoolRed", "top_free": true,
       "tags": ["seat", "table"],
       "bare_m": [0, 0, 3.2, 2.9],
       "footprint": [1.8, 1.6],
@@ -749,6 +757,7 @@
     },
     {
       "id": "sun_sail",
+      "fabric": "PAL_WoolOchre",
       "tags": ["deco"],
       "footprint": [3.0, 3.0],
       "height_m": 2.7,
@@ -771,6 +780,7 @@
     },
     {
       "id": "cat_basket",
+      "fabric": "PAL_WoolRed",
       "tags": ["animals"],
       "footprint": [0.74, 0.56],
       "height_m": 0.18,
@@ -836,7 +846,7 @@
       ]
     },
     {
-      "id": "mailbox",
+      "id": "mailbox", "function": "mail",
       "tags": ["deco"],
       "footprint": [0.35, 0.45],
       "height_m": 1.3,
@@ -898,8 +908,8 @@
         {"at": [0, 0.78, 0.07], "size": [0.72, 0.03, 0.6], "mat": "scrap"}
       ]
     },
-    {"id": "table_long", "top_free": true, "height_m": 0.77, "tags": ["table"], "footprint": [1.8, 0.9], "cost": {"wood": 8}, "comfort": 6, "paint_m2": 1.6, "label_de": "Esstisch", "label_en": "Dining table", "boxes": [{"at": [0, 0.72, 0], "size": [1.8, 0.08, 0.9], "mat": "wood"}, {"at": [0, 0.34, 0], "size": [1.5, 0.68, 0.6], "mat": "wood"}]},
-    {"id": "stool", "top_free": true, "height_m": 0.46, "tags": ["seat"], "footprint": [0.4, 0.4], "cost": {"wood": 2}, "comfort": 2, "paint_m2": 0.2, "label_de": "Melkschemel", "label_en": "Milking stool", "seats": [[0, 0.44, 0, 0]]},
+    {"id": "table_long", "fabric": "PAL_WoolRed", "top_free": true, "height_m": 0.77, "tags": ["table"], "footprint": [1.8, 0.9], "cost": {"wood": 8}, "comfort": 6, "paint_m2": 1.6, "label_de": "Esstisch", "label_en": "Dining table", "boxes": [{"at": [0, 0.72, 0], "size": [1.8, 0.08, 0.9], "mat": "wood"}, {"at": [0, 0.34, 0], "size": [1.5, 0.68, 0.6], "mat": "wood"}]},
+    {"id": "stool", "fabric": "PAL_WoolRed", "top_free": true, "height_m": 0.46, "tags": ["seat"], "footprint": [0.4, 0.4], "cost": {"wood": 2}, "comfort": 2, "paint_m2": 0.2, "label_de": "Melkschemel", "label_en": "Milking stool", "seats": [[0, 0.44, 0, 0]]},
     {"id": "vase_flowers", "height_m": 0.36, "tags": ["deco"], "footprint": [0.28, 0.28], "cost": {"scrap": 1}, "comfort": 2, "paint_m2": 0.1, "label_de": "Wiesenblumen", "label_en": "Wildflowers"},
     {"id": "bread_board", "height_m": 0.13, "tags": ["deco"], "footprint": [0.46, 0.28], "cost": {"wood": 1}, "comfort": 1, "paint_m2": 0.1, "label_de": "Brotzeit", "label_en": "Bread and cheese"},
     {"id": "coffee_set", "height_m": 0.21, "tags": ["deco"], "footprint": [0.42, 0.25], "cost": {"scrap": 2}, "comfort": 2, "paint_m2": 0.1, "label_de": "Kaffeekanne", "label_en": "Coffee pot"},
@@ -908,17 +918,24 @@
     {"id": "candle_group", "height_m": 0.16, "tags": ["light"], "footprint": [0.26, 0.22], "cost": {"stone": 1, "cloth": 1}, "comfort": 2, "paint_m2": 0.1, "label_de": "Kerzen", "label_en": "Candles", "light_m": [0, 0.16, 0], "light_range_m": 3.0},
     {"id": "table_radio", "function": "radio", "height_m": 0.24, "tags": ["deco"], "footprint": [0.3, 0.18], "cost": {"wood": 1, "electronics": 1}, "comfort": 2, "paint_m2": 0.1, "label_de": "Kofferradio", "label_en": "Portable radio"},
     {"id": "globe_desk", "height_m": 0.27, "tags": ["deco"], "footprint": [0.22, 0.22], "cost": {"wood": 2, "scrap": 1}, "comfort": 2, "paint_m2": 0.1, "label_de": "Globus", "label_en": "Globe"},
-    {"id": "place_setting", "height_m": 0.082, "tags": ["deco"], "footprint": [0.44, 0.28], "cost": {"cloth": 1}, "comfort": 1, "paint_m2": 0.1, "label_de": "Gedeck", "label_en": "Place setting"},
+    {"id": "place_setting", "fabric": "PAL_WoolOchre", "height_m": 0.082, "tags": ["deco"], "footprint": [0.44, 0.28], "cost": {"cloth": 1}, "comfort": 1, "paint_m2": 0.1, "label_de": "Gedeck", "label_en": "Place setting"},
     {"id": "fern_bowl", "height_m": 0.26, "tags": ["deco"], "footprint": [0.36, 0.36], "cost": {"stone": 2}, "comfort": 2, "paint_m2": 0.1, "label_de": "Farnschale", "label_en": "Fern bowl"},
     {"id": "wash_set", "height_m": 0.255, "tags": ["deco"], "footprint": [0.66, 0.3], "cost": {"scrap": 2, "cloth": 1}, "comfort": 2, "paint_m2": 0.1, "label_de": "Waschgeschirr", "label_en": "Wash basin set"},
     {"id": "bookshelf", "height_m": 1.9, "tags": ["deco"], "footprint": [0.9, 0.35], "cost": {"wood": 8}, "comfort": 6, "paint_m2": 2.0, "label_de": "Bücherregal", "label_en": "Bookshelf"},
     {"id": "wardrobe", "height_m": 1.95, "tags": ["storage"], "footprint": [1.0, 0.55], "cost": {"wood": 12, "scrap": 1}, "comfort": 5, "paint_m2": 4.0, "label_de": "Bauernschrank", "label_en": "Wardrobe", "storage_slots": 4, "unlock": {"rank": 1}},
-    {"id": "kitchen_counter", "height_m": 1.25, "tags": ["table"], "footprint": [1.2, 0.6], "cost": {"wood": 8, "scrap": 3}, "comfort": 6, "paint_m2": 2.0, "label_de": "Küchenzeile", "label_en": "Kitchen counter", "unlock": {"rank": 1}},
+    {"id": "kitchen_counter", "fabric": "PAL_WoolRed", "height_m": 1.25, "tags": ["table"], "footprint": [1.2, 0.6], "cost": {"wood": 8, "scrap": 3}, "comfort": 6, "paint_m2": 2.0, "label_de": "Küchenzeile", "label_en": "Kitchen counter", "unlock": {"rank": 1}},
     {"id": "fireplace", "height_m": 1.5, "tags": ["stove"], "footprint": [1.4, 0.6], "cost": {"stone": 16, "wood": 3, "scrap": 2}, "comfort": 12, "paint_m2": 0.0, "label_de": "Steinkamin", "label_en": "Stone fireplace", "flue_m": [0.0, 1.5, -0.12], "fire_m": [0.0, 0.16, -0.05], "fire_scale": 0.34, "light_m": [0.0, 0.4, 0.34], "function": "cook", "unlock": {"rank": 2}},
-    {"id": "rocking_chair", "height_m": 1.1, "tags": ["seat"], "footprint": [0.65, 0.9], "cost": {"wood": 6, "cloth": 1}, "comfort": 6, "paint_m2": 1.0, "label_de": "Schaukelstuhl", "label_en": "Rocking chair", "seats": [[0, 0.46, 0.02, 0]], "unlock": {"rank": 1}},
+    {"id": "rocking_chair", "fabric": "PAL_WoolGreen", "height_m": 1.1, "tags": ["seat"], "footprint": [0.65, 0.9], "cost": {"wood": 6, "cloth": 1}, "comfort": 6, "paint_m2": 1.0, "label_de": "Schaukelstuhl", "label_en": "Rocking chair", "seats": [[0, 0.46, 0.02, 0]], "unlock": {"rank": 1}},
     {"id": "floor_lamp", "height_m": 1.6, "tags": ["light"], "footprint": [0.4, 0.4], "cost": {"wood": 2, "cloth": 1, "scrap": 1}, "comfort": 5, "paint_m2": 0.4, "label_de": "Stehlampe", "label_en": "Floor lamp", "light_m": [0.0, 1.4, 0.0], "light_range_m": 6.0, "shade_mat": "PAL_WoolCream"},
-    {"id": "rug_long", "height_m": 0.03, "tags": ["deco"], "footprint": [2.0, 0.8], "cost": {"cloth": 3}, "comfort": 4, "paint_m2": 1.6, "label_de": "Webläufer", "label_en": "Woven runner"},
-    {"id": "writing_desk", "height_m": 1.1, "tags": ["table"], "footprint": [1.1, 0.6], "cost": {"wood": 8}, "comfort": 5, "paint_m2": 1.6, "label_de": "Schreibtisch", "label_en": "Writing desk"},
-    {"id": "dresser", "top_free": true, "height_m": 0.96, "boxes": [{"at": [0, 0.425, 0], "size": [0.95, 0.85, 0.45], "mat": "wood"}, {"at": [0, 0.9, -0.21], "size": [0.9, 0.1, 0.03], "mat": "wood"}], "tags": ["storage"], "footprint": [0.95, 0.45], "cost": {"wood": 8, "scrap": 1}, "comfort": 4, "paint_m2": 2.2, "label_de": "Kommode", "label_en": "Dresser", "storage_slots": 3}
+    {"id": "rug_long", "fabric": "PAL_WoolBlue", "height_m": 0.03, "tags": ["deco"], "footprint": [2.0, 0.8], "cost": {"cloth": 3}, "comfort": 4, "paint_m2": 1.6, "label_de": "Webläufer", "label_en": "Woven runner"},
+    {"id": "writing_desk", "fabric": "PAL_WoolGreen", "height_m": 1.1, "tags": ["table"], "footprint": [1.1, 0.6], "cost": {"wood": 8}, "comfort": 5, "paint_m2": 1.6, "label_de": "Schreibtisch", "label_en": "Writing desk"},
+    {"id": "dresser", "top_free": true, "height_m": 0.96, "boxes": [{"at": [0, 0.425, 0], "size": [0.95, 0.85, 0.45], "mat": "wood"}, {"at": [0, 0.9, -0.21], "size": [0.9, 0.1, 0.03], "mat": "wood"}], "tags": ["storage"], "footprint": [0.95, 0.45], "cost": {"wood": 8, "scrap": 1}, "comfort": 4, "paint_m2": 2.2, "label_de": "Kommode", "label_en": "Dresser", "storage_slots": 3},
+    {"id": "fire_bowl", "tags": ["stove"], "bare_m": [0, 0, 3.6, 3.6], "footprint": [1.1, 1.1], "height_m": 0.53, "cost": {"stone": 5, "scrap": 3, "wood": 2}, "comfort": 7, "paint_m2": 0.0, "label_de": "Feuerschale", "label_en": "Fire bowl", "outdoor_ok": true, "yard": true, "ground_slack_m": 0.3, "fire_m": [0, 0.3, 0], "fire_scale": 0.42, "light_m": [0, 0.8, 0], "light_range_m": 8.0, "boxes": [{"at": [0, 0.21, 0], "size": [0.78, 0.4, 0.78], "mat": "scrap"}, {"at": [0, 0.05, 0], "size": [1.06, 0.16, 1.06], "mat": "stone", "solid": false}, {"at": [0.36, 0.3, 0.14], "size": [0.03, 0.46, 0.03], "mat": "wood", "solid": false}]},
+    {"id": "hot_tub", "fabric": "PAL_WoolRed", "tags": ["seat"], "light_m": [-0.74, 1.0, -0.5], "light_range_m": 4.5, "bare_m": [0, 0.2, 3.0, 3.6], "footprint": [2.0, 2.7], "height_m": 1.75, "cost": {"wood": 16, "scrap": 5, "stone": 2}, "comfort": 14, "paint_m2": 1.5, "label_de": "Badezuber", "label_en": "Hot tub", "outdoor_ok": true, "yard": true, "ground_slack_m": 0.3, "seats": [[0, 0.4, -0.6, 0], [-0.6, 0.4, 0, 90], [0.6, 0.4, 0, 270], [0, 0.4, 0.6, 180]], "stand_m": [0, 1.75], "water_m": [0, 0.74, 0, 0.868], "steam": true, "unlock": {"rank": 2}, "boxes": [{"at": [0, 0.42, 0], "size": [1.9, 0.9, 0.9], "mat": "wood"}, {"at": [0, 0.42, 0], "size": [0.9, 0.9, 1.9], "mat": "wood"}, {"at": [0, 0.42, 0], "size": [1.42, 0.9, 1.42], "mat": "wood"}, {"at": [0, 0.35, -1.09], "size": [0.32, 0.8, 0.32], "mat": "scrap"}, {"at": [0, 1.2, -1.09], "size": [0.2, 1.1, 0.2], "mat": "scrap", "solid": false}, {"at": [0, 0.19, 1.14], "size": [0.62, 0.38, 0.42], "mat": "wood"}]},
+    {"id": "swing_bench", "fabric": "PAL_WoolGreen", "tags": ["seat"], "bare_m": [0, 0.35, 2.5, 2.1], "footprint": [2.36, 1.42], "height_m": 2.2, "cost": {"wood": 11, "cloth": 4, "scrap": 2}, "comfort": 9, "paint_m2": 2.0, "label_de": "Hollywoodschaukel", "label_en": "Porch swing", "outdoor_ok": true, "yard": true, "ground_slack_m": 0.3, "seats": [[-0.36, 0.45, 0, 0], [0.36, 0.45, 0, 0]], "sway_model": "SM_Prop_SwingSeat", "sway_m": [0, 1.86, 0], "sway": "swing", "unlock": {"rank": 1}, "boxes": [{"at": [-0.94, 0.35, 0], "size": [0.08, 1.22, 1.1], "mat": "wood"}, {"at": [0.94, 0.35, 0], "size": [0.08, 1.22, 1.1], "mat": "wood"}, {"at": [-0.94, 1.4, 0], "size": [0.08, 1.0, 0.4], "mat": "wood"}, {"at": [0.94, 1.4, 0], "size": [0.08, 1.0, 0.4], "mat": "wood"}, {"at": [0, 1.96, 0], "size": [2.1, 0.11, 0.09], "mat": "wood"}, {"at": [0, 2.08, 0], "size": [2.2, 0.24, 1.4], "mat": "cloth", "solid": false}, {"at": [1.03, 0.66, 0.02], "size": [0.24, 0.03, 0.3], "mat": "wood", "solid": false}, {"at": [0, 0.42, 0], "size": [1.44, 0.06, 0.5], "mat": "wood"}, {"at": [0, 0.7, -0.29], "size": [1.4, 0.42, 0.05], "mat": "wood"}]},
+    {"id": "rose_arch", "tags": ["light", "deco"], "light_m": [0, 2.02, 0], "light_range_m": 5.5, "footprint": [1.7, 0.7], "height_m": 2.45, "cost": {"wood": 6}, "comfort": 6, "paint_m2": 1.5, "label_de": "Rosenbogen", "label_en": "Rose arch", "outdoor_ok": true, "yard": true, "ground_slack_m": 0.3, "boxes": [{"at": [-0.7, 0.9, 0], "size": [0.12, 2.4, 0.62], "mat": "wood"}, {"at": [0.7, 0.9, 0], "size": [0.12, 2.4, 0.62], "mat": "wood"}, {"at": [0, 2.18, 0], "size": [1.8, 0.54, 0.92], "mat": "leaf", "solid": false}]},
+    {"id": "wind_chime", "tags": ["deco"], "footprint": [0.5, 0.4], "height_m": 1.92, "cost": {"scrap": 2, "wood": 1}, "comfort": 4, "paint_m2": 0.0, "label_de": "Windspiel", "label_en": "Wind chime", "outdoor_ok": true, "yard": true, "ground_slack_m": 0.3, "sway_model": "SM_Prop_WindChime", "sway_m": [0.1, 1.765, 0], "sway": "chime", "boxes": [{"at": [-0.14, 0.8, 0], "size": [0.04, 2.2, 0.04], "mat": "scrap"}, {"at": [-0.07, 1.85, 0], "size": [0.4, 0.14, 0.05], "mat": "scrap", "solid": false}, {"at": [-0.14, 0.05, 0], "size": [0.3, 0.18, 0.28], "mat": "stone", "solid": false}]},
+    {"id": "rain_barrel", "tags": ["deco"], "footprint": [0.72, 1.2], "height_m": 1.2, "cost": {"wood": 5, "scrap": 1, "stone": 1}, "comfort": 3, "paint_m2": 0.0, "label_de": "Regentonne", "label_en": "Rain barrel", "outdoor_ok": true, "yard": true, "ground_slack_m": 0.3, "function": "rain_barrel", "water_m": [0, 0.888, 0, 0.272], "boxes": [{"at": [0, 0.5, 0], "size": [0.66, 1.04, 0.66], "mat": "wood"}, {"at": [0, 0.12, 0.48], "size": [0.34, 0.26, 0.2], "mat": "scrap", "solid": false}, {"at": [0, 1.1, -0.125], "size": [0.2, 0.2, 0.2], "mat": "bloom", "solid": false}]},
+    {"id": "bird_bath", "tags": ["deco"], "footprint": [0.7, 0.7], "height_m": 0.84, "cost": {"stone": 5}, "comfort": 4, "paint_m2": 0.0, "label_de": "Vogeltränke", "label_en": "Bird bath", "outdoor_ok": true, "yard": true, "ground_slack_m": 0.3, "function": "birdhouse", "point_m": [0, 0.845, 0.31], "water_m": [0, 0.812, 0, 0.278], "boxes": [{"at": [0, 0.3, 0], "size": [0.38, 0.74, 0.38], "mat": "stone"}, {"at": [0, 0.75, 0], "size": [0.66, 0.18, 0.66], "mat": "stone"}]}
   ]
 }

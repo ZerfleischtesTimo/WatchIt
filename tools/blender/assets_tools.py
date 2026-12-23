@@ -937,17 +937,20 @@ def item_plank(name="SM_Item_Plank"):
     return ob
 
 def item_stone(name="SM_Item_Stone"):
-    """Vier kantige Bruchsteine (assets_stone.chip_stone), der grosse mit heller Ader und Moospolster, Splitter am Fuss."""
+    """Handvoll Feldsteine wie an den Sammelstellen (assets_forest.field_stone): ein grosser mit Bruchkanten und Moos, drei kleinere angelehnt, Splitter am Fuss."""
+    from assets_forest import field_stone
     mb = MeshBuilder(); rng = random.Random(7)
-    tops = chip_stone(mb, rng, (-.040, .012), (.215, .175, .145), cuts=15, yaw=.35, lean=(.08, -.06), dark=.25, keep=(.70, .95))
-    if tops: moss_pad(mb, tops[0], lift=.010, sink=.006, shrink=.62, rng=rng)
-    chip_stone(mb, rng, (.112, -.028), (.120, .100, .082), cuts=13, yaw=1.2, lean=(-.1, .12), mats=("PAL_RockDark", "PAL_RockDark", "PAL_Rock"), keep=(.70, .95))
-    chip_stone(mb, rng, (.088, .078), (.090, .072, .052), cuts=12, yaw=2.1, mats=("PAL_RockDark", "PAL_Ash", "PAL_CrateStencil"), keep=(.70, .95))
-    chip_stone(mb, rng, (.018, -.106), (.070, .052, .036), cuts=11, yaw=.8, keep=(.70, .95))
-    for x, y, s in ((-.105, -.095, .026), (-.072, -.112, .018), (.150, .040, .020), (.075, -.098, .016)): chip_stone(mb, rng, (x, y), (s, s * .8, s * .55), cuts=5)
-    tr = tree_of(mb); P = [(-.140, .030), (-.105, .046), (-.070, .040), (-.035, .062), (.004, .070), (.040, .092)]    # Quarzader an der Vorderseite
-    patch(mb, at((-.04, -.30, 0), FACE_FRONT), 1, 1, "PAL_CrateStencil", .0007, 10, 1, tree=tr, sink=.002, dist=.36, shape=lambda a, b: (-.088 + .108 * a, .044 + .050 * a + .007 * math.sin(a * 17) + (.004 + .004 * math.sin(a * 9) ** 2) * (b - .5) * 2 * min(1, 6 * a, 6 * (1 - a)) + .0004 * b))
-    return done(mb, name)
+    top = field_stone(mb, rng, (-.040, .012), (.215, .175, .140), 700, .3, .35, cracks=1)
+    field_stone(mb, rng, (.108, -.030), (.120, .100, .080), 340, .0, 1.2)
+    field_stone(mb, rng, (.086, .078), (.090, .074, .054), 240, .3, 2.1)
+    field_stone(mb, rng, (.014, -.104), (.074, .056, .040), 200, .0, .8)
+    for x, y, q in ((-.105, -.095, .028), (-.072, -.112, .020), (.150, .040, .022), (.075, -.100, .018)): field_stone(mb, rng, (x, y), (q, q * .8, q * .6), 60)
+    for x, y, q in ((-.080, .022, .036), (-.048, .040, .026), (-.105, -.018, .018)): moss_pad_at(mb, rng, x, y, q, top)
+    return mb.build_object(name)
+
+def moss_pad_at(mb, rng, x, y, q, top):
+    """Moospolster auf der Oberseite des grossen Steins."""
+    mb.lump(q, (1.25, 1, .34), (x, y, top - .012 - .25 * abs(x + .05)), "PAL_Moss", 2, .22, rng)
 
 def _gear2d(r0, r1, n):
     out = []

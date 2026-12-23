@@ -230,7 +230,7 @@ public sealed record FurnitureDef
     public bool TopFree { get; init; }
     /// <summary>So uneben darf der Grund sein (m), statt <c>build.place.furniture_overhang_m</c>.</summary>
     public float? GroundSlackM { get; init; }
-    /// <summary>Lampe: Lage des Lichts und Reichweite (fehlt = <c>build.function.light</c>).</summary>
+    /// <summary>Lampe oder Laterne am Moebel: Lage des Lichts und Reichweite (fehlt = <c>build.function.light</c>).</summary>
     public float[]? LightM { get; init; }
     public float? LightRangeM { get; init; }
     /// <summary>Palettenmaterial des Lampenschirms im Modell: es scheint durch, solange die Lampe brennt.</summary>
@@ -250,6 +250,17 @@ public sealed record FurnitureDef
     public float[]? BareM { get; init; }
     /// <summary>Bilderrahmen: Bildflaeche im Modell [Mitte x, y, z, Breite, Hoehe, Drehung in Grad]; dort haengt das eigene Foto.</summary>
     public float[]? PhotoM { get; init; }
+    /// <summary>Stoff, der sich umfaerben laesst: Palettenmaterial des Modells (Teppich, Polster, Decke). Farbplatz <c>PaintSlot.Inside</c>.</summary>
+    public string? Fabric { get; init; }
+    /// <summary>Haengendes Teil: Modell mit Ursprung an der Aufhaengung, deren Lage im Moebel und Art der Bewegung (<c>build.sway</c>).</summary>
+    public string? SwayModel { get; init; }
+    public float[]? SwayM { get; init; }
+    public string? Sway { get; init; }
+    /// <summary>Wasserspiegel im Gefaess: Scheibe [x, y, z, Radius]; <c>steam</c> = warm, es dampft (<c>build.water</c>).</summary>
+    public float[]? WaterM { get; init; }
+    public bool Steam { get; init; }
+    /// <summary>Hierhin steht man auf [x, z] (Badezuber: vor dem Tritt); fehlt = vor dem Sitzplatz.</summary>
+    public float[]? StandM { get; init; }
 }
 
 public sealed record FurnitureFile
@@ -539,6 +550,8 @@ public sealed record WorldFile
     public required Dictionary<string, float> RingFireWeight { get; init; }
     public required List<PoiDef> Pois { get; init; }
     public required List<CurioDef> Curios { get; init; }
+    /// <summary>Briefe in der Reihenfolge, in der sie im Briefkasten ankommen (Texte LETTER_*, Absender LETTER_FROM_*).</summary>
+    public required List<string> Letters { get; init; }
     public required List<ResourceNodeDef> ResourceNodes { get; init; }
     public required JsonElement Weather { get; init; }
     public required JsonElement Terrain { get; init; }

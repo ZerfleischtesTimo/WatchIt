@@ -317,7 +317,7 @@ public partial class PlayerController : CharacterBody3D
         _seat = seat;
         var basis = new Basis(Vector3.Up, Mathf.DegToRad(seat.Data.YawDeg));
         var place = seat.SeatFor(this);
-        _standAt = seat.Data.Pos + basis * new Vector3(place.X, 0, place.Z + (place.Z < 0f ? -_standOffset : _standOffset));
+        _standAt = seat.StandPoint ?? seat.Data.Pos + basis * new Vector3(place.X, 0, place.Z + (place.Z < 0f ? -_standOffset : _standOffset));
         GlobalPosition = seat.Data.Pos + basis * new Vector3(place.X, 0, place.Z);
         Rotation = new Vector3(0, Mathf.DegToRad(seat.Data.YawDeg + place.Y) + Mathf.Pi, 0);
         Velocity = Vector3.Zero;
@@ -361,11 +361,13 @@ public partial class PlayerController : CharacterBody3D
             return;
         }
         Stamina = Mathf.Min(Stamina + _staminaRegen * dt, _staminaMax);
+        GlobalPosition = NetPosition + _seat.SeatSway; // NetPosition bleibt der ruhende Platz
         NetYaw = Rotation.Y;
         NetPitch = _head.Rotation.X;
     }
 
     private bool _remoteSeated;
+    private Vector3 _remoteSway;
 
     private void InterpolateRemote(float dt)
     {
@@ -376,7 +378,9 @@ public partial class PlayerController : CharacterBody3D
             GD.Print($"[Sitzen] Mitspieler Peer {PeerId} {(NetSeated ? "sitzt" : "steht auf")}");
         }
         var k = 1f - Mathf.Exp(-dt / Mathf.Max(_interpS, 0.001f));
-        GlobalPosition = GlobalPosition.Lerp(NetPosition, k);
+        var sway = NetSeated ? Build.BuildService.Current?.SeatSwayAt(NetPosition) ?? Vector3.Zero : Vector3.Zero;
+        GlobalPosition = (GlobalPosition - _remoteSway).Lerp(NetPosition, k) + sway;
+        _remoteSway = sway;
         Rotation = new Vector3(0, Mathf.LerpAngle(Rotation.Y, NetYaw, k), 0);
         _head.Rotation = new Vector3(Mathf.Lerp(_head.Rotation.X, NetPitch, k), 0, 0);
     }

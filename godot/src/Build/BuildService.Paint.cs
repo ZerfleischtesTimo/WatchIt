@@ -12,14 +12,15 @@ namespace SmokeSpotters.Build;
 /// <summary>
 /// Streichen (GDD Kap. 05, Regeln <see cref="PaintRules"/>, Darstellung <see cref="PaintMaterials"/>). Der Reiter «Bauen» gibt eine Farbe
 /// in die Hand (<see cref="BeginPaint"/>); das angeschaute Teil zeigt sie sofort als Vorschau. Linksklick streicht, gehalten jedes weitere
-/// Teil im Blick; Mausrad wechselt die Farbe, <c>rotate</c> zwischen Flaeche und Rahmen, <c>tool_next</c> nimmt die Farbe des Teils auf
+/// Teil im Blick; Mausrad wechselt die Farbe, <c>rotate</c> zwischen Flaeche, Rahmen und Stoff, <c>tool_next</c> nimmt die Farbe des Teils auf
 /// (Pipette), mit Farbroller und <c>sprint</c> gilt der Strich fuer die ganze zusammenhaengende Flaeche. Bei Waenden zaehlt die Seite, auf der man steht.
 /// Der Host prueft Farbe und Reichweite und zieht die Farbe ab: Eine Einheit reicht fuer <c>build.paint.strokes_per_unit</c> Flaechen, der Rest
 /// bleibt in der offenen Dose der Gruppe (<see cref="_paintOpen"/>, nicht im Spielstand).
 /// </summary>
 public partial class BuildService
 {
-    private bool _painting, _paintTrim, _stroking;
+    private bool _painting, _stroking;
+    private PaintSlot _paintPart = PaintSlot.Face;
     private int _paintColor, _paintOpen;
     private float _paintWait;
     private BuiltPiece? _paintTarget;
@@ -34,7 +35,10 @@ public partial class BuildService
     public bool Busy => Placing || Painting;
     /// <summary>Gewaehlte Farbe, 0 = Farbe entfernen. Fuers HUD.</summary>
     public int PaintColorIndex => _paintColor;
-    public bool PaintTrim => _paintTrim;
+    /// <summary>Was gerade gestrichen wird, wenn das Teil es hat (<see cref="PaintSlot.Inside"/> = Stoff).</summary>
+    public PaintSlot PaintPart => _paintTarget is { } p && IsInstanceValid(p) ? (p.IsWall && _paintSlot == PaintSlot.Inside ? PaintSlot.Face : _paintSlot) : _paintPart;
+    /// <summary>Dahin schaltet die Taste <c>rotate</c>: der naechste Farbplatz, den das angeschaute Teil hat.</summary>
+    public PaintSlot NextPaintPart => PaintRules.NextPart(PaintPart, slot => _paintTarget is not { } p || !IsInstanceValid(p) || (slot == PaintSlot.Inside ? p.CanPaintFabric : p.CanPaint(slot)));
     /// <summary>Angeschautes Teil und Slot; null = nichts zum Streichen im Blick.</summary>
     public (BuiltPiece Piece, PaintSlot Slot)? PaintTarget => _paintTarget is { } p && IsInstanceValid(p) ? (p, _paintSlot) : null;
     /// <summary>Werkzeug in der Hand beim Streichen, sonst null (<see cref="ToolService"/>).</summary>
@@ -101,7 +105,7 @@ public partial class BuildService
                 default: return false;
             }
         }
-        if (e.IsActionPressed(InputSetup.Rotate)) _paintTrim = !_paintTrim;
+        if (e.IsActionPressed(InputSetup.Rotate)) _paintPart = NextPaintPart;
         else if (e.IsActionPressed(InputSetup.ToolNext)) PickColor();
         else if (e.IsActionPressed(InputSetup.Pause)) EndPaint();
         else return false;
@@ -177,14 +181,15 @@ public partial class BuildService
         if (hit.Count == 0 || hit["collider"].AsGodotObject() is not BuiltPiece node) return (null, PaintSlot.Face, default);
         var at = hit["position"].AsVector3();
         node = InsertAt(node, at);
-        return SlotAt(node, _paintTrim, from) is { } slot ? (node, slot, at) : (null, PaintSlot.Face, default);
+        return SlotAt(node, _paintPart, from) is { } slot ? (node, slot, at) : (null, PaintSlot.Face, default);
     }
 
-    private PaintSlot? SlotAt(BuiltPiece node, bool trim, Vector3 eye)
+    private static PaintSlot? SlotAt(BuiltPiece node, PaintSlot part, Vector3 eye)
     {
-        if (!node.CanPaintFace && !node.CanPaintTrim) return null;
-        if (!node.CanPaintFace || (trim && node.CanPaintTrim)) return PaintSlot.Trim;
-        return node.IsWall ? PaintRules.SideOf(node.Data, eye - node.GlobalPosition) : PaintSlot.Face;
+        if (part == PaintSlot.Trim && node.CanPaintTrim) return PaintSlot.Trim;
+        if (part == PaintSlot.Inside && node.CanPaintFabric) return PaintSlot.Inside;
+        if (node.CanPaintFace) return node.IsWall ? PaintRules.SideOf(node.Data, eye - node.GlobalPosition) : PaintSlot.Face;
+        return node.CanPaintFabric ? PaintSlot.Inside : node.CanPaintTrim ? PaintSlot.Trim : null;
     }
 
     /// <summary>Was ein Strich aendert: Teil und sein neuer Anstrich. <paramref name="whole"/> = Farbroller, sonst nur dieses Teil.</summary>
@@ -197,7 +202,7 @@ public partial class BuildService
         {
             if (NodeOf(piece.Uid) is not { } node) continue;
             var own = slot == PaintSlot.Trim || !node.IsWall ? slot : PaintRules.SideOf(piece, front); // Waende koennen umgekehrt stehen
-            if (own == PaintSlot.Trim ? !node.CanPaintTrim : !node.CanPaintFace) continue;
+            if (!node.CanPaint(own)) continue;
             var paint = PaintRules.With(piece.Paint, own, color);
             if (paint != piece.Paint) list.Add((piece.Uid, paint));
         }

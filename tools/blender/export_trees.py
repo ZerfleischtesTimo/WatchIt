@@ -13,7 +13,7 @@ BUDGET = {"SM_Env_FirA": 1600, "SM_Env_FirB": 2200, "SM_Env_FirC": 1300, "SM_Env
           "SM_Env_FirFarA": 6, "SM_Env_FirFarB": 6, "SM_Env_FirFarC": 6, "SM_Env_BirchFar": 6, "SM_Env_FirYoungA": 500, "SM_Env_FirYoungB": 700, "SM_Env_PineA": 1800, "SM_Env_OakA": 2600,
           "SM_Env_BirchA": 1900, "SM_Env_BushA": 640, "SM_Env_BushRose": 2900, "SM_Env_BerryBush": 1100, "SM_Env_FernA": 180, "SM_Env_FernB": 130, "SM_Env_GrassTuft": 24,
           "SM_Env_RockA": 2200, "SM_Env_RockB": 3800, "SM_Env_MossRock": 1700, "SM_Env_PondStones": 1700, "SM_Env_ShoreStonesA": 1300, "SM_Env_ShoreStonesB": 1300, "SM_Res_Boulder": 2700,
-          "SM_Env_StumpA": 3000, "SM_Env_LogA": 2900, "SM_Res_FallenTree": 2600, "SM_Env_SnagA": 2200, "SM_Env_BranchPile": 700, "SM_Env_FlowersA": 40, "SM_Env_FlowersB": 40, "SM_Env_FlowersC": 40,
+          "SM_Env_StumpA": 3000, "SM_Env_LogA": 2900, "SM_Res_FallenTree": 2600, "SM_Env_SnagA": 3500, "SM_Env_BranchPile": 700, "SM_Env_FlowersA": 40, "SM_Env_FlowersB": 40, "SM_Env_FlowersC": 40,
           "SM_Env_FlowerPatchA": 24, "SM_Env_FlowerPatchB": 24, "SM_Env_FlowerPatchC": 24, "SM_Env_MushroomsA": 1200, "SM_Env_MushroomRing": 1300, "SM_Env_LilyPads": 1700,
           "SM_Env_ReedsA": 600, "SM_Env_ReedsB": 400, "SM_Env_ReedClump": 900, "SM_Env_LitterA": 1500, "SM_Env_LitterB": 1200, "SM_Env_MossBed": 1400, "SM_Env_Blueberry": 360, "SM_Env_BlueberryB": 240}
 BLUE = "PAL_FirBoughBlue"

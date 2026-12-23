@@ -6,7 +6,7 @@ using SmokeSpotters.Core;
 
 namespace SmokeSpotters.Build;
 
-/// <summary>Was an einem Teil Farbe bekommt: Flaeche (bei Waenden die Aussenseite), Rahmen und Leisten, Innenseite einer Wand.</summary>
+/// <summary>Was an einem Teil Farbe bekommt: Flaeche (bei Waenden die Aussenseite), Rahmen und Leisten, Innenseite einer Wand bzw. Stoff eines Moebels.</summary>
 public enum PaintSlot { Face = 0, Trim = 1, Inside = 2 }
 
 /// <summary>Eine Anstrichfarbe aus <c>palette.json → paint_sets</c>. <see cref="Set"/> = Farbmuster, zu dem sie gehoert.</summary>
@@ -107,6 +107,14 @@ public static class PaintRules
         return found;
     }
 
+    /// <summary>Naechster Farbplatz nach <paramref name="now"/> in der Reihe Flaeche, Rahmen, Stoff, den das Teil hat; hat es keinen anderen, bleibt es dabei.</summary>
+    public static PaintSlot NextPart(PaintSlot now, Func<PaintSlot, bool> has)
+    {
+        for (var i = 1; i < Slots; i++)
+            if ((PaintSlot)(((int)now + i) % Slots) is var next && has(next)) return next;
+        return now;
+    }
+
     /// <summary>Welche Seite einer Wand zeigt nach <paramref name="toward"/> (waagrechte Weltrichtung zum Betrachter)?</summary>
     public static PaintSlot SideOf(Placed wall, Vector3 toward) =>
         new Basis(Vector3.Up, Mathf.DegToRad(wall.YawDeg)).Z.Dot(toward) >= 0f ? PaintSlot.Face : PaintSlot.Inside;
@@ -120,7 +128,7 @@ public static class PaintMaterials
     private static readonly Dictionary<(string, Color), BaseMaterial3D> Solid = new();
     private static readonly Dictionary<(BaseMaterial3D, BaseMaterial3D), ShaderMaterial> Sides = new();
 
-    private const string Wood = "PAINT";
+    private const string Wood = "PAINT", Cloth = "PAL_WoolCream";
 
     /// <summary>Anstrich in dieser Farbe auf Holz oder auf dem Grund <paramref name="ground"/> (eine Kopie je Farbe fuer alle Teile).</summary>
     public static BaseMaterial3D Painted(Color color, string ground = Wood)
@@ -176,14 +184,15 @@ public static class PaintMaterials
     public static Material Outer(Material material) => material.HasMeta(OuterMeta) ? (Material)material.GetMeta(OuterMeta) : material;
 
     /// <summary>
-    /// Anstrich auf ein gesetztes Teil legen. <paramref name="fallback"/> = Farben der Startteile des Turms (Ruine), sonst rohe Oberflaeche.
+    /// Anstrich auf ein gesetztes Teil legen. <paramref name="fabric"/> = Material des Stoffs, der den dritten Farbplatz bekommt (Moebel). <paramref name="fallback"/> = Farben der Startteile des Turms (Ruine), sonst rohe Oberflaeche.
     /// </summary>
-    public static void Apply(Node visual, int paint, bool wall, BaseMaterial3D? raw, BaseMaterial3D? rawTrim, (Color A, Color B)? fallback, string ground = Wood)
+    public static void Apply(Node visual, int paint, bool wall, BaseMaterial3D? raw, BaseMaterial3D? rawTrim, (Color A, Color B)? fallback, string ground = Wood, string? fabric = null)
     {
         var db = GameData.Db;
         BaseMaterial3D? Of(PaintSlot slot) => PaintRules.Find(db, PaintRules.Get(paint, slot)) is { } c ? Painted(c.Color, slot == PaintSlot.Trim ? Wood : ground) : null;
         var plain = fallback is { } f ? Painted(f.A) : raw;
         var (face, trim, inside) = (Of(PaintSlot.Face) ?? plain, Of(PaintSlot.Trim) ?? (fallback is { } g ? Painted(g.B) : rawTrim), Of(PaintSlot.Inside) ?? plain);
+        var dyed = fabric is not null && PaintRules.Find(db, PaintRules.Get(paint, PaintSlot.Inside)) is { } dye ? Painted(dye.Color, Cloth) : null;
         Walk(visual);
 
         void Walk(Node node)
@@ -192,7 +201,8 @@ public static class PaintMaterials
                 for (var i = 0; i < mesh.GetSurfaceCount(); i++)
                 {
                     if (mesh.SurfaceGetMaterial(i) is not BaseMaterial3D own) continue;
-                    if (own.ResourceName.EndsWith(BuildVisual.PaintB)) instance.SetSurfaceOverrideMaterial(i, trim);
+                    if (own.ResourceName == fabric) instance.SetSurfaceOverrideMaterial(i, dyed);
+                    else if (own.ResourceName.EndsWith(BuildVisual.PaintB)) instance.SetSurfaceOverrideMaterial(i, trim);
                     else if (own.ResourceName.EndsWith(BuildVisual.PaintA))
                         instance.SetSurfaceOverrideMaterial(i, wall && (face is not null || inside is not null) ? TwoSided(face ?? own, inside ?? own) : face);
                 }

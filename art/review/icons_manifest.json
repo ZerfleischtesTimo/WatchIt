@@ -968,6 +968,62 @@
   "fallback": false
  },
  {
+  "id": "fire_bowl",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_fire_bowl",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "hot_tub",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_hot_tub",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "swing_bench",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_swing_bench",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "rose_arch",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_rose_arch",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "wind_chime",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_wind_chime",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "rain_barrel",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_rain_barrel",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "bird_bath",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_bird_bath",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
   "id": "core_leg_brace",
   "group": "part",
   "kind": "proxy",
@@ -1436,6 +1492,14 @@
   "group": "part",
   "kind": "model",
   "source": "SM_Build_fence_gate",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "fence_drystone",
+  "group": "part",
+  "kind": "model",
+  "source": "SM_Build_fence_drystone",
   "alias_of": null,
   "fallback": false
  },

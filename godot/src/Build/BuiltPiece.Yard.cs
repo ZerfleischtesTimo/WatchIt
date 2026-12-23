@@ -17,10 +17,11 @@ public partial class BuiltPiece
 
     private void AddYard(BuildShape shape)
     {
-        if (!_furniture) return;
-        _def = GameData.Db.FurnitureById[Data.Id];
+        if (_def is null) return;
         if (Function == FurnitureUse.Garden) AddCrop();
         if (Function == FurnitureUse.Coop) AddEggs();
+        if (Function == FurnitureUse.Mail) AddMail();
+        AddPatio(_def);
         if (DisplayServer.GetName() == "headless") return; // nur Bild
         if (_def.BareM is { } bare) AddBareGround(bare);
         if (_def.LightM is { } at && !ModelLib.Exists($"SM_Furn_{Data.Id}")) AddBulb(new Vector3(at[0], at[1], at[2]));
@@ -58,11 +59,11 @@ public partial class BuiltPiece
     // ------------------------------------------------------------------ Hochbeet
 
     /// <summary>Reife des Hochbeets jetzt (0 bis 1).</summary>
-    public float Growth => FurnitureRules.Growth(Data.Flag, TimeService.Instance.Day, GameData.Tuning.I("build.garden.grow_days"));
+    public float Growth => FurnitureRules.Growth(Data.Flag, TimeService.Instance.Day, _owner.GrowDays(Data.Pos));
 
     private string GardenPrompt()
     {
-        var left = Data.Flag + GameData.Tuning.I("build.garden.grow_days") - TimeService.Instance.Day;
+        var left = Data.Flag + _owner.GrowDays(Data.Pos) - TimeService.Instance.Day;
         return $"{Tr(_nameKey)}: {(left <= 0 ? Tr("GARDEN_PICK") : string.Format(Tr(left == 1 ? "GARDEN_WAIT_ONE" : "GARDEN_WAIT"), left))}";
     }
 

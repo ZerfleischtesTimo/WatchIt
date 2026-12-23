@@ -230,12 +230,31 @@ public partial class BuildService
                 PublishFlag(uid, photo);
                 GD.Print($"[Foto] Peer {peer} haengt Foto {photo} in den Rahmen (Teil {uid})");
                 break;
+            case FurnitureUse.Mail when node.MailNow > 0:
+                var letter = node.Data.Flag;
+                PublishFlag(uid, letter + 1);
+                GD.Print($"[Post] Peer {peer} oeffnet Brief {letter} (Teil {uid})");
+                if (peer == Multiplayer.GetUniqueId()) ShowLetter(uid, letter);
+                else RpcId(peer, MethodName.ShowLetter, uid, letter);
+                break;
             case FurnitureUse.Bell:
                 GD.Print($"[Bau] Peer {peer} laeutet die Glocke (Teil {uid})");
                 ApplyBell(uid, peer);
                 if (!NetSession.Instance.IsSolo) Rpc(MethodName.ApplyBell, uid, peer);
                 break;
         }
+    }
+
+    /// <summary>Ein Brief wird hier gelesen: laufende Nummer (<c>world.json</c> → <c>letters</c>) und Ort des Kastens.</summary>
+    public event System.Action<int, Vector3>? LetterOpened;
+
+    /// <summary>Brief zeigen, nur fuer den, der ihn geoeffnet hat (Host an ihn; alte Briefe blaettert jeder selbst).</summary>
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    public void ShowLetter(int uid, int index)
+    {
+        if (!_pieces.TryGetValue(uid, out var piece)) return;
+        Audio.AudioService.Current?.PlayWorld("page", piece.Pos + Vector3.Up);
+        LetterOpened?.Invoke(index, piece.Pos);
     }
 
     /// <summary>Host: eigenen Stand eines Teils setzen und verteilen.</summary>

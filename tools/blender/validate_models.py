@@ -80,6 +80,8 @@ PIVOT_MODE = {
     "SM_Prop_OilLantern": ("top", "Pivot ist der Aufhaengepunkt oben (haengt am Haken in der Kabine)"),
     "SM_Prop_Flag": ("mast", "Pivot ist die Mastkante oben, das Tuch haengt nach +X (der Wind im Shader rechnet ab dem Mast)"),
     "SM_Prop_StringBulb": ("top", "Pivot ist das Kabel der Lichterkette (Birne haengt darunter)"),
+    "SM_Prop_SwingSeat": ("top", "Pivot ist die Aufhaengung der Schaukel (Build/Sway.cs dreht darum)"),
+    "SM_Prop_WindChime": ("top", "Pivot ist der Haken des Windspiels (Build/Sway.cs dreht darum)"),
 }
 # Handwerkzeuge (tools/blender/assets_tools.py): Pivot ist der Griffpunkt, damit das Spiel sie ohne Versatz in die Hand
 # haengt. Gilt nur fuer die hier genannten Namen; SM_Tool_SpottingScope steht auf dem Boden und bleibt bei Boden-Mitte.

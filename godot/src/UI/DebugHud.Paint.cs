@@ -9,7 +9,7 @@ namespace SmokeSpotters.UI;
 public partial class DebugHud
 {
     private PanelContainer _paintHelp = null!;
-    private HBoxContainer _paintSwatches = null!, _paintRoller = null!;
+    private HBoxContainer _paintSwatches = null!, _paintRoller = null!, _paintSlotRow = null!;
     private Label _paintName = null!, _paintStock = null!, _paintSlotKey = null!, _paintPickKey = null!, _paintSlotWord = null!;
     private string _paintShown = "";
 
@@ -40,9 +40,10 @@ public partial class DebugHud
         Word(row, "HUD_PAINT_DONE");
         var more = HudTheme.MakeRow(col);
         more.Alignment = BoxContainer.AlignmentMode.Center;
-        _paintSlotKey = HudTheme.MakeKeyCap(more, "");
-        _paintSlotWord = Word(more, "HUD_PAINT_TRIM");
-        Dot(more);
+        _paintSlotRow = HudTheme.MakeRow(more);
+        _paintSlotKey = HudTheme.MakeKeyCap(_paintSlotRow, "");
+        _paintSlotWord = Word(_paintSlotRow, "HUD_PAINT_TRIM");
+        Dot(_paintSlotRow);
         _paintPickKey = HudTheme.MakeKeyCap(more, "");
         Word(more, "HUD_PAINT_PICK");
         _paintRoller = HudTheme.MakeRow(more);
@@ -58,10 +59,11 @@ public partial class DebugHud
         if (build is null || !_paintHelp.Visible) return;
         _paintSlotKey.Text = KeyName(InputSetup.Rotate);
         _paintPickKey.Text = KeyName(InputSetup.ToolNext);
-        _paintSlotWord.Text = build.PaintTrim ? "HUD_PAINT_FACE" : "HUD_PAINT_TRIM";
+        _paintSlotRow.Visible = build.NextPaintPart != build.PaintPart; // Fenster, Teppich: nur ein Farbplatz
+        _paintSlotWord.Text = build.NextPaintPart switch { PaintSlot.Trim => "HUD_PAINT_TRIM", PaintSlot.Inside => "HUD_PAINT_FABRIC", _ => "HUD_PAINT_FACE" };
         _paintRoller.Visible = BuildService.HasRoller;
-        var slot = build.PaintTarget?.Slot ?? (build.PaintTrim ? PaintSlot.Trim : PaintSlot.Face);
-        var where = build.PaintTarget is { Slot: PaintSlot.Face, Piece.IsWall: true } ? "PAINT_SLOT_OUTSIDE" : $"PAINT_SLOT_{slot}".ToUpperInvariant();
+        var slot = build.PaintTarget?.Slot ?? build.PaintPart;
+        var where = build.PaintTarget is { Slot: PaintSlot.Face, Piece.IsWall: true } ? "PAINT_SLOT_OUTSIDE" : slot == PaintSlot.Inside && build.PaintTarget is not { Piece.IsWall: true } ? "PAINT_SLOT_FABRIC" : $"PAINT_SLOT_{slot}".ToUpperInvariant();
         _paintName.Text = $"{BuildTab.PaintName(build.PaintColorIndex)} · {Tr(where)}";
         var strokes = build.PaintStrokes;
         _paintStock.Text = build.PaintColorIndex == 0 ? Tr("PAINT_REMOVE_FREE") : string.Format(Tr("PAINT_LEFT"), strokes);

@@ -847,6 +847,33 @@ def curio_found(rng):
     return normalize(fade_ends(out, 0.05), -9.0)
 
 
+def wind_chime(rng):
+    """Windspiel: zwei bis fuenf Messingrohre einer Fuenftonleiter, vom Kloeppel locker nacheinander getroffen, lange ausklingend."""
+    out = np.zeros(int(4.2 * SR))
+    tubes = [523.25, 587.33, 659.26, 783.99, 880.00, 1046.50]
+    at = 0.02
+    for k in range(int(rng.integers(2, 6))):
+        f = tubes[int(rng.integers(0, len(tubes)))] * rng.uniform(0.998, 1.002)
+        place(out, at * SR, _note(f, 4.2 - at, 0.85 * (523.25 / f) ** 0.5, ((1, 1.0), (2.756, 0.34), (5.404, 0.10), (1.003, 0.35)), attack=0.004), rng.uniform(0.45, 1.0), wrap=False)
+        at += rng.uniform(0.10, 0.55)
+    return normalize(fade_ends(band(out, 300, 7000, 1.0), 0.25), -12.0)
+
+
+def page(rng):
+    """Umschlag auf, Bogen auseinandergefaltet: zwei kurze, trockene Papierzuege mit feinem Knistern."""
+    out = np.zeros(int(0.55 * SR))
+    for at, d, g in ((0.01, 0.16, 0.7), (0.20, 0.30, 1.0)):
+        m = int(d * rng.uniform(0.9, 1.1) * SR)
+        t = np.linspace(0, 1, m)
+        rustle = unit(band(rng.standard_normal(m), 1400, rng.uniform(5200, 6800), 1.0)) * (0.35 + 0.65 * slow(m, rng, 40, 0.5))
+        place(out, at * SR, rustle * np.sin(np.pi * t ** 0.6) ** 1.6 * 0.6, g, wrap=False)
+        for _ in range(int(rng.integers(5, 9))):
+            c = int(0.006 * SR)
+            snap = unit(band(rng.standard_normal(c), 1800, 6000, 1.0)) * np.exp(-6 * np.linspace(0, 1, c))
+            place(out, (at + rng.uniform(0.05, 0.85) * d) * SR, snap, 0.5 * g * rng.uniform(0.4, 1.0), wrap=False)
+    return normalize(fade_ends(out), -12.0)
+
+
 def camera_shutter(rng):
     """Verschluss einer alten Sucherkamera: Klack, kurz danach der zweite Vorhang, dann surrt das Federwerk aus."""
     out = np.zeros(int(0.42 * SR))
@@ -891,6 +918,8 @@ SOUNDS = [
     *[(f"hen_cluck_{i}", hen_cluck, False) for i in range(1, 5)],
     ("camera_shutter", camera_shutter, False),
     ("curio_found", curio_found, False),
+    *[(f"page_{i}", page, False) for i in range(1, 4)],
+    *[(f"wind_chime_{i}", wind_chime, False) for i in range(1, 5)],
     ("cat_purr", cat_purr, False),
     *[(f"cat_meow_{i}", cat_meow, False) for i in range(1, 4)],
     *[(f"axe_chop_{i}", axe_chop, False) for i in range(1, 4)],

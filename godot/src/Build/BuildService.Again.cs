@@ -40,11 +40,11 @@ public partial class BuildService
         Changed?.Invoke();
     }
 
-    /// <summary>Nur was dieses Teil annimmt: Flaeche, Innenseite (Waende), Rahmen.</summary>
+    /// <summary>Nur was dieses Teil annimmt: Flaeche, Innenseite (Waende), Rahmen, Stoff (Moebel).</summary>
     private static int Paintable(BuiltPiece node, int paint)
     {
         foreach (var slot in new[] { PaintSlot.Face, PaintSlot.Inside, PaintSlot.Trim })
-            if (slot == PaintSlot.Trim ? !node.CanPaintTrim : !node.CanPaintFace || (slot == PaintSlot.Inside && !node.IsWall)) paint = PaintRules.With(paint, slot, 0);
+            if (!node.CanPaint(slot)) paint = PaintRules.With(paint, slot, 0);
         return paint;
     }
 

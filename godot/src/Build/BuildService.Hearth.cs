@@ -115,9 +115,14 @@ public partial class BuildService
         warm.Add(new Vector3(cabin[0], cabin[1], cabin[2]));
         foreach (var node in _nodes.Values)
         {
-            if (!GameData.Db.FurnitureById.TryGetValue(node.Data.Id, out var def) || def.Yard) continue;
+            if (!GameData.Db.FurnitureById.TryGetValue(node.Data.Id, out var def) || (def.Yard && def.FireM is null)) continue;
             var pose = new Transform3D(new Basis(Vector3.Up, Mathf.DegToRad(node.Data.YawDeg)), node.Data.Pos);
             var middle = node.Data.Pos + Vector3.Up * t.F($"{p}.middle_m");
+            if (def.FlueM is null && def.FireM is { } hearth)
+            {
+                AddOpenFire(t, node, def, pose, hearth, draw, plumes, Sheltered(middle));
+                continue;
+            }
             if (def.FlueM is not { } flue)
             {
                 if (node.Function != FurnitureUse.Light) continue;
@@ -140,27 +145,14 @@ public partial class BuildService
             }
             else if (open) plumes.Add(top);
             var at = def.FireM is not null && def.LightM is { } glow ? glow : t.FArr($"{p}.fire_m");
-            var light = new OmniLight3D
-            {
-                Name = "Fire", Position = pose * new Vector3(at[0], at[1], at[2]), LightColor = BuildShapes.Rgb(t.FArr($"{p}.light_color")),
-                OmniRange = t.F($"{p}.light_range_m"), OmniAttenuation = t.F("build.function.light.attenuation"), LightEnergy = 0f,
-            };
-            BuiltPiece.Indoor(light, roof is not null);
-            _hearths.AddChild(light);
-            _fires.Add((light, node.Data.Uid * 0.37f));
-            if (draw && def.FireM is { } foot)
-            {
-                (var flames, _flameMat) = World.Camp.Flames(t, _flameMat);
-                flames.Transform = pose * new Transform3D(Basis.Identity.Scaled(Vector3.One * (def.FireScale ?? 1f)), new Vector3(foot[0], foot[1], foot[2]));
-                foreach (var tongue in flames.GetChildren().OfType<GeometryInstance3D>()) tongue.VisibilityRangeEnd = t.F("build.function.light.indoor.fade_begin_m");
-                _hearths.AddChild(flames);
-            }
+            AddFireLight(t, node, pose * new Vector3(at[0], at[1], at[2]), t.F($"{p}.light_range_m"), roof is not null);
+            if (draw && def.FireM is { } foot) AddFlames(t, def, pose, foot, t.F("build.function.light.indoor.fade_begin_m"));
         }
         if (draw)
         {
             AddCopies(t.S($"{p}.pipe"), pipes);
             AddCopies(t.S($"{p}.cap"), caps);
-            foreach (var at in plumes) _hearths.AddChild(Plume(t, at));
+            foreach (var at in plumes) _hearths.AddChild(Puffs(t, $"{p}.smoke", _smoke ??= PuffMaterial(t, $"{p}.smoke"), at));
         }
 
         var windows = 0;
@@ -180,6 +172,35 @@ public partial class BuildService
         _hearthWait = 0f;
 
         static Vector3 Flat(Vector3 v) => v with { Y = 0f };
+    }
+
+    private void AddFireLight(Tuning t, BuiltPiece node, Vector3 at, float range, bool indoor)
+    {
+        var light = new OmniLight3D
+        {
+            Name = "Fire", Position = at, LightColor = BuildShapes.Rgb(t.FArr("build.hearth.light_color")),
+            OmniRange = range, OmniAttenuation = t.F("build.function.light.attenuation"), LightEnergy = 0f,
+        };
+        BuiltPiece.Indoor(light, indoor);
+        _hearths!.AddChild(light);
+        _fires.Add((light, node.Data.Uid * 0.37f));
+    }
+
+    private void AddFlames(Tuning t, FurnitureDef def, Transform3D pose, float[] foot, float visible)
+    {
+        (var flames, _flameMat) = World.Camp.Flames(t, _flameMat);
+        flames.Transform = pose * new Transform3D(Basis.Identity.Scaled(Vector3.One * (def.FireScale ?? 1f)), new Vector3(foot[0], foot[1], foot[2]));
+        foreach (var tongue in flames.GetChildren().OfType<GeometryInstance3D>()) tongue.VisibilityRangeEnd = visible;
+        _hearths!.AddChild(flames);
+    }
+
+    /// <summary>Feuer im Freien ohne Rohr (Feuerschale): Flammen, Licht rundum und, wenn nichts darueber ist, eine Rauchfahne.</summary>
+    private void AddOpenFire(Tuning t, BuiltPiece node, FurnitureDef def, Transform3D pose, float[] foot, bool draw, List<Vector3> plumes, bool covered)
+    {
+        var at = def.LightM ?? foot;
+        AddFireLight(t, node, pose * new Vector3(at[0], at[1], at[2]), def.LightRangeM ?? t.F("build.hearth.light_range_m"), covered);
+        if (!covered) plumes.Add(pose * new Vector3(foot[0], foot[1] + t.F("build.hearth.open_smoke_up_m"), foot[2]));
+        if (draw) AddFlames(t, def, pose, foot, t.F("build.hearth.open_visible_m"));
     }
 
     /// <summary>
@@ -217,26 +238,31 @@ public partial class BuildService
         _hearths!.AddChild(new MultiMeshInstance3D { Name = model, Multimesh = multi });
     }
 
-    /// <summary>Duenne Rauchfahne: derselbe Shader wie beim Waldbrand, nur klein und hell.</summary>
-    private MultiMeshInstance3D Plume(Tuning t, Vector3 at)
+    /// <summary>Material einer duennen Rauch- oder Dampffahne (<paramref name="p"/> = Tuning-Pfad): derselbe Shader wie beim Waldbrand, nur klein und hell.</summary>
+    public static ShaderMaterial PuffMaterial(Tuning t, string p)
     {
-        const string p = "build.hearth.smoke";
+        var size = t.FArr($"{p}.size_m");
+        var m = new ShaderMaterial { Shader = Res.Load<Shader>("res://assets/shaders/smoke_plume.gdshader") };
+        m.SetShaderParameter("puff", Res.Load<Texture2D>("res://assets/fx/smoke_puff.png"));
+        m.SetShaderParameter("height", t.F($"{p}.height_m"));
+        m.SetShaderParameter("base_size", size[0]);
+        m.SetShaderParameter("top_size", size[1]);
+        m.SetShaderParameter("speed", t.F($"{p}.speed"));
+        m.SetShaderParameter("wobble", t.F($"{p}.wobble_m"));
+        m.SetShaderParameter("opacity", t.F($"{p}.opacity"));
+        m.SetShaderParameter("wind", new Vector3(1f, 0f, 0f).Rotated(Vector3.Up, -Mathf.DegToRad(t.F("wind.dir_deg"))) * t.F($"{p}.drift_m"));
+        m.SetShaderParameter("col_base", BuildShapes.Rgb(t.FArr($"{p}.color_base")));
+        m.SetShaderParameter("col_top", BuildShapes.Rgb(t.FArr($"{p}.color_top")));
+        return m;
+    }
+
+    /// <summary>Duenne Fahne aus aufsteigenden Ballen.</summary>
+    public static MultiMeshInstance3D Puffs(Tuning t, string p, ShaderMaterial material, Vector3 at)
+    {
         var size = t.FArr($"{p}.size_m");
         var height = t.F($"{p}.height_m");
-        if (_smoke is null)
-        {
-            _smoke = new ShaderMaterial { Shader = Res.Load<Shader>("res://assets/shaders/smoke_plume.gdshader") };
-            _smoke.SetShaderParameter("puff", Res.Load<Texture2D>("res://assets/fx/smoke_puff.png"));
-            _smoke.SetShaderParameter("height", height);
-            _smoke.SetShaderParameter("base_size", size[0]);
-            _smoke.SetShaderParameter("top_size", size[1]);
-            _smoke.SetShaderParameter("speed", t.F($"{p}.speed"));
-            _smoke.SetShaderParameter("wobble", t.F($"{p}.wobble_m"));
-            _smoke.SetShaderParameter("col_base", BuildShapes.Rgb(t.FArr($"{p}.color_base")));
-            _smoke.SetShaderParameter("col_top", BuildShapes.Rgb(t.FArr($"{p}.color_top")));
-        }
         var n = t.I($"{p}.puffs");
-        var multi = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = new QuadMesh { Material = _smoke }, InstanceCount = n };
+        var multi = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = new QuadMesh { Material = material }, InstanceCount = n };
         for (var i = 0; i < n; i++)
         {
             multi.SetInstanceTransform(i, Transform3D.Identity);

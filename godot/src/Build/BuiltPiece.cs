@@ -67,7 +67,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
         FurnitureUse.Storage => $"{Tr(_nameKey)}: {Tr("STORAGE_DEPOSIT")}",
         FurnitureUse.Sleep => SleepService.Current?.LocalSleeping == true ? Tr("BED_WAKE") : string.Format(Tr("BED_SLEEP"), Tr(_nameKey)),
         FurnitureUse.Cook => CraftService.Current?.CookPrompt() is { Length: > 0 } cooking ? cooking : $"{Tr(_nameKey)}: {Tr("COOK_PROMPT")}",
-        FurnitureUse.Sit => $"{Tr(_nameKey)}: {Tr("SEAT_SIT")}",
+        FurnitureUse.Sit => $"{Tr(_nameKey)}: {Tr(_def?.WaterM is null ? "SEAT_SIT" : "SEAT_BATHE")}",
         FurnitureUse.Map => $"{Tr(_nameKey)}: {Tr("MAP_OPEN")}",
         FurnitureUse.Forecast => $"{Tr(_nameKey)}: {Tr("FORECAST_READ")}",
         FurnitureUse.Door => $"{Tr(_nameKey)}: {Tr(Closed ? "DOOR_OPEN" : "DOOR_CLOSE")}",
@@ -75,6 +75,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
         FurnitureUse.Garden => GardenPrompt(),
         FurnitureUse.Coop => CoopPrompt(),
         FurnitureUse.Photo => PhotoPrompt(),
+        FurnitureUse.Mail => MailPrompt(),
         FurnitureUse.Finds when World.Curios.Current is { } curios => curios.ShelfPrompt(Tr(_nameKey)),
         FurnitureUse.Radio => $"{Tr(_nameKey)}: {Tr(Data.Flag <= 0 ? "RADIO_ON" : Data.Flag < GameData.Tuning.Count("audio.sources.table_radio.stations") ? "RADIO_NEXT" : "RADIO_OFF")}",
         _ => Tr(_nameKey),
@@ -96,6 +97,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
             case FurnitureUse.Map: UI.Hud.OpenTab(UI.MapTab.Title); break;
             case FurnitureUse.Forecast: Items.InventoryService.Current?.ShowLocal(World.WorldWeather.ForecastText(TimeService.Instance.Day)); break;
             case FurnitureUse.Door or FurnitureUse.Bell or FurnitureUse.Garden or FurnitureUse.Coop or FurnitureUse.Radio or FurnitureUse.Photo: _owner.RequestUse(Data.Uid); break;
+            case FurnitureUse.Mail: ReadMail(); break;
             case FurnitureUse.Finds: World.Curios.Current?.ReadNote(); break;
             default: _owner.BeginMove(Data.Uid); break;
         }
@@ -146,11 +148,12 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
         AddChild(visual);
         _visual = visual;
         (CanPaintFace, CanPaintTrim) = PaintMaterials.SlotsOf(visual);
+        if (_furniture) _def = GameData.Db.FurnitureById[data.Id];
         ShowPaint(data.Paint);
         World.RenderLayers.MarkShelter(visual);
         _leaf = visual.GetNodeOrNull<Node3D>("Leaf");
         AddYard(shape);
-        if (Function == FurnitureUse.Light) AddLight();
+        if (Function == FurnitureUse.Light || _def is { LightM: not null, FireM: null }) AddLight(); // auch die Laterne am Badezuber
         if (Function == FurnitureUse.Clock) AddTick();
         if (Function == FurnitureUse.Radio) TuneRadio();
         ShowPhoto();
@@ -233,7 +236,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
             ((GeometryInstance3D)node).CastShadow = indoor ? GeometryInstance3D.ShadowCastingSetting.Off : GeometryInstance3D.ShadowCastingSetting.On;
     }
 
-    public override void _Ready() => SetProcess(_light is not null || _crop is not null);
+    public override void _Ready() => SetProcess(_light is not null || _crop is not null || _nest is not null || _mailFlag is not null);
 
     public override void _Process(double delta)
     {
@@ -241,6 +244,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
         _lightWait = GameData.Tuning.F("build.function.light.update_s");
         UpdateCrop();
         UpdateEggs();
+        UpdateMail();
         if (_light is null) return;
         var factor = DayLight.LampNow();
         _light.Visible = factor > 0f;
@@ -274,6 +278,16 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
     /// <summary>Hat das Modell eine Flaeche bzw. Rahmen und Leisten zum Streichen?</summary>
     public bool CanPaintFace { get; private set; }
     public bool CanPaintTrim { get; private set; }
+    /// <summary>Moebel mit Stoff, der sich umfaerben laesst (<c>fabric</c>).</summary>
+    public bool CanPaintFabric => _def?.Fabric is not null;
+
+    /// <summary>Nimmt das Teil an diesem Platz Farbe an? <see cref="PaintSlot.Inside"/> ist bei Waenden die Innenseite, bei Moebeln der Stoff.</summary>
+    public bool CanPaint(PaintSlot slot) => slot switch
+    {
+        PaintSlot.Trim => CanPaintTrim,
+        PaintSlot.Inside => IsWall ? CanPaintFace : CanPaintFabric,
+        _ => CanPaintFace,
+    };
     /// <summary>Wand: Aussen- und Innenseite sind getrennt gestrichen.</summary>
     public bool IsWall => !_furniture && _entry.Slot == BuildCatalog.SlotWall;
 
@@ -290,7 +304,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
     /// </summary>
     public void ShowPaint(int paint)
     {
-        if (_visual is null || (!CanPaintFace && !CanPaintTrim)) return;
+        if (_visual is null || (!CanPaintFace && !CanPaintTrim && !CanPaintFabric)) return;
         var (db, t) = (GameData.Db, GameData.Tuning);
         (Color, Color)? start = null;
         if (Data.Tag.Length > 0 && !_furniture)
@@ -299,7 +313,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
             start = (BuildShapes.Rgb(t.FArr(floorLike ? "build.place.start_paint.floor_a" : "build.place.start_paint.wall_a")), BuildShapes.Rgb(t.FArr("build.place.start_paint.wall_b")));
         }
         var model = WallCladding.Model(BuildVisual.ModelName(db, _entry, Data.State), _cladding);
-        PaintMaterials.Apply(_visual, paint, IsWall, _furniture ? null : PaintMaterials.Raw(t, model), _furniture ? null : PaintMaterials.Raw(t, model, PaintSlot.Trim), start, _furniture ? "PAINT" : PaintMaterials.Ground(t, model));
+        PaintMaterials.Apply(_visual, paint, IsWall, _furniture ? null : PaintMaterials.Raw(t, model), _furniture ? null : PaintMaterials.Raw(t, model, PaintSlot.Trim), start, _furniture ? "PAINT" : PaintMaterials.Ground(t, model), _def?.Fabric);
         PaintGables();
     }
 
@@ -360,6 +374,7 @@ public static partial class BuildVisual
         {
             var node = Res.Load<PackedScene>(ModelLib.Path(model)).Instantiate<Node3D>();
             AddModel(root, node, entry, shape, model, closed);
+            AddHanging(root, db, entry);
             if (ghost is not null) Tint(root, ghost);
             return root;
         }
@@ -367,6 +382,15 @@ public static partial class BuildVisual
         var glass = new StandardMaterial3D { AlbedoColor = BuildShapes.Rgb(t.FArr("build.place.colors.glass")), Roughness = 0.2f };
         AddFallback(root, t, shape, ghost, main, glass, entry.Slot == BuildCatalog.SlotInsert, closed);
         return root;
+    }
+
+    /// <summary>Haengendes Teil des Moebels (<c>sway_model</c>), auch in der Vorschau; bewegt wird es von <see cref="Sway"/>.</summary>
+    private static void AddHanging(Node3D root, GameDb db, BuildEntry entry)
+    {
+        if (entry.Kind != BuildKind.Furniture || db.FurnitureById[entry.Id] is not { SwayModel: { } model, SwayM: { } at } || !ModelLib.Exists(model)) return;
+        var hanging = new Node3D { Name = "Hanging", Position = new Vector3(at[0], at[1], at[2]) };
+        hanging.AddChild(Res.Load<PackedScene>(ModelLib.Path(model)).Instantiate<Node3D>());
+        root.AddChild(hanging);
     }
 
     /// <summary>Material der Vorschau: halbtransparent, ohne Schatten und Licht, Farbe setzt der Dienst (gruen/rot).</summary>

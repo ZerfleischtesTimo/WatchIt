@@ -236,7 +236,7 @@
       "max_rows": 4
     },
     "hearth": {
-      "_doc": "Bewohnte Haeuser (Build/BuildService.Hearth.cs): Ofenrohr (furniture.flue_m) aus Stuecken pipe von pipe_m bis zum Dach, darauf cap (Rauch cap_m darueber). max_m = hoechstens so hoch, probe_m = so hoch ist ein Dach hoechstens, von dort oben wird seine Oberseite gesucht. rebuild_s nach einer Aenderung. Feuerschein fire_m vor dem Ofen, day_share = Anteil von Licht und Rauch am hellen Tag, flame_day = Hoehe der Flammen im offenen Kamin (furniture.fire_m) am hellen Tag. Fenster im Umkreis window_reach_m (Hoehe window_up_m) einer Lampe oder eines Ofens leuchten von aussen.",
+      "_doc": "Bewohnte Haeuser (Build/BuildService.Hearth.cs): Ofenrohr (furniture.flue_m) aus Stuecken pipe von pipe_m bis zum Dach, darauf cap (Rauch cap_m darueber). max_m = hoechstens so hoch, probe_m = so hoch ist ein Dach hoechstens, von dort oben wird seine Oberseite gesucht. rebuild_s nach einer Aenderung. Feuerschein fire_m vor dem Ofen, day_share = Anteil von Licht und Rauch am hellen Tag, flame_day = Hoehe der Flammen im offenen Kamin (furniture.fire_m) am hellen Tag. Feuerschale im Freien (fire_m ohne flue_m): Rauch open_smoke_up_m ueber dem Fuss der Flammen, sichtbar bis open_visible_m. Fenster im Umkreis window_reach_m (Hoehe window_up_m) einer Lampe oder eines Ofens leuchten von aussen.",
       "pipe": "SM_Prop_FluePipe",
       "cap": "SM_Prop_FlueCap",
       "pipe_m": 0.5,
@@ -252,7 +252,7 @@
       "flicker_share": 0.22,
       "flicker_hz": 1.3,
       "day_share": 0.35,
-      "flame_day": 0.65,
+      "flame_day": 0.65, "open_smoke_up_m": 0.5, "open_visible_m": 90.0,
       "window_reach_m": 4.0,
       "window_up_m": 2.0,
       "window_glow": 1.3,
@@ -483,15 +483,25 @@
       "clear_m": 0.9
     },
     "garden": {
-      "_doc": "Hochbeet (function garden): grow_days = Tage von der Pflanzung bzw. letzten Ernte bis zur naechsten, crop / yield = Nahrung und Menge, seedling_scale = Groesse der Pflanzen am ersten Tag.",
+      "_doc": "Hochbeet (function garden): grow_days = Tage von der Pflanzung bzw. letzten Ernte bis zur naechsten, crop / yield = Nahrung und Menge, seedling_scale = Groesse der Pflanzen am ersten Tag. Steht eine Regentonne (function rain_barrel) naeher als barrel_reach_m, geht es barrel_days schneller.",
       "grow_days": 2,
       "crop": "berries",
       "yield": 5,
-      "seedling_scale": 0.25
+      "seedling_scale": 0.25, "barrel_reach_m": 5.0, "barrel_days": 1
     },
     "bare": {
       "_doc": "Festgetretene Erde um Moebel im Freien (furniture bare_m [Mitte x, z, Breite, Tiefe]): alpha = Deckkraft des Aufklebers (Bild und Farbe: camp.ground), core = in diesem Anteil des Flecks waechst kein Gras, max_above_m = hoeher ueber dem Gelaende steht das Moebel auf einem Boden.",
       "alpha": 0.85, "core": 0.95, "max_above_m": 0.3
+    },
+    "sway": {
+      "_doc": "Haengendes an Moebeln (Build/Sway.cs; furniture sway_model, sway_m, sway = Art). Ausschlag rest_deg in Ruhe, busy_deg wenn jemand sitzt (wind: bei vollem Wind), ramp_s = so lange dauert es bis zum vollen Ausschlag, hz = Schwingungen je Sekunde, side_share = Anteil des Pendelns zur Seite. ring = Klanggruppe (audio.build), ring_s = Pause zwischen zwei Klaengen, bei Wind kuerzer.",
+      "swing": {"hz": 0.34, "rest_deg": 0.5, "busy_deg": 5.0, "ramp_s": 4.0, "side_share": 0.0, "wind": false, "first_ring_s": 0},
+      "chime": {"hz": 0.52, "rest_deg": 2.0, "busy_deg": 9.0, "ramp_s": 2.5, "side_share": 0.7, "wind": true, "first_ring_s": 3.0, "ring": "chime", "ring_s": [6.0, 18.0]}
+    },
+    "water": {
+      "_doc": "Wasser in Gefaessen (Build/BuiltPiece.Patio.cs; furniture water_m [x, y, z, Radius], steam = warm). color / warm_color, alpha = Deckkraft bei senkrechtem Blick, ripple / warm_ripple = Neigung der kleinen Wellen. steam wie build.hearth.smoke: wobble_m = Kreis, auf dem der Dampf aufsteigt.",
+      "shader": "res://assets/shaders/tub_water.gdshader", "color": [0.10, 0.19, 0.19], "warm_color": [0.10, 0.27, 0.24], "alpha": 0.72, "ripple": 0.035, "warm_ripple": 0.07,
+      "steam": {"puffs": 18, "height_m": 1.5, "size_m": [0.35, 1.0], "drift_m": 0.35, "wobble_m": 0.42, "speed": 0.11, "opacity": 0.24, "visible_m": 45.0, "color_base": [0.90, 0.92, 0.93], "color_top": [0.97, 0.97, 0.97]}
     },
     "coop": {
       "_doc": "Huehnerstall (function coop): food = Nahrung, per_day = Eier je Tag seit dem letzten Leeren, max = so viele liegen hoechstens im Nest. nest_m = Lage der Eier im Legekasten [x, y, z, Drehung Grad], in der Reihenfolge, in der sie dazukommen; egg_model = Modell eines Eis. Die Hennen selbst: hens.",
@@ -1602,6 +1612,7 @@
         "unit_size_m": 1.0,
         "max_distance_m": 6.0
       },
+      "hearth_fire": {"path": "res://assets/audio/fire_crackle_loop.wav", "volume_db": -11.0, "unit_size_m": 2.0, "max_distance_m": 18.0},
       "clock": {
         "path": "res://assets/audio/clock_tick_loop.wav",
         "volume_db": -20.0,
@@ -1628,7 +1639,7 @@
       "_doc": "Klaenge des Bausystems (AudioService.Build.cs), am Ort des Teils. material = erstes Material der Kosten -> Klanggruppe (fehlt es: wood). volume_db + gain_db je Gruppe. voices = so viele klingen gleichzeitig (Reihen).",
       "voices": 5, "volume_db": -7.0, "unit_size_m": 3.5, "max_distance_m": 45.0, "pitch_jitter": 0.06,
       "material": { "wood": "wood", "stone": "stone", "scrap": "metal", "small_parts": "metal", "glass": "metal", "cloth": "wood" },
-      "gain_db": { "wood": 0.0, "stone": 0.0, "metal": -3.0, "remove": 2.0, "door": 0.0, "chop": 1.0, "pick": -1.0, "crack": 4.0, "thud": 6.0, "paint": -5.0, "cluck": -9.0, "shutter": -4.0, "purr": -6.0, "meow": -10.0, "curio": -6.0 },
+      "gain_db": { "wood": 0.0, "stone": 0.0, "metal": -3.0, "remove": 2.0, "door": 0.0, "chop": 1.0, "pick": -1.0, "crack": 4.0, "thud": 6.0, "paint": -5.0, "cluck": -9.0, "shutter": -4.0, "purr": -6.0, "meow": -10.0, "curio": -6.0, "chime": -13.0, "page": -8.0 },
       "sounds": {
         "wood": ["res://assets/audio/build_wood_1.wav", "res://assets/audio/build_wood_2.wav", "res://assets/audio/build_wood_3.wav", "res://assets/audio/build_wood_4.wav"],
         "stone": ["res://assets/audio/build_stone_1.wav", "res://assets/audio/build_stone_2.wav", "res://assets/audio/build_stone_3.wav"],
@@ -1643,7 +1654,7 @@
         "cluck": ["res://assets/audio/hen_cluck_1.wav", "res://assets/audio/hen_cluck_2.wav", "res://assets/audio/hen_cluck_3.wav", "res://assets/audio/hen_cluck_4.wav"],
         "shutter": ["res://assets/audio/camera_shutter.wav"],
         "purr": ["res://assets/audio/cat_purr.wav"],
-        "curio": ["res://assets/audio/curio_found.wav"],
+        "curio": ["res://assets/audio/curio_found.wav"], "page": ["res://assets/audio/page_1.wav", "res://assets/audio/page_2.wav", "res://assets/audio/page_3.wav"], "chime": ["res://assets/audio/wind_chime_1.wav", "res://assets/audio/wind_chime_2.wav", "res://assets/audio/wind_chime_3.wav", "res://assets/audio/wind_chime_4.wav"],
         "meow": ["res://assets/audio/cat_meow_1.wav", "res://assets/audio/cat_meow_2.wav", "res://assets/audio/cat_meow_3.wav"]
       }
     },
@@ -1770,6 +1781,27 @@
     "duty_trust": [0, 0, 0, 1, 1, 2],
     "birds_mult": [1.0, 1.05, 1.1, 1.2, 1.35, 1.5],
     "tips": 3
+  },
+  "mail": {
+    "_doc": "Briefkasten (function mail; Build/BuiltPiece.Mail.cs, UI/DebugHud.Mail.cs): der erste Brief liegt am ersten Tag darin, dann alle every_days Tage einer (world.json -> letters). flag_m / letters_m = Lage von Faehnchen und Umschlaegen am Kasten [x, y, z], flag_down_deg = Faehnchen liegt, wenn alles gelesen ist, flag_s = Dauer. Brief: width_px, height_px, top_px = Abstand vom oberen Rand, pad_px, font_px, Farben, tilt_deg = leicht schraeg, open_s = Einblenden, read_m = weiter weg schliesst er sich.",
+    "every_days": 2,
+    "flag_model": "SM_Prop_MailFlag",
+    "flag_m": [0.123, 1.205, 0.05],
+    "flag_down_deg": 88.0,
+    "flag_s": 0.5,
+    "letters_model": "SM_Prop_MailLetters",
+    "letters_m": [0.0, 1.082, 0.238],
+    "width_px": 560.0,
+    "height_px": 316.0,
+    "top_px": 52.0,
+    "pad_px": 34.0,
+    "font_px": 22,
+    "font": "res://assets/fonts/CourierPrime-Regular.ttf",
+    "paper_color": [0.95, 0.91, 0.82],
+    "ink_color": [0.17, 0.14, 0.12],
+    "tilt_deg": 0.8,
+    "open_s": 0.25,
+    "read_m": 4.0
   },
   "curios": {
     "_doc": "Margits Schatzsuche (World/Curios.cs, GDD Kap. 05 und 06). Stuecke, Fundorte und Faecher im Regal: world.json -> curios (at_xz = Lage, shelf_m = x, y, z, Drehung im Regal), in dieser Reihenfolge verraet das Regal die Orte (Texte CURIO_HINT_*). stump = Baumstumpf mit Wollband, stump_top_m = Hoehe seiner Oberkante, stump_radius_m = feste Form, box_m = Ziel der Interaktionstaste, clear_m = um den Stumpf waechst und liegt nichts, comfort = Gemuetlichkeit je Stueck, solange ein Regal steht.",

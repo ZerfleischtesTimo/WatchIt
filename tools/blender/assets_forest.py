@@ -151,12 +151,37 @@ def res_boulder(name="SM_Res_Boulder"):
     return fit(mb.build_object(name), (-.65, .65, -.60, .60, -.04, .90))
 
 def snag(name="SM_Env_SnagA"):
-    """Duerrer Baum: silbriges Holz, abgebrochene Spitze, gebogene kahle Aeste, unten Rindenreste, Baumschwaemme."""
-    rng = random.Random(71); mb = MeshBuilder(); ax = [(0, 0, 0), (.10, .04, 2.6), (-.06, .14, 5.4), (.10, .05, 7.7)]; rad = trunk(mb, rng, ax, .235, 7.4, 12, "PAL_WoodWeathered", 5, .5); yaw = 0
-    for i in range(6): a = i * 1.05; mb.box((.03, .02, rng.uniform(.12, .34)), loc=tuple(bend(ax, 7.6) + polar(a, .02)), mat="PAL_WoodWeathered", bevel=.004, rot=Matrix.Rotation(rng.uniform(-.2, .2), 3, "X"))
-    for i in range(11): z = 2.3 + i * .48; yaw += 2.4; L = rng.uniform(.6, 1.5) * (1.1 - i * .05); P = limb(mb, rng, bend(ax, z), polar(yaw) + UP * rng.uniform(-.1, .5), L, rad(z) * .30, 6, "PAL_WoodWeathered", rng.uniform(-.2, .5), 4, .08); limb(mb, rng, P[2], (P[3] - P[2]).normalized() + polar(yaw + 1.2) * .8, L * .42, rad(z) * .13, 4, "PAL_WoodWeathered", .2, 2, .05) if i % 2 else None
-    for i in range(3): shelf_fungus(mb, rng, polar(.8 + i * .2, .245, 1.0 + i * .28), polar(.8 + i * .2), .11 - .02 * i)
-    moss_lumps(mb, rng, [polar(a, .30, .05) for a in (.6, 2.6, 4.7)], .13); return mb.build_object(name)
+    """Duerrer Baum: kraeftiger silbriger Stamm mit abgebrochenem, gesplittertem Wipfel, unten noch in der Rinde, die in Platten abblaettert, zwei Spechthoehlen,
+    Stummel und kahle Aeste, Baumschwaemme am Fuss."""
+    rng = random.Random(71); mb = MeshBuilder(); wood = "PAL_WoodWeathered"; H = 6.3
+    ax = [(0, 0, 0), (.10, .04, 2.2), (-.05, .13, 4.4), (.12, .06, 6.6)]; yaw = 0
+    def bole(r, top, mat):      # stumpfer Stamm mit Wurzelanlauf, oben offen abgebrochen statt spitz
+        f0 = {0: 1.0, 1: .80, 2: .42, 3: .13, 4: .03}; zs = [0, .02, .16, .42, .9] + [.9 + (top - .9) * (i + 1) / 5 for i in range(5)]; rr = lambda z: r * (1 - .42 * z / H)
+        tube(mb, [bend(ax, z) - UP * (.05 if k == 0 else 0) for k, z in enumerate(zs)], [rr(z) for z in zs], 12, mat, rng, .06, lambda j, a: 1 + f0.get(j, 0) * (.35 + 1.2 * (.5 + .5 * math.cos((a - .7) * 5)) ** 1.6)); return rr
+    rad = bole(.285, H, wood)
+    out = lambda a, z, k=1.0: bend(ax, z) + polar(a, rad(z) * k)
+    # Wipfel: Splitter im Kranz, auf der Bruchseite lang, dazwischen kurze
+    for i in range(11):
+        a = i / 11 * math.tau; L = .16 + .62 * max(0, math.cos(a - 1.1)) ** 1.5 + rng.uniform(0, .12); c = out(a, H - .06, .62)
+        mb.box((.085, .035, L), loc=tuple(c + UP * (L / 2 - .05)), mat=wood if i % 3 else "PAL_WoodRaw", bevel=.004, rot=Matrix.Rotation(a - math.pi / 2, 3, "Z") @ Matrix.Rotation(rng.uniform(-.05, .14), 3, "X") @ Matrix.Rotation(rng.uniform(-.09, .09), 3, "Y"))
+    # Rinde: Mantel um den Fuss, oben in ungleich hohen Platten, einzelne haengen schraeg
+    bole(.318, 1.75, "PAL_Bark")
+    for i in range(15):
+        a = i / 15 * math.tau + rng.uniform(-.06, .06); L = rng.uniform(.45, 1.25); z = 1.60 + L / 2
+        mb.box((.155, .034, L), loc=tuple(out(a, z, 1.0) + polar(a, .022)), mat="PAL_Bark", bevel=.006, rot=Matrix.Rotation(a - math.pi / 2, 3, "Z") @ Matrix.Rotation(rng.uniform(-.075, -.01), 3, "X") @ Matrix.Rotation(rng.uniform(-.05, .05), 3, "Y"))
+    for a, z, L in ((.6, 3.7, .62), (2.9, 4.4, .50), (4.4, 3.4, .74)):
+        mb.box((.13, .030, L), loc=tuple(out(a, z, 1.0) + polar(a, .018)), mat="PAL_Bark", bevel=.006, rot=Matrix.Rotation(a - math.pi / 2, 3, "Z") @ Matrix.Rotation(-.06, 3, "X"))
+    # Spechthoehlen: heller Ring um ein dunkles Loch
+    for a, z, r in ((5.35, 3.75, .062), (5.05, 4.75, .050)):
+        c = out(a, z, 1.0); n = polar(a); t = polar(a + math.pi / 2); ring_ = [c + n * .004 + (t * math.cos(q) + UP * 1.25 * math.sin(q)) * r for q in [k / 9 * math.tau for k in range(10)]]
+        tube(mb, ring_, [.017] * 10, 5, "PAL_WoodRaw"); tube(mb, [c - n * .03, c + n * .007], [r * 1.02, r * 1.02], 9, "PAL_WoodCharred", cap="PAL_WoodCharred")
+    # Aeste: unten dicke Stummel, oben lange, gebogene
+    for i in range(5): z = 2.5 + i * .62; yaw += 2.2; limb(mb, rng, bend(ax, z), polar(yaw) + UP * .25, rad(z) + rng.uniform(.12, .30), rad(z) * .42, 7, wood, .1, 2, .8)
+    for i in range(10):
+        z = 2.9 + i * .33; yaw += 2.4; L = rng.uniform(.9, 1.9) * (1.1 - i * .03); P = limb(mb, rng, bend(ax, z), polar(yaw) + UP * rng.uniform(-.1, .5), L, rad(z) * .30, 6, wood, rng.uniform(-.2, .5), 4, .08)
+        if i % 2: limb(mb, rng, P[2], (P[3] - P[2]).normalized() + polar(yaw + 1.2) * .8, L * .42, rad(z) * .13, 4, wood, .2, 2, .05)
+    for i in range(4): shelf_fungus(mb, rng, polar(.7 + i * .22, .325, .75 + i * .26), polar(.7 + i * .22), .15 - .02 * i)
+    moss_lumps(mb, rng, [polar(a, .37, .05) for a in (.2, 1.6, 2.6, 3.7, 4.7)], .16); return mb.build_object(name)
 
 def branch_pile(name="SM_Env_BranchPile"):
     """Reisig: gebogene, verzweigte Aeste uebereinander, ein paar noch mit duerrem Laub."""

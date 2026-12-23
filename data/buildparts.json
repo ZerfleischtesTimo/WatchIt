@@ -978,6 +978,20 @@
       ]
     },
     {
+      "id": "fence_drystone",
+      "category": "yard",
+      "slot": "fence",
+      "cost": {"stone": 3},
+      "paint_m2": 0.0,
+      "label_de": "Trockenmauer",
+      "label_en": "Dry stone wall",
+      "height_m": 0.68,
+      "comfort": 1,
+      "boxes": [
+        {"at": [0, 0.2, 0], "size": [1.0, 0.98, 0.44], "mat": "stone"}
+      ]
+    },
+    {
       "id": "path_stones",
       "category": "yard",
       "slot": "path",
