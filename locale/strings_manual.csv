@@ -376,6 +376,9 @@ BUILD_BAD_SKY,Needs open sky above,Braucht freien Himmel darüber
 DOOR_OPEN,open,öffnen
 DOOR_CLOSE,close,schliessen
 BELL_RING,ring,läuten
+RADIO_ON,switch on,einschalten
+RADIO_NEXT,next station,nächster Sender
+RADIO_OFF,switch off,ausschalten
 HUD_BUILD_UPGRADE,upgrade ({0}),aufwerten ({0})
 HUD_BUILD_FREE,free,kostenlos
 GARDEN_PICK,harvest,ernten

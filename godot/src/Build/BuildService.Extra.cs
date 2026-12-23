@@ -213,6 +213,11 @@ public partial class BuildService
                 GD.Print($"[Bau] Peer {peer} {(node.Closed ? "schliesst" : "oeffnet")} {node.Data.Id} (Teil {uid})");
                 break;
             case FurnitureUse.Garden: Harvest(peer, node.Data); break;
+            case FurnitureUse.Radio:
+                var station = FurnitureRules.NextStation(node.Data.Flag, GameData.Tuning.Count("audio.sources.table_radio.stations"));
+                PublishFlag(uid, station);
+                GD.Print($"[Bau] Peer {peer} schaltet das Radio auf {station} (Teil {uid})");
+                break;
             case FurnitureUse.Bell:
                 GD.Print($"[Bau] Peer {peer} laeutet die Glocke (Teil {uid})");
                 ApplyBell(uid, peer);

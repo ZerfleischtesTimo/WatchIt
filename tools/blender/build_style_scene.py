@@ -2,7 +2,7 @@
 Berg im Hintergrund, warmes Abendlicht + Luftperspektive (Dunst per Shader-Mix nach Kameradistanz).
 Zustaende: ruin (heruntergekommen, Spielstart) und restored (Zielbild Turmstufe 4).
 Aufruf: python3 tools/blender/build_style_scene.py [--samples 48] [--res 1280x720] [--shots gamecam,hero_ruin,hero_restored]"""
-import argparse, math, random, sys
+import argparse, json, math, random, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bpy, bmesh
@@ -21,6 +21,7 @@ def make_assets(export=True):
     obs = [A.fir("SM_Env_FirA", "A"), A.fir("SM_Env_FirB", "B"),
            A.fir("SM_Env_FirC", "C"), A.rock("SM_Env_RockA"), A.rock("SM_Env_RockB", seed=8, size=2.4),
            A.supply_crate(), A.tower_frame("SM_Bld_TowerFrame", restored=True), A.tower_frame("SM_Bld_TowerFrameRuin", restored=False),
+           A.stair_well("SM_Bld_StairWell", restored=True), A.stair_well("SM_Bld_StairWellRuin", restored=False),
            A.stair_flight("SM_Bld_StairFlight"), A.stair_flight("SM_Bld_StairFlightBroken", broken=True),
            A.stair_flight("SM_Bld_StairFlightBrokenB", broken=True, missing=(1, 5, 9), tilted=(4,)),
            A.deck_cell(), A.wall_window_large(), A.wall_window_large("SM_Bld_WallWindowLargeDamaged", damaged=True),
@@ -123,8 +124,12 @@ def tower(a, state, z0=None, with_pole=True):
     else:
         A_ = sk.material("PAINT_A.barn_red", "#9E3B2C"); B_ = sk.material("PAINT_B.cream", "#EFE6CF")
     deck = sk.material("PAINT_A.deck_weathered" if ruin else "PAINT_A.deck_honey", "#8E7A66" if ruin else "#B98552")
+    # Dielenstreifen am Treppenloch: gehoert zum Kern, sieht aus wie die Startboeden der Huelle
+    rgb = json.loads((Path(__file__).resolve().parents[2] / "data" / "tuning.json").read_text(encoding="utf-8"))["build"]["place"]["start_paint"]["floor_a"]
+    start = sk.material("PAINT_A.start_floor", "#" + "".join(f"{round(c * 255):02X}" for c in rgb[:3]))
     P = {"PAINT_A": A_, "PAINT_B": B_}; D = {"PAINT_A": deck, "PAINT_B": B_}
     inst(a["SM_Bld_TowerFrameRuin" if ruin else "SM_Bld_TowerFrame"], "TowerFrame", (0, 0, Z0))
+    inst(a["SM_Bld_StairWellRuin" if ruin else "SM_Bld_StairWell"], "StairWell", (A.WELL_PIVOT[0], A.WELL_PIVOT[1], Z0 + A.WELL_PIVOT[2]), mats={"PAINT_A": start})
     inst(a["SM_Bld_StairFlight"], "Flight1", (-1.5, -0.5, Z0))
     inst(a["SM_Bld_StairFlightBroken" if ruin else "SM_Bld_StairFlight"], "Flight2", (1.5, 0.5, Z0 + 3.045), rot_z=180)
     inst(a["SM_Bld_StairFlightBrokenB" if ruin else "SM_Bld_StairFlight"], "Flight3", (-1.5, -0.65, Z0 + 6.045))

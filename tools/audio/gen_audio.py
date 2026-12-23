@@ -4,7 +4,7 @@
 Aufruf (aus dem Repo-Wurzelordner):  python tools/audio/gen_audio.py [--out godot/assets/audio] [--check]
 
 - Braucht nur numpy. Fester Startwert: gleicher Aufruf = gleiche Dateien (bitgenau).
-- 16 bit PCM, 44.1 kHz. Loops sind periodisch gerechnet (Rauschen wird im Frequenzraum ueber die ganze
+- 16 bit PCM, 44.1 kHz (Radiostuecke 11 kHz: schmales Band, kleine Dateien). Loops sind periodisch gerechnet (Rauschen wird im Frequenzraum ueber die ganze
   Loop-Laenge gefiltert, Huellkurven haben ganzzahlige Perioden, Ereignisse laufen ueber das Ende in den
   Anfang hinein) und tragen einen 'smpl'-Block, damit Godot die Schleife beim Import erkennt.
 - Gibt je Datei Dauer, Spitzen- und RMS-Pegel aus, bei Loops zusaetzlich den Sprung an der Naht im
@@ -655,6 +655,122 @@ def bell_ring(rng):
     return normalize(fade_ends(out, 0.05), -5.0)
 
 
+# ---------------------------------------------------------------- Radio
+
+RADIO_SR = 11025                                                 # Mittelwellen-Klang: ueber 3.6 kHz ist ohnehin nichts
+
+
+def _reed(f, d, odd, rng):
+    """Blasinstrument (odd=True: Klarinette, nur ungerade Teiltoene; sonst Mundharmonika) mit weichem Einsatz und leichtem Vibrato."""
+    n = int(d * SR)
+    t = np.arange(n) / SR
+    ph = 2 * np.pi * f * (t + 0.0035 / 5.2 * np.sin(2 * np.pi * 5.2 * t + rng.uniform(0, 6)) * np.minimum(1, t / 0.5))
+    parts = ((1, 1.0), (3, 0.42), (5, 0.16), (7, 0.05)) if odd else ((1, 0.8), (2, 0.55), (3, 0.4), (4, 0.22), (5, 0.12), (6, 0.06))
+    x = sum(a * np.sin(k * ph) for k, a in parts)
+    a, r = int(0.045 * SR), int(min(0.12, d * 0.3) * SR)
+    env = np.ones(n)
+    env[:a] = np.sin(np.linspace(0, np.pi / 2, a)) ** 2
+    env[-r:] *= np.cos(np.linspace(0, np.pi / 2, r)) ** 2
+    return unit(x * env)
+
+
+def _hz(midi):
+    return 440.0 * 2 ** ((midi - 69) / 12)
+
+
+def _string(midi, d, rng, decay=0.9965):
+    """Gezupfte Saite, gestimmt: Der Glaettungsfilter in _pluck verlaengert die Periode um einen halben Abtastwert."""
+    return _pluck(SR / (SR / _hz(midi) - 0.5), d, rng, decay)
+
+
+def _melody(rng, chords, beats, scale, lo, hi, rhythms, last):
+    """Melodie ueber eine Akkordfolge: Takt fuer Takt ein Rhythmus, auf der Eins ein Akkordton, dazwischen Schritte der Tonleiter.
+    Rueckgabe: (Schlag, Dauer in Schlaegen, Tonhoehe)."""
+    notes = [m for m in range(lo, hi + 1) if m % 12 in scale]
+    here, out = notes[len(notes) // 2], []
+    for bar, chord in enumerate(chords):
+        if bar == len(chords) - 1:                               # Schlusston: Grundton, gehalten
+            goal = min((m for m in notes if m % 12 == last), key=lambda m: abs(m - here))
+            out.append((bar * beats, beats - 0.25, goal))
+            break
+        at = 0.0
+        for d in rhythms[int(rng.integers(len(rhythms)))]:
+            if at in (0.0, beats / 2 if beats == 4 else -1):
+                near = sorted((m for m in notes if m % 12 in chord), key=lambda m: abs(m - here))
+                here = near[int(rng.integers(min(3, len(near))))]
+            else:
+                i = notes.index(here) + int(rng.choice([-1, 1, 1, -1, 2, -2]))
+                here = notes[max(0, min(len(notes) - 1, i))]
+            out.append((bar * beats + at, d, here))
+            at += d
+    return out
+
+
+def radio_tune(rng, beat_s, beats, song, scale, last, lead, comp, rhythms, lo, hi):
+    """Eigenes kleines Stueck in der Form AABA (je acht Takte), klingt wie aus einem Kofferradio: schmales Band, etwas Rauschen."""
+    maj = {0: (0, 4, 7), 1: (0, 3, 7)}
+    chord = lambda c: tuple((c[0] + k) % 12 for k in maj[c[1]])
+    a, b = song
+    part = {"A": (a, _melody(rng, [chord(c) for c in a], beats, scale, lo, hi, rhythms, last)),
+            "B": (b, _melody(rng, [chord(c) for c in b], beats, scale, lo + 2, hi + 3, rhythms, (last + 7) % 12))}
+    form = "AABA"
+    n = int(round(len(form) * 8 * beats * beat_s * RADIO_SR)) * (SR // RADIO_SR)
+    out = np.zeros(n)
+    bar = 0
+    for part_no, key in enumerate(form):
+        chords, tune = part[key]
+        base = bar * beats
+        for at, d, m in tune:
+            start = (base + at + (0.12 if beats == 4 and at % 1 == 0.5 else 0)) * beat_s + rng.uniform(0, 0.012)
+            sig = _string(m, d * beat_s + 0.7, rng) if lead == "pluck" else _reed(_hz(m), d * beat_s * 0.96, lead == "clarinet", rng)
+            place(out, start * SR, sig, (0.60 if lead != "pluck" else 0.95) * rng.uniform(0.85, 1.0))
+        for i, c in enumerate(chords):
+            root = 36 + (c[0] - 0) % 12
+            root += 12 if root < 40 else 0
+            tones = [m for m in range(52, 70) if m % 12 in chord(c)][:4]
+            for q in range(beats):
+                at = (base + i * beats + q) * beat_s
+                if comp == "walk":
+                    step = (0, maj[c[1]][1], 7, 9 if c[1] == 0 else 10)[q]
+                    place(out, at * SR, _string(root + step, 0.7, rng, 0.992), 0.85)
+                elif q == 0 or (beats == 4 and q == 2):
+                    place(out, at * SR, _string(root + (7 if q else 0), 1.3, rng, 0.995), 0.85)
+                if q % 2 == 1 or (beats == 3 and q):
+                    for k, m in enumerate(tones):
+                        place(out, (at + k * 0.011) * SR, _string(m, 0.45 if comp != "slow" else 1.1, rng, 0.99), 0.24)
+        bar += 8
+    out = band(out, 230, 3300, 2.0)
+    out = np.tanh(out / (np.max(np.abs(out)) + 1e-9) * 2.0)      # kleiner Lautsprecher: leicht gestaucht
+    hiss = band(rng.normal(0, 1, n), 700, 3000, 1.0)
+    out = band(out * (0.94 + 0.06 * slow(n, rng, 9)) + unit(hiss) * 0.010, 230, 3600, 2.0)
+    out = out[::SR // RADIO_SR]
+    return out * min(0.1 / np.sqrt(np.mean(out * out)), 0.66 / np.max(np.abs(out)))          # alle Stuecke gleich laut (-20 dB RMS)
+
+
+MAJOR = lambda k: tuple((k + s) % 12 for s in (0, 2, 4, 5, 7, 9, 11))
+
+
+def radio_1(rng):
+    """Walzer in G: Zupfgitarre ueber Bass und zwei Nachschlaegen."""
+    G, C, D, Em, Am = (7, 0), (0, 0), (2, 0), (4, 1), (9, 1)
+    return radio_tune(rng, 0.50, 3, ([G, G, C, G, Em, Am, D, G], [C, C, G, G, Am, Am, D, D]), MAJOR(7), 7, "pluck", "waltz",
+                      ((1, 1, 1), (2, 1), (1.5, .5, 1), (1, .5, .5, 1)), 62, 81)
+
+
+def radio_2(rng):
+    """Langsames Abendlied in D: Mundharmonika ueber Gitarre."""
+    D, G, A, Bm, Em = (2, 0), (7, 0), (9, 0), (11, 1), (4, 1)
+    return radio_tune(rng, 0.62, 4, ([D, G, D, A, Bm, G, A, D], [G, G, D, D, Em, Em, A, A]), MAJOR(2), 2, "harp", "slow",
+                      ((2, 2), (2, 1, 1), (1.5, .5, 2), (3, 1)), 62, 79)
+
+
+def radio_3(rng):
+    """Beschwingtes Stueck in F: Klarinette ueber gehendem Bass."""
+    F, Bb, C, Dm, Gm = (5, 0), (10, 0), (0, 0), (2, 1), (7, 1)
+    return radio_tune(rng, 0.42, 4, ([F, Dm, Gm, C, F, Dm, C, F], [Bb, Bb, F, F, Gm, Gm, C, C]), MAJOR(5), 5, "clarinet", "walk",
+                      ((1, .5, .5, 1, 1), (1.5, .5, 1, 1), (.5, .5, 1, 2), (1, 1, 1.5, .5)), 60, 78)
+
+
 SOUNDS = [
     # Name, Funktion, Loop
     ("amb_wind_forest_loop", amb_wind_forest_loop, True),
@@ -684,7 +800,12 @@ SOUNDS = [
     *[(f"pick_stone_{i}", pick_stone, False) for i in range(1, 3)],
     ("tree_crack", tree_crack, False),
     ("tree_thud", tree_thud, False),
+    ("radio_1", radio_1, True),
+    ("radio_2", radio_2, True),
+    ("radio_3", radio_3, True),
 ]
+RATES = {"radio_1": RADIO_SR, "radio_2": RADIO_SR, "radio_3": RADIO_SR}      # alles andere mit SR
+MUSIC_S = (40.0, 90.0)                                                       # Musik darf laenger dauern als ein Geraeusch-Loop
 
 
 def to_pcm(x):
@@ -693,26 +814,26 @@ def to_pcm(x):
     return np.round(np.clip(frames, -1.0, 1.0) * 32767.0).astype("<i2")
 
 
-def wav_bytes(pcm, loop):
+def wav_bytes(pcm, loop, sr=SR):
     channels = pcm.shape[1] if pcm.ndim == 2 else 1
     frames = pcm.shape[0]
     raw = pcm.tobytes()
-    fmt = b"fmt " + struct.pack("<IHHIIHH", 16, 1, channels, SR, SR * channels * 2, channels * 2, 16)
+    fmt = b"fmt " + struct.pack("<IHHIIHH", 16, 1, channels, sr, sr * channels * 2, channels * 2, 16)
     data = b"data" + struct.pack("<I", len(raw)) + raw
     smpl = b""
     if loop:  # ein Vorwaerts-Loop ueber die ganze Datei
-        smpl = b"smpl" + struct.pack("<I", 60) + struct.pack("<9I", 0, 0, int(1e9 / SR), 60, 0, 0, 0, 1, 0) \
+        smpl = b"smpl" + struct.pack("<I", 60) + struct.pack("<9I", 0, 0, int(1e9 / sr), 60, 0, 0, 0, 1, 0) \
                + struct.pack("<6I", 0, 0, 0, frames - 1, 0, 0)
     body = b"WAVE" + fmt + data + smpl
     return b"RIFF" + struct.pack("<I", len(body)) + body
 
 
-def measure(pcm, loop):
+def measure(pcm, loop, sr=SR):
     x = pcm.astype(np.float64) / 32768.0
     frames = x if x.ndim == 2 else x[:, None]
     peak = np.max(np.abs(frames))
     rms = np.sqrt(np.mean(frames ** 2))
-    res = {"dur": frames.shape[0] / SR, "ch": frames.shape[1], "peak_db": db(peak), "rms_db": db(rms),
+    res = {"dur": frames.shape[0] / sr, "ch": frames.shape[1], "peak_db": db(peak), "rms_db": db(rms),
            "clipped": int(np.sum(np.abs(pcm.astype(np.int32)) >= 32767)), "dc": float(np.max(np.abs(frames.mean(axis=0))))}
     if loop:
         inner = np.max(np.abs(np.diff(frames, axis=0)))
@@ -741,8 +862,9 @@ def main():
     print(f"{'Datei':30} {'Dauer':>7} {'Kan':>3} {'Spitze':>8} {'RMS':>8}  Naht/Rand")
     for name, fn, loop in SOUNDS:
         pcm = to_pcm(fn(rng_for(name)))
-        blob = wav_bytes(pcm, loop)
-        m = measure(pcm, loop)
+        sr = RATES.get(name, SR)
+        blob = wav_bytes(pcm, loop, sr)
+        m = measure(pcm, loop, sr)
         path = out_dir / f"{name}.wav"
         if args.check:
             if not path.exists() or path.read_bytes() != blob:
@@ -753,8 +875,9 @@ def main():
             tail = f"Sprung {m['seam']:.2f}x, Kruemmung {m['seam2']:.2f}x des Maximums im Inneren"
             if m["seam"] > 1.0 or m["seam2"] > 1.0:
                 problems.append(f"{name}: Loop-Naht auffaellig ({tail})")
-            if not 8.0 <= m["dur"] <= 20.0:
-                problems.append(f"{name}: Loop-Dauer {m['dur']:.1f} s ausserhalb 8-20 s")
+            lo, hi = MUSIC_S if name in RATES else (8.0, 20.0)
+            if not lo <= m["dur"] <= hi:
+                problems.append(f"{name}: Loop-Dauer {m['dur']:.1f} s ausserhalb {lo:.0f}-{hi:.0f} s")
         else:
             tail = f"Rand {m['edge_db']:.0f} dBFS"
             if m["edge_db"] > -60.0:

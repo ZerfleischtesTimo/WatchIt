@@ -10,7 +10,7 @@ from cozykit import V, UP, TAU, polar, rx, ry, rz, at, plank, bit, tube, turn, c
 FRESH, DARK, OLD, RED = "PAL_WoodFresh", "PAL_WoodDark", "PAL_WoodWeathered", "PAL_WoodRed"
 IRON, GREY, BRASS = "PAL_MetalDark", "PAL_MetalGrey", "PAL_Brass"
 SIZE = {"vase_flowers": (.28, .28, .36), "bread_board": (.46, .28, .13), "coffee_set": (.42, .25, .21), "fruit_bowl": (.28, .28, .14), "book_stack": (.30, .26, .155),
-        "candle_group": (.26, .22, .16), "table_radio": (.30, .18, .24), "globe_desk": (.22, .22, .27), "place_setting": (.44, .28, .082), "fern_bowl": (.36, .36, .26)}
+        "candle_group": (.26, .22, .16), "table_radio": (.30, .18, .24), "globe_desk": (.22, .22, .27), "place_setting": (.44, .28, .082), "fern_bowl": (.36, .36, .26), "wash_set": (.66, .30, .255)}
 
 
 def _fit(ob, fid, tol=.14):
@@ -148,5 +148,19 @@ def fern_bowl(name="SM_Furn_fern_bowl"):
     return _fit(mb.build_object(name), "fern_bowl", .35)
 
 
-SMALL = {"vase_flowers": vase_flowers, "bread_board": bread_board, "coffee_set": coffee_set, "fruit_bowl": fruit_bowl, "book_stack": book_stack, "candle_group": candle_group,
+def wash_set(name="SM_Furn_wash_set"):
+    """Waschgeschirr: Emailschuessel und bauchiger Krug mit Punkten auf dem Deckchen, Seife in der Schale, gefaltete Handtuecher, Buerste."""
+    mb = MeshBuilder(); c = V((-.150, -.010, 0)); n = 36
+    slab(mb, [(math.cos(a) * r * 1.06, math.sin(a) * r * .90) for k in range(n) for a, r in [(TAU * k / n, .168 if k % 2 else .158)]], .003, "PAL_WoolCream", at(c))
+    turn(mb, [(0, .003), (.072, .003), (.075, .012), (.105, .034), (.135, .070), (.145, .086), (.150, .090, "PAL_EnamelBlue"), (.149, .095), (.141, .094), (.130, .074, "PAL_Enamel"), (.118, .057), (.117, .056, "PAL_EnamelBlue"), (0, .056)], "PAL_Enamel", at(c), 28)
+    H.jug(mb, (.110, .055, 0), .078, .245, "PAL_Enamel", "PAL_EnamelBlue", -145, 20)
+    for k in range(3): M = at((.110, .055, .079), rz((k - 1) * 34)); slab(mb, H.ell(0, 0, .013, .013, 0, 10), .002, "PAL_WoolRed" if k == 1 else "PAL_EnamelBlue", M @ at((0, -.0762, 0), H.FRONT))
+    H.fold(mb, at((.262, .045, 0), rz(-6)), .125, .190, .026, ("PAL_WoolCream", "PAL_WoolRed", "PAL_WoolCream"), 3)
+    turn(mb, [(0, 0), (.030, 0), (.044, .010), (.042, .013), (.028, .005), (0, .005)], "PAL_EnamelGreen", at((.075, -.105, 0)), 16); K.softbox(mb, (.050, .032, .018), "PAL_Wax", at((.075, -.105, .014), rz(14)), .007, 2)
+    M = at((.190, -.115, 0), rz(-12)); slab(mb, H.ell(0, 0, .045, .024, 0, 14), .012, RED, M @ at((0, 0, .014)), .003); slab(mb, [(.035, -.008), (.115, -.006), (.122, 0), (.115, .006), (.035, .008)], .011, RED, M @ at((0, 0, .0145)), .002)
+    for y in (-.012, 0, .012): K.bit_m(mb, (.066, .006, .015), M @ at((0, y, .0075)), "PAL_WoodCharred")
+    return _fit(mb.build_object(name), "wash_set", .2)
+
+
+SMALL = {"wash_set": wash_set, "vase_flowers": vase_flowers, "bread_board": bread_board, "coffee_set": coffee_set, "fruit_bowl": fruit_bowl, "book_stack": book_stack, "candle_group": candle_group,
          "table_radio": table_radio, "globe_desk": globe_desk, "place_setting": place_setting, "fern_bowl": fern_bowl}

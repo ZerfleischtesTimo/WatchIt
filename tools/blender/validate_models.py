@@ -109,6 +109,7 @@ for _n in MOVED:                                                                
     if _n not in PIVOT_MODE: PIVOT_MODE[_n] = ("rooted", "Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen")
 for _n in ("SM_Env_LitterA", "SM_Env_LitterB", "SM_Env_MossBed"): PIVOT_MODE[_n] = ("rooted", "Pivot ist die Bodenlinie; die Mooskissen stecken bis 0.13 m im Boden (Hanglage), die Streu liegt unregelmaessig darum")
 PIVOT_MODE["SM_Env_MossRock"] = ("rooted", "Pivot ist die Bodenlinie; der Findling steckt bis 0.3 m im Boden (Hanglage)")
+for _n in ("SM_Bld_StairWell", "SM_Bld_StairWellRuin"): PIVOT_MODE[_n] = ("rooted", "Pivot ist die Oberkante der Dielen; die Pfosten reichen 0.25 m darunter und sind seitlich an die Traeger geschraubt")
 ROOTED_MAX = 0.45
 # Baugruppen: mehrere Bauteile an ihrem Platz in einer .glb. Der Dateiname folgt nicht SM_<Kat>_<Name>, die Teile sind
 # verschoben und gedreht. T2 entfaellt darum; alle anderen Regeln gelten je Bauteil in dessen eigenen Koordinaten.

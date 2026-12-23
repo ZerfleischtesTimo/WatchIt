@@ -33,7 +33,28 @@ public partial class TowerCollision : Node3D
     /// </summary>
     [Export] public float RailStart = 0.75f;
 
-    public override void _Ready() => Rebuild();
+    public const string Group = "tower_core";
+    /// <summary>Knoten im Kern: Dielenstreifen und Gelaender am Treppenloch der Kabine.</summary>
+    public const string StairWellNode = "StairWell";
+    private bool _stairWell = true;
+
+    /// <summary>Einfassung des Treppenlochs zeigen? Weg, solange jemand Boeden in das Loch gelegt hat (dann steht die Treppe woanders).</summary>
+    public bool StairWell
+    {
+        get => _stairWell;
+        set
+        {
+            if (value == _stairWell) return;
+            _stairWell = value;
+            Rebuild();
+        }
+    }
+
+    public override void _Ready()
+    {
+        AddToGroup(Group);
+        Rebuild();
+    }
 
     /// <summary>Baut die Kollision aus den aktuellen Meshes neu (nach einer Reparatur tauscht <c>TowerRepair</c> Knoten aus).</summary>
     public void Rebuild()
@@ -47,10 +68,14 @@ public partial class TowerCollision : Node3D
         var body = new StaticBody3D { Name = "Collision", CollisionLayer = WorldLayer, CollisionMask = 0 };
         AddChild(body);
 
+        // Nach einem Tausch durch die Reparatur ist der Knoten neu: Sichtbarkeit jedes Mal setzen
+        var well = FindChild(StairWellNode, true, false) as Node3D;
+        if (well is not null) well.Visible = _stairWell;
         foreach (var mesh in FindChildren("*", nameof(MeshInstance3D), true, false).Cast<MeshInstance3D>())
         {
-            if (mesh.Mesh is null) continue;
-            var local = body.GlobalTransform.AffineInverse() * mesh.GlobalTransform;
+            if (mesh.Mesh is null || (!_stairWell && well is not null && (mesh == well || well.IsAncestorOf(mesh)))) continue;
+            var local = mesh.Transform; // Lage im Turm; ohne Szenenbaum rechenbar (Selbsttest)
+            for (var up = mesh.GetParent(); up is not null && up != this; up = up.GetParent()) if (up is Node3D frame) local = frame.Transform * local;
             // Godot stellt beim Import den Dateinamen voran (Tower_Ruin_SM_Bld_StairFlight).
             if (mesh.Mesh.ResourceName.EndsWith(IntactStairMesh))
             {

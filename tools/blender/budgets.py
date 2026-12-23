@@ -27,7 +27,7 @@ BUDGET = {
     "SM_Furn_chair_wood": 3000, "SM_Furn_table_small": 3000, "SM_Furn_plant_pot": 3000, "SM_Furn_photo_frame": 3000,
     # Einrichtung fuer eigene Haeuser (assets_home.py)
     "SM_Furn_vase_flowers": 3500, "SM_Furn_bread_board": 3500, "SM_Furn_coffee_set": 3500, "SM_Furn_fruit_bowl": 3500, "SM_Furn_book_stack": 3500,
-    "SM_Furn_candle_group": 3500, "SM_Furn_table_radio": 3500, "SM_Furn_globe_desk": 3500, "SM_Furn_place_setting": 3500, "SM_Furn_fern_bowl": 3500,   # Kleinzeug (assets_small.py)
+    "SM_Furn_candle_group": 3500, "SM_Furn_table_radio": 3500, "SM_Furn_globe_desk": 3500, "SM_Furn_place_setting": 3500, "SM_Furn_fern_bowl": 3500, "SM_Furn_wash_set": 3500,   # Kleinzeug (assets_small.py)
     "SM_Furn_table_long": 7000, "SM_Furn_stool": 3500, "SM_Furn_bookshelf": 7000, "SM_Furn_wardrobe": 7000, "SM_Furn_kitchen_counter": 7000, "SM_Furn_fireplace": 7000,
     "SM_Furn_rocking_chair": 7000, "SM_Furn_floor_lamp": 3500, "SM_Furn_rug_long": 3500, "SM_Furn_writing_desk": 7000, "SM_Furn_dresser": 7000,
     "SM_Prop_FieldCot": 4400, "SM_Prop_FieldRadio": 5900, "SM_Res_BranchPile": 3900, "SM_Res_LumberStack": 3900, "SM_Res_ScrapPile": 6000,

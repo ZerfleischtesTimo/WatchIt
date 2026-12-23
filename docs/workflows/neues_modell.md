@@ -31,7 +31,7 @@ Welche Oberfläche eine Palettenfarbe trägt, steht in `data/palette.json` (`sur
 | `tools/blender/surfacekit.py` | Oberfläche: UV je Material, gebackene Verschattung und Farbabweichung in den Vertexfarben, `export_glb` (alle Export-Skripte gehen hier durch) |
 | `tools/blender/cozykit.py` | Bausteine für reiche Requisiten: Drehkörper `turn`, Rohr `tube`, Rundholz `log`, Bretter `plank`, Stoff `sheet`, `cushion`, `throw`, dazu Bücher, Becher, Gläser, Kerzen, Seile |
 | `tools/blender/assets_trees.py`, `assets_forest.py`, `export_trees.py` | Ganze Natur: Bäume, Sträucher, Farn, Gras; Felsen, Totholz, Blumen, Schilf, Pilze |
-| `tools/blender/assets_camp.py`, `assets_work.py`, `assets_cozy.py`, `assets_furn.py`, `assets_home.py`, `assets_crate.py`, `export_cozy.py` | Möbel, Lager, Werkplatz, Kochstelle, Sammelstellen, Kisten |
+| `tools/blender/assets_camp.py`, `assets_work.py`, `assets_cozy.py`, `assets_furn.py`, `assets_home.py`, `assets_small.py`, `assets_crate.py`, `export_cozy.py` | Möbel, Lager, Werkplatz, Kochstelle, Sammelstellen, Kisten |
 | `tools/blender/assets_tools.py`, `export_tools.py` | Werkzeuge und Trag-Gegenstände. Weitere Familien: `export_build.py` (Bauteile), `export_roof.py` (Satteldach aus Feldern, `assets_roof.py`), `export_godot_assets.py` (Turm), `export_pond.py`, `export_birds.py`, `export_character.py`, `export_wildlife.py` (Reh, Hase), `export_vehicle.py` |
 | `tools/blender/export_all.sh` | Alle Familien, mehrere Blender-Läufe gleichzeitig. `export_all.sh cozy tools` nur einzelne |
 | `tools/blender/budgets.py` | Dreiecks-Obergrenzen je Modellname, geht allen anderen Tabellen vor |
@@ -92,7 +92,7 @@ def my_prop(name="SM_Prop_MyProp"):
 Diese Modelle heissen nach ihrer Daten-Id (`buildparts.json` / `furniture.json`, snake_case; Zustände mit Endung `_Broken` / `_Boarded`) und müssen genau in den Quader passen, den das Spiel als Platzhalter und Kollision nutzt.
 Wände mit Öffnung haben zusätzlich je Verkleidung ein Modell (`_Logs`, `_Shingles`, `_Metal`, `_Stone`, `_Timber`, siehe `buildparts.json → cladding`); eine neue Öffnungswand braucht alle fünf. Eckmodelle je Verkleidung (`SM_Prop_Corner*`, `assets_wall.py`) sind freiwillig.
 
-- Funktion in `tools/blender/assets_build.py` (Dict `PARTS`, Zustände in `VARIANTS`) bzw. `assets_furn.py` (Dict `FURNITURE`) oder `assets_home.py` (Dict `HOME`, Einrichtung für Häuser) eintragen.
+- Funktion in `tools/blender/assets_build.py` (Dict `PARTS`, Zustände in `VARIANTS`) bzw. `assets_furn.py` (Dict `FURNITURE`) oder `assets_home.py` (Dict `HOME`, Einrichtung für Häuser) oder `assets_small.py` (Dict `SMALL`, Kleinzeug für Tische) eintragen.
 - Sollmasse kommen aus `tools/blender/build_shapes.py` (liest `tuning.json → build.place`, `buildparts.json`, `furniture.json`). Eine gewollte Abweichung dort in `expect` mit Begründung eintragen, nicht im Modell verstecken.
 - Export: `bash tools/blender/run_blender.sh tools/blender/export_build.py` (`--only=parts`, `furn` oder `tower`). Muss mit `BUILD-EXPORT ALLES OK` enden. `--only=tower` schreibt auch `Tower_Core_*.glb` und `data/tower_parts.json` neu.
 - Bilder: `tools/blender/render_tower_parts.py --out=art/review/<datum>` (Turm alt gegen neu, Baukasten-Szene, Böden).

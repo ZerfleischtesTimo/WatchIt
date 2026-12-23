@@ -199,6 +199,7 @@ FURNITURE_TROPHY_SHELF,Curio shelf,Fundstück-Regal
 FURNITURE_VASE_FLOWERS,Wildflowers,Wiesenblumen
 FURNITURE_WALL_CLOCK,Wall clock,Wanduhr
 FURNITURE_WARDROBE,Wardrobe,Bauernschrank
+FURNITURE_WASH_SET,Wash basin set,Waschgeschirr
 FURNITURE_WEATHER_STATION,Weather station,Wetterstation
 FURNITURE_WOOD_STACK,Wood stack,Holzstapel
 FURNITURE_WRITING_DESK,Writing desk,Schreibtisch
@@ -703,6 +704,9 @@ BUILD_BAD_SKY,Needs open sky above,Braucht freien Himmel darüber
 DOOR_OPEN,open,öffnen
 DOOR_CLOSE,close,schliessen
 BELL_RING,ring,läuten
+RADIO_ON,switch on,einschalten
+RADIO_NEXT,next station,nächster Sender
+RADIO_OFF,switch off,ausschalten
 HUD_BUILD_UPGRADE,upgrade ({0}),aufwerten ({0})
 HUD_BUILD_FREE,free,kostenlos
 GARDEN_PICK,harvest,ernten

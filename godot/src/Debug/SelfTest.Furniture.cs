@@ -55,6 +55,8 @@ public partial class SelfTest
             Check(FurnitureRules.RestsOn(t, desk, table, cup) && !FurnitureRules.RestsOn(t, desk, table, cup with { Pos = table.Pos + new Vector3(0.6f, top, 0.1f) }) &&
                   !FurnitureRules.RestsOn(t, desk, table, cup with { Pos = cup.Pos + Vector3.Up * 0.3f }), "Kleinzeug steht auf dem Tisch");
             Check(!FurnitureRules.RestsOn(t, db.FurnitureById["rug_long"], table with { Id = "rug_long" }, cup with { Pos = table.Pos + Vector3.Up * 0.03f }), "Ein Teppich traegt nichts mit");
+            Check(new[] { "table_small", "table_long", "picnic_table", "dresser" }.All(i => db.FurnitureById[i].TopFree) && !db.FurnitureById["kitchen_counter"].TopFree && !db.FurnitureById["stove_wood"].TopFree,
+                "Kleinzeug nur auf freie Platten");
             var (at, yaw) = FurnitureRules.Ride(table, new Vector3(0f, 2f, 0f), 180f, cup);
             Check(at.DistanceTo(new Vector3(0.6f, 2f + top, -0.1f)) < 0.001f && Mathf.IsEqualApprox(yaw, 120f), $"Kleinzeug dreht mit dem Tisch mit ({at}, {yaw})");
             Check(db.FurnitureById.Values.Count(f => Mathf.Max(f.Footprint[0], f.Footprint[1]) <= t.F("build.furniture_small_m")) >= 10 &&

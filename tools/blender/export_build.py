@@ -84,7 +84,7 @@ if "furn" in ONLY:
         single(AF.FURNITURE[fid](f"SM_Furn_{fid}"))
 
 # ---------------------------------------------------------------------------------------------------------------- Turm
-CORE_NODES = ("TowerFrame", "Roof", "Antenna", "AntennaFallen")
+CORE_NODES = ("TowerFrame", "StairWell", "Roof", "Antenna", "AntennaFallen")
 # Treppenloch der Kabine (build_style_scene.tower: hatch). Diese Zellen haben nie einen Boden und stehen nicht in der Liste.
 HATCH = {(-1, -1), (0, -1), (1, -1), (-1, 0), (0, 0), (1, 0)}
 DECK_Z = 9.045; SILL = S.OPENINGS["window_large"][2]
@@ -169,7 +169,7 @@ if "tower" in ONLY:
         B.tower(a, state, z0=0.0, with_pole=False)
         objs = [o for o in bpy.data.objects if o not in before]
         core = [o for o in objs if o.name in CORE_NODES]
-        if len(core) != 3: problems.append(f"Turm {state}: Kern hat {len(core)} statt 3 Knoten ({[o.name for o in core]})")
+        if len(core) != 4: problems.append(f"Turm {state}: Kern hat {len(core)} statt 4 Knoten ({[o.name for o in core]})")
         export(core, OUT / f"Tower_Core_{state.capitalize()}.glb"); exported.append(f"Tower_Core_{state.capitalize()}")
         table[state] = rows = tower_rows(objs, state == "ruin")
         cnt = {}

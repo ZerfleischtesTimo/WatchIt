@@ -212,7 +212,7 @@ public partial class BuildService
         Put("place_setting", 5.28f, 0.22f, 90f, b); Put("place_setting", 4.73f, 0.0f, 270f, b); Put("coffee_set", 5.0f, 0.70f, 60f, b);
         // Stube: Kamin, Schaukelstuhl, Buecher
         Put("fireplace", 1.1f, -6f, 270f, c); Put("rug_long", 0f, -6.1f, 90f, c); Put("rocking_chair", -0.45f, -6.5f, 70f, c);
-        Put("bookshelf", -1.23f, -6.95f, 90f, c); Put("dresser", -1.18f, -5.05f, 90f, c); Put("floor_lamp", 0.85f, -7.15f, 0f, c); Put("stool", -0.4f, -5.55f, 100f, c);
+        Put("bookshelf", -1.23f, -6.95f, 90f, c); Put("dresser", -1.18f, -5.05f, 90f, c); Put("floor_lamp", 0.85f, -7.15f, 0f, c); Put("stool", -0.4f, -5.55f, 100f, c); Put("wash_set", -1.16f, -5.05f, 90f, c);
         // Kammer: Bett, Schrank, Schreibtisch am Fenster
         Put("lamp_oil", 6.95f, -7.15f, 0f, d); Put("writing_desk", 6f, -7.1f, 0f, d); Put("chair_wood", 6f, -6.5f, 180f, d);
         Put("wardrobe", 7.1f, -5.9f, 270f, d); Put("bed_wood", 5.05f, -5.65f, 0f, d);
@@ -286,7 +286,7 @@ public partial class BuildService
             foreach (var (px, pz) in plan.OrderBy(p => new[] { p.X - 12, 17 - p.X, p.Z + 11, -8 - p.Z }.Min() is var rim && p.Z > -8 ? 0 : rim)) Put("roof_pitched", px, pz, 0f, sh, ceiling);
             foreach (var (px, pz) in porch) Put("roof_pitched", px, pz, 0f, sh, ceiling);
             Put("door_plank", 14, -5.5f, 0f, sh);
-            if (porch.Count > 0) { Put("rocking_chair", 13.2f, -4.6f, 20f, sh); Put("bench_wood", 14.95f, -4.4f, 270f, sh); Put("lamp_oil", 14.95f, -5.1f, 0f, sh); }
+            if (porch.Count > 0) { Put("rocking_chair", 13.2f, -4.6f, 20f, sh); Put("bench_wood", 14.95f, -4.4f, 270f, sh); Put("table_radio", 14.95f, -4.1f, 255f, sh); Put("lamp_oil", 14.95f, -5.1f, 0f, sh); }
             Coat(first, "SAGE", "CREAM", "CREAM", "BARN_RED", "BARN_RED");
             var foot = Grid.World(2 * (cx + 14), 2 * (cz - 6), sh);
             GD.Print($"[Beispiel] Langhaus bei {foot.X:0.0},{foot.Y:0.00},{foot.Z:0.0}");

@@ -17,7 +17,7 @@ FRONT = rx(90)                                                                  
 
 SIZE = {"table_long": (1.8, .9, .772), "stool": (.4, .4, .46), "bookshelf": (.9, .35, 1.9), "wardrobe": (1.0, .55, 1.95), "kitchen_counter": (1.2, .6, 1.25),
         "fireplace": (1.4, .6, 1.5), "rocking_chair": (.65, .9, 1.1), "floor_lamp": (.4, .4, 1.6), "rug_long": (2.0, .8, .03), "writing_desk": (1.1, .6, 1.1),
-        "dresser": (.95, .45, 1.15)}
+        "dresser": (.95, .45, .96)}
 
 
 def _fit(ob, fid, tol=0.06):
@@ -379,8 +379,7 @@ def wardrobe(name="SM_Furn_wardrobe"):
 
 
 def dresser(name="SM_Furn_dresser"):
-    """Kommode mit vier Schubladen, die mittlere steht offen und laesst eine Wolldecke heraushaengen; auf der Platte Waschschuessel mit Krug, Handtuch, Seife,
-    Haarbuerste, Kamm und ein Bild im Messingrahmen auf einem gehaekelten Deckchen."""
+    """Kommode mit vier Schubladen, die mittlere steht offen und laesst eine Wolldecke heraushaengen; die Platte ist frei fuer Kleinzeug (assets_small.py)."""
     mb = MeshBuilder(); rng = random.Random(65); K.paint("#8FA58C", "#EFE6CF"); w = .875; yF, yb = -.128, .212; yc = (yF + yb) / 2; dp = yb - yF; top = .85; zl = top - .028
     for sx in (-1, 1):
         for y in (yF + .024, yb - .024): mb.box((.044, .044, zl - .02), loc=(sx * (w / 2 - .022), y, .02 + (zl - .02) / 2), mat="PAINT_A", bevel=.006); turn(mb, [(.015, 0), (.021, .005), (.021, .021)], DARK, at((sx * (w / 2 - .022), y, 0)), 10)
@@ -402,15 +401,6 @@ def dresser(name="SM_Furn_dresser"):
     n = 3; bw = (dp + .058) / n                                                                                                                                         # Platte
     for i in range(n): plank(mb, (.945, bw - .004, .028), (0, yF - .046 + bw * (i + .5), top - .014), FRESH, rng, bevel=.006, wild=.5)
     plank(mb, (.90, .014, .075), (0, yb + .0045, top + .0375), "PAINT_A", None, bevel=.004); slab(mb, [(-.20, 0), (.20, 0), (.16, .018), (.08, .030), (0, .036), (-.08, .030), (-.16, .018)], .014, "PAINT_A", at((0, yb + .0115, top + .0745), FRONT), .003)
-    c = V((-.205, .020, top)); n = 32                                                                                                                                   # Deckchen, Schuessel, Krug
-    slab(mb, [(math.cos(a) * r * 1.12, math.sin(a) * r * .86) for k in range(n) for a, r in [(TAU * k / n, .182 if k % 2 else .172)]], .002, "PAL_WoolCream", at((c.x, c.y, top + .0002)))
-    turn(mb, [(0, .002), (.072, .002), (.075, .012), (.105, .034), (.140, .070), (.153, .086), (.158, .090, "PAL_EnamelBlue"), (.157, .095), (.149, .094), (.136, .074, "PAL_Enamel"), (.122, .057), (.121, .056, "PAL_EnamelBlue"), (0, .056)], "PAL_Enamel", at(c), 26)
-    jug(mb, (.115, .055, top), .082, .255, "PAL_Enamel", "PAL_EnamelBlue", -145, 20)
-    for k in range(3): a = -90 + (k - 1) * 34; M = at((.115, .055, top + .082), rz(a + 90)); slab(mb, ell(0, 0, .013, .013, 0, 8), .002, "PAL_WoolRed" if k == 1 else "PAL_EnamelBlue", M @ at((0, -.0800, 0), FRONT))
-    fold(mb, at((.330, .050, top), rz(-6)), .19, .20, .026, ("PAL_WoolCream", "PAL_WoolRed", "PAL_WoolCream"), 3)
-    turn(mb, [(0, 0), (.030, 0), (.044, .010), (.042, .013), (.028, .005), (0, .005)], "PAL_EnamelGreen", at((.150, -.105, top), None) @ Matrix.Diagonal((1.15, .8, 1, 1)), 16); K.softbox(mb, (.050, .032, .018), "PAL_Wax", at((.150, -.105, top + .014), rz(14)), .007, 2)
-    M = at((.300, -.115, top), rz(-18)); slab(mb, ell(0, 0, .045, .024, 0, 14), .012, RED, M @ at((0, 0, .014)), .003); slab(mb, [(.035, -.008), (.125, -.006), (.132, 0), (.125, .006), (.035, .008)], .011, RED, M @ at((0, 0, .0145)), .002); [K.bit_m(mb, (.066, .006, .015), M @ at((0, y, .0075)), "PAL_WoodCharred") for y in (-.011, 0, .011)]      # Buerste
-    M = at((-.030, .165, top), rz(5) @ rx(-10)); F.frame(mb, M @ at((0, 0, .082)), .125, .160, .018, .014, BRASS)
     return _fit(mb.build_object(name), "dresser")
 
 

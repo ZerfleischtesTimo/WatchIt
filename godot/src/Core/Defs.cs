@@ -226,6 +226,8 @@ public sealed record FurnitureDef
     public List<ShapeBoxDef>? Boxes { get; init; }
     /// <summary>Fuer den Platz ums Lager: steht im Baumenue bei «Platz und Wege» und zaehlt nicht zur Wohnlichkeit der Turmstufen.</summary>
     public bool Yard { get; init; }
+    /// <summary>Freie Platte: Hier darf anderes darauf stehen. Auf Moebeln ohne steht schon etwas, oder sie sind oben nicht flach.</summary>
+    public bool TopFree { get; init; }
     /// <summary>So uneben darf der Grund sein (m), statt <c>build.place.furniture_overhang_m</c>.</summary>
     public float? GroundSlackM { get; init; }
     /// <summary>Lampe: Lage des Lichts und Reichweite (fehlt = <c>build.function.light</c>).</summary>

@@ -505,8 +505,10 @@ public static class TowerRules
                 if (type == TypeFurniture && Text(r, "tag", out var tag) && allowed.FirstOrDefault(f => f.Tags.Contains(tag)) is { } tagged)
                     while (furniture.Count(f => f.Tags.Contains(tag)) < min) furniture.Add(tagged);
                 if (type != TypeComfort) continue;
-                foreach (var f in allowed.Where(f => f.Comfort > 0).OrderByDescending(f => f.Comfort).ThenBy(f => f.Id))
-                    while (Comfort(furniture, cabin.ComfortMaxPerKind) < min && furniture.Count(x => x.Id == f.Id) < cabin.ComfortMaxPerKind) furniture.Add(f);
+                // Erst von jeder Sorte eines (keine zwei Kamine nebeneinander), und nur, was in seine Zelle passt
+                for (var n = 1; n <= cabin.ComfortMaxPerKind; n++)
+                    foreach (var f in allowed.Where(f => f.Comfort > 0 && f.Footprint.Max() <= cell).OrderByDescending(f => f.Comfort).ThenBy(f => f.Id))
+                        if (Comfort(furniture, cabin.ComfortMaxPerKind) < min && furniture.Count(x => x.Id == f.Id) < n) furniture.Add(f);
             }
         }
         // Stellplaetze: die Zellen der Kabine und des Umgangs ohne das Treppenloch, von innen nach aussen.
@@ -519,6 +521,15 @@ public static class TowerRules
         for (var i = 0; i < furniture.Count && i < cells.Count; i++)
             list.Add(new Placed(list.Count + 1, furniture[i].Id, tower * new Vector3(cells[i].X * cell, cabin.YM, cells[i].Z * cell), yaw));
         return list;
+    }
+
+    /// <summary>Liegt im Treppenloch der Kabine (<c>cabin.hatch_cells</c>) ein Boden? Dann raeumt der Turmkern Gelaender und Streifen weg.</summary>
+    public static bool HatchCovered(GameDb db, Tuning t, Transform3D tower, IEnumerable<Placed> pieces)
+    {
+        var (cabin, cell) = (db.Tower.Cabin, t.F("build.grid_cell_m"));
+        var hatch = cabin.HatchCells.Select(c => tower * new Vector3(c[0] * cell, cabin.YM, c[1] * cell)).ToList();
+        return pieces.Any(p => db.PartById.TryGetValue(p.Id, out var part) && BuildCatalog.FloorLike(part.Slot) &&
+                               hatch.Any(h => h.DistanceTo(p.Pos) < cell * 0.5f));
     }
 
     /// <summary>

@@ -239,7 +239,7 @@ public partial class AudioService : Node3D
                      "audio.ui.gather", "audio.ui.mark", "audio.ui.notice", "audio.ui.wake",
                  })
             yield return t.S($"{p}.path");
-        foreach (var list in new[] { "audio.steps.grass", "audio.steps.wood", "audio.ambience.thunder.paths" }.Concat(BuildGroups.Select(g => $"audio.build.sounds.{g}")))
+        foreach (var list in new[] { "audio.steps.grass", "audio.steps.wood", "audio.ambience.thunder.paths", "audio.sources.table_radio.stations" }.Concat(BuildGroups.Select(g => $"audio.build.sounds.{g}")))
             for (var i = 0; i < t.Count(list); i++)
                 yield return t.S($"{list}.{i}");
     }

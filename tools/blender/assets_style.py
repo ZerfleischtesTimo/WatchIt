@@ -796,6 +796,40 @@ def deck_cell(name="SM_Bld_DeckCell", seed=2, battens=True):
     """Bodenzelle als eigenes Modell (siehe deck_boards)."""
     mb = Kit(); deck_boards(mb, seed, battens); return mb.build_object(name)
 
+WELL_PIVOT = (0, -.515, 9.045)   # Mitte des Treppenlochs auf den Dielen, relativ zum Turmfuss
+
+
+def stair_well(name="SM_Bld_StairWell", restored=False, seed=23):
+    """Einfassung des Treppenlochs in der Kabine, eigener Knoten im Turmkern: verschwindet, sobald jemand das Loch mit Boeden schliesst
+    (World/TowerCollision.StairWell). Der dritte Lauf (y -1.10 .. -0.20) braucht nur die Haelfte bis zum Mittelbalken. Daneben liegt ein
+    Dielenstreifen (y -0.07 .. 0.5), rundum steht ein Gelaender; offen ist nur der Austritt bei x = +1.5. In der Ruine fehlen Dielen und
+    Latten. Gebaut in Turmkoordinaten, Pivot = Mitte des Lochs auf den Dielen (WELL_PIVOT)."""
+    mb = Kit(); rng = random.Random(seed); ruin = not restored; W = "PAL_WoodWeathered"; E = "PAL_WoodEnd"; IRON = "PAL_MetalRust" if ruin else "PAL_MetalDark"
+    D = "PAINT_A"                                                                                          # wie die Dielen der Huelle
+    mb.stick((-1.69, .452, 8.955), (1.69, .452, 8.955), .088, .06, W, (0, 1, 0), edges="none", end=E)
+    x = -1.5; k = 0
+    while x < 1.499:
+        bw = min(rng.uniform(.14, .20), 1.5 - x); bw = 1.5 - x if 1.5 - x - bw < .09 else bw
+        if not (ruin and k in (3, 4, 9, 13)):
+            mb.plank((.568, bw - .005, .044), (x + bw / 2, .2145, 9.0225 - .0010 * (k % 2)), D, "floory", ch=.005, skew=.002, rng=rng, end=D)
+            for y in (0, .44):
+                for s in (-.27, .27): mb.nail((x + bw / 2 + s * bw, y, 9.0445 - .0010 * (k % 2)), (0, 0, 1), .007, .0015, segs=4)
+        x += bw; k += 1
+    xl, xr, ys_, yn, zt = -1.465, 1.462, -1.465, -.103, 9.98; R = W
+    for x, y, d in ((xl, ys_, (0, -1, 0)), (0, ys_, (0, -1, 0)), (xr, ys_, (0, -1, 0)), (xl, yn, (0, 1, 0)), (0, yn, (0, 1, 0)), (xr, yn, (0, 1, 0))):
+        if ruin and (x, y) in ((0, ys_), (0, yn)): continue
+        mb.plank((zt - 8.80, .064, .062), (x, y, (zt + 8.80) / 2), R, "post", edges="all", ch=.005, end=E); f = Vector(d)
+        if y == ys_: mb.box((.064, .034, .15), (x, ys_ - .031 - .017, 8.885), W, 0.0)                    # Futterholz zum Traeger
+        for z in (8.84, 8.93): mb.bolt((x, y - f.y * .031, z), (0, -f.y, 0), .010, .007, IRON, washer=False)
+    rail = lambda a, b, z, h, th, n: mb.stick((*a, z), (*b, z), h, th, R, n, edges="all", ch=.005, end=E, skew=.004, rng=rng)
+    for z, h, th in ((zt + .0225, .045, .085), (9.60, .085, .024), (9.30, .085, .024)):
+        top = z > zt; o = 0 if top else .043
+        if not (ruin and z < 9.5): rail((xl - (.045 if top else .03), ys_ + o), (xr + .035, ys_ + o), z, h, th, (0, 1, 0))
+        if not (ruin and not top): rail((xl - (.045 if top else .03), yn - o), (xr + .035, yn - o), z, h, th, (0, 1, 0))
+        if not (ruin and z > 9.5 and not top): rail((xl + o, ys_ + .0435 + (.012 if not top else 0)), (xl + o, yn - .0435 - (.012 if not top else 0)), z, h, th, (1, 0, 0))
+    ob = mb.build_object(name); ob.data.transform(Matrix.Translation(-Vector(WELL_PIVOT))); return ob
+
+
 def stair_flight(name="SM_Bld_StairFlight", broken=False, seed=5, missing=(3, 6, 7), tilted=(8,)):
     """Treppenlauf: 3.0 m Steigung auf 3.0 m Lauf in +X, 12 Steigungen (11 Tritte, der zwoelfte ist der obere Boden), 0.9 m ueber alles.
     Gestemmte Wangen mit Auflageleisten, je Tritt zwei Bretter, Pfosten mit Schlossschrauben, Handlauf und Knieleiste. Pivot = Antritt Mitte.

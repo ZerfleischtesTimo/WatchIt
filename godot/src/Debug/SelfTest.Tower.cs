@@ -64,6 +64,14 @@ public partial class SelfTest
         Check(scene is TowerCollision && scene.FindChild("TowerFrame", true, false) is Node3D && scene.FindChild("Roof", true, false) is Node3D,
             "Die Turmszene zeigt den Kern (Geruest, Dach) mit Kern-Kollision");
         Check(ruin.All(p => scene.FindChild(p.Node, true, false) is null), "Kein Teil der Huelle steckt noch im Kernmodell (sonst stuende es doppelt)");
+        var kern = (TowerCollision)scene;
+        kern.Rebuild();
+        var allShapes = kern.GetNode("Collision").GetChildCount();
+        kern.StairWell = false;
+        Check(kern.FindChild(TowerCollision.StairWellNode, true, false) is Node3D { Visible: false } && kern.GetNode("Collision").GetChildCount() < allShapes,
+            "Einfassung am Treppenloch laesst sich samt Kollision wegraeumen");
+        kern.StairWell = true;
+        Check(kern.GetNode("Collision").GetChildCount() == allShapes, "Einfassung am Treppenloch kommt zurueck");
         scene.Free();
 
         // Startteile: alles ausser den Luecken, an der Lage der Tabelle, mit Zustand und Knotennamen
@@ -92,6 +100,10 @@ public partial class SelfTest
             "Boeden der Huelle liegen auf Zellmitten, Waende, Gelaender und Fenster auf Zellkanten");
         Check(start.Where(p => db.PartById[p.Id].Slot == BuildCatalog.SlotInsert).All(w => BuildRules.FrameFor(db, grid, db.PartById[w.Id], w.Pos, start) is not null),
             "Jedes Fenster der Huelle sitzt in einer Wand mit passender Oeffnung");
+
+        var overHole = new Placed(9999, "floor_planks", new Vector3(0f, db.Tower.Cabin.YM, 1f), 0f);
+        Check(!TowerRules.HatchCovered(db, t, Transform3D.Identity, start) && TowerRules.HatchCovered(db, t, Transform3D.Identity, start.Append(overHole)),
+            "Treppenloch: offen beim Start, mit einem Boden darin gilt es als zugebaut");
 
         // Reparaturstellen: Kern oder Huelle, Zuordnung eindeutig, Zustand passt zur Art der Stelle
         var spots = TowerRules.Spots(t);

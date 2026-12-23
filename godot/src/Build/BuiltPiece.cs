@@ -73,6 +73,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
         FurnitureUse.Door => $"{Tr(_nameKey)}: {Tr(Closed ? "DOOR_OPEN" : "DOOR_CLOSE")}",
         FurnitureUse.Bell => $"{Tr(_nameKey)}: {Tr("BELL_RING")}",
         FurnitureUse.Garden => GardenPrompt(),
+        FurnitureUse.Radio => $"{Tr(_nameKey)}: {Tr(Data.Flag <= 0 ? "RADIO_ON" : Data.Flag < GameData.Tuning.Count("audio.sources.table_radio.stations") ? "RADIO_NEXT" : "RADIO_OFF")}",
         _ => Tr(_nameKey),
     };
 
@@ -91,7 +92,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
             case FurnitureUse.Sit: _owner.LocalPlayer?.SitOn(this); break;
             case FurnitureUse.Map: UI.Hud.OpenTab(UI.MapTab.Title); break;
             case FurnitureUse.Forecast: Items.InventoryService.Current?.ShowLocal(World.WorldWeather.ForecastText(TimeService.Instance.Day)); break;
-            case FurnitureUse.Door or FurnitureUse.Bell or FurnitureUse.Garden: _owner.RequestUse(Data.Uid); break;
+            case FurnitureUse.Door or FurnitureUse.Bell or FurnitureUse.Garden or FurnitureUse.Radio: _owner.RequestUse(Data.Uid); break;
             default: _owner.BeginMove(Data.Uid); break;
         }
     }
@@ -147,15 +148,30 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
         AddYard(shape);
         if (Function == FurnitureUse.Light) AddLight();
         if (Function == FurnitureUse.Clock) AddTick();
+        if (Function == FurnitureUse.Radio) TuneRadio();
     }
 
-    /// <summary>Wanduhr: leises Ticken als Schleife am Moebel (<c>audio.sources.clock</c>). Ohne Tonausgabe (Tests) nichts.</summary>
-    private void AddTick()
+    /// <summary>Wanduhr: leises Ticken als Schleife am Moebel (<c>audio.sources.clock</c>).</summary>
+    private void AddTick() => AddLoop("audio.sources.clock", GameData.Tuning.S("audio.sources.clock.path"));
+
+    /// <summary>Kofferradio: spielt den Sender aus <see cref="Placed.Flag"/>, 0 = aus.</summary>
+    private void TuneRadio()
+    {
+        const string p = "audio.sources.table_radio";
+        if (GetNodeOrNull("Tick") is { } old)
+        {
+            RemoveChild(old);
+            old.QueueFree();
+        }
+        if (Data.Flag > 0 && Data.Flag <= GameData.Tuning.Count($"{p}.stations")) AddLoop(p, GameData.Tuning.S($"{p}.stations.{Data.Flag - 1}"));
+    }
+
+    /// <summary>Klangschleife am Moebel, Lautstaerke und Reichweite aus <paramref name="p"/>. Ohne Tonausgabe (Tests) nichts.</summary>
+    private void AddLoop(string p, string path)
     {
         var t = GameData.Tuning;
-        const string p = "audio.sources.clock";
-        if (AudioServer.GetDriverName() == "Dummy" || !ResourceLoader.Exists(t.S($"{p}.path"))) return;
-        var stream = Res.Load<AudioStream>(t.S($"{p}.path"));
+        if (AudioServer.GetDriverName() == "Dummy" || !ResourceLoader.Exists(path)) return;
+        var stream = Res.Load<AudioStream>(path);
         if (stream is AudioStreamWav { LoopMode: AudioStreamWav.LoopModeEnum.Disabled } wav)
         {
             wav = (AudioStreamWav)wav.Duplicate();

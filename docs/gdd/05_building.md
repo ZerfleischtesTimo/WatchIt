@@ -89,6 +89,10 @@ Der Turm ist ein **Raster-Gerüst** mit festen Ebenen. Auf diesem Gerüst setzen
 
 **Sammelstellen unter Böden:** Liegt ein Boden oder Weg über einer Sammelstelle, ist sie weg, bis er wieder abgebaut ist. Im eigenen Zimmer wächst kein Felsbrocken nach.
 
+**Kofferradio (23.12.2026):** `E` schaltet ein, von Sender zu Sender und wieder aus (`function: radio`, `Placed.Flag` = Sender). Alle in der Nähe hören dasselbe, der Stand wird gespeichert. Drei eigene Stücke aus `gen_audio.py`: Walzer, Abendlied, beschwingtes Stück.
+
+**Treppenloch der Kabine (23.12.2026):** Neben dem dritten Lauf liegt ein Dielenstreifen, rundum steht ein Geländer (`stair_well` in `assets_style.py`, Knoten `StairWell` im Turmkern). In der Ruine fehlen Bretter und Latten, mit der Strebe wird auch das heil. Wer die Treppe woanders baut und das Loch mit Boden schliesst, hat freie Fläche: Streifen und Geländer verschwinden dann.
+
 **Veranda (23.12.2026):** Zwei offene Wandfelder, von Anfang an frei: Verandapfosten (3 Holz, zum Durchgehen) und Veranda mit Brüstung (5 Holz, ausgesägte Bretter). Sie tragen Dächer wie jede Wand, das Satteldach läuft darüber weiter. Einen Raum schliessen sie nicht, einen Einsatz nehmen sie nicht auf (`BuildCatalog.OpenWork`, `build.place.porch_m`, `porch_rail_m`).
 
 **Einrichtung für eigene Häuser (23.12.2026, `assets_home.py`):** Esstisch, Melkschemel, Bücherregal, Bauernschrank (4 Lagerplätze), Küchenzeile, Steinkamin, Schaukelstuhl, Stehlampe, Webläufer, Schreibtisch und Kommode (3 Lagerplätze). Im Steinkamin brennt ein offenes Feuer (`furniture.fire_m`, Flammen wie am Lagerfeuer), man kocht darauf und er bekommt wie der Holzofen ein Rohr durchs Dach. Der Schirm der Stehlampe scheint durch (`shade_mat`). Schrank, Küchenzeile und Schaukelstuhl ab Rang 1, der Kamin ab Rang 2, der Rest von Anfang an.

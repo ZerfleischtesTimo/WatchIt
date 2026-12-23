@@ -848,6 +848,14 @@
   "fallback": false
  },
  {
+  "id": "wash_set",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_wash_set",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
   "id": "bookshelf",
   "group": "furniture",
   "kind": "model",

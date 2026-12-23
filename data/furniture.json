@@ -1,5 +1,5 @@
 {
-  "_doc": "Moebel/Einrichtung: frei platzierbar (Snap tuning.build.furniture_snap_m, Rotation furniture_rot_snap_deg). footprint in m (x,z). height_m = Hoehe des Platzhalter-Quaders und der Kollision im Bausystem (fehlt = tuning.build.place.furniture_height_m), model = Modell aus godot/assets/models (fehlt = Quader). Im Baumenue (Build/BuildCatalog.cs) stehen alle Moebel ausser found / from_equipment / repair_from; wall_mounted und requires_power sind sichtbar, aber noch gesperrt («kommt spaeter»). stove_wood ist setzbar, seine kocht wie das Lagerfeuer (E), auch im Turm (heute kocht nur das Lagerfeuer). unlock / later wie in buildparts.json. comfort = Gemuetlichkeit (Summe ueber Kabine, siehe Kap. 05). tags fuer Turmstufen-Anforderungen. storage_slots = Lagerplaetze (Indoor, vor Waldbrand geschuetzt). function: Interaktion. flue_m = Anschluss des Ofenrohrs (x, y, z im Moebel); das Rohr waechst bis uebers Dach (tuning.build.hearth).",
+  "_doc": "Moebel/Einrichtung: frei platzierbar (Snap tuning.build.furniture_snap_m, Rotation furniture_rot_snap_deg). footprint in m (x,z). top_free = freie Platte, auf der Kleinzeug stehen darf (auf allem anderen nicht). height_m = Hoehe des Platzhalter-Quaders und der Kollision im Bausystem (fehlt = tuning.build.place.furniture_height_m), model = Modell aus godot/assets/models (fehlt = Quader). Im Baumenue (Build/BuildCatalog.cs) stehen alle Moebel ausser found / from_equipment / repair_from; wall_mounted und requires_power sind sichtbar, aber noch gesperrt («kommt spaeter»). stove_wood ist setzbar, seine kocht wie das Lagerfeuer (E), auch im Turm (heute kocht nur das Lagerfeuer). unlock / later wie in buildparts.json. comfort = Gemuetlichkeit (Summe ueber Kabine, siehe Kap. 05). tags fuer Turmstufen-Anforderungen. storage_slots = Lagerplaetze (Indoor, vor Waldbrand geschuetzt). function: Interaktion. flue_m = Anschluss des Ofenrohrs (x, y, z im Moebel); das Rohr waechst bis uebers Dach (tuning.build.hearth).",
   "furniture": [
     {
       "id": "bed_cot",
@@ -152,7 +152,7 @@
       }
     },
     {
-      "id": "crate_storage",
+      "id": "crate_storage", "top_free": true,
       "model": "SM_Prop_StorageCrate",
       "height_m": 0.6,
       "tags": [
@@ -279,7 +279,7 @@
       }
     },
     {
-      "id": "table_small",
+      "id": "table_small", "top_free": true,
       "height_m": 0.75,
       "tags": [
         "table"
@@ -591,7 +591,7 @@
       ]
     },
     {
-      "id": "bench_wood",
+      "id": "bench_wood", "top_free": true,
       "tags": ["seat"],
       "footprint": [1.5, 0.55],
       "height_m": 0.9,
@@ -612,7 +612,7 @@
       ]
     },
     {
-      "id": "picnic_table",
+      "id": "picnic_table", "top_free": true,
       "tags": ["seat", "table"],
       "footprint": [1.8, 1.6],
       "height_m": 0.78,
@@ -827,18 +827,19 @@
         {"at": [0, 0.78, 0.07], "size": [0.72, 0.03, 0.6], "mat": "scrap"}
       ]
     },
-    {"id": "table_long", "height_m": 0.77, "tags": ["table"], "footprint": [1.8, 0.9], "cost": {"wood": 8}, "comfort": 6, "paint_m2": 1.6, "label_de": "Esstisch", "label_en": "Dining table", "boxes": [{"at": [0, 0.72, 0], "size": [1.8, 0.08, 0.9], "mat": "wood"}, {"at": [0, 0.34, 0], "size": [1.5, 0.68, 0.6], "mat": "wood"}]},
-    {"id": "stool", "height_m": 0.46, "tags": ["seat"], "footprint": [0.4, 0.4], "cost": {"wood": 2}, "comfort": 2, "paint_m2": 0.2, "label_de": "Melkschemel", "label_en": "Milking stool", "seats": [[0, 0.44, 0, 0]]},
+    {"id": "table_long", "top_free": true, "height_m": 0.77, "tags": ["table"], "footprint": [1.8, 0.9], "cost": {"wood": 8}, "comfort": 6, "paint_m2": 1.6, "label_de": "Esstisch", "label_en": "Dining table", "boxes": [{"at": [0, 0.72, 0], "size": [1.8, 0.08, 0.9], "mat": "wood"}, {"at": [0, 0.34, 0], "size": [1.5, 0.68, 0.6], "mat": "wood"}]},
+    {"id": "stool", "top_free": true, "height_m": 0.46, "tags": ["seat"], "footprint": [0.4, 0.4], "cost": {"wood": 2}, "comfort": 2, "paint_m2": 0.2, "label_de": "Melkschemel", "label_en": "Milking stool", "seats": [[0, 0.44, 0, 0]]},
     {"id": "vase_flowers", "height_m": 0.36, "tags": ["deco"], "footprint": [0.28, 0.28], "cost": {"scrap": 1}, "comfort": 2, "paint_m2": 0.1, "label_de": "Wiesenblumen", "label_en": "Wildflowers"},
     {"id": "bread_board", "height_m": 0.13, "tags": ["deco"], "footprint": [0.46, 0.28], "cost": {"wood": 1}, "comfort": 1, "paint_m2": 0.1, "label_de": "Brotzeit", "label_en": "Bread and cheese"},
     {"id": "coffee_set", "height_m": 0.21, "tags": ["deco"], "footprint": [0.42, 0.25], "cost": {"scrap": 2}, "comfort": 2, "paint_m2": 0.1, "label_de": "Kaffeekanne", "label_en": "Coffee pot"},
     {"id": "fruit_bowl", "height_m": 0.14, "tags": ["deco"], "footprint": [0.28, 0.28], "cost": {"wood": 1}, "comfort": 1, "paint_m2": 0.1, "label_de": "Apfelschale", "label_en": "Apple bowl"},
     {"id": "book_stack", "height_m": 0.155, "tags": ["deco"], "footprint": [0.3, 0.26], "cost": {"cloth": 1}, "comfort": 1, "paint_m2": 0.1, "label_de": "Bücherstapel", "label_en": "Stack of books"},
     {"id": "candle_group", "height_m": 0.16, "tags": ["light"], "footprint": [0.26, 0.22], "cost": {"stone": 1, "cloth": 1}, "comfort": 2, "paint_m2": 0.1, "label_de": "Kerzen", "label_en": "Candles", "light_m": [0, 0.16, 0], "light_range_m": 3.0},
-    {"id": "table_radio", "height_m": 0.24, "tags": ["deco"], "footprint": [0.3, 0.18], "cost": {"wood": 1, "electronics": 1}, "comfort": 2, "paint_m2": 0.1, "label_de": "Kofferradio", "label_en": "Portable radio"},
+    {"id": "table_radio", "function": "radio", "height_m": 0.24, "tags": ["deco"], "footprint": [0.3, 0.18], "cost": {"wood": 1, "electronics": 1}, "comfort": 2, "paint_m2": 0.1, "label_de": "Kofferradio", "label_en": "Portable radio"},
     {"id": "globe_desk", "height_m": 0.27, "tags": ["deco"], "footprint": [0.22, 0.22], "cost": {"wood": 2, "scrap": 1}, "comfort": 2, "paint_m2": 0.1, "label_de": "Globus", "label_en": "Globe"},
     {"id": "place_setting", "height_m": 0.082, "tags": ["deco"], "footprint": [0.44, 0.28], "cost": {"cloth": 1}, "comfort": 1, "paint_m2": 0.1, "label_de": "Gedeck", "label_en": "Place setting"},
     {"id": "fern_bowl", "height_m": 0.26, "tags": ["deco"], "footprint": [0.36, 0.36], "cost": {"stone": 2}, "comfort": 2, "paint_m2": 0.1, "label_de": "Farnschale", "label_en": "Fern bowl"},
+    {"id": "wash_set", "height_m": 0.255, "tags": ["deco"], "footprint": [0.66, 0.3], "cost": {"scrap": 2, "cloth": 1}, "comfort": 2, "paint_m2": 0.1, "label_de": "Waschgeschirr", "label_en": "Wash basin set"},
     {"id": "bookshelf", "height_m": 1.9, "tags": ["deco"], "footprint": [0.9, 0.35], "cost": {"wood": 8}, "comfort": 6, "paint_m2": 2.0, "label_de": "Bücherregal", "label_en": "Bookshelf"},
     {"id": "wardrobe", "height_m": 1.95, "tags": ["storage"], "footprint": [1.0, 0.55], "cost": {"wood": 12, "scrap": 1}, "comfort": 5, "paint_m2": 4.0, "label_de": "Bauernschrank", "label_en": "Wardrobe", "storage_slots": 4, "unlock": {"rank": 1}},
     {"id": "kitchen_counter", "height_m": 1.25, "tags": ["table"], "footprint": [1.2, 0.6], "cost": {"wood": 8, "scrap": 3}, "comfort": 6, "paint_m2": 2.0, "label_de": "Küchenzeile", "label_en": "Kitchen counter", "unlock": {"rank": 1}},
@@ -847,6 +848,6 @@
     {"id": "floor_lamp", "height_m": 1.6, "tags": ["light"], "footprint": [0.4, 0.4], "cost": {"wood": 2, "cloth": 1, "scrap": 1}, "comfort": 5, "paint_m2": 0.4, "label_de": "Stehlampe", "label_en": "Floor lamp", "light_m": [0.0, 1.4, 0.0], "light_range_m": 6.0, "shade_mat": "PAL_WoolCream"},
     {"id": "rug_long", "height_m": 0.03, "tags": ["deco"], "footprint": [2.0, 0.8], "cost": {"cloth": 3}, "comfort": 4, "paint_m2": 1.6, "label_de": "Webläufer", "label_en": "Woven runner"},
     {"id": "writing_desk", "height_m": 1.1, "tags": ["table"], "footprint": [1.1, 0.6], "cost": {"wood": 8}, "comfort": 5, "paint_m2": 1.6, "label_de": "Schreibtisch", "label_en": "Writing desk"},
-    {"id": "dresser", "height_m": 1.15, "tags": ["storage"], "footprint": [0.95, 0.45], "cost": {"wood": 8, "scrap": 1}, "comfort": 4, "paint_m2": 2.2, "label_de": "Kommode", "label_en": "Dresser", "storage_slots": 3}
+    {"id": "dresser", "top_free": true, "height_m": 0.96, "boxes": [{"at": [0, 0.425, 0], "size": [0.95, 0.85, 0.45], "mat": "wood"}, {"at": [0, 0.9, -0.21], "size": [0.9, 0.1, 0.03], "mat": "wood"}], "tags": ["storage"], "footprint": [0.95, 0.45], "cost": {"wood": 8, "scrap": 1}, "comfort": 4, "paint_m2": 2.2, "label_de": "Kommode", "label_en": "Dresser", "storage_slots": 3}
   ]
 }

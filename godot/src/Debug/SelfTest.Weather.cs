@@ -78,6 +78,15 @@ public partial class SelfTest
         Check(!Build.FurnitureRules.Interactive(Build.FurnitureUse.Clock) && t.F("audio.sources.clock.volume_db") < 0f
               && t.F("audio.sources.clock.unit_size_m") > 0f && t.F("audio.sources.clock.max_distance_m") > 0f,
             "Wanduhr: tickt leise in der Naehe, E hebt sie auf (keine Bedienung)");
+        // Kofferradio: aus, Sender der Reihe nach, wieder aus
+        var stations = t.Count("audio.sources.table_radio.stations");
+        Check(stations > 0 && Build.FurnitureRules.UseOf(GameData.Db, t, "table_radio") == Build.FurnitureUse.Radio && Build.FurnitureRules.Interactive(Build.FurnitureUse.Radio)
+              && Enumerable.Range(0, stations + 1).Aggregate(0, (flag, _) => Build.FurnitureRules.NextStation(flag, stations)) == 0
+              && Build.FurnitureRules.NextStation(0, stations) == 1 && Build.FurnitureRules.NextStation(stations, stations) == 0 && Build.FurnitureRules.NextStation(99, stations) == 0,
+            "Kofferradio: schaltet durch alle Sender und wieder aus");
+        Check(t.F("audio.sources.table_radio.volume_db") < 0f && t.F("audio.sources.table_radio.unit_size_m") > 0f && t.F("audio.sources.table_radio.max_distance_m") > 0f
+              && Enumerable.Range(0, stations).All(i => Res.Load<AudioStreamWav>(t.S($"audio.sources.table_radio.stations.{i}")) is { LoopMode: AudioStreamWav.LoopModeEnum.Forward } wav && wav.GetLength() > 30.0),
+            "Kofferradio: Stuecke sind Schleifen von ueber 30 s");
         // Wind nach Wetter
         Check(Mathf.IsEqualApprox(t.F("weather_look.types.clear.wind"), 1f) && t.F("weather_look.types.storm.wind") > t.F("weather_look.types.rain.wind")
               && t.F("weather_look.types.rain.wind") > 1f && t.F("weather_look.types.fog.wind") < 1f && ProjectSettings.HasSetting("shader_globals/day_wind")

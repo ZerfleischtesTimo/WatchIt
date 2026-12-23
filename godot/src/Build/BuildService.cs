@@ -294,6 +294,9 @@ public partial class BuildService : Node3D
         var tolerance = t.F("build.place.support_tolerance_m");
         if (ProbeDown(pos + Vector3.Up * up, up + tolerance, ignoreUid) is null) return "BUILD_BAD_GROUND";
         var def = db.FurnitureById[entry.Id];
+        // Auf einem Moebel nur, wo die Platte frei ist: Herd, Kuechenzeile oder Regal sind oben schon belegt
+        var here = new Placed(0, entry.Id, pos, yawDeg);
+        if (_pieces.Values.Any(p => p.Uid != ignoreUid && db.FurnitureById.TryGetValue(p.Id, out var below) && !below.TopFree && FurnitureRules.RestsOn(t, below, p, here))) return "BUILD_BAD_BLOCKED";
         // Auch die vier Ecken der Grundflaeche (um die Toleranz eingerueckt) muessen aufliegen, hoechstens furniture_overhang_m
         // tiefer: sonst stuende ein Bett auf der Gelaenderkante oder ein Schrank halb in der Luft. Was in den Platz gehoert, hat
         // Beine bis unter den Grund und darf unebener stehen (ground_slack_m), nach oben wie nach unten.
@@ -758,6 +761,8 @@ public partial class BuildService : Node3D
         _postsQueued = false;
         if (!IsInsideTree()) return;
         var t = GameData.Tuning;
+        if (GetTree().GetFirstNodeInGroup(World.TowerCollision.Group) is World.TowerCollision core)
+            core.StairWell = !TowerRules.HatchCovered(GameData.Db, t, _tower, _pieces.Values);
         ShareGables(t);
         if (_corners is null) AddChild(_corners = new Node3D { Name = "WallCorners" });
         foreach (var child in _corners.GetChildren()) child.QueueFree();

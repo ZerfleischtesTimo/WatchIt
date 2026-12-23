@@ -31,6 +31,8 @@ public enum FurnitureUse
     Door,
     /// <summary>Alarmglocke: E laeutet, alle hoeren es.</summary>
     Bell,
+    /// <summary><c>function: radio</c>: E schaltet weiter (<see cref="Placed.Flag"/> = Sender, 0 = aus), alle hoeren dasselbe.</summary>
+    Radio,
     /// <summary><c>function: garden</c>: waechst ueber Tage (<see cref="Placed.Flag"/> = Tag der Pflanzung), E erntet.</summary>
     Garden,
 }
@@ -38,7 +40,7 @@ public enum FurnitureUse
 /// <summary>Reine Regeln fuer Moebel mit Funktion (im Selbsttest geprueft).</summary>
 public static class FurnitureRules
 {
-    public const string FunctionSleep = "sleep", FunctionCook = "cook", FunctionMap = "map", FunctionForecast = "forecast", FunctionClock = "clock", FunctionGarden = "garden",
+    public const string FunctionSleep = "sleep", FunctionCook = "cook", FunctionMap = "map", FunctionForecast = "forecast", FunctionClock = "clock", FunctionGarden = "garden", FunctionRadio = "radio",
         FunctionStringLights = "string_lights", FunctionFlag = "flag", FunctionBirdhouse = "birdhouse";
 
     public static FurnitureUse UseOf(Tuning t, FurnitureDef def) =>
@@ -49,6 +51,7 @@ public static class FurnitureRules
         : def.Function == FunctionForecast ? FurnitureUse.Forecast
         : def.Function == FunctionClock ? FurnitureUse.Clock
         : def.Function == FunctionGarden ? FurnitureUse.Garden
+        : def.Function == FunctionRadio ? FurnitureUse.Radio
         : !def.RequiresPower && def.Tags.Contains(t.S("build.function.light.tag")) ? FurnitureUse.Light
         : def.Tags.Contains(t.S("build.function.sit.tag")) ? FurnitureUse.Sit
         : FurnitureUse.None;
@@ -63,7 +66,10 @@ public static class FurnitureRules
 
     /// <summary>Die Interaktionstaste benutzt das Moebel (statt es aufzuheben).</summary>
     public static bool Interactive(FurnitureUse use) => use is FurnitureUse.Storage or FurnitureUse.Sleep or FurnitureUse.Cook or FurnitureUse.Sit or FurnitureUse.Map or FurnitureUse.Forecast
-        or FurnitureUse.Door or FurnitureUse.Bell or FurnitureUse.Garden;
+        or FurnitureUse.Door or FurnitureUse.Bell or FurnitureUse.Garden or FurnitureUse.Radio;
+
+    /// <summary>Naechste Stellung des Kofferradios: aus, Sender 1 bis <paramref name="stations"/>, wieder aus.</summary>
+    public static int NextStation(int flag, int stations) => flag < 0 || flag >= stations ? 0 : flag + 1;
 
     /// <summary>Steht das Moebel auf einer Flaeche dieses anderen (Oberkante eines festen Quaders, hoch genug, dass es kein Teppich ist)?</summary>
     public static bool RestsOn(Tuning t, FurnitureDef table, Placed bearer, Placed rider)
