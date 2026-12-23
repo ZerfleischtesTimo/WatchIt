@@ -44,7 +44,12 @@ public partial class VegetationTint : Node
             count += source.InstanceCount;
             // Grosse Waldknoten in Kacheln teilen: nur Sichtbares wird gezeichnet, ferne Kacheln zeigen das Fernmodell.
             if (t.Has($"tint.chunks.lod.{name}")) Chunk(node, tinted, vegetation, t, t.S($"tint.chunks.lod.{name}"), _near);
-            else node.Multimesh = tinted;
+            else
+            {
+                node.Multimesh = tinted;
+                // Grosse Felsen kann man wegschlagen: ihre gezeichneten Exemplare anmelden wie die Baeume
+                if (name.StartsWith("Rocks_")) Tell(TreeFelling.Current, node, node, tinted.Buffer, tinted.Buffer.Length / Mathf.Max(tinted.InstanceCount, 1), tinted.InstanceCount);
+            }
         }
         GD.Print($"[Welt] Faerbung: {count} Instanzen");
         _shadowM = t.F("tint.chunks.shadow_m");

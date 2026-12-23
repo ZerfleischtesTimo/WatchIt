@@ -636,6 +636,8 @@ if step basebuild "Basebuilding (Solo, headless): setzen, aufwerten, abbauen, be
   # Sockel: unter den Haeusern steht Mauer (Wandmoebel prueft die Zeile oben mit: 0 abgelehnt)
   brun hang --base-demo --no-save --list-corners --tp=-12,32.6,-8,180 --quit-after=6
   grep -qE "\[Bau\] Sockel: [1-9][0-9]+ Zellen, [1-9][0-9]+ Stuecke" "$LOG/base_hang.log" || { echo "Kein Sockel unter den Boeden, Log: $LOG/base_hang.log"; exit 1; }
+  # Verkleidung: Fenster- und Tuerwaende der Haeuser aus Bohlen, Schindeln und Blech passen sich an (je Haus 3)
+  grep -qE "\[Bau\] Verkleidung: ([1-9]|[1-9][0-9]+) Waende" "$LOG/base_hang.log" || { echo "Waende mit Oeffnung passen sich den Nachbarn nicht an, Log: $LOG/base_hang.log"; exit 1; }
   # Bewohnt: Rohre der drei Oefen gehen durchs Dach, Fenster neben Lampe oder Ofen leuchten
   grep -qE "\[Bau\] Bewohnt: 3 Kamine, [1-9][0-9]* helle Fenster" "$LOG/base_demo.log" || { echo "Ofenrohre oder helle Fenster fehlen, Log: $LOG/base_demo.log"; exit 1; }
   grep -E "\[Gemuetlich\] Stufe [3-5] " "$LOG/base_demo.log" | tail -1 || { echo "Beispiel-Station ist nicht gemuetlich, Log: $LOG/base_demo.log"; exit 1; }

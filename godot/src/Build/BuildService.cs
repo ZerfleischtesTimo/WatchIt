@@ -270,8 +270,16 @@ public partial class BuildService : Node3D
     /// Darf dieser Eintrag hier stehen? Textschluessel des Hindernisses, leer = geht. <paramref name="ignoreUid"/> = das Moebel,
     /// das gerade versetzt wird (zaehlt nicht als Hindernis).
     /// </summary>
-    public string Problem(BuildEntry entry, Vector3 pos, float yawDeg, int ignoreUid = 0) =>
-        ProblemHere(entry, pos, yawDeg, ignoreUid) is { Length: > 0 } why ? why : TreesInWay(entry, pos, yawDeg).Any() ? BuildRules.BadTree : "";
+    public string Problem(BuildEntry entry, Vector3 pos, float yawDeg, int ignoreUid = 0)
+    {
+        var why = ProblemHere(entry, pos, yawDeg, ignoreUid);
+        bool Rock(float share) => TreesInWay(entry, pos, yawDeg, share).Any(tree => World.TreeFelling.MaterialOf(GameData.Tuning, tree.Kind) == "stone");
+        // Ein Fels ist selbst fest: ohne eigene Meldung hiesse es nur «hier steht schon etwas»
+        if (why is BuildRules.BadOccupied or BuildRules.BadBlocked) return Rock(1f) ? BuildRules.BadRock : why;
+        if (why.Length > 0) return why;
+        var share = GameData.Tuning.F("felling.rock_share");
+        return Rock(share) ? BuildRules.BadRock : TreesInWay(entry, pos, yawDeg, share).Any() ? BuildRules.BadTree : "";
+    }
 
     private string ProblemHere(BuildEntry entry, Vector3 pos, float yawDeg, int ignoreUid)
     {
@@ -689,6 +697,26 @@ public partial class BuildService : Node3D
         Callable.From(RebuildCorners).CallDeferred();
     }
 
+    /// <summary>Waende mit Oeffnung in der Verkleidung ihrer Nachbarn, Fenster in der Blockwand weiter aussen.</summary>
+    private void RebuildCladding(Tuning t)
+    {
+        var chosen = WallCladding.Choose(GameData.Db, Grid, _pieces.Values);
+        var shifts = new Dictionary<(int, int, int), Vector3>();
+        foreach (var (uid, node) in _nodes)
+        {
+            if (!GameData.Db.PartById.TryGetValue(node.Data.Id, out var part) || part.Slot != BuildCatalog.SlotWall || part.Opening is null) continue;
+            var cladding = chosen.GetValueOrDefault(uid, "");
+            node.SetCladding(cladding);
+            if (node.Data.State == PartState.Ok && part.Opening != "door" && cladding.Length > 0)
+                shifts[Grid.Key(node.Data.Pos)] = new Basis(Vector3.Up, Mathf.DegToRad(node.Data.YawDeg)).Z * t.F($"build.cladding.insert_out_m.{cladding}");
+        }
+        foreach (var node in _nodes.Values)
+            if (GameData.Db.PartById.TryGetValue(node.Data.Id, out var part) && part.Slot == BuildCatalog.SlotInsert && part.Fits != "door")
+                node.ShiftVisual(shifts.GetValueOrDefault(Grid.Key(node.Data.Pos)));
+        var count = chosen.Count(c => c.Value != "planks");
+        if (CmdArgs.Has("list-corners")) GD.Print($"[Bau] Verkleidung: {count} Waende mit Oeffnung passen sich an");
+    }
+
     /// <summary>Eckleisten neu setzen (nach jeder Aenderung, gesammelt einmal je Bild). Rein lokal, jeder Peer rechnet selbst.</summary>
     private void RebuildCorners()
     {
@@ -699,6 +727,7 @@ public partial class BuildService : Node3D
         foreach (var child in _corners.GetChildren()) child.QueueFree();
 
         RebuildFootings();
+        RebuildCladding(t);
         QueueHearths();
         var walls = new List<(Vector3 Pos, float Height, int Uid)>();
         foreach (var piece in _pieces.Values)

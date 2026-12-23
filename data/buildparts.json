@@ -1,5 +1,5 @@
 {
-  "_doc": "Bauteile mit Varianten. slot: floor (Zelle), wall (Zellkante), stair (1x2 Zellen, verbindet Ebenen), roof (Ebenen-Abschluss pro Zelle oder ganze Kabine), railing (Kante, aussen), insert (in Wandoeffnung), deco_ext (mount edge: aussen an Wand oder Gelaender derselben Kante; mount top: frei auf Dach, Boden oder Gelaende, darueber freier Himmel), floor_insert (Falltuer, Zelle), floor_ext (Balkonzelle), roof / roof_cabin / roof_patch (Dach ueber footprint Zellen: shape flat, deck, gable, pyramid, shed; height_m = Steigung ueber der Dachplatte), fence (Zaun auf einer Kante im Gelaende), path (Weg auf einer Zelle im Gelaende). shape bei Treppen: ladder, switch, spiral. function: door (auf und zu), deposit (einlagern), bell (laeuten). boxes = Quader (at = Mitte, size, in Metern; Godot: Y oben, vorn/aussen = -Z; mat = Farbe aus build.place.colors; leaf: true = beweglicher Fluegel um hinge_m): Rueckfall und Kollision, das Modell SM_Build_<id> muss genau diese Masse haben. core=true: Turmkern, kann beschaedigt aber nie zerstoert/abgebaut werden. unlock: {tower_stage|rank|catalog|find} (alle genannten Bedingungen muessen erfuellt sein; catalog = Posten aus equipment.consumables_catalog mit unlocks, find = Fundstueck aus progression.unlocks.finds; Kurve in docs/plan_intro_freischalten.md, jede Sperre braucht einen Weg, den es heute gibt, sonst later: true). later: true = sichtbar, aber «kommt spaeter». paint_m2 -> Farbkosten = paint_m2 * tuning.build.paint_units_per_m2 pro Slot. effects: Gameplay-Wirkung. damaged-Zustand: Teil steht, Funktion eingeschraenkt (siehe tower.ruin_start.damage); Reparatur = repair_cost_share der Kosten. Freies Bausystem (Build/BuildService.cs, docs/plan_bausystem.md): setzbar sind heute die Slots aus tuning.build.place.slots (floor, wall, railing, insert, stair; Treppen nur tuning.build.place.stair_parts); core-Teile stehen nicht im Baumenue, alles andere ist dort sichtbar, aber gesperrt («kommt spaeter»). Raster: Zelle tuning.build.grid_cell_m, Hoehenstufe tuning.build.place.height_snap_m. menu = Gruppen des Baumenues in dieser Reihenfolge; takes = was hineingehoert: Kennung, Slot, «yard» (Aussenmoebel), Tag, Kategorie oder «furniture», das Genauere zuerst (BuildCatalog.GroupOf). height_m = Hoehe eines Wandteils, wenn es nicht tuning.build.wall_height_m hoch ist. insert braucht eine Wand mit passender opening auf derselben Kante.",
+  "_doc": "Bauteile mit Varianten. cladding: Verkleidung einer Wand; Waende mit opening uebernehmen die der naechsten Nachbarwand als Modell SM_Build_<id>_<Cladding> (Build/WallCladding.cs). slot: floor (Zelle), wall (Zellkante), stair (1x2 Zellen, verbindet Ebenen), roof (Ebenen-Abschluss pro Zelle oder ganze Kabine), railing (Kante, aussen), insert (in Wandoeffnung), deco_ext (mount edge: aussen an Wand oder Gelaender derselben Kante; mount top: frei auf Dach, Boden oder Gelaende, darueber freier Himmel), floor_insert (Falltuer, Zelle), floor_ext (Balkonzelle), roof / roof_cabin / roof_patch (Dach ueber footprint Zellen: shape flat, deck, gable, pyramid, shed; height_m = Steigung ueber der Dachplatte), fence (Zaun auf einer Kante im Gelaende), path (Weg auf einer Zelle im Gelaende). shape bei Treppen: ladder, switch, spiral. function: door (auf und zu), deposit (einlagern), bell (laeuten). boxes = Quader (at = Mitte, size, in Metern; Godot: Y oben, vorn/aussen = -Z; mat = Farbe aus build.place.colors; leaf: true = beweglicher Fluegel um hinge_m): Rueckfall und Kollision, das Modell SM_Build_<id> muss genau diese Masse haben. core=true: Turmkern, kann beschaedigt aber nie zerstoert/abgebaut werden. unlock: {tower_stage|rank|catalog|find} (alle genannten Bedingungen muessen erfuellt sein; catalog = Posten aus equipment.consumables_catalog mit unlocks, find = Fundstueck aus progression.unlocks.finds; Kurve in docs/plan_intro_freischalten.md, jede Sperre braucht einen Weg, den es heute gibt, sonst later: true). later: true = sichtbar, aber «kommt spaeter». paint_m2 -> Farbkosten = paint_m2 * tuning.build.paint_units_per_m2 pro Slot. effects: Gameplay-Wirkung. damaged-Zustand: Teil steht, Funktion eingeschraenkt (siehe tower.ruin_start.damage); Reparatur = repair_cost_share der Kosten. Freies Bausystem (Build/BuildService.cs, docs/plan_bausystem.md): setzbar sind heute die Slots aus tuning.build.place.slots (floor, wall, railing, insert, stair; Treppen nur tuning.build.place.stair_parts); core-Teile stehen nicht im Baumenue, alles andere ist dort sichtbar, aber gesperrt («kommt spaeter»). Raster: Zelle tuning.build.grid_cell_m, Hoehenstufe tuning.build.place.height_snap_m. menu = Gruppen des Baumenues in dieser Reihenfolge; takes = was hineingehoert: Kennung, Slot, «yard» (Aussenmoebel), Tag, Kategorie oder «furniture», das Genauere zuerst (BuildCatalog.GroupOf). height_m = Hoehe eines Wandteils, wenn es nicht tuning.build.wall_height_m hoch ist. insert braucht eine Wand mit passender opening auf derselben Kante.",
   "categories": [
     {
       "id": "structure",
@@ -202,6 +202,7 @@
     },
     {
       "id": "wall_planks",
+      "cladding": "planks",
       "category": "wall",
       "slot": "wall",
       "cost": {
@@ -213,6 +214,7 @@
     },
     {
       "id": "wall_logs",
+      "cladding": "logs",
       "bulge_m": 0.065,
       "category": "wall",
       "slot": "wall",
@@ -225,6 +227,7 @@
     },
     {
       "id": "wall_shingles",
+      "cladding": "shingles",
       "category": "wall",
       "slot": "wall",
       "cost": {
@@ -239,6 +242,7 @@
     },
     {
       "id": "wall_metal",
+      "cladding": "metal",
       "category": "wall",
       "slot": "wall",
       "cost": {

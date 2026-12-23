@@ -99,6 +99,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
     public void Setup(BuildService owner, Placed data, BuildEntry entry, BuildShape shape)
     {
         _owner = owner;
+        _entry = entry;
         Data = data;
         _furniture = entry.Kind == BuildKind.Furniture;
         Function = FurnitureRules.UseOf(GameData.Db, GameData.Tuning, entry.Id);
@@ -221,6 +222,29 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
     }
 
     private Node3D? _visual;
+    private string _cladding = "";
+    private BuildEntry _entry = null!;
+
+    /// <summary>Wand mit Oeffnung: Modell in der Verkleidung ihrer Nachbarwaende (leer = Bretter). Nur das Bild wechselt.</summary>
+    public void SetCladding(string cladding)
+    {
+        if (_cladding == cladding || _visual is not { } old || Data.State != PartState.Ok) return;
+        _cladding = cladding;
+        var (db, t) = (GameData.Db, GameData.Tuning);
+        var visual = BuildVisual.Create(db, t, _entry, BuildShapes.Part(t, db.PartById[Data.Id]), ghost: null, Data.State, startPart: Data.Tag.Length > 0, cladding: cladding);
+        (visual.Basis, visual.Visible) = (old.Basis, old.Visible);
+        World.RenderLayers.MarkShelter(visual);
+        RemoveChild(old);
+        old.QueueFree();
+        AddChild(visual);
+        _visual = visual;
+    }
+
+    /// <summary>Einsatz (Fenster) um <paramref name="shift"/> verschoben zeichnen (Weltrichtung). Kollision und Blickziel bleiben.</summary>
+    public void ShiftVisual(Vector3 shift)
+    {
+        if (_visual is not null) _visual.Position = Basis.Inverse() * shift;
+    }
 
     /// <summary>Bild aus, solange die Vorschau zum Aufwerten genau hier liegt (Kollision und Blickziel bleiben).</summary>
     public void ShowVisual(bool shown)
@@ -266,10 +290,11 @@ public static partial class BuildVisual
 
     /// <param name="ghost">Null = echtes Teil; sonst das halbtransparente Material der Vorschau (gruen/rot, liegt ueber dem ganzen Modell).</param>
     /// <param name="startPart">Startteil des Turms: Anmal-Slots in den Farben der Ruine (<c>build.place.start_paint</c>).</param>
-    public static Node3D Create(GameDb db, Tuning t, BuildEntry entry, BuildShape shape, Material? ghost, string state = PartState.Ok, bool startPart = false, bool closed = true)
+    public static Node3D Create(GameDb db, Tuning t, BuildEntry entry, BuildShape shape, Material? ghost, string state = PartState.Ok, bool startPart = false, bool closed = true,
+        string? cladding = null)
     {
         var root = new Node3D { Name = "Visual" };
-        if (ModelName(db, entry, state) is { Length: > 0 } model)
+        if (WallCladding.Model(ModelName(db, entry, state), cladding) is { Length: > 0 } model)
         {
             var node = Res.Load<PackedScene>(ModelLib.Path(model)).Instantiate<Node3D>();
             AddModel(root, node, entry, shape, model, closed);

@@ -36,14 +36,14 @@ public partial class BuildService
     }
 
     /// <summary>Baeume, die diesem Teil im Weg stehen. Wege und Zaeune duerfen nah an den Stamm, Haeuser brauchen Platz fuer die Aeste.</summary>
-    private IEnumerable<World.ForestCollision.Tree> TreesInWay(BuildEntry entry, Vector3 pos, float yawDeg)
+    private IEnumerable<World.ForestCollision.Tree> TreesInWay(BuildEntry entry, Vector3 pos, float yawDeg, float rockShare = 1f)
     {
         if (World.TreeFelling.Current is not { } trees) return Array.Empty<World.ForestCollision.Tree>();
         var (db, t) = (GameData.Db, GameData.Tuning);
         var part = entry.Kind == BuildKind.Part ? db.PartById[entry.Id] : null;
         var (min, max) = BuildShapes.Outline(part is null ? BuildShapes.Furniture(t, db.FurnitureById[entry.Id]) : BuildShapes.Part(t, part));
         var clear = t.F(part is null ? "felling.clear.furniture_m" : BuildCatalog.GroundLike(part.Slot) ? "felling.clear.ground_m" : "felling.clear.part_m");
-        return trees.InWay(min, max, pos, yawDeg, clear);
+        return trees.InWay(min, max, pos, yawDeg, clear, rockShare);
     }
 
     private static CpuParticles3D Dust(Tuning t, Vector3 at, float reach)

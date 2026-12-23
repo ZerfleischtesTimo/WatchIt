@@ -121,6 +121,7 @@ public partial class Interactor : Node
             if (collider is Build.BuiltPiece piece && Build.BuildService.Current is { } build)
                 collider = build.InsertAt(piece, hit["position"].AsVector3());
             if (collider is IInteractable { Available: true } found) return found;
+            if (World.TreeFelling.Current?.RockHit(collider) is { } rock) return rock;
         }
         return Assist(cam, from, hit.Count > 0 ? from.DistanceTo(hit["position"].AsVector3()) : float.MaxValue);
     }

@@ -221,6 +221,10 @@ public partial class SelfTest
         // Faellen: jede Art mit Schlaegen und Ertrag, Text je Art, Kennung aus der Lage, Abstand zum Grundriss auch gedreht
         foreach (var kind in new[] { "fir", "pine", "birch", "oak", "snag", "stump" })
             Check(t.I($"felling.kinds.{kind}.hits") > 0 && t.I($"felling.kinds.{kind}.wood") > 0 && Tr($"TREE_{kind}".ToUpperInvariant()) != $"TREE_{kind}".ToUpperInvariant(), $"Faellen: {kind} vollstaendig");
+        Check(t.F("felling.rock_share") is > 0f and <= 1f, "Felsen: Anteil des Radius, der beim Bauen stoert");
+        foreach (var kind in new[] { "rock", "moss_rock" })
+            Check(t.I($"felling.kinds.{kind}.hits") > 0 && t.I($"felling.kinds.{kind}.stone") > 0 && World.TreeFelling.MaterialOf(t, kind) == "stone" && Tr($"TREE_{kind}".ToUpperInvariant()) != $"TREE_{kind}".ToUpperInvariant(), $"Felsen wegschlagen: {kind} vollstaendig");
+        Check(World.TreeFelling.MaterialOf(t, "fir") == "wood" && Tr("BUILD_BAD_ROCK") != "BUILD_BAD_ROCK", "Faellen: Baeume geben Holz, Meldung fuer Felsen vorhanden");
         Check(World.TreeFelling.KeyOf(new Vector3(-10.24f, 3f, 5.06f)) == new Vector2I(-102, 51), "Faellen: Kennung ist die Lage in Dezimetern");
         Check(World.TreeFelling.HitsFor(t, "fir", 2f) < World.TreeFelling.HitsFor(t, "fir", 1f), "Faellen: besseres Werkzeug braucht weniger Schlaege");
         var (lo, hi) = (new Vector3(-0.5f, 0, -1.5f), new Vector3(0.5f, 1, 1.5f));
@@ -265,6 +269,16 @@ public partial class SelfTest
         var gable = BuildShapes.Part(t, parts["roof_gable"]);
         Check(gable.Hulls is { Count: 2 } && Mathf.IsEqualApprox(BuildShapes.Outline(gable).Max.Y, t.F("build.roof.eave_m") + (parts["roof_gable"].HeightM ?? 0f)), "Satteldach: First um height_m ueber der Traufe");
         Check(gable.Hulls![1].Triangles().All(x => Mathf.IsEqualApprox(x.Normal.Length(), 1f)) && gable.Hulls[1].Triangles().Any(x => x.Normal.Z > 0.3f && x.Normal.Y > 0.3f) && gable.Hulls[1].Triangles().All(x => x.Normal.Y < 0.3f || Mathf.Abs(x.Normal.X) < 0.01f), "Dachkoerper: Flaechen zeigen nach aussen");
+
+        // Verkleidung: Waende mit Oeffnung gleichen sich der naechsten Wand an, zuerst in derselben Flucht
+        foreach (var part in parts.Values.Where(p => p.Slot == "wall" && p.Opening is not null))
+        foreach (var kind in parts.Values.Select(p => p.Cladding).Where(c => c is not null and not "planks"))
+            Check(WallCladding.Model($"SM_Build_{part.Id}", kind) != $"SM_Build_{part.Id}", $"Wand '{part.Id}' gibt es in der Verkleidung '{kind}'");
+        Check(parts.Values.Where(p => p.Cladding is not null).All(p => p.Slot == "wall" && p.Opening is null && t.F($"build.cladding.insert_out_m.{p.Cladding}") >= 0f), "Verkleidung: nur volle Waende geben sie vor, Fensterlage je Verkleidung");
+        var row = new[] { Put(1, "wall_logs", -2, -3, 1), Put(2, "wall_window_large", 0, -3, 1), Put(3, "wall_door_frame", 2, -3, 1), Put(4, "wall_shingles", 3, -2, 1, 90f) };
+        var clad = WallCladding.Choose(db, g, row);
+        Check(clad.Count == 2 && clad[2] == "logs" && clad[3] == "shingles", "Verkleidung: Fenster neben Bohlen wird Bohlenwand, Tuer an der Ecke nimmt die naechste Wand");
+        Check(WallCladding.Choose(db, g, new[] { row[1] }).Count == 0 && WallCladding.Choose(db, g, new[] { row[1], Put(5, "wall_logs", 6, -3, 1) }).Count == 0, "Verkleidung: ohne Nachbarwand bleibt es bei Brettern");
 
         // Anbauteile
         var railed = new[] { Put(1, "floor_logs", 0, 0, 1), Put(2, "railing_wood", 0, -1, 1) };

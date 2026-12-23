@@ -62,6 +62,8 @@ public sealed record BuildPartDef
     public string? Function { get; init; }
     /// <summary>So weit woelbt sich das Wandmodell auf seiner Vorderseite ueber die Wandstaerke hinaus (Blockbohlen, Fensterfutter): Wandmoebel haengen davor.</summary>
     public float? BulgeM { get; init; }
+    /// <summary>Verkleidung einer Wand; Waende mit Oeffnung uebernehmen sie von der naechsten Nachbarwand (<see cref="Build.WallCladding"/>).</summary>
+    public string? Cladding { get; init; }
     /// <summary>Gemuetlichkeit eines Stuecks (fehlt = Wert der Kategorie aus <c>cozy.part_points</c>).</summary>
     public int? Comfort { get; init; }
     /// <summary>Quader des Teils (Rueckfall, Kollision, Vorgabe fuers Modell).</summary>

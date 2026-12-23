@@ -36,8 +36,11 @@ public partial class ForestCollision : Node3D
     private readonly Dictionary<(int, int), List<Trunk>> _scattered = new();
     // Felsen als Ellipsen in der Draufsicht (Lage samt Drehung und Groesse, halbe Ausdehnung des Modells), fuer die Streuung.
     private readonly List<(Transform3D Inverse, Vector2 Half, Vector2 Middle)> _rocks = new();
+    // Felsen im Umkreis der Station, die man wegschlagen kann: eigenes Raster (fuer Around) und ihre feste Form
+    private readonly Dictionary<(int, int), List<Trunk>> _rockGrid = new();
+    private readonly Dictionary<Vector2I, CollisionShape3D> _rockShapes = new();
     private readonly List<CollisionShape3D> _pool = new();
-    private StaticBody3D _trees = null!;
+    private StaticBody3D _trees = null!, _rockBody = null!;
     private Node _players = null!;
     private Vector3 _lastCenter = Vector3.Inf;
     private float _cell, _radius, _refreshMove, _trunkRadius, _trunkHeight;
@@ -71,7 +74,7 @@ public partial class ForestCollision : Node3D
             _pool.Add(shape);
         }
 
-        var rocks = new StaticBody3D { Name = "Rocks", CollisionLayer = WorldLayer, CollisionMask = 0 };
+        var rocks = _rockBody = new StaticBody3D { Name = "Rocks", CollisionLayer = WorldLayer, CollisionMask = 0 };
         AddChild(rocks);
         var rockCount = 0;
         foreach (var node in GetNode(VegetationPath).GetChildren().OfType<MultiMeshInstance3D>())
@@ -100,13 +103,25 @@ public partial class ForestCollision : Node3D
                 var (half, middle) = (new Vector2(box.Size.X, box.Size.Z) / 2f, new Vector2(box.GetCenter().X, box.GetCenter().Z));
                 foreach (var xf in Instances(node))
                 {
-                    rocks.AddChild(new CollisionShape3D { Shape = hull, Transform = xf });
+                    var shape = new CollisionShape3D { Shape = hull, Transform = xf };
+                    rocks.AddChild(shape);
+                    if (TreeFelling.InReach(t, xf.Origin.X, xf.Origin.Z))
+                    {
+                        var rock = new Trunk(xf.Origin, (half.X + half.Y) / 2f * xf.Basis.X.Length(), box.End.Y * xf.Basis.Y.Length(), "rock", "", xf);
+                        Learn(t, rock);
+                        _rockShapes[TreeFelling.KeyOf(xf.Origin)] = shape;
+                        var cell = Cell(xf.Origin);
+                        if (!_rockGrid.TryGetValue(cell, out var near)) _rockGrid[cell] = near = new List<Trunk>();
+                        near.Add(rock);
+                    }
                     _rocks.Add((xf.AffineInverse(), half, middle));
                     rockCount++;
                 }
             }
         }
         GD.Print($"[Welt] Kollision: {TotalTrunks} Tannen im Raster, {rockCount} Felsen fest");
+        if (CmdArgs.Has("list-rocks")) // Dev: Standorte der Felsen, die man wegschlagen kann
+            foreach (var rock in _rockGrid.Values.SelectMany(r => r)) GD.Print($"[Welt] Fels {rock.Position.X:0.0},{rock.Position.Y:0.0},{rock.Position.Z:0.0} r={rock.Radius:0.0} h={rock.Height:0.0}");
     }
 
     public override void _PhysicsProcess(double delta)
@@ -200,15 +215,18 @@ public partial class ForestCollision : Node3D
     /// <summary>Baum mit dieser Kennung (auch ein gefaellter), sonst null.</summary>
     public Tree? Find(Vector2I key) => _fellable.TryGetValue(key, out var tree) ? tree : null;
 
+    /// <summary>Ist das der Koerper der grossen Felsen (Blickstrahl)?</summary>
+    public bool IsRockBody(GodotObject collider) => ReferenceEquals(collider, _rockBody);
+
     /// <summary>Anzahl Baeume im Umkreis der Station, die man faellen kann.</summary>
     public int Fellable => _fellable.Count;
 
-    /// <summary>Stehende, faellbare Baeume im Umkreis (waagrecht).</summary>
+    /// <summary>Stehende, faellbare Baeume und Felsen im Umkreis (waagrecht).</summary>
     public IEnumerable<Tree> Around(Vector3 p, float radius)
     {
         var (cx, cz) = Cell(p);
         var reach = Mathf.CeilToInt(radius / _cell);
-        foreach (var grid in new[] { _scattered, _grid })
+        foreach (var grid in new[] { _scattered, _grid, _rockGrid })
         for (var x = cx - reach; x <= cx + reach; x++)
         for (var z = cz - reach; z <= cz + reach; z++)
         {
@@ -226,6 +244,7 @@ public partial class ForestCollision : Node3D
     {
         if (gone) _gone.Add(key);
         else _gone.Remove(key);
+        if (_rockShapes.TryGetValue(key, out var rock)) rock.Disabled = gone;
         _lastCenter = Vector3.Inf;
     }
 

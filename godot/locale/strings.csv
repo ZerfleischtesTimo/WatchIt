@@ -679,6 +679,7 @@ COZY_EFFECT_TRUST,dispatch +{0} trust a day,Zentrale +{0} Vertrauen am Tag
 HUD_COZY_REACHED,The station is now: {0} ({1}),Die Station ist jetzt: {0} ({1})
 HUD_BELL,{0} rings the alarm bell,{0} läutet die Alarmglocke
 BUILD_BAD_TREE,A tree is in the way: fell it with the axe,Ein Baum steht im Weg: mit der Axt fällen
+BUILD_BAD_ROCK,A rock is in the way: break it with the pickaxe,Ein Fels steht im Weg: mit der Spitzhacke wegschlagen
 TREE_FELL,Fell · {0},Fällen · {0}
 TREE_FELL_PROGRESS,Fell · {0} ({1}/{2}),Fällen · {0} ({1}/{2})
 TREE_FIR,Spruce,Fichte
@@ -687,3 +688,5 @@ TREE_BIRCH,Birch,Birke
 TREE_OAK,Oak,Eiche
 TREE_SNAG,Dead tree,Totholz
 TREE_STUMP,Stump,Baumstumpf
+TREE_ROCK,Rock,Fels
+TREE_MOSS_ROCK,Mossy boulder,Bemooster Findling

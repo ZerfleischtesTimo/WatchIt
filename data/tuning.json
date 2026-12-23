@@ -257,6 +257,10 @@
       "window_fade_m": 260.0,
       "smoke": {"puffs": 16, "height_m": 5.0, "size_m": [0.28, 2.0], "drift_m": 2.6, "wobble_m": 0.05, "speed": 0.085, "opacity": 0.6, "visible_m": 220.0, "color_base": [0.72, 0.71, 0.70], "color_top": [0.93, 0.92, 0.90]}
     },
+    "cladding": {
+      "_doc": "Waende mit Oeffnung in der Verkleidung der Nachbarwaende (Build/WallCladding.cs). insert_out_m: so weit rueckt ein Fenster in dieser Verkleidung nach aussen (Fluegel und Laeden sitzen vor den runden Bohlen).",
+      "insert_out_m": {"planks": 0.0, "logs": 0.065, "shingles": 0.0, "metal": 0.0}
+    },
     "corner_post": {
       "_doc": "Eckleisten an gebauten Wandecken (Build/WallCorners.cs): fuellen die Kerbe aussen, wo zwei Waende rechtwinklig enden. width_m Kantenlaenge (halbe Wanddicke: buendig mit beiden Wandflaechen, nichts steht vor), top_inset_m: so viel tiefer als die Wandkrone (deren Fase), sonst sieht man oben einen Zacken. Material = Hauptmaterial einer der beiden Waende. tower_skip: an den Ecken der Turmkabine (lokal +-corner_m, Hoehe y_min..y_max) sitzen die Leisten schon im Turmmodell.",
       "width_m": 0.025,
@@ -1005,13 +1009,14 @@
     "shelter_layer": 3
   },
   "felling": {
-    "_doc": "Baeume faellen (World/TreeFelling.cs): mit der Axt in der Hand, nur bis radius_m um den Turm. kinds: Baumart -> hits (Schlaege mit der Axt) und wood; fir = gebackener Wald, die anderen = Schichten aus scatter.layers mit collide. clear = so weit muss ein Stamm vom Grundriss weg sein (ground_m Wege und Zaeune, furniture_m Moebel, part_m alles andere, wegen der Aeste). aim_deg = halber Winkel zur Blickrichtung. fall_s / fall_deg / lie_s / fade_s / sink_m = Umfallen, Liegen, Verschwinden; shake_* = Wackeln je Schlag. stump_* = Stumpf, der stehen bleibt, bis man darueber baut.",
+    "_doc": "Baeume faellen (World/TreeFelling.cs): mit der Axt in der Hand, nur bis radius_m um den Turm. kinds: Baumart -> hits (Schlaege mit der Axt) und wood; rock / moss_rock = Felsen: mit der Spitzhacke, geben stone statt wood (kein Umfallen, kein Stumpf) und stehen beim Bauen nur im Weg, wo sie deutlich ins Teil ragen (rock_share = Anteil ihres Radius, ein gestreifter Rand stoert nicht); fir = gebackener Wald, die anderen = Schichten aus scatter.layers mit collide. clear = so weit muss ein Stamm vom Grundriss weg sein (ground_m Wege und Zaeune, furniture_m Moebel, part_m alles andere, wegen der Aeste). aim_deg = halber Winkel zur Blickrichtung. fall_s / fall_deg / lie_s / fade_s / sink_m = Umfallen, Liegen, Verschwinden; shake_* = Wackeln je Schlag. stump_* = Stumpf, der stehen bleibt, bis man darueber baut.",
     "radius_m": 60.0,
     "kinds": {
       "fir": { "hits": 7, "wood": 3 }, "pine": { "hits": 7, "wood": 4 }, "birch": { "hits": 4, "wood": 2 }, "oak": { "hits": 9, "wood": 6 },
-      "snag": { "hits": 3, "wood": 2 }, "stump": { "hits": 3, "wood": 1 }
+      "snag": { "hits": 3, "wood": 2 }, "stump": { "hits": 3, "wood": 1 },
+      "rock": { "hits": 8, "stone": 6 }, "moss_rock": { "hits": 4, "stone": 2 }
     },
-    "clear": { "ground_m": 0.2, "furniture_m": 0.4, "part_m": 1.3 },
+    "clear": { "ground_m": 0.2, "furniture_m": 0.4, "part_m": 1.3 }, "rock_share": 0.6,
     "tree_height_m": 9.0, "aim_deg": 35.0, "spot_height_m": 1.25, "spot_margin_m": 0.14,
     "fall_s": 1.9, "fall_deg": 87.0, "lie_s": 1.8, "fade_s": 1.4, "sink_m": 2.2, "shake_deg": 1.1, "shake_s": 0.4,
     "stump_model": "SM_Env_StumpA", "stump_radius_m": 0.34, "stump_height": 1.05

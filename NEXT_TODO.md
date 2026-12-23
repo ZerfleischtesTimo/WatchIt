@@ -22,6 +22,8 @@ Auftrag des Users: «überarbeite alle 3d modelle nochmals, es ist noch zu low p
 | Bergkulisse mit Relief (Fels, Rinnen, Schnee, Alpwiesen), Fernwald mit Beständen und Baumspitzen | fertig (`terrain_far.gdshader`, `Backdrop.cs`, `daylight.json → backdrop`) |
 | Wandmöbel hängen (Regale, Vorhänge, Bilder, Uhr, Lichterkette), Feldsteinsockel unter Böden, Wände drehen die Aussenseite selbst nach aussen, Lager gilt auch rund um die eigene Station | fertig (GDD Kap. 05), von Hand gesetzt und abgebaut |
 | Bewohnte Häuser: Ofenrohr mit Rauch, helle Fenster, Licht bleibt im Haus, Lampen bei Regen und Nebel; grosse Dächer auf Hausmass statt Turmmass | fertig (GDD Kap. 05), Tests `basebuild` und Selbsttest |
+| Fenster- und Türwände übernehmen Rundholz, Schindeln oder Blech der Nachbarwände | fertig (GDD Kap. 05), Test `basebuild` |
+| Felsen mit der Spitzhacke wegschlagen, Meldung «Ein Fels steht im Weg» | fertig, von Hand geprüft (Anvisieren, 8 Schläge, +6 Stein, Fels weg); im Netz und beim Laden läuft es über denselben Code wie Bäume, eigens geprüft ist nur der Baum |
 | Leistung im Wald | 12–17 ms → 9–13 ms GPU bei 1280×720 (RTX 2070): Kacheln 32 statt 64 m, einfaches Tannenmodell ab 50 m |
 | «Handle is not initialized» beim Laden (selten) | behoben: Ressourcen immer über `Res.Load`, nie `GD.Load` |
 

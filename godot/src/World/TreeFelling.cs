@@ -12,7 +12,7 @@ using SmokeSpotters.Player;
 namespace SmokeSpotters.World;
 
 /// <summary>
-/// Baeume rund um die Station faellen, damit Platz zum Bauen entsteht (<c>tuning.json</c> → <c>felling</c>). Die Baeume sind Teil der festen
+/// Baeume faellen und Felsen wegschlagen rund um die Station, damit Platz zum Bauen entsteht (<c>tuning.json</c> → <c>felling</c>). Die Baeume sind Teil der festen
 /// Welt (gebackener Wald und Streuung); als Kennung dient ihre Lage in Dezimetern, die auf allen Rechnern gleich ist. Schlaege gehen als Anfrage
 /// an den Host, er verteilt Ertrag und Zustand. Gefaellte Baeume bleiben weg (Spielstand), zurueck bleibt ein Stumpf, bis man darueber baut.
 /// </summary>
@@ -78,6 +78,11 @@ public partial class TreeFelling : Node3D
         return (x - tower[0]) * (x - tower[0]) + (z - tower[2]) * (z - tower[2]) <= r * r;
     }
 
+    /// <summary>Ertrag einer Art: Baeume geben Holz, Felsen Stein (und brauchen dafuer die Spitzhacke).</summary>
+    public static string MaterialOf(Tuning t, string kind) => t.Has($"felling.kinds.{kind}.stone") ? "stone" : "wood";
+
+    private static bool IsRock(string kind) => MaterialOf(GameData.Tuning, kind) == "stone";
+
     public static int HitsFor(Tuning t, string kind, float mult) => Mathf.Max(1, Mathf.CeilToInt(t.F($"felling.kinds.{kind}.hits") / Mathf.Max(mult, 1f) - 0.001f));
 
     /// <summary>Waagrechter Abstand eines Punkts vom Grundriss eines Teils (Umriss <paramref name="min"/>..<paramref name="max"/>, gedreht um <paramref name="yawDeg"/>), 0 = darin.</summary>
@@ -91,13 +96,13 @@ public partial class TreeFelling : Node3D
 
     // ------------------------------------------------------------------ Bauen
 
-    /// <summary>Stehende Baeume, die einem Teil im Weg sind: Stamm naeher als <paramref name="clear"/> am Grundriss und auf seiner Hoehe.</summary>
-    public IEnumerable<ForestCollision.Tree> InWay(Vector3 min, Vector3 max, Vector3 pos, float yawDeg, float clear)
+    /// <summary>Stehende Baeume, die einem Teil im Weg sind: Stamm naeher als <paramref name="clear"/> am Grundriss und auf seiner Hoehe; Felsen, wo sie mit <paramref name="rockShare"/> ihres Radius hineinragen.</summary>
+    public IEnumerable<ForestCollision.Tree> InWay(Vector3 min, Vector3 max, Vector3 pos, float yawDeg, float clear, float rockShare)
     {
         var reach = Mathf.Max(new Vector2(min.X, min.Z).Length(), new Vector2(max.X, max.Z).Length()) + clear + 1f;
         var tall = GameData.Tuning.F("felling.tree_height_m");
-        return _forest.Around(pos, reach).Where(tree => pos.Y + max.Y > tree.Position.Y && pos.Y + min.Y < tree.Position.Y + (tree.Kind == "stump" ? tree.Height : tall)
-                                                        && DistanceToBox(min, max, pos, yawDeg, tree.Position) < tree.Radius + clear);
+        return _forest.Around(pos, reach).Where(tree => pos.Y + max.Y > tree.Position.Y && pos.Y + min.Y < tree.Position.Y + (tree.Kind == "stump" || IsRock(tree.Kind) ? tree.Height : tall)
+                                                        && DistanceToBox(min, max, pos, yawDeg, tree.Position) < (IsRock(tree.Kind) ? tree.Radius * rockShare : tree.Radius + clear));
     }
 
     // ------------------------------------------------------------------ Darstellung
@@ -151,7 +156,7 @@ public partial class TreeFelling : Node3D
             AddChild(node);
         }
         var trees = _gone.Select(k => _forest.Find(k)).OfType<ForestCollision.Tree>()
-            .Where(tree => tree.Kind != "stump" && _build?.CoversGround(tree.Position.X, tree.Position.Z, tree.Radius) != true).ToList();
+            .Where(tree => tree.Kind != "stump" && !IsRock(tree.Kind) && _build?.CoversGround(tree.Position.X, tree.Position.Z, tree.Radius) != true).ToList();
         _stumps.InstanceCount = trees.Count;
         for (var i = 0; i < trees.Count; i++)
         {
@@ -198,12 +203,12 @@ public partial class TreeFelling : Node3D
 
     public override void _PhysicsProcess(double delta)
     {
-        var tree = AxeInHand && BuildService.Current is not { Placing: true } && Local is { } me ? Aimed(me) : null;
+        var tree = BuildService.Current is not { Placing: true } && Local is { } me ? Aimed(me, AxeInHand, ToolService.Current?.LocalBest("stone") is { Length: > 0 }) : null;
         _spot.Aim(tree);
     }
 
-    /// <summary>Der Baum vor dem Spieler: in Reichweite und am naechsten an der Blickrichtung.</summary>
-    private ForestCollision.Tree? Aimed(PlayerController me)
+    /// <summary>Der Baum (<paramref name="axe"/>: Axt in der Hand) oder Fels (<paramref name="pick"/>: Spitzhacke dabei) vor dem Spieler: in Reichweite und am naechsten an der Blickrichtung.</summary>
+    private ForestCollision.Tree? Aimed(PlayerController me, bool axe, bool pick)
     {
         var t = GameData.Tuning;
         var look = -me.GlobalBasis.Z;
@@ -212,7 +217,7 @@ public partial class TreeFelling : Node3D
         var most = Mathf.Cos(Mathf.DegToRad(t.F("felling.aim_deg")));
         foreach (var tree in _forest.Around(me.GlobalPosition, t.F("interact.range_m") + 1f))
         {
-            if (!InReach(t, tree.Position.X, tree.Position.Z)) continue;
+            if (!InReach(t, tree.Position.X, tree.Position.Z) || !(IsRock(tree.Kind) ? pick : axe)) continue;
             var to = new Vector2(tree.Position.X - me.GlobalPosition.X, tree.Position.Z - me.GlobalPosition.Z);
             if (to.Length() > t.F("interact.range_m") + tree.Radius) continue;
             var dot = to.Normalized().Dot(flat);
@@ -222,9 +227,12 @@ public partial class TreeFelling : Node3D
         return best;
     }
 
+    /// <summary>Der Blickstrahl traf einen grossen Felsen: gemeint ist die Stelle darin, sofern er das Ziel ist.</summary>
+    public IInteractable? RockHit(GodotObject collider) => _spot.OnRock && _forest.IsRockBody(collider) ? _spot : null;
+
     /// <summary>Naechster Baum zum Faellen (Test-Bot).</summary>
     public Vector3? NearestForBot(Vector3 from) =>
-        _forest.Around(from, 30f).Where(tree => InReach(GameData.Tuning, tree.Position.X, tree.Position.Z)).OrderBy(tree => tree.Position.DistanceSquaredTo(from))
+        _forest.Around(from, 30f).Where(tree => !IsRock(tree.Kind) && InReach(GameData.Tuning, tree.Position.X, tree.Position.Z)).OrderBy(tree => tree.Position.DistanceSquaredTo(from))
             .Select(tree => (Vector3?)(tree.Position + Vector3.Up * GameData.Tuning.F("felling.spot_height_m"))).FirstOrDefault();
 
     public (int Done, int Total) HitsOn(Vector2I key) => _hits.GetValueOrDefault(key);
@@ -255,7 +263,8 @@ public partial class TreeFelling : Node3D
             _inventory.Tell(peer, "HUD_TOO_FAR");
             return;
         }
-        var mult = ToolService.Current?.BestMult(peer, "wood") ?? 0f;
+        var material = MaterialOf(t, tree.Kind);
+        var mult = ToolService.Current?.BestMult(peer, material) ?? 0f;
         if (mult <= 0f) return;
         var now = Time.GetTicksMsec();
         if (_lastHit.TryGetValue(peer, out var last) && !ResourceNodes.HitAllowed(t, now, last)) return;
@@ -269,12 +278,12 @@ public partial class TreeFelling : Node3D
             return;
         }
         var yaw = Mathf.Atan2(off.X, off.Y); // faellt vom Spieler weg
-        var wood = Mathf.RoundToInt(t.I($"felling.kinds.{tree.Kind}.wood") * mult);
-        var given = _inventory.Give(peer, "wood", wood);
-        if (given < wood) GroundItems.Current?.HostPlace("wood", wood - given, player.GlobalPosition);
-        DutyService.Current?.NoteCollected(wood);
-        GetNodeOrNull<ResourceNodes>(NodesPath)?.NoteGathered("wood", wood);
-        GD.Print($"[Faellen] Peer {peer} faellt {tree.Kind} {key.X},{key.Y} (+{given} wood{(given < wood ? $", {wood - given} am Boden" : "")})");
+        var amount = Mathf.RoundToInt(t.I($"felling.kinds.{tree.Kind}.{material}") * mult);
+        var given = _inventory.Give(peer, material, amount);
+        if (given < amount) GroundItems.Current?.HostPlace(material, amount - given, player.GlobalPosition);
+        DutyService.Current?.NoteCollected(amount);
+        GetNodeOrNull<ResourceNodes>(NodesPath)?.NoteGathered(material, amount);
+        GD.Print($"[Faellen] Peer {peer} faellt {tree.Kind} {key.X},{key.Y} (+{given} {material}{(given < amount ? $", {amount - given} am Boden" : "")})");
         Send(MethodName.ApplyFell, key, yaw);
     }
 
@@ -295,7 +304,7 @@ public partial class TreeFelling : Node3D
     {
         _hits[key] = (done, total);
         _shaking[key] = GameData.Tuning.F("felling.shake_s");
-        if (_forest.Find(key) is { } tree) AudioService.Current?.PlayWorld("chop", tree.Position + Vector3.Up, GameData.Tuning.F("tools.swing.hit_s"));
+        if (_forest.Find(key) is { } tree) AudioService.Current?.PlayWorld(IsRock(tree.Kind) ? "pick" : "chop", tree.Position + Vector3.Up * Mathf.Min(1f, tree.Height), GameData.Tuning.F("tools.swing.hit_s"));
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
@@ -303,7 +312,12 @@ public partial class TreeFelling : Node3D
     {
         if (_forest.Find(key) is not { } tree) return;
         Remove(key);
-        if (tree.Kind == "stump") BuildService.Current?.Puff(tree.Position, 0.5f);
+        if (IsRock(tree.Kind))
+        {
+            AudioService.Current?.PlayWorld("thud", tree.Position);
+            BuildService.Current?.Puff(tree.Position + Vector3.Up * (tree.Height / 2f), tree.Radius);
+        }
+        else if (tree.Kind == "stump") BuildService.Current?.Puff(tree.Position, 0.5f);
         else PlayFall(tree, yaw);
     }
 
@@ -367,13 +381,14 @@ public partial class TreeSpot : StaticBody3D, IInteractable, IToolUser
             if (_tree is not { } tree) return "";
             var name = Tr($"TREE_{tree.Kind}".ToUpperInvariant());
             var (done, total) = _owner.HitsOn(tree.Key);
-            return total > 0 ? string.Format(Tr("TREE_FELL_PROGRESS"), name, done, total) : string.Format(Tr("TREE_FELL"), name);
+            return total > 0 ? string.Format(Tr(OnRock ? "NODE_HIT_PROGRESS" : "TREE_FELL_PROGRESS"), name, done, total) : string.Format(Tr(OnRock ? "NODE_HIT" : "TREE_FELL"), name);
         }
     }
     public float HoldTimeS => 0f;
     public bool Available => _tree is not null;
+    public bool OnRock => _tree is { } tree && TreeFelling.MaterialOf(GameData.Tuning, tree.Kind) == "stone";
     public bool Repeat => true;
-    public string? ToolId => ToolService.Current?.Selected;
+    public string? ToolId => OnRock ? ToolService.Current?.LocalBest("stone") : ToolService.Current?.Selected;
     public void Interact()
     {
         if (_tree is { } tree) _owner.RequestHit(tree.Key);
@@ -395,6 +410,6 @@ public partial class TreeSpot : StaticBody3D, IInteractable, IToolUser
         _shape.Disabled = tree is null;
         if (tree is not { } t) return;
         ((CylinderShape3D)_shape.Shape).Radius = t.Radius + GameData.Tuning.F("felling.spot_margin_m");
-        GlobalPosition = t.Position + Vector3.Up * GameData.Tuning.F("felling.spot_height_m");
+        GlobalPosition = t.Position + Vector3.Up * Mathf.Min(GameData.Tuning.F("felling.spot_height_m"), OnRock ? t.Height / 2f : float.MaxValue);
     }
 }
