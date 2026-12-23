@@ -120,16 +120,18 @@ public static partial class BuildShapes
         var (w, d) = (nx * cell / 2f + over, nz * cell / 2f + over);
         var slab = new[] { new BuildBox(new Vector3(0, -th / 2f, 0), new Vector3(2f * w, th, 2f * d)) };
         if (rise <= 0f) return new BuildShape(slab, slab);
-        var bottom = new[] { new Vector3(-w, 0, -d), new Vector3(w, 0, -d), new Vector3(w, 0, d), new Vector3(-w, 0, d) };
+        var eave = t.F("build.roof.eave_m");
+        rise += eave;
+        Vector3[] Ring(float y) => new[] { new Vector3(-w, y, -d), new Vector3(w, y, -d), new Vector3(w, y, d), new Vector3(-w, y, d) };
         var top = part.Shape switch
         {
-            // First entlang Z
-            "gable" => new[] { new Vector3(0, rise, -d), new Vector3(0, rise, -d), new Vector3(0, rise, d), new Vector3(0, rise, d) },
+            // First entlang X
+            "gable" => new[] { new Vector3(-w, rise, 0), new Vector3(w, rise, 0), new Vector3(w, rise, 0), new Vector3(-w, rise, 0) },
             // Pultdach: hinten (-Z) hoch, faellt nach vorn
-            "shed" => new[] { new Vector3(-w, rise, -d), new Vector3(w, rise, -d), new Vector3(w, 0, d), new Vector3(-w, 0, d) },
+            "shed" => new[] { new Vector3(-w, rise, -d), new Vector3(w, rise, -d), new Vector3(w, eave, d), new Vector3(-w, eave, d) },
             _ => Enumerable.Repeat(new Vector3(0, rise, 0), 4).ToArray(),
         };
-        return new BuildShape(slab, slab, Hulls: new[] { new BuildHull(bottom, top) });
+        return new BuildShape(slab, slab, Hulls: new[] { new BuildHull(Ring(0f), Ring(eave)), new BuildHull(Ring(eave), top) });
     }
 
     // ------------------------------------------------------------------ Falltuer, Balkon

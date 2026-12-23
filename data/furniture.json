@@ -1,5 +1,5 @@
 {
-  "_doc": "Moebel/Einrichtung: frei platzierbar (Snap tuning.build.furniture_snap_m, Rotation furniture_rot_snap_deg). footprint in m (x,z). height_m = Hoehe des Platzhalter-Quaders und der Kollision im Bausystem (fehlt = tuning.build.place.furniture_height_m), model = Modell aus godot/assets/models (fehlt = Quader). Im Baumenue (Build/BuildCatalog.cs) stehen alle Moebel ausser found / from_equipment / repair_from; wall_mounted und requires_power sind sichtbar, aber noch gesperrt («kommt spaeter»). stove_wood ist setzbar, seine kocht wie das Lagerfeuer (E), auch im Turm (heute kocht nur das Lagerfeuer). unlock / later wie in buildparts.json. comfort = Gemuetlichkeit (Summe ueber Kabine, siehe Kap. 05). tags fuer Turmstufen-Anforderungen. storage_slots = Lagerplaetze (Indoor, vor Waldbrand geschuetzt). function: Interaktion.",
+  "_doc": "Moebel/Einrichtung: frei platzierbar (Snap tuning.build.furniture_snap_m, Rotation furniture_rot_snap_deg). footprint in m (x,z). height_m = Hoehe des Platzhalter-Quaders und der Kollision im Bausystem (fehlt = tuning.build.place.furniture_height_m), model = Modell aus godot/assets/models (fehlt = Quader). Im Baumenue (Build/BuildCatalog.cs) stehen alle Moebel ausser found / from_equipment / repair_from; wall_mounted und requires_power sind sichtbar, aber noch gesperrt («kommt spaeter»). stove_wood ist setzbar, seine kocht wie das Lagerfeuer (E), auch im Turm (heute kocht nur das Lagerfeuer). unlock / later wie in buildparts.json. comfort = Gemuetlichkeit (Summe ueber Kabine, siehe Kap. 05). tags fuer Turmstufen-Anforderungen. storage_slots = Lagerplaetze (Indoor, vor Waldbrand geschuetzt). function: Interaktion. flue_m = Anschluss des Ofenrohrs (x, y, z im Moebel); das Rohr waechst bis uebers Dach (tuning.build.hearth).",
   "furniture": [
     {
       "id": "bed_cot",
@@ -146,7 +146,7 @@
       "paint_m2": 1.0,
       "label_de": "Holzofen",
       "label_en": "Wood stove",
-      "function": "cook",
+      "flue_m": [-0.085, 1.0, -0.16], "function": "cook",
       "unlock": {
         "rank": 1
       }

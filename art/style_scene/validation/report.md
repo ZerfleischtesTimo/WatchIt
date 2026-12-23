@@ -1,6 +1,6 @@
 # Modell-Validierung
 
-Quelle: `godot/assets/models` (ausgelieferte .glb, frisch importiert) · 220 Modelle, 243 Zeilen
+Quelle: `godot/assets/models` (ausgelieferte .glb, frisch importiert) · 222 Modelle, 245 Zeilen
 
 Turntables: nicht gerendert (--no-turntable).
 
@@ -27,11 +27,11 @@ Turntables: nicht gerendert (--no-turntable).
 | SM_Build_railing_wood | 1 | 362 / 1400 | 1.0×0.1×1.0 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 1.00×0.10×1.00 · Abweichung: Pfosten sitzt mittig auf dem Zellen-Eckpunkt am -X-Ende (wie SM_Bld_RailingWood): ragt dort 4.5 cm ueber die Zelle, das +X-Ende endet 4.5 cm vor dem Eckpunkt am Pfosten des Nachbarn. So stossen Gelaender in Reihe und ueber Eck ohne Durchdringung |
 | SM_Build_railing_wood_Broken | 1 | 362 / 1400 | 1.31×0.1×1.23 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 1.00×0.10×1.00 · Abweichung: Pfosten sitzt mittig auf dem Zellen-Eckpunkt am -X-Ende (wie SM_Bld_RailingWood): ragt dort 4.5 cm ueber die Zelle, das +X-Ende endet 4.5 cm vor dem Eckpunkt am Pfosten des Nachbarn. So stossen Gelaender in Reihe und ueber Eck ohne Durchdringung; beschaedigt: Teile fehlen oder haengen |
 | SM_Build_roof_cell_flat | 1 | 632 / 1400 | 1.0×1.05×0.49 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 1.00×1.05×0.55 · Abweichung: auf Vorrat: das Spiel setzt dieses Bauteil noch nicht (eigener Rahmen, siehe oben) |
-| SM_Build_roof_corrugated | 1 | 10140 / 12000 | 6.71×6.8×2.14 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | Groesse 6.80 m ausserhalb 0.5–2.6 m (S2); Soll-Quader 7.10×7.10×2.50 · Abweichung: auf Vorrat: das Spiel setzt dieses Bauteil noch nicht (eigener Rahmen, siehe oben) |
-| SM_Build_roof_deck | 1 | 10048 / 12000 | 6.64×6.64×2.96 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | Groesse 6.64 m ausserhalb 0.5–2.6 m (S2); Soll-Quader 7.10×7.10×3.10 · Abweichung: auf Vorrat: das Spiel setzt dieses Bauteil noch nicht (eigener Rahmen, siehe oben) |
-| SM_Build_roof_gable | 1 | 13664 / 14000 | 6.72×6.9×2.96 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | Groesse 6.90 m ausserhalb 0.5–2.6 m (S2); Soll-Quader 7.10×7.10×3.10 · Abweichung: auf Vorrat: das Spiel setzt dieses Bauteil noch nicht (eigener Rahmen, siehe oben) |
+| SM_Build_roof_corrugated | 1 | 6104 / 7500 | 3.81×3.9×1.01 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | Groesse 3.90 m ausserhalb 0.5–2.6 m (S2); Soll-Quader 4.10×4.10×1.22 · Abweichung: auf Vorrat: das Spiel setzt dieses Bauteil noch nicht (eigener Rahmen, siehe oben) |
+| SM_Build_roof_deck | 1 | 2156 / 4000 | 3.3×3.5×0.27 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | Groesse 3.50 m ausserhalb 0.5–2.6 m (S2); Soll-Quader 3.50×3.65×0.32 · Abweichung: auf Vorrat: das Spiel setzt dieses Bauteil noch nicht (eigener Rahmen, siehe oben) |
+| SM_Build_roof_gable | 1 | 7652 / 9000 | 3.82×4.0×1.75 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | Groesse 4.00 m ausserhalb 0.5–2.6 m (S2); Soll-Quader 4.10×4.10×1.87 · Abweichung: auf Vorrat: das Spiel setzt dieses Bauteil noch nicht (eigener Rahmen, siehe oben) |
 | SM_Build_roof_patch | 1 | 252 / 1400 | 0.99×0.78×0.05 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 1.02×0.82×0.08 · Abweichung: auf Vorrat: das Spiel setzt dieses Bauteil noch nicht (eigener Rahmen, siehe oben) |
-| SM_Build_roof_pyramid | 1 | 17236 / 18000 | 6.9×6.9×2.57 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | Groesse 6.90 m ausserhalb 0.5–2.6 m (S2); Soll-Quader 7.10×7.10×5.10 · Abweichung: auf Vorrat: das Spiel setzt dieses Bauteil noch nicht (eigener Rahmen, siehe oben) |
+| SM_Build_roof_pyramid | 1 | 8100 / 9000 | 4.0×4.0×2.37 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | Groesse 4.00 m ausserhalb 0.5–2.6 m (S2); Soll-Quader 4.10×4.10×2.47 · Abweichung: auf Vorrat: das Spiel setzt dieses Bauteil noch nicht (eigener Rahmen, siehe oben) |
 | SM_Build_stair_house | 1 | 1904 / 3000 | 0.9×3.0×3.45 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | Groesse 3.45 m ausserhalb 3.5–5.5 m (S2); Soll-Quader 0.90×3.00×2.50 · Abweichung: Handlauf steht ueber dem Lauf (der Quader des Spiels kennt nur die Stufen) |
 | SM_Build_stair_ladder | 1 | 2672 / 3000 | 0.71×0.93×3.87 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 0.90×1.00×4.00 · Abweichung: auf Vorrat: das Spiel setzt dieses Bauteil noch nicht (eigener Rahmen, siehe oben) |
 | SM_Build_stair_spiral | 1 | 3516 / 3800 | 1.86×1.86×4.05 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Soll-Quader 2.00×2.00×4.10 · Abweichung: auf Vorrat: das Spiel setzt dieses Bauteil noch nicht (eigener Rahmen, siehe oben) |
@@ -178,6 +178,8 @@ Turntables: nicht gerendert (--no-turntable).
 | SM_Prop_FieldCot | 1 | 4180 / 4400 | 0.8×2.0×0.61 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Prop_FieldRadio | 1 | 5542 / 5900 | 0.54×0.44×1.3 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Prop_Flag | 1 | 1880 / 3000 | 1.11×0.03×0.7 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Pivot-Art «mast»: Pivot ist die Mastkante oben, das Tuch haengt nach +X (der Wind im Shader rechnet ab dem Mast) |
+| SM_Prop_FlueCap | 1 | 1088 / 1400 | 0.57×0.57×1.27 | ✔ | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Pivot: Unterkante z=-0.300, Mitte (+0.00, +0.00); Ausnahme T3: Kamin: Pivot ist der Durchstosspunkt durchs Dach, Kragen und Rohr reichen 0.3 m darunter. |
+| SM_Prop_FluePipe | 1 | 260 / 500 | 0.13×0.12×0.5 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |  |
 | SM_Prop_FootingA | 1 | 628 / 1600 | 1.0×0.21×0.9 | ✔ | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Pivot: Unterkante z=-0.901, Mitte (-0.00, -0.00); Ausnahme T3: Sockelmauer: Pivot ist die Oberkante (Unterseite des Bodens darueber), das Modell reicht 0.9 m nach unten ins Gelaende. |
 | SM_Prop_FootingB | 1 | 628 / 1600 | 1.0×0.21×0.9 | ✔ | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Pivot: Unterkante z=-0.902, Mitte (+0.00, +0.00); Ausnahme T3: Sockelmauer: Pivot ist die Oberkante (Unterseite des Bodens darueber), das Modell reicht 0.9 m nach unten ins Gelaende. |
 | SM_Prop_FootingPier | 1 | 364 / 900 | 0.29×0.29×0.91 | ✔ | ✔ | – | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | Pivot: Unterkante z=-0.903, Mitte (+0.00, +0.00); Ausnahme T3: Sockelmauer: Pivot ist die Oberkante (Unterseite des Bodens darueber), das Modell reicht 0.9 m nach unten ins Gelaende. |
@@ -283,39 +285,39 @@ T1 Naming · T2 Transforms angewendet · T3 Pivot · T4 Tri-Budget · T5 nur Pal
 - `SM_Env_FirA`: Pivot-Art «sunk». Pivot ist die Bodenlinie; Stammfuss und Wurzeln reichen 0.18 m darunter (am Hang schwebt die Talseite sonst).
 - `SM_Env_FirB`: Pivot-Art «sunk». Pivot ist die Bodenlinie; Stammfuss und Wurzeln reichen 0.18 m darunter (am Hang schwebt die Talseite sonst).
 - `SM_Env_FirC`: Pivot-Art «sunk». Pivot ist die Bodenlinie; Stammfuss und Wurzeln reichen 0.18 m darunter (am Hang schwebt die Talseite sonst).
-- `SM_Env_FernA`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
-- `SM_Env_RockB`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
 - `SM_Env_FirFarA`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
+- `SM_Env_LilyPads`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
+- `SM_Env_LogA`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
+- `SM_Env_FlowersA`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
+- `SM_Env_FlowersC`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
+- `SM_Env_FirFarB`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
+- `SM_Env_FernA`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
+- `SM_Env_FirYoungA`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
+- `SM_Res_FallenTree`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
+- `SM_Env_MushroomRing`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
+- `SM_Env_FlowerPatchA`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
+- `SM_Env_FirMidA`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
+- `SM_Env_RockA`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
+- `SM_Env_OakA`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
+- `SM_Env_FlowerPatchC`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
+- `SM_Env_FlowersB`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
+- `SM_Env_StumpA`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
+- `SM_Env_FirYoungB`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
+- `SM_Env_MushroomsA`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
+- `SM_Res_Boulder`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
+- `SM_Env_FirMidC`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
 - `SM_Env_PineA`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
 - `SM_Env_FernB`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
-- `SM_Env_RockA`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
-- `SM_Env_FirYoungA`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
-- `SM_Env_BushA`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
-- `SM_Env_FirMidA`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
-- `SM_Env_LilyPads`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
-- `SM_Env_BranchPile`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
-- `SM_Env_FirFarB`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
-- `SM_Env_FlowersA`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
-- `SM_Env_OakA`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
-- `SM_Env_StumpA`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
-- `SM_Env_BerryBush`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
-- `SM_Env_FlowersB`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
-- `SM_Env_FlowerPatchC`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
-- `SM_Env_FlowerPatchA`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
-- `SM_Res_Boulder`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
 - `SM_Env_FirFarC`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
-- `SM_Env_FirMidB`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
-- `SM_Env_BirchA`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
-- `SM_Env_GrassTuft`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
-- `SM_Env_MushroomsA`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
-- `SM_Env_FlowerPatchB`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
-- `SM_Res_FallenTree`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
-- `SM_Env_FirYoungB`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
-- `SM_Env_FlowersC`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
-- `SM_Env_LogA`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
-- `SM_Env_FirMidC`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
 - `SM_Env_SnagA`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
-- `SM_Env_MushroomRing`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
+- `SM_Env_BerryBush`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
+- `SM_Env_GrassTuft`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
+- `SM_Env_FirMidB`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
+- `SM_Env_FlowerPatchB`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
+- `SM_Env_BirchA`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
+- `SM_Env_RockB`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
+- `SM_Env_BushA`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
+- `SM_Env_BranchPile`: Pivot-Art «rooted». Pivot ist die Bodenlinie am Stamm; Stammfuss, Zweigkarten und Felsen reichen bis 0.4 m darunter, die Krone darf ausladen.
 - `SM_Env_LitterA`: Pivot-Art «rooted». Pivot ist die Bodenlinie; die Mooskissen stecken bis 0.13 m im Boden (Hanglage), die Streu liegt unregelmaessig darum.
 - `SM_Env_LitterB`: Pivot-Art «rooted». Pivot ist die Bodenlinie; die Mooskissen stecken bis 0.13 m im Boden (Hanglage), die Streu liegt unregelmaessig darum.
 - `SM_Env_MossBed`: Pivot-Art «rooted». Pivot ist die Bodenlinie; die Mooskissen stecken bis 0.13 m im Boden (Hanglage), die Streu liegt unregelmaessig darum.
@@ -327,6 +329,7 @@ T1 Naming · T2 Transforms angewendet · T3 Pivot · T4 Tri-Budget · T5 nur Pal
 - `SM_Prop_FootingA` T3: Sockelmauer: Pivot ist die Oberkante (Unterseite des Bodens darueber), das Modell reicht 0.9 m nach unten ins Gelaende..
 - `SM_Prop_FootingB` T3: Sockelmauer: Pivot ist die Oberkante (Unterseite des Bodens darueber), das Modell reicht 0.9 m nach unten ins Gelaende..
 - `SM_Prop_FootingPier` T3: Sockelmauer: Pivot ist die Oberkante (Unterseite des Bodens darueber), das Modell reicht 0.9 m nach unten ins Gelaende..
+- `SM_Prop_FlueCap` T3: Kamin: Pivot ist der Durchstosspunkt durchs Dach, Kragen und Rohr reichen 0.3 m darunter..
 - `SM_Prop_CookTripod` T3: Dreibein: Pivot ist die Feuermitte (Schwerpunkt der drei Fuesse, Unterkante bei 0); die Bounding-Box eines Dreiecks liegt um ein Viertel des Fussradius (0.17 m) neben dem Pivot.
 - `SM_Build_<id>` / `SM_Furn_<id>`: Name = Daten-Id (snake_case, optional `_Broken` / `_Boarded`). T1 verlangt die Id in `data/buildparts.json` bzw. `data/furniture.json`; T3 prueft die Bounding-Box gegen den Quader des Spiels (`tools/blender/build_shapes.py`, auf 3 mm), begruendete Abweichungen stehen in der Hinweis-Spalte.
 - Alle: Unterkante darf ±7 cm um den Pivot liegen (Modelle stecken bewusst einige Millimeter im Boden).
@@ -341,7 +344,7 @@ T4: zuerst der genaue Modellname, dann der Praefix aus den Export-Quellen, sonst
 - `tools/blender/assets_birds.py`: 4 Eintraege, je Modellname
 - `tools/blender/assets_character.py`: 1 Eintraege, je Modellname
 - `tools/blender/export_trees.py`: 48 Eintraege, je Modellname
-- `tools/blender/budgets.py`: 118 Eintraege, je Modellname
+- `tools/blender/budgets.py`: 120 Eintraege, je Modellname
 - S2 (Warnung): groesste Ausdehnung gegen die Liste `SIZE` im Validator; Natur-Kleinmodelle, Requisiten und Sammelstellen nach den Entwurfsmassen in `assets_forest.py` / `assets_camp.py`.
 
 ## Veraltete Bilder

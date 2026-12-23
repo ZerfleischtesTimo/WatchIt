@@ -139,6 +139,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
         Reach = new Vector2(max.X - min.X, max.Z - min.Z).Length() / 2f;
         AddChild(visual);
         _visual = visual;
+        World.RenderLayers.MarkShelter(visual);
         _leaf = visual.GetNodeOrNull<Node3D>("Leaf");
         AddYard(shape);
         if (Function == FurnitureUse.Light) AddLight();
@@ -168,7 +169,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
         AddChild(player);
     }
 
-    /// <summary>Lampe: warmes Punktlicht aus <c>build.function.light</c>, Helligkeit nach der Uhrzeit wie die Kabinenlampe (<see cref="DayLight.LampFactor"/>).</summary>
+    /// <summary>Lampe: warmes Punktlicht aus <c>build.function.light</c>, Helligkeit nach Uhrzeit und Wetter wie die Kabinenlampe (<see cref="DayLight.LampNow"/>).</summary>
     private void AddLight()
     {
         var t = GameData.Tuning;
@@ -183,6 +184,28 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
         AddChild(_light);
     }
 
+    /// <summary>Licht unter einem Dach (<c>build.function.light.indoor</c>): Schatten, damit es nicht durch die Waende scheint, und nur in der Naehe.</summary>
+    public static void Indoor(OmniLight3D light, bool indoor)
+    {
+        var t = GameData.Tuning;
+        const string p = "build.function.light";
+        light.ShadowEnabled = t.B(indoor ? $"{p}.indoor.shadow" : $"{p}.shadow");
+        if (indoor) World.RenderLayers.OnlyShelterShadows(light);
+        else World.RenderLayers.SkipBulkShadows(light);
+        light.DistanceFadeEnabled = indoor;
+        light.DistanceFadeBegin = light.DistanceFadeShadow = t.F($"{p}.indoor.fade_begin_m");
+        light.DistanceFadeLength = t.F($"{p}.indoor.fade_length_m");
+    }
+
+    /// <summary>Die Lampe steht drinnen oder draussen. Drinnen wirft ihr eigenes Gehaeuse keinen Schatten, es umschliesst die Flamme.</summary>
+    public void SetIndoor(bool indoor)
+    {
+        if (_light is null) return;
+        Indoor(_light, indoor);
+        foreach (var node in FindChildren("*", nameof(GeometryInstance3D), true, false))
+            ((GeometryInstance3D)node).CastShadow = indoor ? GeometryInstance3D.ShadowCastingSetting.Off : GeometryInstance3D.ShadowCastingSetting.On;
+    }
+
     public override void _Ready() => SetProcess(_light is not null || _crop is not null);
 
     public override void _Process(double delta)
@@ -191,7 +214,7 @@ public partial class BuiltPiece : StaticBody3D, IInteractable, IToolUser
         _lightWait = GameData.Tuning.F("build.function.light.update_s");
         UpdateCrop();
         if (_light is null) return;
-        var factor = DayLight.LampFactor(GameData.Db.Daylight.Lamp, TimeService.Instance.Hour);
+        var factor = DayLight.LampNow();
         _light.Visible = factor > 0f;
         _light.LightEnergy = _lightEnergy * factor;
         UpdateGlow(factor);

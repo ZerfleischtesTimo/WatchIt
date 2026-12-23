@@ -100,7 +100,7 @@ public partial class BuildService
             Span(t, masts);
         }
         if (ChainCount == 0 || _chainGlow is null) return;
-        var factor = DayLight.LampFactor(GameData.Db.Daylight.Lamp, TimeService.Instance.Hour);
+        var factor = DayLight.LampNow();
         _chainGlow.EmissionEnergyMultiplier = factor * t.F("build.function.light.bulb_glow");
         foreach (var light in _chainLights)
         {

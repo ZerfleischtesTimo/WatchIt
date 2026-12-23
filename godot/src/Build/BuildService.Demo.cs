@@ -80,6 +80,7 @@ public partial class BuildService
         {
             if (BuildCatalog.Find(_entries, id) is not { } entry) return;
             var pos = Grid.World(Mathf.RoundToInt(2 * (cx + px)), Mathf.RoundToInt(2 * (cz + pz)), h) + Vector3.Up * up;
+            if (entry.Kind == BuildKind.Furniture && h != 0) pos = Grid.World(2 * cx, 2 * cz, h) + new Vector3(px, 0, pz) * Grid.Cell; // im Raum frei gestellt
             if (entry.Kind == BuildKind.Furniture) pos.Y = ProbeDown(new Vector3(pos.X, Mathf.Max(pos.Y, GroundY(pos.X, pos.Z)) + 1f, pos.Z), 6f) ?? pos.Y;
             var (at2, yaw2) = Normalize(entry, pos, yaw);
             foreach (var tree in TreesInWay(entry, at2, yaw2).ToList()) World.TreeFelling.Current?.HostClear(tree.Key);
@@ -154,8 +155,14 @@ public partial class BuildService
         Put("util_balcony_cell", 4, 0, 0f, b, ceiling);
         Put("util_pulley", 6, 1.5f, 0f, b, ceiling);
 
-        Room(0, -6, "wall_shingles", "roof_pyramid");
-        Room(6, -6, "wall_metal", "roof_corrugated");
+        var c = Room(0, -6, "wall_shingles", "roof_pyramid");
+        var d = Room(6, -6, "wall_metal", "roof_corrugated");
+
+        // Bewohnt: Ofen, Bett, Tisch und Lampen
+        Put("stove_wood", 0.9f, -0.95f, 0f, a); Put("bed_wood", -0.85f, -0.35f, 0f, a); Put("lamp_oil", 1.2f, 1.2f, 0f, a);
+        Put("stove_wood", 6.9f, -0.95f, 0f, b); Put("lamp_oil", 5.0f, 1.0f, 0f, b);
+        Put("stove_wood", 0.9f, -6.95f, 0f, c); Put("lamp_oil", -1.1f, -5.2f, 0f, c);
+        Put("lamp_oil", 6.9f, -6.9f, 0f, d);
 
         // Treppenprobe: Podest- und Wendeltreppe von einem Podest auf eine kleine Dachterrasse,
         // daneben eine Falltuer

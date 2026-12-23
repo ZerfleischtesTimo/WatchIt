@@ -229,6 +229,8 @@ public sealed record FurnitureDef
     /// <summary>Lampe: Lage des Lichts und Reichweite (fehlt = <c>build.function.light</c>).</summary>
     public float[]? LightM { get; init; }
     public float? LightRangeM { get; init; }
+    /// <summary>Ofen: oberes Ende seines Rohrs. Von hier geht es durchs Dach (<c>build.hearth</c>).</summary>
+    public float[]? FlueM { get; init; }
     /// <summary>Sitzplaetze: je [x, y, z, Blickrichtung in Grad] (0 = vorn, +Z); y = Sitzhoehe.</summary>
     public List<float[]>? Seats { get; init; }
     /// <summary>Lagerplaetze nur fuer dieses Material (Holzstapel).</summary>

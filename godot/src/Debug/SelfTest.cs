@@ -184,6 +184,7 @@ public partial class SelfTest : Node
         Check(ModelLib.Exists(t.S("camp.fire_model")) && ModelLib.Exists(t.S("camp.seat_model")), "Lagerfeuer und Sitzstamm haben Modelle");
         Check(Enumerable.Range(0, t.Count("camp.props")).All(i => ModelLib.Exists(t.S($"camp.props.{i}.model")) && t.FArr($"camp.props.{i}.offset_xz").Length == 2 && t.F($"camp.props.{i}.yaw_deg") >= 0f), "Kochstelle: jedes Teil hat Modell, Versatz und Drehung");
         Check(t.Count("camp.seats") > 0 && Enumerable.Range(0, t.Count("camp.seats")).All(i => t.FArr($"camp.seats.{i}").Length == 3), "Sitzstaemme haben Lage und Drehung");
+        Check(t.I("render.shelter_layer") is > 1 and <= 20 && t.I("render.shelter_layer") != t.I("render.bulk_layer"), "Render-Ebene fuer Gebautes gueltig");
         Check(t.I("render.bulk_layer") is > 1 and <= 20, "Render-Ebene fuer Wald und Streuung gueltig (nicht die Standard-Ebene 1)");
         Check(t.F("camp.light_energy") > 0f && t.F("camp.light_range_m") > 0f && t.F("camp.light_attenuation") > 0f && t.F("camp.light_height_m") > 0f && t.F("camp.flicker_share") is >= 0f and < 1f && t.F("camp.flicker_speed") > 0f, "Lagerfeuer-Licht plausibel");
         Check(t.Count("camp.flame_tongues") > 0 && Enumerable.Range(0, t.Count("camp.flame_tongues")).All(i => t.FArr($"camp.flame_tongues.{i}") is { Length: 5 } f && f[2] > 0f && f[3] > 0f) && t.I("camp.flame_sides") >= 3, "Flammenzungen haben Lage, Hoehe, Radius, Phase");

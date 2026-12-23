@@ -314,7 +314,7 @@ public partial class AudioService : Node3D
 
         // 3D-Quellen
         Burn(_campfire, _campfireDb, _camp is not null && IsInstanceValid(_camp) ? _camp.Burning : 0f);
-        Burn(_lamp, _lampDb, DayLight.LampFactor(GameData.Db.Daylight.Lamp, hour));
+        Burn(_lamp, _lampDb, DayLight.LampNow());
 
         Steps();
 

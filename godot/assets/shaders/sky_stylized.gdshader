@@ -8,6 +8,7 @@ uniform vec3 horizon_color : source_color = vec3(0.98, 0.76, 0.58);
 uniform vec3 cloud_color : source_color = vec3(1.0, 0.86, 0.74);
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform float cloud_cover = 0.42;
+uniform float cloud_veil = 0.0; // Nebel: die Wolken verschwimmen im Himmel
 uniform float cloud_scale = 0.12;
 uniform vec2 cloud_offset = vec2(0.0);
 uniform float stars = 0.0;
@@ -63,10 +64,10 @@ void sky() {
 			cc += LIGHT0_COLOR * pow(d, 8.0) * (1.0 - thick) * 0.45 * lit;
 			// Ferne Wolken versinken im Dunst des Horizonts.
 			cc = mix(cc, col, exp(-up * 7.0) * 0.55);
-			col = mix(col, cc, mask * 0.95);
+			col = mix(col, cc, mask * 0.95 * (1.0 - cloud_veil));
 		}
 		// Scheibe zuletzt, Wolken verdecken sie.
-		col += LIGHT0_COLOR * smoothstep(0.99955, 0.9997, d) * lit * (1.0 - mask) * 1.5;
+		col += LIGHT0_COLOR * smoothstep(0.99955, 0.9997, d) * lit * (1.0 - mask) * (1.0 - cloud_veil) * 1.5;
 	}
 	COLOR = col;
 }

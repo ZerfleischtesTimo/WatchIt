@@ -699,6 +699,7 @@ public partial class BuildService : Node3D
         foreach (var child in _corners.GetChildren()) child.QueueFree();
 
         RebuildFootings();
+        QueueHearths();
         var walls = new List<(Vector3 Pos, float Height, int Uid)>();
         foreach (var piece in _pieces.Values)
             if (GameData.Db.PartById.TryGetValue(piece.Id, out var part) && part.Slot == BuildCatalog.SlotWall)

@@ -178,7 +178,7 @@ public partial class SelfTest
         var db = GameData.Db;
         var parts = db.PartById;
         var g = BaseGrid(t);
-        foreach (var path in new[] { "build.roof.overhang_m", "build.ladder.half_width_m", "build.ladder.depth_m", "build.ladder.climb_mps", "build.ladder.rung_gap_m", "build.ladder.reach_up_m", "build.ladder.reach_down_m",
+        foreach (var path in new[] { "build.roof.overhang_m", "build.roof.eave_m", "build.ladder.half_width_m", "build.ladder.depth_m", "build.ladder.climb_mps", "build.ladder.rung_gap_m", "build.ladder.reach_up_m", "build.ladder.reach_down_m",
                      "build.spiral.pole_m", "build.spiral.segments", "build.door.swing_s", "build.door.trap_rim_m", "build.door.trap_open_deg",
                      "build.ground.max_slope", "build.place.join_steps", "build.feedback.drop_m", "build.feedback.drop_s", "build.feedback.range_m", "build.feedback.min_reach_m",
                      "build.feedback.amount", "build.feedback.size_m", "build.feedback.speed_mps", "build.feedback.lifetime_s", "build.feedback.color.0", "build.feedback.alpha",
@@ -263,8 +263,8 @@ public partial class SelfTest
                 $"Dach '{e.Id}' deckt seine Grundflaeche ganz, ungerade Zellenzahl");
         }
         var gable = BuildShapes.Part(t, parts["roof_gable"]);
-        Check(gable.Hulls is { Count: 1 } && Mathf.IsEqualApprox(BuildShapes.Outline(gable).Max.Y, parts["roof_gable"].HeightM ?? 0f), "Satteldach: First auf height_m");
-        Check(gable.Hulls![0].Triangles().All(x => Mathf.IsEqualApprox(x.Normal.Length(), 1f)) && gable.Hulls[0].Triangles().Any(x => x.Normal.X > 0.3f && x.Normal.Y > 0.3f), "Dachkoerper: Flaechen zeigen nach aussen");
+        Check(gable.Hulls is { Count: 2 } && Mathf.IsEqualApprox(BuildShapes.Outline(gable).Max.Y, t.F("build.roof.eave_m") + (parts["roof_gable"].HeightM ?? 0f)), "Satteldach: First um height_m ueber der Traufe");
+        Check(gable.Hulls![1].Triangles().All(x => Mathf.IsEqualApprox(x.Normal.Length(), 1f)) && gable.Hulls[1].Triangles().Any(x => x.Normal.Z > 0.3f && x.Normal.Y > 0.3f) && gable.Hulls[1].Triangles().All(x => x.Normal.Y < 0.3f || Mathf.Abs(x.Normal.X) < 0.01f), "Dachkoerper: Flaechen zeigen nach aussen");
 
         // Anbauteile
         var railed = new[] { Put(1, "floor_logs", 0, 0, 1), Put(2, "railing_wood", 0, -1, 1) };

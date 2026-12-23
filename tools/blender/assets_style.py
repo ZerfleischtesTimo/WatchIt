@@ -1094,14 +1094,15 @@ def hip_cap(mb, p0, p1, n0, n1, w=.13, t=.006, mat="PAL_MetalGrey", nails=5):
         for i in range(nails): mb.nail(p0.lerp(p1, (i + .5) / nails) + s * (w * .72) + n * t, n, .009, .004, "PAL_MetalDark", 5)
     m = (Vector(n0) + Vector(n1)).normalized(); mb.rod(p0 + m * .006, p1 + m * .006, .016, None, mat, 8)
 
-def roof_pyramid(name="SM_Bld_RoofPyramid", holes=()):
+def roof_pyramid(name="SM_Bld_RoofPyramid", holes=(), pipe=True, size=(3.3, 1.6, 14, 2.525, .05, 0.0)):
     """Zeltdach: Schalung (14 Brettlagen je Seite), darauf 14 Reihen gespaltene Schindeln (PAINT_A), Sparren mit Koepfen unter dem Ueberstand,
     Gratbleche, Traufbrett (PAINT_B), Dachrinne mit Ablaufstutzen, Ofenrohr, Spitze mit Blitzableiter; Fries auf der Kopfschwelle. Traufe +-3.3 m.
     holes: Liste (seite, lage 0..6, segment 0..2) fehlender Stellen (Ruine: dazu lose Schindeln, Moos, haengende Rinne, Blechflicken).
+    size = Traufe, Hoehe, Brettlagen, Wandflucht aussen, Dicke und Unterkante des Frieses (Turm; kleine Haeuser: assets_build.roof_pyramid).
     Pivot = Mitte auf Kopfschwellen-Oberkante.
     Dicht von innen (User-Befund 22.12.2026): Schalbretter sind am Grat schraeg geschnitten und reichen darueber, die drei Bretter einer Lage
     ueberlappen sich um 5 mm auf verschiedener Hoehe, der Fries schliesst den Spalt zwischen Kopfschwelle und Dachunterseite."""
-    ruin = bool(holes); rng = random.Random(77 if ruin else 76); mb = Kit(); e, h, th, n = 3.3, 1.6, .024, 14; W = "PAL_WoodWeathered"; IRON = "PAL_MetalRust" if ruin else "PAL_MetalDark"
+    ruin = bool(holes); rng = random.Random(77 if ruin else 76); mb = Kit(); (e, h, n, fo, ft, fz), th = size, .024; W = "PAL_WoodWeathered"; IRON = "PAL_MetalRust" if ruin else "PAL_MetalDark"
     TIN = "PAL_MetalRust" if ruin else "PAL_MetalGrey"
     up = Vector((0, 0, 1)); base = .12; slope = math.hypot(e, h); lap = .02; half = lambda s: e * (1 - s / slope)
     sides = [(Vector((0, -1, 0)), Vector((1, 0, 0))), (Vector((1, 0, 0)), Vector((0, 1, 0))), (Vector((0, 1, 0)), Vector((-1, 0, 0))), (Vector((-1, 0, 0)), Vector((0, -1, 0)))]
@@ -1114,13 +1115,13 @@ def roof_pyramid(name="SM_Bld_RoofPyramid", holes=()):
     for si, S in enumerate(P):
         nrm, ax = sides[si]
         for ci in range(n):
-            s0, s1 = ci * slope / n - lap, min((ci + 1) * slope / n + lap, slope - .02); c7 = ci // 2; m = e * (1 - (c7 + .5) / 7) / 3; h0, h1 = half(s0) + .012, half(s1) + .012
+            s0, s1 = ci * slope / n - lap, min((ci + 1) * slope / n + lap, slope - .02); c7 = ci // 2; m = e * (1 - (c7 + .5) / (n / 2)) / 3; h0, h1 = half(s0) + .012, half(s1) + .012
             segs = [(0, (-h0, -m + .005), (-h1, -m + .005)), (1, (-m - .005, m + .005), (-m - .005, m + .005)), (2, (m - .005, h0), (m - .005, h1))] if h1 > m + .05 else [(1, (-h0, h0), (-h1, h1))]
             for k, (a0, b0), (a1, b1) in segs:
                 if (si, c7, k) in holes or (len(segs) == 1 and any((si, c7, kk) in holes for kk in range(3))): continue
                 l = .003 * (ci % 2) + (.0015 if k == 1 else 0.0)
                 _roof_board(mb, [S.at(a0, s0, l), S.at(b0, s0, l), S.at(b1, s1, l), S.at(a1, s1, l)], S.n, th, W)
-        shakes(mb, rng, S, gone=gone(si), ruin=ruin)
+        shakes(mb, rng, S, rows=n, gone=gone(si), ruin=ruin)
         # Sparren: sichtbar in der Kabine und als profilierte Koepfe unter dem Ueberstand
         for k in range(-5, 6):
             u = k * .58; s1 = min(slope * (1 - abs(u) / e) - .07, slope - .10)
@@ -1129,12 +1130,12 @@ def roof_pyramid(name="SM_Bld_RoofPyramid", holes=()):
             sec = [(.035, z1), (.035, -.045), (.075, -.095), (.14, -.105), (s1, -.105), (s1, z1)]
             mb.loft([[S.at(u + o, s, z) for s, z in sec] for o in (-w, w)], W, tone=rng.uniform(.9, 1.05))
     # Fries auf der Kopfschwelle: aussen buendig mit der Kabinenwand (2.525 m), reicht 2 cm in die Schalung
-    fo, ft = 2.525, .05; fi = fo - ft; ft_ = base + h * (1 - fi / e) + .018
+    fi = fo - ft; ft_ = base + h * (1 - (fi if h / e < .6 else fo - ft / 2) / e) + .018
     for nrm, ax in sides:
-        lx = abs(nrm.y) > .5; mb.plank((2 * fo if lx else 2 * fi, ft_, ft), nrm * (fo - ft / 2) + up * (ft_ / 2), W, "wall", rot=None if lx else Matrix.Rotation(math.radians(90), 3, "Z"), edges="none")
+        lx = abs(nrm.y) > .5; mb.plank((2 * fo if lx else 2 * fi, ft_ - fz, ft), nrm * (fo - ft / 2) + up * ((ft_ + fz) / 2), W, "wall", rot=None if lx else Matrix.Rotation(math.radians(90), 3, "Z"), edges="none")
     # Gratsparren innen, Gratbleche aussen
     for i, (sx, sy) in enumerate(((1, -1), (1, 1), (-1, 1), (-1, -1))):
-        mb.stick((sx * 3.2, sy * 3.2, base - .02), (sx * .06, sy * .06, base + h - .10), .14, .08, W, (sx, -sy, 0), edges="all", end="PAL_WoodEnd")
+        mb.stick((sx * (e - .1), sy * (e - .1), base - .02), (sx * .06, sy * .06, base + h - .10), .14, .08, W, (sx, -sy, 0), edges="all", end="PAL_WoodEnd")
         a, b = P[i], P[(i + 1) % 4]; o = .080
         q0, q1 = Vector((sx * (e + .03), sy * (e + .03), base - .015 + o * 1.12)), Vector((sx * .03, sy * .03, base + h * (1 - .03 / e) + o * 1.12))
         if not (ruin and i == 2): hip_cap(mb, q0, q1, a.n, b.n, mat=TIN)
@@ -1150,8 +1151,9 @@ def roof_pyramid(name="SM_Bld_RoofPyramid", holes=()):
         elif i == 3: gutter(mb, g - ax * 1.1 - up * .09 + nrm * .05, g + ax * 3.1, mat=TIN, hooks=3)
     if not ruin: mb.lathe([(.040, -.030), (.062, .02), (.062, .045)], (e + .055, e + .055, base - .02), TIN, 12)      # Ablaufstutzen; das Fallrohr haengt am Geruest (tower_frame)
     # Ofenrohr (gleiche Lage wie der fruehere Kamin), Spitze mit Kugel und Fangstange, Laufrost
-    x, y = 1.0, .8; rz = base + h * (1 - 1.0 / e) + .05; stove_pipe(mb, x, y, rz - .10, base + h * .55 + .80, rz, P[1].n, ruin)
-    if not ruin:
+    x, y = 1.0, .8; rz = base + h * (1 - 1.0 / e) + .05
+    if pipe: stove_pipe(mb, x, y, rz - .10, base + h * .55 + .80, rz, P[1].n, ruin)
+    if pipe and not ruin:
         for a, b in ((1.95, .35), (1.45, 1.60)): mb.tube([(x, y, base + h * .55 + .55), (a, b, base + h * (1 - max(a, b) / e) + .06)], .004, IRON, 4)
     t = base + h; mb.lathe([(.15, t - .055), (.14, t + .04), (.05, t + .10), (.035, t + .16)], (0, 0, 0), TIN, 14)
     mb.lathe([(.012, t + .15), (.05, t + .185), (.062, t + .22), (.05, t + .255), (.012, t + .29)], (0, 0, 0), "PAL_Brass", 14); mb.rod((0, 0, t + .27), (.0 if not ruin else .10, 0, t + .85), .011, .004, IRON, 8)

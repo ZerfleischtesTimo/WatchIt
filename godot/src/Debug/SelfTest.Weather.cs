@@ -30,6 +30,9 @@ public partial class SelfTest
             "Regen: Wind, Tropfen, Farbe");
         foreach (var type in new[] { "clear", "haze", "rain", "fog", "storm" })
             Check(t.F($"weather_look.types.{type}.sky_fog") is >= 0f and <= 1f, $"Wetter {type}: Dunst im Himmel 0..1");
+        foreach (var type in new[] { "clear", "haze", "rain", "fog", "storm" })
+            Check(t.F($"weather_look.types.{type}.lamp") is >= 0f and <= 1f && t.F($"weather_look.types.{type}.veil") is >= 0f and <= 1f, $"Wetter {type}: Lampen und Wolkenschleier 0..1");
+        Check(t.F("weather_look.types.clear.lamp") == 0f && t.F("weather_look.types.storm.lamp") > 0.5f && t.F("weather_look.types.fog.veil") > 0.5f, "Lampen gehen bei truebem Wetter an, im Nebel sieht man keine Wolken");
         var inside = GameData.Db.Daylight.Interior;
         Check(inside.Position.Length == 3 && inside.SizeM.Length == 3 && inside.SizeM[1] > 2.4f && inside.Color.Length == 3 && inside.Gain > 0f && inside.RefreshHours > 0f
               && inside.WarmShare is >= 0f and <= 1f && inside.Reflection is >= 0f and <= 1f, "Licht im Kabineninneren vollstaendig");

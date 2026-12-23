@@ -66,9 +66,9 @@ SIZE = [("Furn_flagpole", (4.8, 5.6)), ("Furn_sun_sail", (2.9, 3.5)), ("Furn_sig
         ("Build_stair", (3.5, 5.5)), ("Build_", (0.5, 2.6)), ("Furn_", (0.3, 2.2))]
 NAME_RE = re.compile(r"^S[MK]_[A-Z][a-z]+_[A-Za-z0-9]+$")
 # Bauteile und Moebel des freien Bausystems heissen nach ihrer Daten-Id (snake_case), damit der Code das Modell ohne Tabelle
-# findet: SM_Build_<id aus buildparts.json>[_Broken|_Boarded|_Leaf], SM_Furn_<id aus furniture.json>. T1 prueft zusaetzlich, dass es
+# findet: SM_Build_<id aus buildparts.json>[_Broken|_Boarded|_Logs|_Shingles|_Metal|_Leaf], SM_Furn_<id aus furniture.json>. T1 prueft zusaetzlich, dass es
 # die Id in data/ gibt; T3 prueft die Bounding-Box gegen den Quader des Spiels (tools/blender/build_shapes.py).
-DATA_NAME_RE = re.compile(r"^SM_(Build|Furn)_[a-z][a-z0-9_]*[a-z0-9](_Broken|_Boarded|_Leaf)?$")
+DATA_NAME_RE = re.compile(r"^SM_(Build|Furn)_[a-z][a-z0-9_]*[a-z0-9](_Broken|_Boarded|_Logs|_Shingles|_Metal|_Leaf)?$")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_shapes, surfacekit
 KEYS = ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "S1", "S2"]
@@ -129,6 +129,7 @@ EXCEPTIONS = {
     "SM_Prop_FootingA": {"T3": "Sockelmauer: Pivot ist die Oberkante (Unterseite des Bodens darueber), das Modell reicht 0.9 m nach unten ins Gelaende."},
     "SM_Prop_FootingB": {"T3": "Sockelmauer: Pivot ist die Oberkante (Unterseite des Bodens darueber), das Modell reicht 0.9 m nach unten ins Gelaende."},
     "SM_Prop_FootingPier": {"T3": "Sockelmauer: Pivot ist die Oberkante (Unterseite des Bodens darueber), das Modell reicht 0.9 m nach unten ins Gelaende."},
+    "SM_Prop_FlueCap": {"T3": "Kamin: Pivot ist der Durchstosspunkt durchs Dach, Kragen und Rohr reichen 0.3 m darunter."},
     "SM_Prop_CookTripod": {"T3": "Dreibein: Pivot ist die Feuermitte (Schwerpunkt der drei Fuesse, Unterkante bei 0); die Bounding-Box "
                                  "eines Dreiecks liegt um ein Viertel des Fussradius (0.17 m) neben dem Pivot"},
 }

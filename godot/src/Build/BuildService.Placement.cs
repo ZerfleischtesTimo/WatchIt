@@ -170,6 +170,7 @@ public partial class BuildService
         var dt = (float)delta;
         if (CmdArgs.Has("bot")) BotTick(dt);
         UpdateChains(dt);
+        UpdateHearths(dt);
         if (LocalPlayer is not { } me) return;
         if (CmdArgs.Has("bot-row")) BotRowTick(me, dt);
         if (Placing) UpdateGhost(me);

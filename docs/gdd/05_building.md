@@ -78,6 +78,10 @@ Der Turm ist ein **Raster-Gerüst** mit festen Ebenen. Auf diesem Gerüst setzen
 
 **Sockel und Ausrichtung (23.12.2026, `BuildService.Footings.cs`, `BuildRules.FaceOut`):** Unter den Aussenrändern bodennaher Böden steht von selbst eine Feldsteinmauer bis ins Gelände. Wände drehen ihre Vorderseite (runde Bohlen, Schindeln, Blech) vom Boden weg nach aussen; ohne Boden oder mit Boden auf beiden Seiten entscheidet die Blickrichtung.
 
+**Bewohnte Häuser (23.12.2026, `BuildService.Hearth.cs`, `tuning.build.hearth`):** Ein Ofen bekommt von selbst ein Rohr durch alle Decken bis übers Dach, mit Haube und Rauch, der mit dem Wind zieht. Fenster neben einer Lampe oder einem Ofen leuchten abends und bei trübem Wetter warm. Licht unter einem Dach wirft Schatten und bleibt darum im Haus. Alles ist reines Bild und folgt aus dem, was steht.
+
+**Grosse Dächer** (3×3 Zellen: Sattel, Zelt, Wellblech, Terrasse): Modell und Kollision nutzen dieselben Werte (`height_m` je Teil, `build.roof.overhang_m`, `build.roof.eave_m`). Der First des Satteldachs läuft entlang X, R dreht es. Die Dachterrasse ist nur Boden; Geländer setzt man selbst.
+
 **Rückmeldung (23.12.2026, `BuildService.Feedback.cs`, `AudioService.Build.cs`):** Ein gesetztes Teil fällt die letzten 9 cm an seinen Platz, am Fuss staubt es, dazu ein Klang nach Material (Holz, Stein, Blech), eigene Klänge für Abbauen, Türen und Glocke. Werkzeuge holen sichtbar aus und schlagen zu (`tools.swing`), auch bei den Mitspielern.
 
 Regeln der frei gesetzten Teile (`Build/BuildGrid.cs → BuildRules`, Raster 1 m ab Turmmitte, Höhenstufe 0.5 m; neben Teilen mit Versatz, etwa dem Kabinenboden auf 9.045 m, übernimmt ein neues Teil deren Höhe): Böden brauchen Auflage (Boden daneben auf gleicher Höhe, Wand darunter, fester Grund, die Träger des Turmkerns unter Kabine und Umgang, oder fremde Geometrie wie die Turmplattform daneben). Wände, Geländer und Treppen brauchen einen Boden an der Kante oder festen Grund. Türen und Fenster passen nur in eine Wand mit passender Öffnung. Möbel stehen frei auf jeder begehbaren Fläche. Details, Netz, Spielstand und offene Punkte: `docs/plan_bausystem.md`.

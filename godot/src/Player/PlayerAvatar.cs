@@ -136,6 +136,7 @@ public partial class PlayerAvatar : Node3D
         model.Name = "Model";
         model.RotationDegrees = new Vector3(0, t.F("avatar.model_yaw_deg"), 0);
         AddChild(model);
+        World.RenderLayers.MarkShelter(model); // Schatten auch im Licht im Haus
         Node3D? Part(string part) => model.FindChild(part, true, false) as Node3D;
         _hips = Part("Hips"); _torso = Part("Torso"); _head = Part("Head");
         _armL = Part("ArmL"); _armR = Part("ArmR"); _legL = Part("LegL"); _legR = Part("LegR");

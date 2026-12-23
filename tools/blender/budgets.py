@@ -3,7 +3,8 @@ Eintrag nur, wo die Vorgabe der Gruppe nicht passt."""
 BUDGET = {
     # Turm und Bauteile (assets_style.py, assets_build.py): Daecher stehen einmal je Turm und tragen einzelne Schindeln
     "SM_Bld_RoofPyramid": 18000, "SM_Bld_RoofPyramidHoles": 18000, "SM_Env_UtilityPole": 2500,
-    "SM_Build_roof_pyramid": 18000, "SM_Build_roof_gable": 14000, "SM_Build_roof_corrugated": 12000, "SM_Build_roof_deck": 12000,
+    "SM_Build_roof_pyramid": 9000, "SM_Build_roof_gable": 9000, "SM_Build_roof_corrugated": 7500, "SM_Build_roof_deck": 4000,
+    "SM_Build_wall_window_small_Logs": 2300, "SM_Build_wall_door_frame_Logs": 2300, "SM_Build_wall_window_small_Shingles": 1500,   # je Haus wenige; volle Rundstaemme um die Oeffnung
     "SM_Build_stair_spiral": 3800, "SM_Build_util_pulley": 2200, "SM_Build_util_flower_box": 2000,   # hoechstens wenige je Turm
     # Werkzeuge, Trag-Gegenstaende, Figur, Pickup (assets_tools.py, assets_character.py, assets_vehicle.py): nah vor der Kamera bzw. nur einmal in der Karte
     "SM_Tool_Axe": 3400, "SM_Tool_Pickaxe": 3200, "SM_Tool_Hammer": 3700, "SM_Tool_SawBow": 4200, "SM_Tool_Flashlight": 4500, "SM_Tool_Rod": 5700,
@@ -31,6 +32,6 @@ BUDGET = {
     # Garten und Platz (assets_garden.py): wenige je Lager; Wuchsstufen und Fahne kommen im Spiel zu Hochbeet bzw. Mast dazu
     "SM_Furn_raised_bed": 5000, "SM_Furn_wood_stack": 5000, "SM_Furn_signpost": 5000, "SM_Furn_flagpole": 5000, "SM_Furn_sun_sail": 5000,
     "SM_Furn_birdhouse": 5000, "SM_Furn_mailbox": 5000, "SM_Furn_planter": 5000, "SM_Furn_grill_stone": 5000,
-    "SM_Prop_FootingA": 1600, "SM_Prop_FootingB": 1600, "SM_Prop_FootingPier": 900,
+    "SM_Prop_FootingA": 1600, "SM_Prop_FootingB": 1600, "SM_Prop_FootingPier": 900, "SM_Prop_FluePipe": 500, "SM_Prop_FlueCap": 1400,
     "SM_Prop_GardenStage1": 1800, "SM_Prop_GardenStage2": 1800, "SM_Prop_GardenStage3": 1800, "SM_Prop_Flag": 3000,
 }

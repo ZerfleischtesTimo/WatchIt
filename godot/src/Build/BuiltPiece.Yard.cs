@@ -115,6 +115,25 @@ public partial class BuiltPiece
         return new StandardMaterial3D { AlbedoColor = color.Lerp(Colors.White, 0.4f), EmissionEnabled = true, Emission = color, EmissionEnergyMultiplier = 0f, Roughness = 0.4f };
     }
 
+    /// <summary>Fenster: Scheiben mit <paramref name="glass"/> belegen und auf Licht (+1/-1 = Aussenseite lokal +Z/-Z, 0 = dunkel) stellen. Falsch, wenn es keine Scheibe hat.</summary>
+    public bool LightWindow(Material? glass, float lit)
+    {
+        var found = false;
+        foreach (var node in FindChildren("*", nameof(MeshInstance3D), true, false))
+        {
+            if (node is not MeshInstance3D { Mesh: { } mesh } instance) continue;
+            for (var i = 0; i < mesh.GetSurfaceCount(); i++)
+            {
+                if ((mesh.SurfaceGetMaterial(i)?.ResourceName ?? "") != "PAL_Glass") continue;
+                found = true;
+                if (glass is null) continue;
+                instance.SetSurfaceOverrideMaterial(i, glass);
+                instance.SetInstanceShaderParameter("lit", lit);
+            }
+        }
+        return found;
+    }
+
     private void UpdateGlow(float factor)
     {
         if (_bulb is not null) _bulb.EmissionEnergyMultiplier = factor * GameData.Tuning.F("build.function.light.bulb_glow");

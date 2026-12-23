@@ -24,5 +24,17 @@ public static class RenderLayers
     /// <summary>Alles ausser Wald und Streuung (Punktlicht-Schatten, Sonde in der Kabine).</summary>
     public static uint WithoutBulk => AllLayers & ~Bulk;
 
+    /// <summary>Gebautes (und Spieler): liegt zusaetzlich auf der eigenen Ebene, damit Licht im Haus davon Schatten wirft.</summary>
+    public static void MarkShelter(Node root)
+    {
+        foreach (var node in root.FindChildren("*", nameof(GeometryInstance3D), true, false))
+            if (node is GeometryInstance3D mesh && mesh.Layers != Bulk) mesh.Layers |= Shelter;
+    }
+
+    /// <summary>Licht unter einem Dach: nur Gebautes wirft Schatten, nicht Gelaende, Turm und Wald (die Waende halten das Licht ohnehin drinnen).</summary>
+    public static void OnlyShelterShadows(Light3D light) => light.ShadowCasterMask = Shelter;
+
+    public static uint Shelter => 1u << (GameData.Tuning.I("render.shelter_layer") - 1);
+
     private const uint AllLayers = 0xFFFFF; // 20 Render-Ebenen
 }

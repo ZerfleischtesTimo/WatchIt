@@ -11,19 +11,20 @@ namespace SmokeSpotters.World;
 /// </summary>
 public partial class DayLight
 {
-    public readonly record struct Look(float Sun, float Ambient, float Grey, float Sky, float FogEndM, float FogAdd, float VolFog, float SkyFog, float Clouds, float Rain, float Flash, float Wind)
+    public readonly record struct Look(float Sun, float Ambient, float Grey, float Sky, float FogEndM, float FogAdd, float VolFog, float SkyFog, float Clouds, float Rain, float Flash, float Wind, float Lamp, float Veil)
     {
         public static Look Of(Tuning t, string weather)
         {
             var p = $"weather_look.types.{weather}";
             return new Look(t.F($"{p}.sun"), t.F($"{p}.ambient"), t.F($"{p}.grey"), t.F($"{p}.sky"), t.F($"{p}.fog_end_m"), t.F($"{p}.fog_add"),
-                t.F($"{p}.vol_fog"), t.F($"{p}.sky_fog"), t.F($"{p}.clouds"), t.F($"{p}.rain"), t.F($"{p}.flash"), t.F($"{p}.wind"));
+                t.F($"{p}.vol_fog"), t.F($"{p}.sky_fog"), t.F($"{p}.clouds"), t.F($"{p}.rain"), t.F($"{p}.flash"), t.F($"{p}.wind"),
+                t.F($"{p}.lamp"), t.F($"{p}.veil"));
         }
 
         public static Look Lerp(Look a, Look b, float t) => new(
             Mathf.Lerp(a.Sun, b.Sun, t), Mathf.Lerp(a.Ambient, b.Ambient, t), Mathf.Lerp(a.Grey, b.Grey, t), Mathf.Lerp(a.Sky, b.Sky, t),
             Mathf.Lerp(a.FogEndM, b.FogEndM, t), Mathf.Lerp(a.FogAdd, b.FogAdd, t), Mathf.Lerp(a.VolFog, b.VolFog, t), Mathf.Lerp(a.SkyFog, b.SkyFog, t),
-            Mathf.Lerp(a.Clouds, b.Clouds, t), Mathf.Lerp(a.Rain, b.Rain, t), Mathf.Lerp(a.Flash, b.Flash, t), Mathf.Lerp(a.Wind, b.Wind, t));
+            Mathf.Lerp(a.Clouds, b.Clouds, t), Mathf.Lerp(a.Rain, b.Rain, t), Mathf.Lerp(a.Flash, b.Flash, t), Mathf.Lerp(a.Wind, b.Wind, t), Mathf.Lerp(a.Lamp, b.Lamp, t), Mathf.Lerp(a.Veil, b.Veil, t));
     }
 
     private float _baseFogEnd, _baseFogBegin, _baseVolFog, _baseSaturation, _mist = 1f;
@@ -97,6 +98,7 @@ public partial class DayLight
             foreach (var name in new[] { "top_color", "horizon_color", "cloud_color", "glow_color" })
                 _sky.SetShaderParameter(name, Greyed((Color)_sky.GetShaderParameter(name), grey, _look.Grey) * _look.Sky);
             _sky.SetShaderParameter("cloud_cover", _look.Clouds);
+            _sky.SetShaderParameter("cloud_veil", _look.Veil);
         }
         RenderingServer.GlobalShaderParameterSet("day_wind", _look.Wind);
         RenderingServer.GlobalShaderParameterSet("day_wet", TimeService.Instance.Running ? WorldWeather.Wetness(TimeService.Instance.Day, TimeService.Instance.Hour) : 0f);

@@ -21,6 +21,7 @@ Auftrag des Users: «überarbeite alle 3d modelle nochmals, es ist noch zu low p
 | Bäume fällen, Baum im Weg, Bauklänge, Staub, Schlagbewegung, Haustreppe auf eigene Decken | fertig (23.12., GDD Kap. 05), Tests `tools`, `basebuild`, `net-basebuild`; Klänge nur über Zahlen geprüft, nicht gehört |
 | Bergkulisse mit Relief (Fels, Rinnen, Schnee, Alpwiesen), Fernwald mit Beständen und Baumspitzen | fertig (`terrain_far.gdshader`, `Backdrop.cs`, `daylight.json → backdrop`) |
 | Wandmöbel hängen (Regale, Vorhänge, Bilder, Uhr, Lichterkette), Feldsteinsockel unter Böden, Wände drehen die Aussenseite selbst nach aussen, Lager gilt auch rund um die eigene Station | fertig (GDD Kap. 05), von Hand gesetzt und abgebaut |
+| Bewohnte Häuser: Ofenrohr mit Rauch, helle Fenster, Licht bleibt im Haus, Lampen bei Regen und Nebel; grosse Dächer auf Hausmass statt Turmmass | fertig (GDD Kap. 05), Tests `basebuild` und Selbsttest |
 | Leistung im Wald | 12–17 ms → 9–13 ms GPU bei 1280×720 (RTX 2070): Kacheln 32 statt 64 m, einfaches Tannenmodell ab 50 m |
 | «Handle is not initialized» beim Laden (selten) | behoben: Ressourcen immer über `Res.Load`, nie `GD.Load` |
 

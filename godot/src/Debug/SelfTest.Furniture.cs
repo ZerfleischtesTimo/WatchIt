@@ -25,6 +25,19 @@ public partial class SelfTest
         Check(t.Has($"{light}.offset_y_m") && t.F($"{light}.offset_y_m") >= 0f, $"tuning '{light}.offset_y_m' vorhanden");
         Check(t.Has($"{light}.color") && t.FArr($"{light}.color") is { Length: 3 }, $"tuning '{light}.color' hat 3 Werte");
         Check(t.Has($"{light}.shadow"), $"tuning '{light}.shadow' vorhanden");
+        Check(t.B($"{light}.indoor.shadow") && t.F($"{light}.indoor.fade_begin_m") > t.F("build.hearth.light_range_m") && t.F($"{light}.indoor.fade_length_m") > 0f,
+            "Licht unter einem Dach: mit Schatten (scheint nicht durch Waende), blendet in der Ferne aus");
+
+        // Bewohnte Haeuser: Ofenrohr, Rauch, helle Fenster
+        const string hearth = "build.hearth";
+        foreach (var path in new[] { "pipe_m", "cap_m", "max_m", "probe_m", "rebuild_s", "middle_m", "light_range_m", "light_energy", "flicker_share", "flicker_hz", "day_share", "window_reach_m",
+                     "window_up_m", "window_glow", "window_fade_m", "smoke.puffs", "smoke.height_m", "smoke.drift_m", "smoke.wobble_m", "smoke.speed", "smoke.opacity", "smoke.visible_m" })
+            Check(t.Has($"{hearth}.{path}") && t.F($"{hearth}.{path}") > 0f, $"tuning '{hearth}.{path}' vorhanden und positiv");
+        Check(t.FArr($"{hearth}.fire_m").Length == 3 && t.FArr($"{hearth}.light_color").Length == 3 && t.FArr($"{hearth}.window_color").Length == 3 && t.FArr($"{hearth}.smoke.size_m").Length == 2
+              && t.FArr($"{hearth}.smoke.color_base").Length == 3 && t.FArr($"{hearth}.smoke.color_top").Length == 3, "Ofen und Rauch: Lage, Farben und Groessen vollstaendig");
+        Check(World.ModelLib.Exists(t.S($"{hearth}.pipe")) && World.ModelLib.Exists(t.S($"{hearth}.cap")), "Ofenrohr und Haube haben ein Modell");
+        Check(db.FurnitureById["stove_wood"].FlueM is { Length: 3 } flue && Mathf.IsEqualApprox(flue[1], db.FurnitureById["stove_wood"].HeightM ?? 0f), "Holzofen: Rohr setzt auf der Ofenplatte an");
+        Check(t.F($"{hearth}.probe_m") > db.PartById.Values.Where(p => p.Slot == "roof").Max(p => p.HeightM ?? 0f) + t.F("build.roof.eave_m"), "Ofenrohr sucht hoeher als das hoechste Dach");
         const string sit = "build.function.sit";
         Check(t.Has($"{sit}.tag") && t.S($"{sit}.tag").Length > 0, $"tuning '{sit}.tag' vorhanden");
         foreach (var path in new[] { $"{sit}.seat_height_m", $"{sit}.eye_drop_m", $"{sit}.stand_offset_m", $"{sit}.leg_angle_deg" })

@@ -127,40 +127,66 @@ def wall_planks(name):
     return A.wall_planks(name)
 
 
+def _logs(mb, hole=None):
+    """Staemme der Blockwand; hole = (x0, x1, z0, z1): dort gekappt, angeschnittene Staemme laufen ueber und unter der Oeffnung flach durch."""
+    rng = random.Random(9); n = 13; h = WALL_H / n; r = .1; yc = -.015; seg = 16
+    for i in range(n):
+        z = (i + .5) * h; jx = rng.uniform(-.2, .2); swell, sag = rng.uniform(.985, 1.03), rng.uniform(-.004, .003)
+        def log(x0, x1, lo=0.0, hi=WALL_H):
+            rings = []
+            for x in [x0] + ([jx] if x0 + .05 < jx < x1 - .05 else []) + [x1]:
+                k = max(0, 1 - abs(x - jx) / (.5 + abs(jx))) if x not in (-.5, .5) else 0; q = r * (1 + (swell - 1) * k)
+                rings.append([Vector((x, min(yc + sag * k + math.cos(a) * q, .05), min(max(z + math.sin(a) * q, lo), hi))) for a in (math.tau * (s + .5) / seg for s in range(seg))])
+            flat = [s for s in range(seg) if rings[0][s].y > .0499 and rings[0][(s + 1) % seg].y > .0499]
+            keep = [s for s in range(seg) if not (s in flat and (s - 1) % seg in flat)]         # mittlere Punkte der ebenen Innenseite weglassen
+            rings = [[q[s] for s in keep] for q in rings]; m = len(keep)
+            flats = [s for s in range(m) if (rings[0][s].y > .0499 and rings[0][(s + 1) % m].y > .0499) or abs(rings[0][s].z - rings[0][(s + 1) % m].z) < 1e-6]
+            mb.loft(rings, "PAINT_A", END, True, tuple(flats), f"@stamm{i}", True, (Vector((0, yc, z)), Vector((1, 0, 0)), r))
+        if not hole or hole[2] >= z + r * .9 or hole[3] <= z - r * .9: log(-.5, .5)
+        else:
+            x0, x1, lo, hi = hole
+            if lo > z - r + .025: log(-.5, .5, hi=lo) if x0 <= -.499 else log(x0, x1, hi=lo)
+            if hi < z + r - .025: log(-.5, .5, lo=hi) if x0 <= -.499 else log(x0, x1, lo=hi)
+            if x0 > -.499: log(-.5, x0); log(x1, .5)
+        if i:
+            zf = i * h
+            for a, b in ([(-.5, .5)] if not hole or not hole[2] - .02 < zf < hole[3] + .02 else [(-.5, hole[0]), (hole[1], .5)]):
+                if b - a < .01: continue
+                mb.poly([(-.040, zf - .022), (-.066, zf - .016), (-.062, zf + .014), (-.040, zf + .020)], a, b, "PAL_Ash", "yz"); mb.poly([(.016, zf - .017), (.016, zf + .017), (.041, zf + .012), (.043, zf - .012)], a, b, "PAL_Ash", "yz")
+
+
 def wall_logs(name):
     """Blockwand: 13 runde Staemme, laengs ausgekehlt ineinander gelegt, Fugen mit Lehm verstrichen, innen flach gebeilt (5 cm hinter der
     Achse wie jede Wand), Stirnholz an den Enden. Aussen steht die Rundung 6.5 cm vor den Quader."""
-    mb = Kit(); rng = random.Random(9); n = 13; h = WALL_H / n; r = .1; yc = -.015; seg = 16
-    for i in range(n):
-        z = (i + .5) * h; jx = rng.uniform(-.2, .2); rings = []
-        for k, x in enumerate((-.5, jx, .5)):
-            q = r * (1 if k != 1 else rng.uniform(.985, 1.03)); dy = 0 if k != 1 else rng.uniform(-.004, .003); ring = []
-            for s in range(seg):
-                a = math.tau * (s + .5) / seg; ring.append(Vector((x, min(yc + dy + math.cos(a) * q, .05), min(max(z + math.sin(a) * q, 0), WALL_H))))
-            rings.append(ring)
-        flat = [s for s in range(seg) if rings[0][s].y > .0499 and rings[0][(s + 1) % seg].y > .0499]
-        keep = [s for s in range(seg) if not (s in flat and (s - 1) % seg in flat)]         # mittlere Punkte der ebenen Innenseite weglassen
-        rings = [[q[s] for s in keep] for q in rings]; m = len(keep)
-        flats = [s for s in range(m) if rings[0][s].y > .0499 and rings[0][(s + 1) % m].y > .0499]
-        mb.loft(rings, "PAINT_A", END, True, tuple(flats), f"@stamm{i}", True, (Vector((0, yc, z)), Vector((1, 0, 0)), r))
-        if i:
-            zf = i * h
-            mb.poly([(-.040, zf - .022), (-.066, zf - .016), (-.062, zf + .014), (-.040, zf + .020)], -.5, .5, "PAL_Ash", "yz"); mb.poly([(.016, zf - .017), (.016, zf + .017), (.041, zf + .012), (.043, zf - .012)], -.5, .5, "PAL_Ash", "yz")
+    mb = Kit(); _logs(mb)
     return mb.build_object(name)
 
 
-def wall_shingles(name):
-    """Schindelwand: zehn Reihen gespaltene Schindeln im Verband (jede ein Keil, ungleich breit und lang), innen Taefer wie die Bretterwand."""
-    mb = Kit(); rng = random.Random(7); n = 10; h = WALL_H / n
+def _minus(x0, x1, z0, z1, hole):
+    """Rechteck ohne Oeffnung: hoechstens vier Rechtecke (links, rechts, unten, oben)."""
+    if not hole or x1 <= hole[0] or x0 >= hole[1] or z1 <= hole[2] or z0 >= hole[3]: return [(x0, x1, z0, z1)]
+    a, b = max(x0, hole[0]), min(x1, hole[1]); out = [(x0, a, z0, z1), (b, x1, z0, z1), (a, b, z0, hole[2]), (a, b, hole[3], z1)]
+    return [q for q in out if q[1] - q[0] > .008 and q[3] - q[2] > .015]
+
+
+def _shingles(mb, hole=None):
+    """Zehn Reihen Schindeln im Verband, um die Oeffnung zugeschnitten."""
+    rng = random.Random(7); n = 10; h = WALL_H / n
     for i in range(n):
         z0 = i * h; z1 = min(z0 + h * 1.28, WALL_H); xs = [-.5]
         while xs[-1] < .5 - .19: xs.append(xs[-1] + rng.uniform(.085, .165))
         xs.append(.5)
         for a, b in zip(xs[:-1], xs[1:]):
-            a += .0015 if a > -.5 else 0; b -= .0015 if b < .5 else 0; d = rng.uniform(0, .014) if i else 0; e = rng.uniform(-.004, .004); t = rng.uniform(.009, .0125)
-            q = [(a, z0 + max(0, d + e)), (b, z0 + max(0, d - e)), (b, z1), (a, z1)]; yo = lambda z: -.0485 + (z - z0) / (h * 1.28) * .027
-            mb.loft([[Vector((x, yo(z) + (.0125 - t), z)) for x, z in q], [Vector((x, yo(z) + .0125 - .0085 * (z - z0) / (h * 1.28), z)) for x, z in q]], "PAINT_A", tone=rng.uniform(.80, 1.10))
-    A.lining(mb, 0.0, WALL_H); y = A.Y_LIN + .024
+            a += .0015 if a > -.5 else 0; b -= .0015 if b < .5 else 0; d = rng.uniform(0, .014) if i else 0; e = rng.uniform(-.004, .004); t = rng.uniform(.009, .0125); tone = rng.uniform(.80, 1.10)
+            yo = lambda z: -.0485 + (z - z0) / (h * 1.28) * .027
+            for x0, x1, lo, hi in _minus(a, b, z0, z1, hole):
+                e0, e1 = (max(0, d + e), max(0, d - e)) if lo == z0 else (0, 0); q = [(x0, lo + e0), (x1, lo + e1), (x1, hi), (x0, hi)]
+                mb.loft([[Vector((x, yo(z) + (.0125 - t), z)) for x, z in q], [Vector((x, yo(z) + .0125 - .0085 * (z - z0) / (h * 1.28), z)) for x, z in q]], "PAINT_A", tone=tone)
+
+
+def wall_shingles(name):
+    """Schindelwand: zehn Reihen gespaltene Schindeln im Verband (jede ein Keil, ungleich breit und lang), innen Taefer wie die Bretterwand."""
+    mb = Kit(); _shingles(mb); A.lining(mb, 0.0, WALL_H); y = A.Y_LIN + .024
     for z, hh, d in ((.055, .11, .02), (1.0, .07, .034), (2.365, .07, .026)): A.rail(mb, z, hh, y, y + d)
     return mb.build_object(name)
 
@@ -200,32 +226,94 @@ def wall_half(name):
     return mb.build_object(name)
 
 
-def wall_window_small(name):
+# Oeffnungen gibt es in jeder Verkleidung: Das Spiel waehlt das Modell nach den Nachbarwaenden (buildparts.json cladding, BuildRules.Cladding),
+# SM_Build_<id> = Bretter, SM_Build_<id>_Logs / _Shingles / _Metal = passend zu Block-, Schindel- und Blechwand.
+def _tin(mb, hole):
+    """Wellblech um eine Oeffnung (Wellen laufen durch, Phase wie wall_metal), innen Staender, Riegel und Wechsel statt Taefer."""
+    x0, x1, lo, hi = hole; pitch = 1 / 9
+    def sheet(a, b, z0, z1, y, tone):
+        if b - a < .02 or z1 - z0 < .02: return
+        n = max(2, round((b - a) / pitch * 6)); P = [(a + (b - a) * i / n, y + math.cos(math.tau * (a + (b - a) * i / n + .5) / pitch) * .011) for i in range(n + 1)]
+        ring = lambda z: [Vector((x, yy, z)) for x, yy in P] + [Vector((x, yy + .002, z)) for x, yy in reversed(P)]
+        A_, B_ = ring(z0), ring(z1); k = len(A_); fs = [((i, (i + 1) % k, k + (i + 1) % k, k + i), "PAINT_A", i not in (n, k - 1)) for i in range(k)]
+        for o in (0, k): fs += [((o + i, o + i + 1, o + k - 2 - i, o + k - 1 - i), "PAINT_A", False) for i in range(n)]
+        mb.isle(A_ + B_, fs, tone=tone, soft=1.95)
+    for z0, z1, y, tone, zs in ((0.0, 1.23, -.031, 1.0, (.12, 1.12)), (1.17, WALL_H, -.0345, .96, (1.30, 2.28))):
+        for q in _minus(-.5, .5, z0, z1, hole): sheet(q[0], q[1], q[2], q[3], y, tone)
+        for z in zs:
+            for k in range(0, 9, 2):
+                x = -.5 + (k + .5) / 9
+                if not (x0 - .015 < x < x1 + .015 and lo - .015 < z < hi + .015): mb.nail((x, y - .012, z), (0, -1, 0), .011, .005, TIN, 6)
+    for z in (.05, WALL_H - .05):
+        for a, b in ([(-.5, .5)] if z < lo or z > hi else [(-.5, x0), (x1, .5)]): mb.plank((b - a, .09, .068), ((a + b) / 2, .012, z), WOOD, "walli", edges="top", group=f"riegel{z}", wrap=True)
+    side = x0 > -.45
+    if side:
+        for s in (-1, 1): mb.plank((WALL_H - .19, .07, .06), (s * (x1 + .036), .010, WALL_H / 2), WOOD, "posti", edges="top")
+    w = x1 - x0 - (0 if side else .002)
+    for z, on in ((lo - .036, lo > .2), (hi + .036, hi < WALL_H - .2)):
+        if on: mb.plank((w, .07, .06), (0, .010, z), WOOD, "walli", edges="top")
+    for z0, z1, on in ((.095, lo - .072, lo > .3), (hi + .072, WALL_H - .095, hi < WALL_H - .25)):
+        if on: [mb.plank((z1 - z0, .06, .05), (x, .006, (z0 + z1) / 2), WOOD, "posti", edges="top") for x in ((0,) if side else (-.25, .25))]
+
+
+def _skin(mb, clad, rng, hole, inside):
+    """Aussenhaut (und bei Block und Blech die Innenseite) einer Wand mit Oeffnung. inside() = Taefer samt Leisten der Bretterwand."""
+    if clad == "logs": return _logs(mb, hole)
+    if clad == "metal": return _tin(mb, hole)
+    _shingles(mb, hole) if clad == "shingles" else A.siding(mb, rng, 0.0, WALL_H, hole=hole)
+    inside()
+
+
+def _deep_casing(mb, ow, oh, sill, f, full, door=False):
+    """Zarge der Blockwand: Bohlen durch die ganze Wandstaerke bis vor die Rundung der Staemme, Wasserschenkel und Bank weiter aussen."""
+    top = sill + oh; W = .5 if full else ow / 2 + f; ya, yb = -.128, .056; c, d = (ya + yb) / 2, yb - ya; o = -.074
+    for z in ((top + f / 2,) if door else (sill - f / 2, top + f / 2)): mb.plank((2 * W, f, d), (0, c, z), "PAINT_B", "wall", edges="all", group="@band" if full else None, wrap=full)
+    p = W - ow / 2
+    for s in (-1, 1): mb.plank((oh, p, d), (s * (ow / 2 + p / 2), c, sill + oh / 2), "PAINT_B", "post", edges="all")
+    hang = .5 if full else W + .04
+    mb.poly([(-.040 + o, top + f), (-.040 + o, top + f + .03), (-.112 + o, top + f + .012), (-.112 + o, top + f - .006), (-.104 + o, top + f - .006), (-.1 + o, top + f)][::-1], -hang, hang, "PAINT_B", "yz", group="@drip", wrap=full)
+    if door: return
+    zs = sill - f + .012
+    mb.poly([(-.040 + o, zs), (-.116 + o, zs - .012), (-.116 + o, zs - .032), (-.107 + o, zs - .036), (-.107 + o, zs - .027), (-.040 + o, zs - .025)][::-1], -hang, hang, "PAINT_B", "yz", group="@sill", wrap=full)
+    mb.plank((2 * W if full else 2 * W + .06, .024, .026), (0, .063, sill - f - .012), "PAINT_B", "walli", ch=.005)
+
+
+def wall_window_small(name, clad="planks"):
     """Wand mit kleiner Oeffnung (0.5 x 0.7 m, Bruestung 1.0 m): Schalung und Taefer, Rahmen mit Wasserschenkel, Fensterbank, innen Sims."""
-    mb = Kit(); ow, oh, sill = S.OPENINGS["window_small"]; f = .06; top = sill + oh; W = ow / 2 + f; rng = random.Random(6)
-    A.siding(mb, rng, 0.0, WALL_H, hole=(-W, W, sill - f, top + f)); A.casing(mb, ow, oh, sill, f); y = A.Y_LIN + .024
-    A.lining(mb, 0.0, sill - f); A.lining(mb, top + f, WALL_H); A.lining(mb, sill - f, top + f, x1=-W); A.lining(mb, sill - f, top + f, x0=W)
-    A.rail(mb, .055, .11, y, y + .02); A.rail(mb, 2.365, .07, y, y + .026)
-    mb.plank((2 * W + .06, .024, .045), (0, .0275, sill - f - .012), "PAINT_B", "walli", ch=.005); mb.plank((2 * W, .06, .016), (0, y + .008, sill - f - .055), "PAINT_B", "walli")
+    mb = Kit(); ow, oh, sill = S.OPENINGS["window_small"]; f = .06; top = sill + oh; W = ow / 2 + f; rng = random.Random(6); y = A.Y_LIN + .024
+    def inside():
+        A.lining(mb, 0.0, sill - f); A.lining(mb, top + f, WALL_H); A.lining(mb, sill - f, top + f, x1=-W); A.lining(mb, sill - f, top + f, x0=W)
+        A.rail(mb, .055, .11, y, y + .02); A.rail(mb, 2.365, .07, y, y + .026)
+        mb.plank((2 * W + .06, .024, .045), (0, .0275, sill - f - .012), "PAINT_B", "walli", ch=.005); mb.plank((2 * W, .06, .016), (0, y + .008, sill - f - .055), "PAINT_B", "walli")
+    _skin(mb, clad, rng, (-W, W, sill - f, top + f), inside); _deep_casing(mb, ow, oh, sill, f, False) if clad == "logs" else A.casing(mb, ow, oh, sill, f)
     return mb.build_object(name)
 
 
-def wall_window_large(name, damaged=False):
-    """Wand mit grosser Oeffnung: das Turm-Modul SM_Bld_WallWindowLarge unveraendert (Fensterband der Kabine)."""
+def wall_window_large(name, damaged=False, clad="planks"):
+    """Wand mit grosser Oeffnung: als Bretterwand das Turm-Modul SM_Bld_WallWindowLarge unveraendert (Fensterband der Kabine)."""
     assert S.OPENINGS["window_large"] == (0.9, 1.2, 0.95), "Turm-Modul hat 0.9 x 1.2 m, Bruestung 0.95 m"
-    return A.wall_window_large(name, damaged=damaged)
+    if clad == "planks": return A.wall_window_large(name, damaged=damaged)
+    mb = Kit(); ow, oh, sill = S.OPENINGS["window_large"]; f = .06; top = sill + oh; y = A.Y_LIN + .024
+    def inside():
+        A.lining(mb, 0.0, sill - f); A.lining(mb, top + f, WALL_H); A.rail(mb, .055, .11, y, y + .018); A.rail(mb, 2.36, .08, y, y + .018)
+        A.rail(mb, sill - f - .012, .024, y, .058); A.rail(mb, sill - f - .055, .06, y, y + .014)
+    _skin(mb, clad, random.Random(17), (-.5, .5, sill - f, top + f), inside); _deep_casing(mb, ow, oh, sill, f, True) if clad == "logs" else A.casing(mb, ow, oh, sill, f, full=True)
+    return mb.build_object(name)
 
 
-def wall_door_frame(name):
+def wall_door_frame(name, clad="planks"):
     """Wand mit Tuerrahmen (0.8 x 2.0 m): Zarge mit Anschlagfalz, Tuerschwelle, Schalung, Wasserschenkel ueber dem Sturz, Kloben und
     Schliessblech."""
-    mb = Kit(); ow, oh, _ = S.OPENINGS["door"]; f = .05; W = ow / 2 + f; rng = random.Random(8); d = .045
-    A.siding(mb, rng, 0.0, WALL_H, hole=(-W, W, -1.0, oh + f)); A.lining(mb, oh + f, WALL_H); A.lining(mb, 0.0, oh + f, x1=-W); A.lining(mb, 0.0, oh + f, x0=W)
-    y = A.Y_LIN + .024; A.rail(mb, 2.365, .07, y, y + .026)
-    for sx in (-1, 1): mb.plank((oh, f, 2 * d), (sx * (ow / 2 + f / 2), 0, oh / 2), "PAINT_B", "post", edges="all")
-    mb.plank((2 * W, f, 2 * d), (0, 0, oh + f / 2), "PAINT_B", "wall", edges="all")
-    mb.poly([(-.047, oh + f), (-.047, oh + f + .025), (-.050, oh + f + .022), (-.050, oh + f - .004)], -W - .02, W + .02, "PAINT_B", "yz")
-    mb.poly([(-.05, 0), (.05, 0), (.044, .013), (-.03, .015), (-.05, .007)], -ow / 2, ow / 2, DARK, "yz"); mb.box((ow - .02, .012, .003), (0, .012, .0155), BRASS, 0.0)
+    mb = Kit(); ow, oh, _ = S.OPENINGS["door"]; f = .05; W = ow / 2 + f; rng = random.Random(8); d = .045; y = A.Y_LIN + .024; logs = clad == "logs"
+    def inside(): A.lining(mb, oh + f, WALL_H); A.lining(mb, 0.0, oh + f, x1=-W); A.lining(mb, 0.0, oh + f, x0=W); A.rail(mb, 2.365, .07, y, y + .026)
+    _skin(mb, clad, rng, (-W, W, -1.0, oh + f), inside)
+    if logs: _deep_casing(mb, ow, oh, 0.0, f, False, door=True)
+    else:
+        for sx in (-1, 1): mb.plank((oh, f, 2 * d), (sx * (ow / 2 + f / 2), 0, oh / 2), "PAINT_B", "post", edges="all")
+        mb.plank((2 * W, f, 2 * d), (0, 0, oh + f / 2), "PAINT_B", "wall", edges="all")
+        mb.poly([(-.047, oh + f), (-.047, oh + f + .025), (-.050, oh + f + .022), (-.050, oh + f - .004)], -W - .02, W + .02, "PAINT_B", "yz")
+    ys = -.122 if logs else -.05
+    mb.poly([(ys, 0), (.05, 0), (.044, .013), (ys + .02, .015), (ys, .007)], -ow / 2, ow / 2, DARK, "yz"); mb.box((ow - .02, .012, .003), (0, .012, .0155), BRASS, 0.0)
     for z in (.3, 1.0, 1.7): mb.box((.003, .05, .09), (-ow / 2 + .001, .015, z), IRON, 0.0)
     mb.box((.003, .035, .14), (ow / 2 - .001, .0, 1.0), BRASS, 0.0)
     return mb.build_object(name)
@@ -544,123 +632,112 @@ def railing_metal(name):
     return mb.build_object(name)
 
 
-# --- Kabinendaecher (Pivot = Mitte auf Kopfschwellen-Oberkante, Traufe +-3.3 m, Kabinenwand aussen 2.525 m) ------------
-E_, FO, FT_ = 3.3, 2.525, .05
+# --- Daecher fuer Haeuser aus 3 x 3 Zellen (Pivot = Mitte der Decke, Wandkrone bei z = -0.10, Wand aussen 1.55 m, Traufe +-1.85 m) ---
+# Masse wie im Spiel (BuildShapes.Extra.cs Roof): Traufe = Feld + build.roof.overhang_m, Hoehe = height_m, Dachhaut an der Traufe build.roof.eave_m.
+E_, FO, FT_, CROWN = 1.5 + S.TUNING["roof"]["overhang_m"], 1.55, .10, -.10
+RISE = {k: S.PARTS[k]["height_m"] for k in ("roof_pyramid", "roof_gable", "roof_corrugated")}
 SEC = lambda s1, z1=-.004, d=.105: [(.035, z1), (.035, -.045), (.075, z1 - d + .010), (.14, z1 - d), (s1, z1 - d), (s1, z1)]
 
 
 def _under(y, base, h): return base + h * (1 - abs(y) / E_)
 
 
+def _ties(mb, z=-.02):
+    """Zangen quer durch den offenen Dachraum, mit Bolzen an den Enden: darunter haengt nichts, sie geben dem Raum eine Decke zum Anschauen."""
+    for x in (-.80, 0, .80):
+        mb.plank((2 * (FO - FT_), .12, .09), (x, 0, z), WOOD, "side", edges="all", ch=.008, end=END)
+        for s in (-1, 1): mb.bolt((x + .045, s * (FO - FT_ - .12), z), (1, 0, 0), .012, .008, IRON); mb.bolt((x - .045, s * (FO - FT_ - .12), z), (-1, 0, 0), .012, .008, IRON)
+
+
 def roof_pyramid(name):
-    """Zeltdach mit Schindeln: das Dach des restaurierten Turms (assets_style.roof_pyramid)."""
-    return A.roof_pyramid(name)
+    """Zeltdach mit Schindeln, Bauweise wie das Turmdach (assets_style.roof_pyramid), in den Massen eines Hauses."""
+    return A.roof_pyramid(name, pipe=False, size=(E_, RISE["roof_pyramid"], 8, FO, .05, CROWN))      # Das Ofenrohr kommt erst mit einem Ofen (SM_Prop_FlueCap)
 
 
 def roof_gable(name):
-    """Satteldach (First entlang X): Schalung und 13 Reihen Schindeln, Sparrenpaare, durchgehende First- und Fusspfetten mit Stirnholz, Giebel
-    mit Deckelschalung, Rundfenster und Zierbrett, Ortgang- und Traufbretter (PAINT_B), Firstblech, Rinnen, Ofenrohr."""
-    mb = Kit(); rng = random.Random(21); base, h = .12, 2.0; sl = math.hypot(E_, h); up = Vector((0, 0, 1))
+    """Satteldach (First entlang X): Schalung und 9 Reihen Schindeln, Sparrenpaare, First- und Fusspfetten mit Stirnholz, Zangen, Giebel mit
+    Deckelschalung, Rundfenster und Zierbrett, Ortgang- und Traufbretter (PAINT_B), Firstblech, Rinnen."""
+    mb = Kit(); rng = random.Random(21); base, h = .12, RISE["roof_gable"]; sl = math.hypot(E_, h); up = Vector((0, 0, 1)); nb = 8
     P = [A.Slope((0, -s * E_, base), (s, 0, 0), (0, s * E_, h), sl, lambda q: E_ - .004) for s in (1, -1)]
     for S in P:
-        for i in range(12):
-            s0, s1 = i * sl / 12 - (.02 if i else 0), min((i + 1) * sl / 12 + .02, sl - .004); l = .003 * (i % 2); c = (-1) ** i * .58
+        for i in range(nb):
+            s0, s1 = i * sl / nb - (.02 if i else 0), min((i + 1) * sl / nb + .02, sl - .004); l = .003 * (i % 2); c = (-1) ** i * .58
             for a, b, o in ((-E_, c + .005, 0), (c - .005, E_, .0015)): A._roof_board(mb, [S.at(a, s0, l + o), S.at(b, s0, l + o), S.at(b, s1, l + o), S.at(a, s1, l + o)], S.n, .024, WOOD)
-        A.shakes(mb, rng, S, rows=13, width=.25, accent=(DARK, 0))
-        for k in range(-5, 6):
-            u = k * .60; s1 = sl - .075; sec = SEC(s1); u = max(-E_ + .05, min(E_ - .05, u)); mb.loft([[S.at(u + o, s, z) for s, z in sec] for o in (-.03, .03)], WOOD, tone=rng.uniform(.9, 1.05))
-        for u in (-E_ + .032, E_ - .032): sec = SEC(sl - .075); mb.loft([[S.at(u + o, s, z) for s, z in sec] for o in (-.03, .03)], WOOD)
-    mb.plank((2 * E_ + .10, .20, .07), (0, 0, base + h - .155), WOOD, "wall", edges="all", ch=.008, end=END)
-    # Giebelwaende: Bretter mit Deckleisten, in der Mitte ein Rundfenster; Friese an den Traufseiten
-    R0 = .24; zc = base + h * .47
+        A.shakes(mb, rng, S, rows=9, width=.22, accent=(DARK, 0))
+        for u in (-1.2, -.6, 0, .6, 1.2, -E_ + .032, E_ - .032): sec = SEC(sl - .075); mb.loft([[S.at(u + o, s, z) for s, z in sec] for o in (-.03, .03)], WOOD, tone=rng.uniform(.9, 1.05))
+    mb.plank((2 * E_ + .10, .18, .07), (0, 0, base + h - .145), WOOD, "wall", edges="all", ch=.008, end=END); _ties(mb)
+    # Giebelwaende: Bretter mit Deckleisten bis auf die Wandkrone, in der Mitte ein Rundfenster; Friese an den Traufseiten
+    R0 = .24; zc = base + h * .40
     for sx in (-1, 1):
-        a, b = sorted((sx * FO, sx * (FO - FT_))); m = 17; w = 2 * FO / m
+        a, b = sorted((sx * FO, sx * (FO - FT_))); m = 11; w = 2 * FO / m
         for i in range(m):
             y0, y1 = -FO + i * w, -FO + (i + 1) * w; mid = y0 < 0 < y1; zt = lambda y: _under(y, base, h) + .018
-            pts = [(y0, 0), (y1, 0), (y1, zt(y1))] + ([(0, zt(0))] if mid else []) + [(y0, zt(y0))]; mb.poly(pts, a, b, "PAINT_A", "yz", tone=rng.uniform(.93, 1.05))
-            if 0 < i: mb.plank((zt(y0) - .06, .042, .016), (sx * (FO + .007), y0, (zt(y0) - .06) / 2 + .002), "PAINT_A", "sidep" if sx < 0 else "post", rot=None if sx < 0 else rotz(90), edges="top", tone=.96) if abs(y0) > R0 + .06 else None
+            pts = [(y0, CROWN), (y1, CROWN), (y1, zt(y1))] + ([(0, zt(0))] if mid else []) + [(y0, zt(y0))]; mb.poly(pts, a, b, "PAINT_A", "yz", tone=rng.uniform(.93, 1.05))
+            if 0 < i and abs(y0) > R0 + .06: L = zt(y0) - .06 - CROWN; mb.plank((L, .042, .016), (sx * (FO + .007), y0, CROWN + L / 2 + .002), "PAINT_A", "sidep" if sx < 0 else "post", rot=None if sx < 0 else rotz(90), edges="top", tone=.96)
         mb.lathe([(R0 + .05, -.004), (R0 + .05, .036), (R0 + .03, .046), (R0 - .02, .046), (R0 - .02, -.004)], (sx * FO, 0, zc), "PAINT_B", 20, (sx, 0, 0)); mb.lathe([(R0 - .021, .0465), (R0 - .021, .050)], (sx * FO, 0, zc), "PAL_Glass", 20, (sx, 0, 0))
         for d in (Vector((0, 1, 0)), up): f = Vector((sx * (FO + .057), 0, zc)); mb.stick(f - d * (R0 - .01), f + d * (R0 - .01), .022, .016, "PAINT_B", (sx, 0, 0), edges="none")
-        mb.plank((2 * FO + .04, .09, .03), (sx * (FO + .014), 0, .045), "PAINT_B", "wall", rot=rotz(90 * sx), edges="all")
+        mb.plank((2 * FO + .04, .10, .034), (sx * (FO + .015), 0, CROWN + .045), "PAINT_B", "wall", rot=rotz(90 * sx), edges="all")
         # Ortgang: Bretter unter den Schindeln, Knotenbrett am First
-        for S in P: t = 1 if S.ax.x * sx > 0 else -1; mb.stick(S.at(t * (E_ + .012), -.03, -.040), S.at(t * (E_ + .012), sl - .002, -.040), .17, .026, "PAINT_B", (sx, 0, 0), edges="all", ch=.006)
+        for S in P: t = 1 if S.ax.x * sx > 0 else -1; mb.stick(S.at(t * (E_ + .012), -.03, -.040), S.at(t * (E_ + .012), sl - .002, -.040), .16, .026, "PAINT_B", (sx, 0, 0), edges="all", ch=.006)
         x = sx * (E_ + .025); mb.poly([(-.12, base + h - .30), (0, base + h - .42), (.12, base + h - .30), (.12, base + h - .10), (0, base + h - .01), (-.12, base + h - .10)], *sorted((x, x + sx * .022)), "PAINT_B", "yz"); mb.bolt((x + sx * .022, 0, base + h - .2), (sx, 0, 0), .014, .008, IRON)
     zf = _under(FO - FT_, base, h) + .015
-    for s in (-1, 1): mb.plank((2 * (FO - FT_), zf, FT_), (0, s * (FO - FT_ / 2), zf / 2), WOOD, "wall" if s < 0 else "walli", edges="none"); mb.plank((2 * E_ - .02, .12, .12), (0, s * (FO - FT_ - .07), zf - .19), WOOD, "wall", edges="all", ch=.008, end=END)
     for s in (-1, 1):
-        mb.plank((2 * E_, .11, .024), (0, s * (E_ + .012), base - .034), "PAINT_B", "wall" if s < 0 else "walli", edges="all"); g = Vector((0, s * (E_ + .087), base - .012)); A.gutter(mb, g - Vector((E_ + .04, 0, 0)), g + Vector((E_ + .04, 0, 0)), hooks=7)
-    o = .085 / math.cos(math.atan2(h, E_)); A.hip_cap(mb, (-E_ - .03, 0, base + h + o), (E_ + .03, 0, base + h + o), P[0].n, P[1].n, w=.16, nails=12)
-    rz = _under(.9, base, h) + .05; A.stove_pipe(mb, 1.3, .9, base + h * .35, base + h + .62, rz, P[1].n)
+        for y, t in ((FO - .025, .05), (FO - .075, .05)): z = _under(y, base, h) + .010; mb.plank((2 * (FO - FT_), z - CROWN, t), (0, s * y, (z + CROWN) / 2), WOOD, "wall" if (s < 0) == (y > FO - .05) else "walli", edges="none")
+        mb.plank((2 * (FO - FT_) - .01, .12, .10), (0, s * (FO - FT_ - .052), zf - .205), WOOD, "wall", edges="all", ch=.008, end=END)
+    for s in (-1, 1):
+        mb.plank((2 * E_, .11, .024), (0, s * (E_ + .012), base - .034), "PAINT_B", "wall" if s < 0 else "walli", edges="all"); g = Vector((0, s * (E_ + .087), base - .012)); A.gutter(mb, g - Vector((E_ + .04, 0, 0)), g + Vector((E_ + .04, 0, 0)), hooks=5)
+    o = .085 / math.cos(math.atan2(h, E_)); A.hip_cap(mb, (-E_ - .03, 0, base + h + o), (E_ + .03, 0, base + h + o), P[0].n, P[1].n, w=.14, nails=8)
     return mb.build_object(name)
 
 
 def roof_corrugated(name):
     """Wellblech-Pultdach (steigt nach +Y): zwei Reihen ueberlappender Tafeln (PAINT_A) auf Pfetten und Sparren, Dichtschrauben, Ortgangbleche,
     Rinne an der tiefen Seite, geschlossene Dreiecke aus Brettern, eine blanke Ersatztafel."""
-    mb = Kit(); rng = random.Random(31); base, h = .12, 1.15; L = math.hypot(2 * E_, h); S = A.Slope((0, -E_, base), (1, 0, 0), (0, 2 * E_, h), L, lambda q: E_); top = lambda y: base + h * (y + E_) / (2 * E_); up = Vector((0, 0, 1))
-    for k in range(-5, 6): u = max(-E_ + .05, min(E_ - .05, k * .66)); mb.loft([[S.at(u + o, s, z) for s, z in ((.04, 0), (.04, -.07), (.10, -.13), (L - .10, -.13), (L - .04, -.07), (L - .04, 0))] for o in (-.032, .032)], WOOD, tone=rng.uniform(.9, 1.05))
-    n = 9; pur = [.10 + i * (L - .20) / (n - 1) for i in range(n)]
+    mb = Kit(); rng = random.Random(31); base, h = .12, RISE["roof_corrugated"]; L = math.hypot(2 * E_, h); S = A.Slope((0, -E_, base), (1, 0, 0), (0, 2 * E_, h), L, lambda q: E_); top = lambda y: base + h * (y + E_) / (2 * E_)
+    for u in (-E_ + .05, -1.2, -.6, 0, .6, 1.2, E_ - .05): mb.loft([[S.at(u + o, s, z) for s, z in ((.04, 0), (.04, -.06), (.10, -.11), (L - .10, -.11), (L - .04, -.06), (L - .04, 0))] for o in (-.032, .032)], WOOD, tone=rng.uniform(.9, 1.05))
+    n = 6; pur = [.10 + i * (L - .20) / (n - 1) for i in range(n)]; sheets, per = 4, 9
     for s in pur: mb.stick(S.at(-E_, s, .020), S.at(E_, s, .020), .07, .044, WOOD, S.n, edges="none", end=END)
-    pitch = 2 * (E_ + .04) / 60; row = L / 2 + .10
+    pitch = 2 * (E_ + .04) / (sheets * per); row = L / 2 + .10
     for j, c in enumerate((-.03 + row / 2, L + .05 - row / 2)):
-        for k in range(6):
-            uc = -E_ - .04 + (k + .5) * 10 * pitch; waves = 11 if k < 5 else 10; uc += pitch / 2 if k < 5 else 0; lift = .0545 + .0045 * j + .0022 * (k % 2)
-            corrugated(mb, lambda u, s, f, uc=uc, c=c, lift=lift: S.at(uc + u, c + s, lift + f), waves * pitch, row, waves, TIN if (j, k) == (1, 4) else "PAINT_A", tone=rng.uniform(.93, 1.05))
+        for k in range(sheets):
+            last = k == sheets - 1; uc = -E_ - .04 + (k + .5) * per * pitch + (0 if last else pitch / 2); waves = per + (0 if last else 1); lift = .0545 + .0045 * j + .0022 * (k % 2)
+            corrugated(mb, lambda u, s, f, uc=uc, c=c, lift=lift: S.at(uc + u, c + s, lift + f), waves * pitch, row, waves, TIN if (j, k) == (1, 2) else "PAINT_A", tone=rng.uniform(.93, 1.05))
             for s in pur:
                 if abs(s - c) < row / 2 - .03 and not (j == 0 and s > L / 2 - .02):
-                    for q in (1, 4, 7): mb.nail(S.at(-E_ - .04 + (k * 10 + q + .5) * pitch, s, lift + .0105), S.n, .013, .007, TIN, 5)
-    # Waende unter dem Dach: Fries vorn und hinten, Seiten aus stehenden Brettern
-    for s in (-1, 1): z = top(s * (FO - (FT_ if s > 0 else 0))) - .0; mb.plank((2 * (FO - FT_), z, FT_), (0, s * (FO - FT_ / 2), z / 2), WOOD, "wall" if s < 0 else "walli", edges="none")
-    m = 18; w = 2 * FO / m
+                    for q in (1, 4, 7): mb.nail(S.at(-E_ - .04 + (k * per + q + .5) * pitch, s, lift + .0105), S.n, .013, .007, TIN, 5)
+    # Waende unter dem Dach: Fries vorn und hinten, Seiten aus stehenden Brettern, alles bis auf die Wandkrone
+    for s in (-1, 1): z = top(s * (FO - (FT_ if s > 0 else 0))); mb.plank((2 * (FO - FT_), z - CROWN, FT_), (0, s * (FO - FT_ / 2), (z + CROWN) / 2), WOOD, "wall" if s < 0 else "walli", edges="none")
+    m = 11; w = 2 * FO / m
     for sx in (-1, 1):
         a, b = sorted((sx * FO, sx * (FO - FT_)))
-        for i in range(m): y0, y1 = -FO + i * w, -FO + (i + 1) * w; mb.poly([(y0, 0), (y1, 0), (y1, top(y1) + .055), (y0, top(y0) + .055)], a, b, WOOD, "yz", tone=rng.uniform(.88, 1.06))
-        for i in range(1, m): y = -FO + i * w; mb.plank((top(y) - .02, .04, .014), (sx * (FO + .006), y, top(y) / 2), WOOD, "wall", rot=rotz(90 * sx) @ roty(-90), edges="none")
-        mb.stick(S.at(sx * (E_ + .012), -.02, -.045), S.at(sx * (E_ + .012), L + .02, -.045), .19, .026, "PAINT_B", (sx, 0, 0), edges="all", ch=.006); x = sx * (E_ + .028)
+        for i in range(m): y0, y1 = -FO + i * w, -FO + (i + 1) * w; mb.poly([(y0, CROWN), (y1, CROWN), (y1, top(y1) + .040), (y0, top(y0) + .040)], a, b, WOOD, "yz", tone=rng.uniform(.88, 1.06))
+        for i in range(1, m): y = -FO + i * w; q = top(y) - .02 - CROWN; mb.plank((q, .04, .014), (sx * (FO + .006), y, CROWN + q / 2 + .002), WOOD, "wall", rot=rotz(90 * sx) @ roty(-90), edges="none")
+        mb.stick(S.at(sx * (E_ + .012), -.02, -.040), S.at(sx * (E_ + .012), L + .02, -.040), .16, .026, "PAINT_B", (sx, 0, 0), edges="all", ch=.006); x = sx * (E_ + .028)
         mb.loft([[S.at(x, s, .078), S.at(x - sx * .14, s, .078), S.at(x - sx * .14, s, .081), S.at(x + sx * .003, s, .081), S.at(x + sx * .003, s, -.01), S.at(x, s, -.01)] for s in (-.05, L + .05)], TIN)
-    mb.stick(S.at(-E_ - .02, 0, 0) + Vector((0, -.012, -.05)), S.at(E_ + .02, 0, 0) + Vector((0, -.012, -.05)), .13, .024, "PAINT_B", (0, -1, 0), edges="all"); mb.stick(S.at(-E_ - .02, L, 0) + Vector((0, .012, -.05)), S.at(E_ + .02, L, 0) + Vector((0, .012, -.05)), .18, .024, "PAINT_B", (0, 1, 0), edges="all")
-    g = Vector((0, -E_ - .088, base - .005)); A.gutter(mb, g - Vector((E_ + .05, 0, 0)), g + Vector((E_ + .05, 0, 0)), hooks=8)
-    A.stove_pipe(mb, 1.0, .9, base + h * .3, top(.9) + 1.05, top(.9) + .075, S.n)
+    mb.stick(S.at(-E_ - .02, 0, 0) + Vector((0, -.012, -.05)), S.at(E_ + .02, 0, 0) + Vector((0, -.012, -.05)), .13, .024, "PAINT_B", (0, -1, 0), edges="all"); mb.stick(S.at(-E_ - .02, L, 0) + Vector((0, .012, -.05)), S.at(E_ + .02, L, 0) + Vector((0, .012, -.05)), .16, .024, "PAINT_B", (0, 1, 0), edges="all")
+    g = Vector((0, -E_ - .088, base - .005)); A.gutter(mb, g - Vector((E_ + .05, 0, 0)), g + Vector((E_ + .05, 0, 0)), hooks=5); _ties(mb, -.03)
     return mb.build_object(name)
 
 
 def roof_deck(name):
-    """Flachdach mit Ausguck: Balkenlage mit sichtbaren Koepfen, dichte Bretterdecke, darauf Dielenrost (PAINT_A) mit Blechrand, Gelaender
-    ringsum (PAINT_B), geschlossene Dachluke mit Rahmen, Fahnenmast. Dielen-Oberkante z = 0.30."""
-    mb = Kit(); rng = random.Random(41); zt = .30; R = 3.24
-    for k in range(-5, 6): mb.loft([[Vector((k * .55 + o, y, z)) for y, z in ((-3.22, .16), (-3.22, .09), (-3.16, .03), (-3.05, 0), (3.05, 0), (3.16, .03), (3.22, .09), (3.22, .16))] for o in (-.04, .04)], WOOD, tone=rng.uniform(.88, 1.05))
-    for x in (-3.2, 3.2): mb.plank((6.44, .13, .07), (x, 0, .095), WOOD, "side", edges="all")
-    for sx in (-1, 1): mb.plank((2 * FO, .161, FT_), (sx * (FO - FT_ / 2), 0, .0805), WOOD, "side", edges="none"); [mb.plank((.42, .10, .07), (sx * 2.98, y, .105), WOOD, "floor", edges="none") for y in (-2.4, -.8, .8, 2.4)]
-    for sy in (-1, 1):
-        for k in range(-5, 5):
-            a, b = max(k * .55 + .04, -FO + FT_), min((k + 1) * .55 - .04, FO - FT_); mb.plank((b - a, .161, FT_), ((a + b) / 2, sy * (FO - FT_ / 2), .0805), WOOD, "wall", edges="none")
-    n = 26; w = 2 * E_ / n
-    for i in range(n): mb.plank((2 * E_, w + .006, .024), (0, -E_ + w * (i + .5), .172 + .003 * (i % 2)), WOOD, "floor", edges="none", tone=rng.uniform(.85, 1.08))
-    for i in range(-5, 6): mb.plank((2 * E_ - .1, .06, .068), (i * .62, 0, .219), DARK, "floory", edges="none")
-    n = 40; w = 2 * (E_ - .02) / n
+    """Dachterrasse: begehbare Dielen (PAINT_A) auf Lagerhoelzern und dichter Schalung, darunter Balken von Wand zu Wand, rundum Stirnbrett
+    (PAINT_B) mit Tropfblech und zwei Wasserspeier. Gelaender, Luke, Fahne setzt man selbst. Dielen-Oberkante z = 0 = Boden des Spiels."""
+    mb = Kit(); rng = random.Random(41); D = 1.62; I = FO - FT_
+    for x in (-1.2, -.72, -.24, .24, .72, 1.2): mb.plank((2 * I, .15, .09), (x, 0, -.187), WOOD, "side", edges="all", ch=.008, tone=rng.uniform(.88, 1.05))
+    n = 12; w = 2 * I / n
+    for i in range(n): mb.plank((2 * I, w + .006, .022), (0, -I + w * (i + .5), -.099 + .003 * (i % 2)), WOOD, "floor", edges="none", tone=rng.uniform(.85, 1.08))
+    for x in (-1.44, -.96, -.48, 0, .48, .96, 1.44): mb.plank((2 * D - .06, .06, .040), (x, 0, -.0655), DARK, "floory", edges="none")
+    n = 20; w = 2 * D / n
     for i in range(n):
-        y = -E_ + .02 + w * (i + .5); xs = [-E_ + .02] + sorted(rng.sample([-3, -2, -1, 0, 1, 2, 3], 2)) + [E_ - .02]; xs = [xs[0], xs[1] * .62, xs[2] * .62, xs[3]]
-        for a, b in zip(xs[:-1], xs[1:]): mb.plank((b - a - .003, w - .006, .045), ((a + b) / 2, y, zt - .0225 - .0012 * (i % 3)), "PAINT_A", "floor", ch=.005, tone=rng.uniform(.92, 1.06))
-        for q in range(-5, 6, 2): mb.nail((q * .62, y, zt - .0012 * (i % 3)), (0, 0, 1), .007, .002, segs=4)
-    for s in (-1, 1):
-        for rot, o in ((0, 0), (90, 1)):
-            M = rotz(rot + (180 if s > 0 else 0)); q = lambda u, d, z: M @ Vector((u, -d, z)); L = E_ + (.012 if o == 0 else -.012)
-            mb.plank((2 * L, .17, .024), q(0, E_ + 0.0, .215), "PAINT_B", "wall", rot=M, edges="all"); mb.loft([[q(u, d, z) for d, z in ((E_ - .10, zt + .001), (E_ + .018, zt + .001), (E_ + .018, zt - .05), (E_ + .022, zt - .05), (E_ + .022, zt + .005), (E_ - .10, zt + .005))] for u in (-E_ - (.021 if o == 0 else -.1), E_ + (.021 if o == 0 else -.1))], TIN)
-            for k in range(6):                                                  # Pfosten (Ecken nur einmal), Handlauf, Bretterfelder
-                u = -R + k * 2 * R / 6; mb.plank((1.0, .085, .085), q(u, R, zt + .505), "PAINT_B", "post", rot=M, edges="all", ch=.007); mb.plank((.105, .105, .018), q(u, R, zt + 1.012), "PAINT_B", "floor", rot=M, ch=.006)
-                a, b = u + .043, u + 2 * R / 6 - .043
-                for z in (.26, .50, .74): mb.plank((b - a, .10, .022), q((a + b) / 2, R, zt + z), "PAINT_A", "wall", rot=M, edges="all", ch=.004, tone=rng.uniform(.93, 1.04))
-                mb.plank((b - a, .10, .034), q((a + b) / 2, R, zt + .965), "PAINT_B", "floor", rot=M, edges="all", ch=.008)
-                for v in (a + .02, b - .02): mb.nail(q(v, R + .011, zt + .5), M @ Vector((0, -1, 0)), .007, .003)
-    # Dachluke ueber dem Treppenloch, Fahnenmast
-    x, y = -.6, .6; z = zt
-    for s in (-1, 1): mb.plank((1.0, .12, .045), (x, y + s * .4775, z + .06), "PAINT_B", "wall" if s < 0 else "walli", edges="all"); mb.plank((.91, .12, .045), (x + s * .4775, y, z + .06), "PAINT_B", "side", edges="all")
-    for i in range(6): mb.plank((1.06, .172, .028), (x, y - .445 + i * .178, z + .134), "PAINT_A", "floor", edges="all")
-    for s in (-1, 1): mb.strap((x + s * .32, y + .50, z + .148), (x + s * .32, y - .15, z + .148), .045, .004, IRON, (0, 0, 1), 4, .007); mb.rod((x + s * .32 - .04, y + .535, z + .142), (x + s * .32 + .04, y + .535, z + .142), .012, None, IRON, 8)
-    mb.tube([(x - .08, y - .40, z + .147), (x - .08, y - .40, z + .185), (x + .08, y - .40, z + .185), (x + .08, y - .40, z + .147)], .009, IRON, 6)
-    px, py = R - .075, R - .075; mb.rod((px, py, zt), (px, py, zt + 2.6), .024, .016, "PAINT_B", 10); mb.lathe([(.008, 0), (.03, .02), (.03, .045), (.006, .065)], (px, py, zt + 2.59), BRASS, 10)
-    F = [Vector((px - .02, py, zt + 2.50)), Vector((px - .28, py + .035, zt + 2.44)), Vector((px - .55, py - .03, zt + 2.36)), Vector((px - .80, py + .02, zt + 2.30))]
-    mb.loft([[p + Vector((0, d, e)) for d, e in ((-.003, .16 * k), (.003, .16 * k), (.003, -.16 * k), (-.003, -.16 * k))] for p, k in zip(F, (1.0, .72, .42, .06))], "PAL_SignalRed", soft=False)
+        y = -D + w * (i + .5); cut = [-.96, -.48, 0, .48, .96][(i * 3) % 5]; o = -.0012 * (i % 3)
+        for a, b in ((-D, cut), (cut, D)): mb.plank((b - a - .003, w - .006, .045), ((a + b) / 2, y, -.0225 + o), "PAINT_A", "floor", ch=.005, tone=rng.uniform(.92, 1.06))
+        for q in (-1.44, -.48, .48, 1.44): mb.nail((q, y, o), (0, 0, 1), .007, .002, segs=4)
+    for k in range(4):                                         # Stirnbretter bis unter die Wandkrone, Tropfblech auf der Kante, Leiste
+        M = rotz(90 * k); q = lambda u, d, z, M=M: M @ Vector((u, -d, z)); L = D + (.026 if k % 2 == 0 else 0)
+        mb.plank((2 * L, .165, .026), q(0, D + .013, -.0925), "PAINT_B", "wall", rot=M, edges="all"); mb.plank((2 * D, .03, .04), q(0, D - .022, -.160), "PAINT_B", "wall", rot=M, edges="none")
+        mb.loft([[q(u, d, z) for d, z in ((D - .06, .001), (D + .028, .001), (D + .028, -.045), (D + .032, -.045), (D + .032, .005), (D - .06, .005))] for u in (-L - .004, L + .004)], TIN)
+        for u in (-1.2, -.4, .4, 1.2): mb.nail(q(u, D + .026, -.12), M @ Vector((0, -1, 0)), .009, .004)
+    for x in (-1.1, 1.1): mb.tube([(x, -D + .05, -.105), (x, -D - .10, -.112), (x, -D - .22, -.150)], .028, TIN, 10)
     return mb.build_object(name)
 
 
@@ -869,6 +946,10 @@ VARIANTS = {
     ("railing_wood", "Broken"): railing_wood_broken,
     ("door_trap", "Leaf"): door_trap_leaf,                                       # beweglicher Fluegel, Ursprung = Angel
 }
+
+
+for _pid, _fn in (("wall_window_small", wall_window_small), ("wall_window_large", wall_window_large), ("wall_door_frame", wall_door_frame)):
+    for _clad in ("logs", "shingles", "metal"): VARIANTS[(_pid, _clad.capitalize())] = lambda n, fn=_fn, c=_clad: fn(n, clad=c)
 
 
 def model_name(pid, state=""):

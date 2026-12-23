@@ -84,6 +84,7 @@ public partial class BuildService
             for (var k = 0; k < places[i].Count; k++) multi.SetInstanceTransform(k, places[i][k]);
             _footings.AddChild(new MultiMeshInstance3D { Name = $"Footing{i}", Multimesh = multi });
         }
+        World.RenderLayers.MarkShelter(_footings);
         if (CmdArgs.Has("list-corners")) GD.Print($"[Bau] Sockel: {cells.Count} Zellen, {places.Sum(l => l.Count)} Stuecke");
     }
 }

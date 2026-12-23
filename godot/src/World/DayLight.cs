@@ -107,12 +107,13 @@ public partial class DayLight : Node
         _ridge = Mix(a.RidgeColor, b.RidgeColor, t);
         _ridgeSky = Mix(a.SkyHorizon, b.SkyHorizon, t);
 
-        var lamp = LampFactor(d.Lamp, hour);
+        var lamp = LampNow();
         _lamp.Visible = lamp > 0f;
         _lamp.LightEnergy = d.Lamp.Energy * lamp;
         _lampGlass.EmissionEnergyMultiplier = 0.2f + 3f * lamp;
-        _fireflies.Emitting = lamp > 0.5f;
-        _fireflies.Visible = lamp > 0f;
+        var dusk = LampFactor(d.Lamp, hour);   // Gluehwuermchen nur abends, nicht im Regen
+        _fireflies.Emitting = dusk > 0.5f;
+        _fireflies.Visible = dusk > 0f;
 
         // Richtung: tagsueber Sonnenbahn von Ost (90 Grad) ueber Sued nach West (270 Grad), nachts fester Mond.
         float elevation, azimuth;
@@ -149,6 +150,9 @@ public partial class DayLight : Node
         if (hour >= l.FadeInFromHour) return Mathf.Clamp((hour - l.FadeInFromHour) / (l.FadeInToHour - l.FadeInFromHour), 0f, 1f);
         return 1f - Mathf.Clamp((hour - l.FadeOutFromHour) / (l.FadeOutToHour - l.FadeOutFromHour), 0f, 1f);
     }
+
+    /// <summary>Lampen jetzt: abends und nachts, dazu tagsueber bei truebem Wetter (<c>weather_look.types.*.lamp</c>).</summary>
+    public static float LampNow() => Mathf.Max(LampFactor(GameData.Db.Daylight.Lamp, TimeService.Instance.Hour), WeatherLookNow().Lamp);
 
     /// <summary>Das Innere der Kabine: eine Sonde, die dort das blaue Himmelslicht durch warmes ersetzt und die Kabine spiegelt.</summary>
     private void BuildInterior(Node world, InteriorDef i)

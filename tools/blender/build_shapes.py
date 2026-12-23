@@ -55,7 +55,8 @@ OPENINGS = {"door": (PLACE["door_width_m"], PLACE["door_height_m"], 0.0),
 OPENING_DEVIATION = {k: (tuple(PLACE[f"{k}_m"]), v) for k, v in OPENINGS.items()
                      if k != "door" and tuple(PLACE[f"{k}_m"]) != tuple(v)}
 SLOTS = set(PLACE["slots"]); STAIR_PARTS = set(PLACE["stair_parts"])
-STATES = ("Broken", "Boarded", "Leaf")   # Namenszusatz: SM_Build_<Id>_<Zustand>; Leaf = beweglicher Fluegel, Ursprung = Angel
+CLADDINGS = ("Logs", "Shingles", "Metal")          # Wand mit Oeffnung in der Verkleidung der Nachbarwaende (buildparts.json cladding)
+STATES = ("Broken", "Boarded", "Leaf", *CLADDINGS)   # Namenszusatz: SM_Build_<Id>_<Zustand>; Leaf = beweglicher Fluegel, Ursprung = Angel
 # Aussenteile (yard) haben eigene Quader (`boxes`); ihre Modelle liefert export_yard.py. So weit darf ein Modell darueber ragen: Id -> (lo, hi, Grund)
 YARD_OVER = 0.05
 YARD_DEVIATION = {
@@ -124,8 +125,8 @@ def split_name(model):
 PLANNED_BOX = {
     "stair_ladder": ((-0.45, 0.0, 0.0), (0.45, 1.0, 4.0)), "stair_switch": ((-0.5, 0.0, 0.0), (1.5, 2.0, 4.15)),
     "stair_spiral": ((-0.5, 0.0, 0.0), (1.5, 2.0, 4.1)),
-    "roof_pyramid": ((-3.55, -3.55, -2.3), (3.55, 3.55, 2.8)), "roof_gable": ((-3.55, -3.55, 0.0), (3.55, 3.55, 3.1)),
-    "roof_corrugated": ((-3.55, -3.55, -0.1), (3.55, 3.55, 2.4)), "roof_deck": ((-3.55, -3.55, 0.0), (3.55, 3.55, 3.1)),
+    "roof_pyramid": ((-2.05, -2.05, -0.12), (2.05, 2.05, 2.35)), "roof_gable": ((-2.05, -2.05, -0.12), (2.05, 2.05, 1.75)),
+    "roof_corrugated": ((-2.05, -2.05, -0.12), (2.05, 2.05, 1.1)), "roof_deck": ((-1.75, -1.9, -0.3), (1.75, 1.75, 0.02)),
     "roof_cell_flat": ((-0.5, -0.55, -0.1), (0.5, 0.5, 0.45)), "roof_patch": ((-0.51, -0.41, 0.0), (0.51, 0.41, 0.08)),
     "util_balcony_cell": ((-0.5, -0.5, -0.85), (0.5, 0.5, 0.0)),
 }
@@ -200,6 +201,10 @@ def expect(model):
                  why="Handlauf steht ueber dem Lauf (der Quader des Spiels kennt nur die Stufen)")
     else:
         return None
+    if state in CLADDINGS:
+        if slot != "wall" or not p.get("opening"): return None
+        out = 0.145 if state == "Logs" else 0.07
+        e.update(lo=(0.0, out, 0.0), hi=(0.0, 0.03 if state == "Logs" else 0.01, 0.0), why=f"Verkleidung {state}: Rahmen, Wasserschenkel und Bank stehen aussen bis {out * 100:.0f} cm vor dem Quader")
     if state == "Broken":
         e["loose"] = "xyz"; e["why"] = (e["why"] + "; " if e["why"] else "") + "beschaedigt: Teile fehlen oder haengen"
         if slot == "railing": e["lo"] = (0.05, 0.0, 0.65); e["hi"] = (0.4, 0.0, 0.0)

@@ -8,6 +8,7 @@ uniform float height = 90.0;
 uniform float base_size = 8.0;
 uniform float top_size = 45.0;
 uniform vec3 wind = vec3(28.0, 0.0, 8.0);
+uniform float wobble = 1.5;
 uniform float speed = 0.018;
 uniform vec4 col_base : source_color = vec4(0.50, 0.48, 0.46, 1.0);
 uniform vec4 col_top : source_color = vec4(0.88, 0.86, 0.83, 1.0);
@@ -29,7 +30,7 @@ void vertex() {
 	float r = INSTANCE_CUSTOM.x;
 	float t = fract(TIME * speed + INSTANCE_CUSTOM.y);
 	vt = t; vr = r;
-	float wob = 1.5 + t * height * 0.07;
+	float wob = wobble + t * height * 0.07;
 	vec3 center = vec3(0.0, t * height, 0.0) + wind * pow(t, 1.6)
 		+ vec3(sin(r * 40.0 + TIME * 0.21), 0.0, cos(r * 31.0 + TIME * 0.17)) * wob;
 	float size = mix(base_size, top_size, pow(t, 0.75)) * (0.7 + 0.6 * r);

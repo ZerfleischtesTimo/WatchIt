@@ -565,4 +565,24 @@ def footing_pier(name="SM_Prop_FootingPier"):
     return mb.build_object(name)
 
 
-ALL = [footing_a, footing_b, footing_pier, raised_bed, garden_stage1, garden_stage2, garden_stage3, wood_stack, signpost, flagpole, flag, sun_sail, birdhouse, mailbox, planter, grill_stone]
+def flue_pipe(name="SM_Prop_FluePipe"):
+    """Ofenrohr im Haus, 0.5 m lang, stapelbar: Mantel mit Falznaht, Muffe unten mit zwei Schrauben. Pivot unten Mitte."""
+    mb = MeshBuilder(); cyl(mb, (0, 0, 0), (0, 0, .5), .054, None, IRON, 18); turn(mb, [(.054, -.004), (.060, 0), (.060, .034), (.054, .038)], GREY, at((0, 0, 0)), 18)
+    bit(mb, (.008, .006, .46), (0, .055, .27), IRON)
+    for x in (-1, 1): stud(mb, (x * .060, 0, .017), (x, 0, 0), .007, .005, IRON)
+    return mb.build_object(name)
+
+
+def flue_cap(name="SM_Prop_FlueCap"):
+    """Kamin ueber dem Dach: Rohr mit Bleikragen (der Kegel steckt in der Dachflaeche, passt darum auf jede Neigung), Muffen, Regenhut auf drei Buegeln,
+    Russ am Rand. Pivot = Durchstosspunkt durch die Dachflaeche."""
+    mb = MeshBuilder(); cyl(mb, (0, 0, -.30), (0, 0, .74), .074, None, IRON, 18)
+    turn(mb, [(.285, -.20), (.150, .02), (.092, .115), (.082, .165), (.074, .17)], GREY, at((0, 0, 0)), 20); turn(mb, [(.074, .150), (.090, .153), (.090, .175), (.074, .178)], IRON, at((0, 0, 0)), 18)
+    for z in (.42, .70): turn(mb, [(.074, z - .018), (.083, z - .013), (.083, z + .013), (.074, z + .018)], GREY if z < .5 else IRON, at((0, 0, 0)), 18)
+    turn(mb, [(0, .742), (.060, .742), (.066, .748), (.060, .752), (0, .752)], "PAL_Ash", at((0, 0, 0)), 18)
+    for k in range(3): q = polar(TAU * k / 3 + .35, .078); tube(mb, [V((q[0], q[1], .66)), V((q[0] * 1.05, q[1] * 1.05, .78)), V((q[0] * 1.45, q[1] * 1.45, .872))], .006, GREY, 6)
+    turn(mb, [(0, .925), (.060, .915), (.150, .868), (.152, .876), (.062, .935), (.020, .962), (0, .966)], IRON, at((0, 0, 0)), 20)
+    return mb.build_object(name)
+
+
+ALL = [flue_pipe, flue_cap, footing_a, footing_b, footing_pier, raised_bed, garden_stage1, garden_stage2, garden_stage3, wood_stack, signpost, flagpole, flag, sun_sail, birdhouse, mailbox, planter, grill_stone]
