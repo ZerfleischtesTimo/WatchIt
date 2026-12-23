@@ -51,6 +51,27 @@ public partial class ResourceNodes : Node3D
         TimeService.Instance.DayChanged += OnDayChanged;
     }
 
+    private Build.BuildService? _build;
+    private bool _coverDirty;
+
+    /// <summary>Wo gebaut ist, liegt kein Felsbrocken mehr im Zimmer: Stellen unter einem Boden oder Weg verschwinden (feste und endlose bleiben).</summary>
+    public override void _Process(double delta)
+    {
+        if (!ReferenceEquals(_build, Build.BuildService.Current))
+        {
+            _build = Build.BuildService.Current;
+            if (_build is not null) _build.CoverChanged += _ => _coverDirty = true;
+            _coverDirty = true;
+        }
+        if (!_coverDirty) return;
+        _coverDirty = false;
+        var t = GameData.Tuning;
+        foreach (var node in _nodes)
+            if (!t.Has($"interact.node_fixed.{node.Def.Id}") && !IsEndless(t, node.Def.Id))
+                node.SetCovered(_build?.CoversGround(node.Position.X, node.Position.Z, node.Radius) == true);
+        if (CmdArgs.Has("list-nodes")) GD.Print($"[Welt] {_nodes.Count(n => n.Covered)} Sammelstellen ueberbaut");
+    }
+
     public override void _ExitTree()
     {
         NetSession.Instance.PlayerJoined -= OnPlayerJoined;
@@ -208,7 +229,7 @@ public partial class ResourceNodes : Node3D
     {
         if (index < 0 || index >= _nodes.Count) return;
         var node = _nodes[index];
-        if (node.Depleted) return; // jemand war schneller
+        if (!node.Available) return; // jemand war schneller, oder es liegt ein Boden darueber
         if (_players.GetNodeOrNull<PlayerController>(peer.ToString()) is not { } player) return;
 
         var t = GameData.Tuning;

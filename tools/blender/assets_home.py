@@ -15,7 +15,7 @@ FRESH, DARK, OLD, RED = "PAL_WoodFresh", "PAL_WoodDark", "PAL_WoodWeathered", "P
 IRON, GREY, BRASS = "PAL_MetalDark", "PAL_MetalGrey", "PAL_Brass"
 FRONT = rx(90)                                                                  # Zeichnung (lokal XY) steht aufrecht und schaut nach -Y
 
-SIZE = {"table_long": (1.8, .9, 1.05), "stool": (.4, .4, .46), "bookshelf": (.9, .35, 1.9), "wardrobe": (1.0, .55, 1.95), "kitchen_counter": (1.2, .6, 1.25),
+SIZE = {"table_long": (1.8, .9, .772), "stool": (.4, .4, .46), "bookshelf": (.9, .35, 1.9), "wardrobe": (1.0, .55, 1.95), "kitchen_counter": (1.2, .6, 1.25),
         "fireplace": (1.4, .6, 1.5), "rocking_chair": (.65, .9, 1.1), "floor_lamp": (.4, .4, 1.6), "rug_long": (2.0, .8, .03), "writing_desk": (1.1, .6, 1.1),
         "dresser": (.95, .45, 1.15)}
 
@@ -150,9 +150,9 @@ def pile(mb, c, items, w=.125, d=.18):
     for t, m, a in items: K.book(mb, (x, y, z), (w, d, t - .0006), m, rz(90 + a), 1); z += t
     return z - .0006
 
-def globe(mb, c, r=.085):
+def globe(mb, c, r=.085, n=13, m=8):
     """Globus: Kugel mit Land aus Rauschen, schraege Achse im Messingbogen, gedrechselter Fuss."""
-    c = V(c); g = c + V((0, 0, r * 1.62)); M = at(g, ry(23)); n, m = 13, 8; tb = bmesh.new(); sea, land, ice = (mb._mat_index(q) for q in ("PAL_EnamelBlue", "PAL_Grass", "PAL_Enamel"))
+    c = V(c); g = c + V((0, 0, r * 1.62)); M = at(g, ry(23)); tb = bmesh.new(); sea, land, ice = (mb._mat_index(q) for q in ("PAL_EnamelBlue", "PAL_Grass", "PAL_Enamel"))
     P = lambda i, k: polar(TAU * k / n, r * math.sin(math.pi * i / m), -r * math.cos(math.pi * i / m)); R = [[tb.verts.new(P(i, k)) for k in range(n)] if 0 < i < m else [tb.verts.new((0, 0, -r if not i else r))] for i in range(m + 1)]
     for i in range(m):
         for k in range(n):
@@ -181,7 +181,7 @@ def fold(mb, M, w, d, t, mats, n=3):
 # ---------------------------------------------------------------------------------------------------------------- Tisch und Hocker
 def table_long(name="SM_Furn_table_long"):
     """Esstisch: dicke Bohlen mit Hirnleisten und eingelassenem Schwalbenschwanz ueber einem Riss, geschweifte Wangen auf Kufen, Zugbalken mit Keilen, gewebter
-    Laeufer bis ueber die Schmalseiten; gedeckt fuer zwei: Brot mit Messer, Krug mit Wiesenblumen, Kerze, Teller, Aepfel."""
+    Laeufer bis ueber die Schmalseiten. Gedeckt wird er vom Spieler (assets_small.py)."""
     mb = MeshBuilder(); rng = random.Random(61); K.paint("#6A7F63", "#EFE6CF"); top = .76; th = .052; L = 1.74; zl = top - th; xe = .60
     for s in (-1, 1):
         mb.box((.095, .74, .065), loc=(s * xe, 0, .0525), mat="PAINT_A", bevel=.008); mb.box((.085, .72, .060), loc=(s * xe, 0, zl - .030), mat="PAINT_A", bevel=.008)
@@ -203,20 +203,6 @@ def table_long(name="SM_Furn_table_long"):
     sheet(mb, run, nu, 8, .006, "PAL_WoolCream", lambda i, j: "PAL_WoolRed" if j in (0, 7) or i in (2, nu - 3) else "PAL_WoolBlue" if i in (4, nu - 5) or (j in (3, 4) and i % 4 == 1 and 6 < i < nu - 6) else "PAL_WoolOchre" if j in (2, 5) and i % 4 == 3 and 6 < i < nu - 6 else None)
     for s in (-1, 1):
         for k in range(11): p = V(run(0 if s < 0 else 1, .04 + .92 * k / 10)); tube(mb, [p + UP * .004, p + V((-s * .001, .002, -.018)), p + V((-s * .002, -.002, -.043))], [.0040, .0032, .0052], "PAL_WoolCream", 3)
-    zr = .7705
-    M = at((-.36, -.015, zr), rz(-7)); pts = [(-.20, -.10), (.19, -.105), (.20, -.09), (.20, .09), (.19, .105), (-.20, .10), (-.215, .035), (-.275, .030), (-.29, .012), (-.29, -.012), (-.275, -.030), (-.215, -.035)]      # Brot auf dem Brett
-    slab(mb, pts, .022, DARK, M, .005); loaf(mb, M @ at((-.065, .012, .022), rz(6)), .215, .125, .098); slice_(mb, M @ at((.108, .022, .0222), rz(80))); slice_(mb, M @ at((.128, -.030, .0365), rz(66) @ rx(5) @ ry(-12))); knife(mb, M @ at((-.02, -.083, .022), rz(-86)), .25, RED, .022)
-    for k in range(7): a = 2.4 * k; mb.lump(.0035, (1, 1, .8), M @ V((.17 + .012 * math.cos(a), .06 + .020 * math.sin(a * 1.3), .0235)), "PAL_Crust", 0, .2, rng)
-    jug(mb, (.06, .03, zr), .068, .165, "PAL_EnamelBlue", "PAL_Enamel", 150, 15); bunch(mb, rng, (.06, .03, zr + .13), .150, 11, .115, ("PAL_FlowerWhite", "PAL_FlowerYellow", "PAL_FlowerWhite", "PAL_SignalRed", "PAL_FlowerViolet"))
-    blossom(mb, (.175, -.055, zr + .0005), (0, .1, 1), .022, "PAL_FlowerWhite")                                                                                    # ein Bluetenkopf ist abgefallen
-    candle(mb, (.30, -.01, zr), .019, .085)
-    turn(mb, [(0, 0), (.055, 0), (.060, .008), (.098, .040), (.112, .058), (.110, .064), (.102, .060), (.085, .036), (.05, .016), (0, .014)], RED, at((.56, .0, zr)), 16)        # Holzschale mit Aepfeln
-    for x, y, z, m in ((-.036, -.026, .050, "PAL_SignalRed"), (.040, -.014, .050, "PAL_MushroomCap"), (-.002, .040, .050, "PAL_LeafBirch"), (.004, .002, .098, "PAL_SignalRed")):
-        c = V((.56 + x, y, zr + z)); turn(mb, [(0, -.029), (.020, -.028), (.034, -.002), (.022, .026), (0, .019)], m, at(c, rx(12) @ ry(x * 300)), 10, sharp=None); tube(mb, [c + UP * .016, c + V((.004, 0, .040))], .0018, DARK, 4)
-    for px, py, a, m in ((-.10, -.305, 0, "PAL_EnamelBlue"), (.30, .305, 180, "PAL_EnamelRed")):                                                                    # zwei Gedecke
-        R = rz(a); M = at((px, py, top), R); plate(mb, (px, py, top + .0003), .112, "PAL_Enamel", m, segs=14); fork(mb, M @ at((-.150, -.005, .0003), rz(3))); knife(mb, M @ at((.150, .005, 0), rz(-2)), .19, DARK, .015)
-        sheet(mb, lambda u, v: M @ V((-.205 + (u - .5) * .062 + .003 * math.sin(v * 6), (v - .5) * .17, .004 + .0022 * math.sin(u * 5 + v * 4))), 3, 5, .004, "PAL_WoolRed" if a else "PAL_WoolBlue", lambda i, j: "PAL_WoolCream" if j in (0, 4) else None)
-    slice_(mb, at((-.115, -.300, top + .006), rz(25)), .085, .066, .012); mug(mb, (.105, -.245, top), "PAL_Enamel", "PAL_EnamelBlue", -40); mug(mb, (.115, .300, top), "PAL_Enamel", "PAL_EnamelRed", 140)
     return _fit(mb.build_object(name), "table_long")
 
 

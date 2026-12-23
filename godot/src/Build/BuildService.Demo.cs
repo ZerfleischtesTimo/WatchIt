@@ -208,6 +208,8 @@ public partial class BuildService
         Put("stove_wood", 6.9f, -0.95f, 0f, b); Put("lamp_oil", 5.0f, 1.2f, 0f, b);
         Put("kitchen_counter", 7.1f, 0.4f, 270f, b); Put("table_long", 5.03f, 0f, 90f, b);
         Put("stool", 5.75f, -0.45f, 270f, b); Put("stool", 5.78f, 0.25f, 255f, b); Put("chair_wood", 5.03f, -1.16f, 0f, b);
+        Put("vase_flowers", 5.03f, 0.02f, 0f, b); Put("bread_board", 5.02f, -0.42f, 100f, b); Put("fruit_bowl", 5.0f, 0.40f, 0f, b);
+        Put("place_setting", 5.28f, 0.22f, 90f, b); Put("place_setting", 4.73f, 0.0f, 270f, b); Put("coffee_set", 5.0f, 0.70f, 60f, b);
         // Stube: Kamin, Schaukelstuhl, Buecher
         Put("fireplace", 1.1f, -6f, 270f, c); Put("rug_long", 0f, -6.1f, 90f, c); Put("rocking_chair", -0.45f, -6.5f, 70f, c);
         Put("bookshelf", -1.23f, -6.95f, 90f, c); Put("dresser", -1.18f, -5.05f, 90f, c); Put("floor_lamp", 0.85f, -7.15f, 0f, c); Put("stool", -0.4f, -5.55f, 100f, c);
@@ -297,7 +299,7 @@ public partial class BuildService
         for (var k = 3; k <= 9; k++) Put("fence_wood", -4.5f, k, 90f);
         for (var k = 3; k <= 9; k++) Put("fence_wood", 9.5f, k, 270f);
         Put("lamp_post", 1, 8, 0f); Put("lamp_mast", 3, 4, 0f); Put("lamp_mast", 8, 4, 0f); Put("lamp_mast", 8, 8, 0f); Put("lamp_mast", 3, 8, 0f);
-        Put("sun_sail", 6, 8, 0f); Put("picnic_table", 6, 8, 0f); Put("bench_wood", -2, 4, 0f); Put("raised_bed", -3, 6, 90f); Put("raised_bed", -3, 8, 90f);
+        Put("sun_sail", 6, 8, 0f); Put("picnic_table", 6, 8, 0f); Put("vase_flowers", 6, 8, 0f); Put("bench_wood", -2, 4, 0f); Put("raised_bed", -3, 6, 90f); Put("raised_bed", -3, 8, 90f);
         Put("wood_stack", -3.5f, 1, 90f); Put("signpost", 1, 10.5f, 0f); Put("flagpole", -1.5f, 8.5f, 0f);
         Put("birdhouse", 9, 6, 270f); Put("mailbox", 1, 9.0f, 0f); Put("planter", 1.5f, 2.5f, 0f); Put("grill_stone", 8.5f, 5.5f, 270f);
 

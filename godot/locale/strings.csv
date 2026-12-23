@@ -148,15 +148,22 @@ FURNITURE_BED_WOOD,Wooden bed,Holzbett
 FURNITURE_BENCH_WOOD,Garden bench,Gartenbank
 FURNITURE_BIRDHOUSE,Birdhouse,Vogelhaus
 FURNITURE_BOOKSHELF,Bookshelf,Bücherregal
+FURNITURE_BOOK_STACK,Stack of books,Bücherstapel
+FURNITURE_BREAD_BOARD,Bread and cheese,Brotzeit
+FURNITURE_CANDLE_GROUP,Candles,Kerzen
 FURNITURE_CHAIR_WOOD,Wooden chair,Holzstuhl
+FURNITURE_COFFEE_SET,Coffee pot,Kaffeekanne
 FURNITURE_CRATE_STORAGE,Storage crate,Lagerkiste
 FURNITURE_CURTAINS,Curtains,Vorhang
 FURNITURE_DRESSER,Dresser,Kommode
+FURNITURE_FERN_BOWL,Fern bowl,Farnschale
 FURNITURE_FIREFINDER_STAND,Fire finder stand,Feuerpeiler-Sockel
 FURNITURE_FIREPLACE,Stone fireplace,Steinkamin
 FURNITURE_FIREPROOF_CHEST,Fireproof chest,Feuerfeste Truhe
 FURNITURE_FLAGPOLE,Flagpole,Fahnenmast
 FURNITURE_FLOOR_LAMP,Floor lamp,Stehlampe
+FURNITURE_FRUIT_BOWL,Apple bowl,Apfelschale
+FURNITURE_GLOBE_DESK,Globe,Globus
 FURNITURE_GRILL_STONE,Stone grill,Steingrill
 FURNITURE_HAMMOCK,Hammock,Hängematte
 FURNITURE_HAT_RACK,Hat rack,Hutständer
@@ -171,6 +178,7 @@ FURNITURE_MAP_TABLE,Map table,Kartentisch
 FURNITURE_MONITOR_DESK,Camera desk,Kamerapult
 FURNITURE_PHOTO_FRAME,Photo frame (own photo),Bilderrahmen (eigenes Foto)
 FURNITURE_PICNIC_TABLE,Picnic table,Picknicktisch
+FURNITURE_PLACE_SETTING,Place setting,Gedeck
 FURNITURE_PLANTER,Planter,Pflanzkübel
 FURNITURE_PLANT_POT,Potted plant,Topfpflanze
 FURNITURE_RADIO_STATION,Radio station,Funkstation
@@ -184,9 +192,11 @@ FURNITURE_STOOL,Milking stool,Melkschemel
 FURNITURE_STOVE_WOOD,Wood stove,Holzofen
 FURNITURE_SUN_SAIL,Sun sail,Sonnensegel
 FURNITURE_TABLE_LONG,Dining table,Esstisch
+FURNITURE_TABLE_RADIO,Portable radio,Kofferradio
 FURNITURE_TABLE_SMALL,Small table,Kleiner Tisch
 FURNITURE_TAPE_PLAYER,Tape player,Kassettenrekorder
 FURNITURE_TROPHY_SHELF,Curio shelf,Fundstück-Regal
+FURNITURE_VASE_FLOWERS,Wildflowers,Wiesenblumen
 FURNITURE_WALL_CLOCK,Wall clock,Wanduhr
 FURNITURE_WARDROBE,Wardrobe,Bauernschrank
 FURNITURE_WEATHER_STATION,Weather station,Wetterstation

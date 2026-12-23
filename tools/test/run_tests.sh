@@ -655,8 +655,10 @@ if step basebuild "Basebuilding (Solo, headless): setzen, aufwerten, abbauen, be
   brun demo --base-demo --tp=-12,32.6,-8,180 --give=wood:6,stone:2 --bot-build=raised_bed --bot-use=raised_bed --save-dir="$BASE_SAVE" --quit-after=14
   grep -E "\[Beispiel\] Station .* 0 abgelehnt" "$LOG/base_demo.log" || { echo "Beispiel-Station: Teile abgelehnt, Log: $LOG/base_demo.log"; exit 1; }
   # Sockel: unter den Haeusern steht Mauer (Wandmoebel prueft die Zeile oben mit: 0 abgelehnt)
-  brun hang --base-demo --no-save --list-corners --tp=-12,32.6,-8,180 --quit-after=6
+  brun hang --base-demo --no-save --list-corners --list-nodes --tp=-12,32.6,-8,180 --quit-after=6
   grep -qE "\[Bau\] Sockel: [1-9][0-9]+ Zellen, [1-9][0-9]+ Stuecke" "$LOG/base_hang.log" || { echo "Kein Sockel unter den Boeden, Log: $LOG/base_hang.log"; exit 1; }
+  # Sammelstellen unter einem Boden sind weg (kein Felsbrocken im Zimmer)
+  grep -qE "\[Welt\] [1-9][0-9]* Sammelstellen ueberbaut" "$LOG/base_hang.log" || { echo "Ueberbaute Sammelstellen bleiben stehen, Log: $LOG/base_hang.log"; exit 1; }
   # Verkleidung: Fenster- und Tuerwaende der Haeuser aus Bohlen, Schindeln und Blech passen sich an (je Haus 3)
   grep -qE "\[Bau\] Verkleidung: ([1-9]|[1-9][0-9]+) Waende" "$LOG/base_hang.log" || { echo "Waende mit Oeffnung passen sich den Nachbarn nicht an, Log: $LOG/base_hang.log"; exit 1; }
   # Satteldach aus Feldern: Langhaus 6 x 4 mit Anbau 3 x 2 und Veranda 3 x 2, First, Giebel und Kehle ergeben sich

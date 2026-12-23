@@ -511,9 +511,21 @@ public partial class BuildService : Node3D
             _inventory.Tell(peer, problem);
             return;
         }
+        // Was darauf steht, kommt mit: erst die Lage aller merken, dann versetzen
+        var riders = Riders(uid).Select(r => _pieces[r]).ToList();
+        PublishMove(uid, pos, yawDeg);
+        foreach (var rider in riders)
+        {
+            var (at, yaw) = FurnitureRules.Ride(piece, pos, yawDeg, rider);
+            PublishMove(rider.Uid, at, yaw);
+        }
+        GD.Print($"[Bau] Peer {peer} versetzt {piece.Id} nach {Fmt(pos)}{(riders.Count > 0 ? $" mit {string.Join(", ", riders.Select(r => r.Id))}" : "")}");
+    }
+
+    private void PublishMove(int uid, Vector3 pos, float yawDeg)
+    {
         ApplyMove(uid, pos, yawDeg);
         if (!NetSession.Instance.IsSolo) Rpc(MethodName.ApplyMove, uid, pos, yawDeg);
-        GD.Print($"[Bau] Peer {peer} versetzt {piece.Id} nach {Fmt(pos)}");
     }
 
     private void Dismantle(long peer, int uid)
@@ -532,7 +544,7 @@ public partial class BuildService : Node3D
             _inventory.Tell(peer, carries);
             return;
         }
-        if (BearsFurniture(uid))
+        if (BearsFurniture(uid) || Riders(uid).Count > 0)
         {
             _inventory.Tell(peer, "BUILD_BAD_FURNISHED");
             return;

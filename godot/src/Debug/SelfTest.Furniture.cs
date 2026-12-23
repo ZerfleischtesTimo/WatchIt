@@ -45,6 +45,21 @@ public partial class SelfTest
             Check(t.Has(path) && t.F(path) > 0f, $"tuning '{path}' vorhanden und positiv");
         Check(t.F($"{sit}.eye_drop_m") < t.F("player.eye_height_m"), "Im Sitzen bleibt der Blick ueber dem Boden");
         Check(FurnitureRules.Interactive(FurnitureUse.Sit), "Sitzmoebel: E setzt sich hin");
+
+        // Kleinzeug: steht auf der Tischplatte, kommt mit und dreht mit; auf dem Teppich, daneben oder darueber nicht
+        {
+            var desk = db.FurnitureById["table_long"];
+            var top = BuildShapes.Furniture(t, desk).Solid.Max(b => b.Center.Y + b.Size.Y / 2f);
+            var table = new Placed(1, "table_long", new Vector3(3f, 1f, -2f), 90f);
+            var cup = new Placed(2, "coffee_set", table.Pos + new Vector3(0.1f, top, 0.6f), 30f); // Tisch quer: laengs ist jetzt Z
+            Check(FurnitureRules.RestsOn(t, desk, table, cup) && !FurnitureRules.RestsOn(t, desk, table, cup with { Pos = table.Pos + new Vector3(0.6f, top, 0.1f) }) &&
+                  !FurnitureRules.RestsOn(t, desk, table, cup with { Pos = cup.Pos + Vector3.Up * 0.3f }), "Kleinzeug steht auf dem Tisch");
+            Check(!FurnitureRules.RestsOn(t, db.FurnitureById["rug_long"], table with { Id = "rug_long" }, cup with { Pos = table.Pos + Vector3.Up * 0.03f }), "Ein Teppich traegt nichts mit");
+            var (at, yaw) = FurnitureRules.Ride(table, new Vector3(0f, 2f, 0f), 180f, cup);
+            Check(at.DistanceTo(new Vector3(0.6f, 2f + top, -0.1f)) < 0.001f && Mathf.IsEqualApprox(yaw, 120f), $"Kleinzeug dreht mit dem Tisch mit ({at}, {yaw})");
+            Check(db.FurnitureById.Values.Count(f => Mathf.Max(f.Footprint[0], f.Footprint[1]) <= t.F("build.furniture_small_m")) >= 10 &&
+                  t.F("build.furniture_small_snap_m") < t.F("build.furniture_snap_m"), "Kleinzeug rastet feiner ein");
+        }
         foreach (var path in new[] { "interact.range_m", "interact.host_range_slack_m", "storage.hud_radius_m", "build.station_radius_m", "cook.menu_radius_m" })
             Check(t.Has(path) && t.F(path) > 0f, $"tuning '{path}' vorhanden und positiv");
 

@@ -13,6 +13,10 @@ public partial class ResourceNode : StaticBody3D, IInteractable, IToolUser
     public int Index { get; private set; }
     public ResourceNodeDef Def { get; private set; } = null!;
     public bool Depleted { get; private set; }
+    /// <summary>Ein Boden oder Weg liegt darueber: Die Stelle ist weg, bis er wieder abgebaut ist (rechnet jeder Peer aus den gebauten Teilen).</summary>
+    public bool Covered { get; private set; }
+    /// <summary>Halbe mittlere Breite des Modells, fuer <see cref="Covered"/>.</summary>
+    public float Radius { get; private set; }
     /// <summary>Host: Tag, an dem die Stelle geleert wurde.</summary>
     public int DepletedDay { get; set; }
     /// <summary>Schlaege, die schon sitzen, und wie viele es insgesamt braucht (0/0 = unberuehrt). Kommt vom Host.</summary>
@@ -47,7 +51,7 @@ public partial class ResourceNode : StaticBody3D, IInteractable, IToolUser
     /// <summary>Schlagen, sobald man das passende Werkzeug hat; ohne Werkzeug genuegt ein Druck fuer den Hinweis des Hosts.</summary>
     public bool Repeat => Def.Hits > 1 && _owner.LocalToolFits(Def);
     public string? ToolId => Def.Tool is null ? null : _owner.LocalBestTool(Def);
-    public bool Available => !Depleted;
+    public bool Available => !Depleted && !Covered;
     public void Interact() => _owner.RequestGather(Index);
 
     public void Setup(ResourceNodes owner, int index, ResourceNodeDef def, Vector3 size, Color color, string model)
@@ -58,6 +62,7 @@ public partial class ResourceNode : StaticBody3D, IInteractable, IToolUser
         Name = $"{def.Id}_{index}";
         CollisionLayer = Interactor.InteractLayer;
         CollisionMask = 0;
+        Radius = (size.X + size.Z) / 4f;
         var up = Vector3.Up * (size.Y / 2f);
         _shape = new CollisionShape3D { Shape = new BoxShape3D { Size = size }, Position = up };
         _mesh = ModelLib.Visual(model, size, color);
@@ -72,8 +77,20 @@ public partial class ResourceNode : StaticBody3D, IInteractable, IToolUser
         // Leer oder nachgewachsen: in beiden Faellen beginnt das Schlagen wieder vorne.
         SetHits(0, 0);
         PlannedYield = 0;
-        _mesh.Visible = !depleted;
-        _shape.SetDeferred(CollisionShape3D.PropertyName.Disabled, depleted);
+        Show();
+    }
+
+    public void SetCovered(bool covered)
+    {
+        if (Covered == covered) return;
+        Covered = covered;
+        Show();
+    }
+
+    private new void Show()
+    {
+        _mesh.Visible = Available;
+        _shape.SetDeferred(CollisionShape3D.PropertyName.Disabled, !Available);
     }
 
     public void SetHits(int done, int total)

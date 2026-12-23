@@ -19,6 +19,8 @@ import assets_build as AB
 import assets_wall as AW
 import assets_furn as AF
 import assets_home as AH
+import assets_small as ASM
+AF.FURNITURE.update(ASM.SMALL)
 AF.FURNITURE.update(AH.HOME)   # erst hier: assets_home benutzt assets_furn
 
 ROOT = Path(__file__).resolve().parents[2]

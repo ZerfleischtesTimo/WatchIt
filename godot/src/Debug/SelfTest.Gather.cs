@@ -12,7 +12,7 @@ public partial class SelfTest
     {
         var db = GameData.Db;
         var t = GameData.Tuning;
-        foreach (var path in new[] { "interact.hit_cooldown_s", "interact.hit_host_tolerance", "interact.hit_squash", "interact.hit_anim_s", "interact.assist_deg", "interact.assist_range_m", "interact.assist_block_slack_m" })
+        foreach (var path in new[] { "interact.hit_cooldown_s", "interact.hit_host_tolerance", "interact.hit_squash", "interact.hit_anim_s", "interact.assist_deg", "interact.assist_max_reach_m", "interact.assist_range_m", "interact.assist_block_slack_m" })
             Check(t.Has(path) && t.F(path) > 0f, $"tuning '{path}' vorhanden und positiv");
         Check(t.F("interact.hit_host_tolerance") <= 1f, "Der Host verlangt hoechstens die volle Abklingzeit");
         Check(t.F("interact.hit_squash") < 0.5f && t.F("interact.hit_anim_s") <= t.F("interact.hit_cooldown_s"), "Das Wackeln ist klein und vor dem naechsten Schlag vorbei");

@@ -80,8 +80,10 @@ public partial class BuildService
     {
         if (!_pieces.TryGetValue(uid, out var piece) || BuildCatalog.Find(_entries, piece.Id) is not { Kind: BuildKind.Furniture } entry) return;
         EndPlacement(restore: true);
+        var riders = Riders(uid);
         if (_nodes.TryGetValue(uid, out var node)) node.SetCarried(true);
         StartGhost(entry, uid);
+        CarryRiders(piece, riders);
         _inventory.ShowLocal(string.Format(Tr("HUD_BUILD_CARRY"), Tr(entry.NameKey), KeyName(InputSetup.Dismantle)));
     }
 
@@ -114,6 +116,7 @@ public partial class BuildService
     {
         if (!Placing) return;
         if (restore && _movedUid != 0 && _nodes.TryGetValue(_movedUid, out var node)) node.SetCarried(false);
+        DropRiders();
         _ghost?.QueueFree();
         _ghost = null;
         _ghostEntry = null;
@@ -285,7 +288,9 @@ public partial class BuildService
                 if (ProbeDown(back, t.F("build.place.range_m"), _movedUid) is not { } floor) return (point, yaw, false);
                 point = back with { Y = floor };
             }
-            var snap = t.F("build.furniture_snap_m");
+            // Kleinzeug fein, damit es neben den Teller passt
+            var foot = GameData.Db.FurnitureById[entry.Id].Footprint;
+            var snap = t.F(Mathf.Max(foot[0], foot[1]) <= t.F("build.furniture_small_m") ? "build.furniture_small_snap_m" : "build.furniture_snap_m");
             var at = new Vector3(Mathf.Round(point.X / snap) * snap, point.Y, Mathf.Round(point.Z / snap) * snap);
             // Nach dem Runden noch einmal auf den Grund setzen (Gefaelle, Kante einer Plattform).
             var up = t.F("build.place.probe_up_m");

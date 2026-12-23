@@ -144,6 +144,7 @@ public partial class Interactor : Node
         foreach (var r in _player.GetWorld3D().DirectSpaceState.IntersectShape(q, 16))
         {
             if (r["collider"].AsGodotObject() is not Node3D node || node is not IInteractable { Available: true } cand) continue;
+            if (node is Build.BuiltPiece piece && piece.Reach > t.F("interact.assist_max_reach_m")) continue; // ein Sonnensegel meint man nicht, wenn man auf den Rasen darunter schaut
             var to = node.GlobalPosition - from;
             float dist = to.Length();
             if (dist < 0.01f || dist > range || dist > blockedAt + t.F("interact.assist_block_slack_m")) continue;

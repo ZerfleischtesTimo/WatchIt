@@ -768,6 +768,86 @@
   "fallback": false
  },
  {
+  "id": "vase_flowers",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_vase_flowers",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "bread_board",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_bread_board",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "coffee_set",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_coffee_set",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "fruit_bowl",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_fruit_bowl",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "book_stack",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_book_stack",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "candle_group",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_candle_group",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "table_radio",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_table_radio",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "globe_desk",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_globe_desk",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "place_setting",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_place_setting",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
+  "id": "fern_bowl",
+  "group": "furniture",
+  "kind": "model",
+  "source": "SM_Furn_fern_bowl",
+  "alias_of": null,
+  "fallback": false
+ },
+ {
   "id": "bookshelf",
   "group": "furniture",
   "kind": "model",

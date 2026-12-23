@@ -342,8 +342,8 @@ def bench_wood(name="SM_Furn_bench_wood"):
 
 
 def picnic_table(name="SM_Furn_picnic_table"):
-    """Picknicktisch: fuenf Tischbretter, zwei Baenke auf durchgehenden Traegern, gespreizte Beine mit Bolzen, Streben. Karierter Laeufer mit haengenden Enden,
-    Krug mit Wiesenblumen, zwei Emailbecher, Brot auf dem Brett, Schale mit Beeren."""
+    """Picknicktisch: fuenf Tischbretter, zwei Baenke auf durchgehenden Traegern, gespreizte Beine mit Bolzen, Streben. Karierter Laeufer mit haengenden Enden;
+    gedeckt wird er vom Spieler (assets_small.py)."""
     mb = MeshBuilder(); rng = random.Random(27); K.paint("#7C5B45", WHITE); zt = .78; xl = .62
     for i, w in enumerate((.150, .146, .148, .144, .150)): y = -.304 + .152 * i; plank(mb, (1.80, w, .040), (0, y, zt - .020), (FRESH, FRESH, OLD, FRESH, FRESH)[i], rng, bevel=.006, wild=1.0); [stud(mb, (s * xl + .022 * t, y + .03 * t, zt), UP, .0065, .002, segs=5) for s in (-1, 1) for t in (-1, 1)]
     for s in (-1, 1):
@@ -359,24 +359,6 @@ def picnic_table(name="SM_Furn_picnic_table"):
     # Laeufer: quer ueber den Tisch, Karo
     e = .396; prof = [(-e - .010, zt - .170), (-e - .008, zt - .082)] + [(-e + 2 * e * k / 9, zt + .006) for k in range(10)] + [(e + .008, zt - .082), (e + .010, zt - .170)]      # gleich lange Stuecke: Knick faellt genau auf die Tischkante
     K.throw(mb, -.30, .36, prof, 10, 13, .006, "PAL_WoolCream", lambda i, j: "PAL_WoolRed" if (i + j) % 2 == 0 else None, 1.0, .0012, .016)
-    z = zt + .0105
-    # Krug mit Blumen
-    c = V((.06, .10, z)); turn(mb, [(0, 0), (.050, 0), (.055, .006), (.063, .050), (.060, .095), (.042, .140), (.040, .165), (.047, .182), (.043, .182), (.036, .165), (.036, .150), (0, .150)], "PAL_EnamelBlue", at(c), 14)
-    turn(mb, [(.0475, .178), (.0495, .182), (.0475, .186), (.044, .184)], "PAL_Enamel", at(c), 14); tube(mb, [c + V(q) for q in spline([(-.040, 0, .160), (-.082, 0, .160), (-.090, 0, .110), (-.060, 0, .060)], 3)], .0060, "PAL_EnamelBlue", 7)
-    for k in range(7):
-        a = 2.4 * k; r = .030 + .012 * (k % 3); h = .25 + .035 * ((k * 5) % 4); p0 = c + polar(a, .010, .150); p1 = c + polar(a, .024, .205); p2 = c + polar(a, r * 2.2, h); tube(mb, [p0, p1, p2], .0022, "PAL_Leaf", 4); n = (polar(a, .6) + UP).normalized(); m = ("PAL_FlowerWhite", "PAL_FlowerYellow", "PAL_FlowerViolet")[k % 3]
-        Mf = at(p2, n.to_track_quat("Z", "Y").to_matrix()); turn(mb, [(.003, -.003), (.022, .003), (.004, .005)], m, Mf, 8, sharp=None, wob=.22, rng=rng); K.ball(mb, p2 + n * .005, .0065, "PAL_FlowerYellow" if m != "PAL_FlowerYellow" else "PAL_Bark", 5, 3)
-    for k in range(6): a = 1.05 * k + .4; d = polar(a); mb.strip([c + d * .020 + UP * .165, c + d * .055 + UP * .235, c + d * .115 + UP * .225], (-d.y, d.x, 0), .075, k % 4, "PAL_LeafBush", (.6, 1.1), (d + UP).normalized())
-    K.mug(mb, (-.16, -.20, z), "PAL_Enamel", "PAL_EnamelRed", 215, segs=10); K.mug(mb, (.27, .23, z), "PAL_Enamel", "PAL_EnamelBlue", 40, segs=10)
-    # Brot auf dem Brett mit Messer, Beerenschale
-    B = at((-.62, -.03, zt), rz(14)); slab(mb, [(-.17, -.085), (.12, -.085), (.135, -.06), (.135, -.022), (.205, -.016), (.212, 0), (.205, .016), (.135, .022), (.135, .06), (.12, .085), (-.17, .085), (-.18, .07), (-.18, -.07)], .016, RED, B, .003)
-    turn(mb, [(0, -.105), (.030, -.095), (.046, -.065), (.050, -.010), (.049, .050), (.047, .052, "PAL_Batter"), (0, .052)], "PAL_Crust", B @ at((-.050, .012, .052), ry(90)) @ Matrix.Diagonal((.86, 1, 1, 1)), 12, sharp=60)
-    for k in range(3): bit(mb, (.009, .046, .006), (B @ V((-.120 + .040 * k, .012, (.0905, .0935, .0940)[k])))[:], "PAL_Batter", rz(14 + 24))
-    turn(mb, [(0, -.006), (.045, -.006), (.049, 0), (.045, .006), (0, .006)], "PAL_Batter", B @ at((.046, .010, .0225), rx(3)) @ Matrix.Diagonal((.86, 1, 1, 1)), 14, sharp=60)
-    slab(mb, [(-.10, -.010), (.04, -.012), (.062, 0), (.04, .006), (-.10, .006)], .002, "PAL_Steel", B @ at((.03, -.062, .0165)), 0.0); cyl(mb, B @ V((-.075, -.064, .022)), B @ V((-.165, -.064, .022)), .0075, None, DARK, 8)
-    c = V((.60, .06, zt)); turn(mb, [(0, 0), (.045, 0), (.050, .008), (.090, .040), (.098, .056), (.094, .057), (.082, .042), (0, .038)], "PAL_EnamelGreen", at(c), 14)
-    for k in range(10): r = .0215 * math.sqrt(k); K.ball(mb, c + polar(2.4 * k, r, .049 + .012 * (1 - r / .075)), .0135, ("PAL_SignalRed", "PAL_BerryBlue", "PAL_SignalRed")[k % 3], 6, 3)
-    for q in (V((.47, -.10, zt + .011)), V((.50, -.135, zt + .011))): K.ball(mb, q, .0125, "PAL_SignalRed", 6, 3)
     for sx in (-1, 1):
         for sy in (-1, 1): tuft(mb, rng, (sx * xl, sy * .30, 0), .14, 3)
     return mb.build_object(name)

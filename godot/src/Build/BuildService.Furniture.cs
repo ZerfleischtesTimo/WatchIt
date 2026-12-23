@@ -65,6 +65,22 @@ public static class FurnitureRules
     public static bool Interactive(FurnitureUse use) => use is FurnitureUse.Storage or FurnitureUse.Sleep or FurnitureUse.Cook or FurnitureUse.Sit or FurnitureUse.Map or FurnitureUse.Forecast
         or FurnitureUse.Door or FurnitureUse.Bell or FurnitureUse.Garden;
 
+    /// <summary>Steht das Moebel auf einer Flaeche dieses anderen (Oberkante eines festen Quaders, hoch genug, dass es kein Teppich ist)?</summary>
+    public static bool RestsOn(Tuning t, FurnitureDef table, Placed bearer, Placed rider)
+    {
+        var local = new Basis(Vector3.Up, Mathf.DegToRad(-bearer.YawDeg)) * (rider.Pos - bearer.Pos);
+        return local.Y >= t.F("build.furniture_bearer_min_m") && BuildShapes.Furniture(t, table).Solid.Any(b =>
+            Mathf.Abs(local.X - b.Center.X) <= b.Size.X / 2f && Mathf.Abs(local.Z - b.Center.Z) <= b.Size.Z / 2f &&
+            Mathf.Abs(local.Y - b.Center.Y - b.Size.Y / 2f) <= t.F("build.place.support_tolerance_m"));
+    }
+
+    /// <summary>Neue Lage eines Stuecks, das auf einem versetzten Moebel steht: gleiche Stelle auf der Platte, gleich mitgedreht.</summary>
+    public static (Vector3 Pos, float YawDeg) Ride(Placed bearer, Vector3 pos, float yawDeg, Placed rider)
+    {
+        var turn = yawDeg - bearer.YawDeg;
+        return (pos + new Basis(Vector3.Up, Mathf.DegToRad(turn)) * (rider.Pos - bearer.Pos), Mathf.PosMod(rider.YawDeg + turn, 360f));
+    }
+
     /// <summary>Lagerplaetze, die ein gesetztes Teil mitbringt (0 = keine, auch fuer Bauteile und Unbekanntes).</summary>
     public static int StorageSlots(GameDb db, string id) => db.FurnitureById.TryGetValue(id, out var def) && def.StorageOnly is null ? def.StorageSlots ?? 0 : 0;
 
