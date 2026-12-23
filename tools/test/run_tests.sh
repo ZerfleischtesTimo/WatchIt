@@ -289,7 +289,7 @@ if step faint "Ohnmacht bei Saettigung 0 (Solo, headless)"; then
   }
   run_faint faint_on --faint-s=3 --quit-after=10
   [ "$(grep -c "ohnmaechtig" "$LOG/faint_on.log")" = "1" ] || { echo "Nicht genau eine Ohnmacht, Log: $LOG/faint_on.log"; exit 1; }
-  grep -o -E "1:6\.0,[0-9.]+,9\.0:.* inv=berries=2,wood=3 .* food=(29|30) " "$LOG/faint_on.log" >/dev/null || { echo "Zustand nach der Ohnmacht falsch, Log: $LOG/faint_on.log"; exit 1; }
+  grep -o -E "1:6\.0,[0-9.]+,9\.8:.* inv=berries=2,wood=3 .* food=(29|30) " "$LOG/faint_on.log" >/dev/null || { echo "Zustand nach der Ohnmacht falsch, Log: $LOG/faint_on.log"; exit 1; }
   run_faint faint_off --quit-after=6
   if grep -q "ohnmaechtig" "$LOG/faint_off.log"; then echo "Ohnmacht trotz ausgeschaltetem Schalter, Log: $LOG/faint_off.log"; exit 1; fi
   echo "OHNMACHTTEST OK"

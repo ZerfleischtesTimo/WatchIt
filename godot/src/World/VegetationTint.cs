@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using SmokeSpotters.Core;
 
@@ -33,6 +34,9 @@ public partial class VegetationTint : Node
         var noise = new FastNoiseLite { Seed = t.I("tint.seed"), Frequency = 1f / t.F("tint.patch_m"), NoiseType = FastNoiseLite.NoiseTypeEnum.SimplexSmooth };
         var jitter = t.F("tint.per_tree");
         var count = 0;
+        // Buesche und Grasbueschel weichen den freigehaltenen Kreisen (Lagerplatz, Zelt), Baeume und Felsen nicht: die haben Kollision
+        var lowGrowth = Enumerable.Range(0, t.Count("tint.low_growth")).Select(i => t.S($"tint.low_growth.{i}")).ToHashSet();
+        var clearings = Enumerable.Range(0, t.Count("scatter.clearings")).Select(i => t.FArr($"scatter.clearings.{i}")).ToArray();
         for (var k = 0; k < t.Count("tint.nodes"); k++)
         {
             var name = t.S($"tint.nodes.{k}");
@@ -40,7 +44,7 @@ public partial class VegetationTint : Node
             // Der gebackene Wald traegt eine Kopie des Meshes vom Backtag. Steht in tint.models ein Modell fuer den Knoten,
             // gilt das aktuelle Mesh aus der .glb (gleicher Pivot), damit neue Baum-Modelle ohne Neubacken ankommen.
             var fresh = t.Has($"tint.models.{name}") ? Wind.For(t.S($"tint.models.{name}"), Scatter.LoadMesh(t.S($"tint.models.{name}")).Mesh) : null;
-            var tinted = Tinted(source, fresh ?? source.Mesh, node.GlobalTransform, noise, cool, warm, jitter);
+            var tinted = Tinted(source, fresh ?? source.Mesh, node.GlobalTransform, noise, cool, warm, jitter, lowGrowth.Contains(name) ? clearings : System.Array.Empty<float[]>());
             count += source.InstanceCount;
             // Grosse Waldknoten in Kacheln teilen: nur Sichtbares wird gezeichnet, ferne Kacheln zeigen das Fernmodell.
             if (t.Has($"tint.chunks.lod.{name}")) Chunk(node, tinted, vegetation, t, t.S($"tint.chunks.lod.{name}"), _near);
@@ -175,7 +179,7 @@ public partial class VegetationTint : Node
         return new Color(c.R * f, c.G * f, c.B * f, 1f);
     }
 
-    private static MultiMesh Tinted(MultiMesh source, Mesh mesh, Transform3D world, FastNoiseLite noise, Color cool, Color warm, float perTree)
+    private static MultiMesh Tinted(MultiMesh source, Mesh mesh, Transform3D world, FastNoiseLite noise, Color cool, Color warm, float perTree, float[][] clearings)
     {
         var n = source.InstanceCount;
         var from = source.Buffer;
@@ -189,7 +193,7 @@ public partial class VegetationTint : Node
             // Lage der Instanz: vierte Spalte der 3x4-Matrix
             var pos = world * new Vector3(from[a + 3], from[a + 7], from[a + 11]);
             // Im Weiher steht nichts: Instanz auf Groesse null (die Kollision laesst sie ebenfalls aus).
-            if (Pond.InClear(GameData.Tuning, pos.X, pos.Z))
+            if (Pond.InClear(GameData.Tuning, pos.X, pos.Z) || Scatter.InClearing(clearings, pos.X, pos.Z))
                 foreach (var k in new[] { 0, 1, 2, 4, 5, 6, 8, 9, 10 }) to[b + k] = 0f;
             var patch = noise.GetNoise2D(pos.X, pos.Z) * 0.5f + 0.5f;
             var tree = Hash(pos.X, pos.Z) * 2f - 1f;

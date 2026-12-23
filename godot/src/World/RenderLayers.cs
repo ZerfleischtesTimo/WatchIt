@@ -36,5 +36,8 @@ public static class RenderLayers
 
     public static uint Shelter => 1u << (GameData.Tuning.I("render.shelter_layer") - 1);
 
+    /// <summary>Nur das Gelaende: hierauf haften die Erdflecken am Lager (Decals), nicht auf Modellen darueber.</summary>
+    public static uint Ground => 1u << (GameData.Tuning.I("render.ground_layer") - 1);
+
     private const uint AllLayers = 0xFFFFF; // 20 Render-Ebenen
 }

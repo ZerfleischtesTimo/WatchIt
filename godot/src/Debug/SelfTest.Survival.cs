@@ -96,7 +96,7 @@ public partial class SelfTest
         var db = GameData.Db;
         foreach (var path in new[]
                  {
-                     "survival.zero_to_faint_s", "survival.faint_fade_s", "survival.faint_dark_s", "survival.faint_wake_lift_m",
+                     "survival.zero_to_faint_s", "survival.faint_fade_s", "survival.faint_dark_s", "survival.faint_wake_lift_m", "survival.faint_wake_side_m",
                      "penalties.faint.satiety_after", "sleep.start_cot_height_m", "time.real_s_per_game_min",
                  })
             Check(t.Has(path) && t.F(path) > 0f, $"tuning '{path}' vorhanden und positiv");
@@ -139,7 +139,7 @@ public partial class SelfTest
         Check(Mathf.IsEqualApprox(SurvivalService.FaintVeil(length - fade / 2f, fade, dark), 0.5f) && Mathf.IsZeroApprox(SurvivalService.FaintVeil(length, fade, dark)) &&
               Mathf.IsZeroApprox(SurvivalService.FaintVeil(-1f, fade, dark)), "Der Schleier blendet wieder aus und bleibt danach weg");
         Check(length < t.F("survival.zero_to_faint_s"), "Der Schleier ist kuerzer als die Frist bis zur naechsten Ohnmacht");
-        Check(SurvivalService.FaintWakePoint(new Vector3(1f, 2f, 3f), 0.45f, 0.1f).IsEqualApprox(new Vector3(1f, 2.55f, 3f)), "Man wacht knapp ueber der Liegeflaeche des Feldbetts auf");
+        Check(SurvivalService.FaintWakePoint(new Transform3D(new Basis(Vector3.Up, Mathf.Pi), new Vector3(1f, 2f, 3f)), 0.8f, 0.1f).IsEqualApprox(new Vector3(0.2f, 2.1f, 3f)), "Man wacht neben dem Feldbett auf, auch wenn es gedreht steht");
         Check(Tr("HUD_FAINTED") != "HUD_FAINTED", "Text HUD_FAINTED vorhanden");
     }
 }

@@ -65,8 +65,15 @@ def write(name):
     Image.fromarray(((np.stack([-gx / l, gy / l, 1 / l], -1) * .5 + .5) * 255 + .5).astype(np.uint8)).save(OUT / f"{name}_normal.png")
     a = np.asarray(im).astype(np.float32) / 255; lin = np.where(a <= .04045, a / 12.92, ((a + .055) / 1.055) ** 2.4); return name, {"mean": [round(float(v), 4) for v in lin.reshape(-1, 3).mean(0)]}
 
+def trodden(S2=512):
+    """Festgetretener Platz als Aufkleber (Decal): Erde mit ausgefranstem Rand, aussen durchsichtig."""
+    im = Image.open(OUT / "earth_albedo.png").convert("RGB").resize((S2, S2), Image.LANCZOS); rng = np.random.default_rng(4); n = np.zeros((S2, S2), np.float32)
+    for k, a in ((5, .5), (11, .3), (26, .22), (60, .16)): n += a * (np.asarray(Image.fromarray((rng.random((k, k)) * 255).astype(np.uint8)).resize((S2, S2), Image.BICUBIC)).astype(np.float32) / 255 - .5)
+    y, x = np.mgrid[0:S2, 0:S2]; r = np.hypot(x - S2 / 2 + .5, y - S2 / 2 + .5) / (S2 / 2); a = np.clip((.74 + n * .85 - r) / .20, 0, 1) * np.clip((1 - r) / .08, 0, 1); a = a * a * (3 - 2 * a)
+    out = OUT.parent / "decal"; out.mkdir(exist_ok=True); Image.fromarray(np.dstack([np.asarray(im), (a * 235).astype(np.uint8)])).save(out / "trodden.png")
+
 if __name__ == "__main__":
     with ProcessPoolExecutor(3) as ex: meta = dict(ex.map(write, ("meadow", "forest", "earth")))
-    (OUT / "ground.json").write_text(json.dumps(meta, indent=1) + "\n", encoding="utf-8", newline="\n"); print("GROUND OK", meta)
+    (OUT / "ground.json").write_text(json.dumps(meta, indent=1) + "\n", encoding="utf-8", newline="\n"); trodden(); print("GROUND OK", meta)
     sheet = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--sheet=")), "")
     if sheet: im = Image.new("RGB", (2100, 700)); [im.paste(Image.open(OUT / f"{n}_albedo.png").resize((700, 700)), (i * 700, 0)) for i, n in enumerate(meta)]; im.save(sheet)

@@ -491,6 +491,13 @@ for a_, b_ in zip(ph, ph[1:]):
     if a_["to_hour"] != b_["from_hour"]: err(f"time.phases: Luecke zwischen {a_['id']} und {b_['id']}")
 if ph[-1]["to_hour"] - ph[0]["from_hour"] != 24: err("time.phases: decken nicht genau 24 h ab")
 
+# --- Jedes Modell haengt an den Oberflaechen des Spiels (sonst erscheint es einfarbig: Import, gen_materials.py, Import) ---
+from pathlib import Path as _P
+for f in sorted((_P(__file__).resolve().parents[2] / "godot/assets/models").glob("*.glb")):
+    imp = f.with_name(f.name + ".import")
+    if not imp.exists() or 'import_script/path="res://tools/surface_import.gd"' not in imp.read_text(encoding="utf-8"):
+        err(f"Modell {f.stem}: Oberflaechen nicht zugewiesen, python tools/textures/gen_materials.py und Godot --import laufen lassen")
+
 for w in warnings: print("WARN ", w)
 for e in errors: print("ERROR", e)
 print(f"Lint: {len(errors)} Fehler, {len(warnings)} Warnungen")

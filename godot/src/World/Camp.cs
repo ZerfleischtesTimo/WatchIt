@@ -67,6 +67,10 @@ public partial class Camp : Node3D
             AddChild(prop);
         }
 
+        SetupGround(t, Ground);
+        SetupGear(t, Ground);
+        SetupTent(t, Ground);
+
         var rgb = t.FArr("camp.light_color");
         _energy = t.F("camp.light_energy");
         _flickerShare = t.F("camp.flicker_share");
@@ -123,6 +127,7 @@ public partial class Camp : Node3D
     public override void _Process(double delta)
     {
         if (_light is null) return;
+        UpdateLanterns();
         _flare = Mathf.Max(0f, _flare - (float)delta);
         Burning = Mathf.Max(DayLight.LampFactor(GameData.Db.Daylight.Lamp, TimeService.Instance.Hour),
             Mathf.Clamp(_flare / Mathf.Max(GameData.Tuning.F("cook.flare_fade_s"), 0.01f), 0f, 1f));

@@ -62,8 +62,8 @@ public partial class SurvivalService
     /// <summary>Dauer des ganzen Schleiers.</summary>
     public static float FaintVeilLength(float fade, float dark) => fade + dark + fade;
 
-    /// <summary>Wo man aufwacht: auf dem Feldbett, um <paramref name="lift"/> ueber der Liegeflaeche.</summary>
-    public static Vector3 FaintWakePoint(Vector3 cot, float cotHeight, float lift) => cot + Vector3.Up * (cotHeight + lift);
+    /// <summary>Wo man aufwacht: neben dem Feldbett (rechte Laengsseite, im Zelt der Teppich), <paramref name="side"/> von seiner Mitte, um <paramref name="lift"/> ueber dem Boden.</summary>
+    public static Vector3 FaintWakePoint(Transform3D cot, float side, float lift) => cot * new Vector3(side, lift, 0f);
 
     // ------------------------------------------------------------------ Host
 
@@ -108,7 +108,7 @@ public partial class SurvivalService
         var t = GameData.Tuning;
         if (GetNodeOrNull<PlayerController>($"../Players/{Multiplayer.GetUniqueId()}") is { } me)
             me.TeleportTo(World.SleepService.Current?.StartCot is { } cot
-                ? FaintWakePoint(cot.GlobalPosition, t.F("sleep.start_cot_height_m"), t.F("survival.faint_wake_lift_m"))
+                ? FaintWakePoint(cot.GlobalTransform, t.F("survival.faint_wake_side_m"), t.F("survival.faint_wake_lift_m"))
                 : me.SpawnPoint);
         Fainted?.Invoke();
         _inventory.ShowLocal(Tr("HUD_FAINTED"));

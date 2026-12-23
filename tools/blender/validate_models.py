@@ -137,6 +137,7 @@ EXCEPTIONS = {
     "SM_Prop_FootingB": {"T3": "Sockelmauer: Pivot ist die Oberkante (Unterseite des Bodens darueber), das Modell reicht 0.9 m nach unten ins Gelaende."},
     "SM_Prop_FootingPier": {"T3": "Sockelmauer: Pivot ist die Oberkante (Unterseite des Bodens darueber), das Modell reicht 0.9 m nach unten ins Gelaende."},
     "SM_Prop_FlueCap": {"T3": "Kamin: Pivot ist der Durchstosspunkt durchs Dach, Kragen und Rohr reichen 0.3 m darunter."},
+    "SM_Prop_LanternPost": {"T3": "Pivot ist der Fuss des Pfostens, der Ausleger mit der Laterne ragt nach vorn hinaus."},
     "SM_Prop_CookTripod": {"T3": "Dreibein: Pivot ist die Feuermitte (Schwerpunkt der drei Fuesse, Unterkante bei 0); die Bounding-Box "
                                  "eines Dreiecks liegt um ein Viertel des Fussradius (0.17 m) neben dem Pivot"},
 }

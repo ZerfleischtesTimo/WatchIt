@@ -183,6 +183,19 @@ public partial class SelfTest : Node
         Check(t.FArr("camp.fire_position_xz").Length == 2 && t.FArr("camp.light_color").Length == 3, "Lagerfeuer hat Lage und Lichtfarbe");
         Check(ModelLib.Exists(t.S("camp.fire_model")) && ModelLib.Exists(t.S("camp.seat_model")), "Lagerfeuer und Sitzstamm haben Modelle");
         Check(Enumerable.Range(0, t.Count("camp.props")).All(i => ModelLib.Exists(t.S($"camp.props.{i}.model")) && t.FArr($"camp.props.{i}.offset_xz").Length == 2 && t.F($"camp.props.{i}.yaw_deg") >= 0f), "Kochstelle: jedes Teil hat Modell, Versatz und Drehung");
+        Check(ModelLib.Exists(t.S("camp.tent.model")) && t.FArr("camp.tent.position_xz").Length == 2 && t.F("camp.tent.yaw_deg") >= 0f && t.Count("camp.tent.solid") > 3 && Enumerable.Range(0, t.Count("camp.tent.solid")).All(i => t.FArr($"camp.tent.solid.{i}").Length == 7),
+            "Zelt hat Modell, Lage und Kollision");
+        Check(t.FArr("camp.tent.light.at").Length == 3 && t.FArr("camp.tent.light.color").Length == 3 && t.F("camp.tent.light.energy") > 0f && t.F("camp.tent.light.range_m") > 0f && t.F("camp.tent.light.attenuation") > 0f &&
+              t.Count("camp.tent.glow.cloth") > 0 && t.FArr("camp.tent.glow.color").Length == 3 && t.F("camp.tent.glow.energy") >= 0f, "Laterne und Glut des Zelttuchs plausibel");
+        Check(t.Count("camp.gear") > 0 && Enumerable.Range(0, t.Count("camp.gear")).All(i => ModelLib.Exists(t.S($"camp.gear.{i}.model")) && t.FArr($"camp.gear.{i}.position_xz").Length == 2 && t.F($"camp.gear.{i}.yaw_deg") >= 0f &&
+              Enumerable.Range(0, t.Count($"camp.gear.{i}.solid")).All(k => t.FArr($"camp.gear.{i}.solid.{k}").Length == 6) &&
+              (!t.Has($"camp.gear.{i}.light") || t.FArr($"camp.gear.{i}.light.at").Length == 3 && t.FArr($"camp.gear.{i}.light.color").Length == 3 && t.F($"camp.gear.{i}.light.energy") > 0f && t.F($"camp.gear.{i}.light.range_m") > 0f && t.F($"camp.gear.{i}.light.attenuation") > 0f)),
+            "Lagerstuecke haben Modell, Lage, Kollision und Licht");
+        Check(ResourceLoader.Exists(t.S("camp.ground.texture")) && t.FArr("camp.ground.tint").Length == 3 && t.F("camp.ground.alpha") is > 0f and <= 1f && t.F("camp.ground.height_m") > 0f && Enumerable.Range(0, t.Count("camp.ground.spots")).All(i => t.FArr($"camp.ground.spots.{i}").Length == 5), "Erdflecken am Lager plausibel");
+        Check(t.I("render.ground_layer") is > 1 and <= 20 && t.I("render.ground_layer") != t.I("render.bulk_layer") && t.I("render.ground_layer") != t.I("render.shelter_layer"), "Render-Ebene fuers Gelaende gueltig");
+        Check(t.Count("tint.low_growth") > 0 && t.S("tint.low_growth.0") != "", "Niedriger Bewuchs weicht den Freiflaechen");
+        var cot = new Vector2(t.FArr("sleep.start_cot_position_xz")[0] - t.FArr("camp.tent.position_xz")[0], t.FArr("sleep.start_cot_position_xz")[1] - t.FArr("camp.tent.position_xz")[1]);
+        Check(cot.Length() < 1f && Mathf.IsEqualApprox(t.F("sleep.start_cot_yaw_deg"), t.F("camp.tent.yaw_deg")), "Feldbett steht im Zelt");
         Check(t.Count("camp.seats") > 0 && Enumerable.Range(0, t.Count("camp.seats")).All(i => t.FArr($"camp.seats.{i}").Length == 3), "Sitzstaemme haben Lage und Drehung");
         Check(t.I("render.shelter_layer") is > 1 and <= 20 && t.I("render.shelter_layer") != t.I("render.bulk_layer"), "Render-Ebene fuer Gebautes gueltig");
         Check(t.I("render.bulk_layer") is > 1 and <= 20, "Render-Ebene fuer Wald und Streuung gueltig (nicht die Standard-Ebene 1)");
